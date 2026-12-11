@@ -245,26 +245,23 @@ closestRingMesh.position.y = 0.008;
 closestRingMesh.visible = false;
 scene.add(closestRingMesh);
 
-// Thick, unmistakable 3D aim arrow on the table surface
+// Clean, flat dashed aim line on the table surface (no 3D arrowhead)
 const aimGroup = new THREE.Group();
 const aimMat = new THREE.MeshBasicMaterial({
-  color: 0xffd27d,
+  color: 0xb8323e,
   transparent: true,
-  opacity: 0.9,
-  side: THREE.DoubleSide,
+  opacity: 0.85,
+  depthWrite: false,
 });
-const aimShaftGeo = new THREE.PlaneGeometry(0.11, 1);
-aimShaftGeo.rotateX(-Math.PI / 2);
-aimShaftGeo.translate(0, 0, -0.5);
-const aimShaft = new THREE.Mesh(aimShaftGeo, aimMat);
-
-const aimHeadGeo = new THREE.ConeGeometry(0.24, 0.42, 3);
-aimHeadGeo.rotateX(-Math.PI / 2);
-const aimHead = new THREE.Mesh(aimHeadGeo, aimMat);
-
-aimGroup.add(aimShaft);
-aimGroup.add(aimHead);
-aimGroup.position.y = 0.035;
+const aimDashes = [];
+const dashGeo = new THREE.PlaneGeometry(0.055, 0.22);
+dashGeo.rotateX(-Math.PI / 2);
+for (let i = 0; i < 12; i++) {
+  const dash = new THREE.Mesh(dashGeo, aimMat);
+  aimDashes.push(dash);
+  aimGroup.add(dash);
+}
+aimGroup.position.y = 0.02;
 aimGroup.visible = false;
 scene.add(aimGroup);
 
@@ -1038,13 +1035,16 @@ renderer.domElement.addEventListener('pointermove', (e) => {
     lastAimVec = computeAimFromScreenDrag();
 
     if (lastAimVec.power > 0.02) {
-      const len = 0.7 + lastAimVec.ratio * 4.5;
+      const len = 0.6 + lastAimVec.ratio * 4.4;
       aimGroup.visible = true;
-      aimGroup.position.set(activeDisc.x, 0.035, activeDisc.z);
+      aimGroup.position.set(activeDisc.x, 0.02, activeDisc.z);
       aimGroup.rotation.y = Math.atan2(-lastAimVec.dx, -lastAimVec.dz);
-      aimShaft.scale.set(1, 1, Math.max(0.15, len - 0.35));
-      aimHead.position.set(0, 0, -len);
-      aimMat.color.setHSL(0.12 - lastAimVec.ratio * 0.1, 0.95, 0.62);
+      const step = 0.4;
+      aimDashes.forEach((dash, i) => {
+        const dist = 0.45 + i * step;
+        dash.visible = dist <= len;
+        dash.position.set(0, 0, -dist);
+      });
     } else {
       aimGroup.visible = false;
     }
