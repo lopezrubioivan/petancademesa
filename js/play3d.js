@@ -9,6 +9,7 @@ const elPipsPlayer = document.getElementById('pips-player');
 const elPipsAI = document.getElementById('pips-ai');
 const elMsg = document.getElementById('hud-msg');
 const btnRestartMatch = document.getElementById('btn-restart-match');
+const btnObstacle = document.getElementById('btn-obstacle');
 const elDrawChoice = document.getElementById('draw-choice');
 const btnChooseAI = document.getElementById('btn-choose-ai');
 const btnChoosePlayer = document.getElementById('btn-choose-player');
@@ -522,6 +523,11 @@ function setBarStyle(style) {
     legMat.color.setHex(0x222428);
     legMat.metalness = 0.15;
   }
+  // Scale coffee obstacle position proportionally to table size
+  obstaclePos.x = -(TABLE_SIZE * 0.23);
+  obstaclePos.z = -(TABLE_SIZE * 0.19);
+  coffeeGroup.position.set(obstaclePos.x, 0, obstaclePos.z);
+
   tableTopMat.needsUpdate = true;
   tableSideMat.needsUpdate = true;
 }
@@ -653,6 +659,77 @@ const closestRingMesh = new THREE.Mesh(closestRingGeo, closestRingMat);
 closestRingMesh.position.y = 0.008;
 closestRingMesh.visible = false;
 scene.add(closestRingMesh);
+
+// 3D Coffee Glass + Saucer obstacle (bounce without penalty)
+const OBSTACLE_R = 0.62;
+let obstacleEnabled = true;
+const obstaclePos = { x: -2.2, z: -1.8 };
+
+const coffeeGroup = new THREE.Group();
+// White porcelain saucer
+const saucerPts = [
+  new THREE.Vector2(0, 0),
+  new THREE.Vector2(0.32, 0),
+  new THREE.Vector2(0.56, 0.05),
+  new THREE.Vector2(OBSTACLE_R, 0.09),
+  new THREE.Vector2(OBSTACLE_R - 0.03, 0.1),
+  new THREE.Vector2(0.32, 0.03),
+  new THREE.Vector2(0, 0.03),
+];
+const saucerMat = new THREE.MeshPhysicalMaterial({
+  color: 0xf4f3ef,
+  roughness: 0.18,
+  clearcoat: 0.65,
+  clearcoatRoughness: 0.15,
+});
+const saucerMesh = new THREE.Mesh(new THREE.LatheGeometry(saucerPts, 32), saucerMat);
+saucerMesh.castShadow = true;
+saucerMesh.receiveShadow = true;
+coffeeGroup.add(saucerMesh);
+
+// Café con leche liquid inside the glass
+const coffeeLiquid = new THREE.Mesh(
+  new THREE.CylinderGeometry(0.3, 0.22, 0.66, 24),
+  new THREE.MeshStandardMaterial({ color: 0xb68150, roughness: 0.35 })
+);
+coffeeLiquid.position.y = 0.37;
+coffeeGroup.add(coffeeLiquid);
+
+// Milk foam top
+const foamTop = new THREE.Mesh(
+  new THREE.CylinderGeometry(0.302, 0.3, 0.04, 24),
+  new THREE.MeshStandardMaterial({ color: 0xe8d4b8, roughness: 0.5 })
+);
+foamTop.position.y = 0.71;
+coffeeGroup.add(foamTop);
+
+// Clear glass exterior
+const glassMesh = new THREE.Mesh(
+  new THREE.CylinderGeometry(0.34, 0.25, 0.88, 28, 1, true),
+  new THREE.MeshPhysicalMaterial({
+    color: 0xffffff,
+    transparent: true,
+    opacity: 0.34,
+    roughness: 0.08,
+    clearcoat: 1.0,
+    side: THREE.DoubleSide,
+  })
+);
+glassMesh.position.y = 0.47;
+glassMesh.castShadow = true;
+coffeeGroup.add(glassMesh);
+
+// Little metal spoon sticking out
+const spoonMesh = new THREE.Mesh(
+  new THREE.CylinderGeometry(0.016, 0.016, 0.95, 8),
+  new THREE.MeshStandardMaterial({ color: 0xd0d5dc, metalness: 0.9, roughness: 0.2 })
+);
+spoonMesh.position.set(-0.08, 0.62, 0);
+spoonMesh.rotation.z = 0.32;
+coffeeGroup.add(spoonMesh);
+
+coffeeGroup.position.set(obstaclePos.x, 0, obstaclePos.z);
+scene.add(coffeeGroup);
 
 // Subtle flat dashed aim line that shifts color with power, fades toward the tip, and ends with a subtle flat arrowhead
 const aimGroup = new THREE.Group();
@@ -1261,6 +1338,30 @@ function stepPhysics() {
     }
   }
 
+  // Bounce off the coffee glass + saucer obstacle (without penalty)
+  if (obstacleEnabled) {
+    for (const d of discs) {
+      const dx = d.x - obstaclePos.x;
+      const dz = d.z - obstaclePos.z;
+      const dist = Math.hypot(dx, dz);
+      const minDist = d.r + OBSTACLE_R;
+      if (dist > 0 && dist < minDist) {
+        const nx = dx / dist;
+        const nz = dz / dist;
+        d.x = obstaclePos.x + nx * minDist;
+        d.z = obstaclePos.z + nz * minDist;
+        const vn = d.vx * nx + d.vz * nz;
+        if (vn < 0) {
+          const restitution = 0.72;
+          d.vx -= (1 + restitution) * vn * nx;
+          d.vz -= (1 + restitution) * vn * nz;
+        }
+        d.mesh.position.x = d.x;
+        d.mesh.position.z = d.z;
+      }
+    }
+  }
+
   if (!anyMoving) {
     isMoving = false;
     resolveOutOfBounds();
@@ -1555,6 +1656,12 @@ window.addEventListener('keyup', (e) => {
 });
 
 btnRestartMatch.addEventListener('click', startMatch);
+
+btnObstacle.addEventListener('click', () => {
+  obstacleEnabled = !obstacleEnabled;
+  coffeeGroup.visible = obstacleEnabled;
+  btnObstacle.textContent = obstacleEnabled ? '☕ Café: Sí' : '☕ Café: No';
+});
 
 btnBarMenu.addEventListener('click', (e) => {
   e.stopPropagation();
