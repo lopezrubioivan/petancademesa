@@ -202,12 +202,12 @@ const stoneTex = makeStoneTableTextures();
 const tableTopMat = new THREE.MeshPhysicalMaterial({
   map: stoneTex.map,
   bumpMap: stoneTex.bumpMap,
-  bumpScale: 0.005,
-  roughness: 0.28,
-  metalness: 0.03,
-  clearcoat: 0.55,
-  clearcoatRoughness: 0.22,
-  envMapIntensity: 0.45,
+  bumpScale: 0.006,
+  roughness: 0.54,
+  metalness: 0.02,
+  clearcoat: 0.16,
+  clearcoatRoughness: 0.42,
+  envMapIntensity: 0.2,
 });
 const tableMesh = new THREE.Mesh(tableGeo, [tableTopMat, tableSideMat]);
 tableMesh.receiveShadow = true;
