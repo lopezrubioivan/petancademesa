@@ -24,48 +24,49 @@ const renderer = new THREE.WebGLRenderer({ antialias: true });
 renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
 renderer.shadowMap.enabled = true;
-renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.shadowMap.type = THREE.PCFShadowMap;
 container.appendChild(renderer.domElement);
 
-const ambient = new THREE.HemisphereLight(0xfff4e6, 0x262930, 0.85);
+const ambient = new THREE.HemisphereLight(0xfff4e2, 0x262930, 0.45);
 scene.add(ambient);
 
-const sun = new THREE.DirectionalLight(0xfff1dc, 1.35);
-sun.position.set(6, 12, 5);
+const sun = new THREE.DirectionalLight(0xfff3dc, 2.2);
+sun.position.set(7, 10, 4);
 sun.castShadow = true;
-sun.shadow.mapSize.set(1024, 1024);
+sun.shadow.mapSize.set(2048, 2048);
+sun.shadow.bias = -0.0004;
 sun.shadow.camera.near = 2;
-sun.shadow.camera.far = 28;
-sun.shadow.camera.left = -7;
-sun.shadow.camera.right = 7;
-sun.shadow.camera.top = 7;
-sun.shadow.camera.bottom = -7;
+sun.shadow.camera.far = 26;
+sun.shadow.camera.left = -6.5;
+sun.shadow.camera.right = 6.5;
+sun.shadow.camera.top = 6.5;
+sun.shadow.camera.bottom = -6.5;
 scene.add(sun);
 
-// Subtle warm-cool rim light so beveled edges and tabletop sheen catch light when orbiting
-const rimLight = new THREE.DirectionalLight(0xdce8ff, 0.45);
-rimLight.position.set(-7, 6, -6);
+// Subtle cool shadow-side fill
+const rimLight = new THREE.DirectionalLight(0xcfe0ff, 0.25);
+rimLight.position.set(-7, 5, -6);
 scene.add(rimLight);
 
-// Procedural terrace environment map for realistic satin reflections on stone & turned wood
+// Sunny terrace environment map positioned in the forward reflection path so the varnished table gleams
 const pmrem = new THREE.PMREMGenerator(renderer);
 const envScene = new THREE.Scene();
-envScene.background = new THREE.Color(0x2a2f38);
-const skyPanel = new THREE.Mesh(
-  new THREE.PlaneGeometry(24, 14),
-  new THREE.MeshBasicMaterial({ color: 0xfff3de, side: THREE.DoubleSide })
+envScene.background = new THREE.Color(0x6e85a3);
+const sunDisc = new THREE.Mesh(
+  new THREE.CircleGeometry(4.5, 32),
+  new THREE.MeshBasicMaterial({ color: 0xffffff, side: THREE.DoubleSide })
 );
-skyPanel.position.set(5, 9, -6);
+sunDisc.position.set(4, 10, -10);
+sunDisc.lookAt(0, 0, 0);
+envScene.add(sunDisc);
+const skyPanel = new THREE.Mesh(
+  new THREE.PlaneGeometry(36, 18),
+  new THREE.MeshBasicMaterial({ color: 0xffeccf, side: THREE.DoubleSide })
+);
+skyPanel.position.set(0, 12, -12);
 skyPanel.lookAt(0, 0, 0);
 envScene.add(skyPanel);
-const coolPanel = new THREE.Mesh(
-  new THREE.PlaneGeometry(20, 10),
-  new THREE.MeshBasicMaterial({ color: 0x8ea8c8, side: THREE.DoubleSide })
-);
-coolPanel.position.set(-8, 6, 7);
-coolPanel.lookAt(0, 0, 0);
-envScene.add(coolPanel);
-scene.environment = pmrem.fromScene(envScene, 0.04).texture;
+scene.environment = pmrem.fromScene(envScene, 0.03).texture;
 pmrem.dispose();
 
 /* =========================================================
@@ -153,16 +154,17 @@ const BOLICHE_R = 0.48;
 const BOLICHE_H = 0.2;
 
 const tableGeo = new THREE.BoxGeometry(TABLE_SIZE, 0.35, TABLE_SIZE);
-const tableSideMat = new THREE.MeshStandardMaterial({ color: 0x6f695f, roughness: 0.55, metalness: 0.1 });
+const tableSideMat = new THREE.MeshStandardMaterial({ color: 0x6f695f, roughness: 0.45, metalness: 0.1 });
 const stoneTex = makeStoneTableTextures();
-const tableTopMat = new THREE.MeshStandardMaterial({
+const tableTopMat = new THREE.MeshPhysicalMaterial({
   map: stoneTex.map,
   bumpMap: stoneTex.bumpMap,
-  bumpScale: 0.012,
-  roughnessMap: stoneTex.bumpMap,
-  roughness: 0.36,
-  metalness: 0.06,
-  envMapIntensity: 0.9,
+  bumpScale: 0.005,
+  roughness: 0.24,
+  metalness: 0.04,
+  clearcoat: 0.88,
+  clearcoatRoughness: 0.12,
+  envMapIntensity: 0.95,
 });
 const tableMesh = new THREE.Mesh(tableGeo, [
   tableSideMat,
