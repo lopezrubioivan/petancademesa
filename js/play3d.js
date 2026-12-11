@@ -30,8 +30,8 @@ container.appendChild(renderer.domElement);
 const ambient = new THREE.HemisphereLight(0xfff4e2, 0x262930, 0.45);
 scene.add(ambient);
 
-const sun = new THREE.DirectionalLight(0xfff3dc, 2.2);
-sun.position.set(7, 10, 4);
+const sun = new THREE.DirectionalLight(0xfff3dc, 2.1);
+sun.position.set(6, 9, -8);
 sun.castShadow = true;
 sun.shadow.mapSize.set(2048, 2048);
 sun.shadow.bias = -0.0004;
@@ -53,20 +53,20 @@ const pmrem = new THREE.PMREMGenerator(renderer);
 const envScene = new THREE.Scene();
 envScene.background = new THREE.Color(0x6e85a3);
 const sunDisc = new THREE.Mesh(
-  new THREE.CircleGeometry(4.5, 32),
-  new THREE.MeshBasicMaterial({ color: 0xffffff, side: THREE.DoubleSide })
+  new THREE.CircleGeometry(3.2, 32),
+  new THREE.MeshBasicMaterial({ color: 0xfff8eb, side: THREE.DoubleSide })
 );
-sunDisc.position.set(4, 10, -10);
+sunDisc.position.set(6, 9, -8);
 sunDisc.lookAt(0, 0, 0);
 envScene.add(sunDisc);
 const skyPanel = new THREE.Mesh(
-  new THREE.PlaneGeometry(36, 18),
-  new THREE.MeshBasicMaterial({ color: 0xffeccf, side: THREE.DoubleSide })
+  new THREE.PlaneGeometry(32, 16),
+  new THREE.MeshBasicMaterial({ color: 0xffe4bd, side: THREE.DoubleSide })
 );
-skyPanel.position.set(0, 12, -12);
+skyPanel.position.set(4, 12, -10);
 skyPanel.lookAt(0, 0, 0);
 envScene.add(skyPanel);
-scene.environment = pmrem.fromScene(envScene, 0.03).texture;
+scene.environment = pmrem.fromScene(envScene, 0.04).texture;
 pmrem.dispose();
 
 /* =========================================================
@@ -203,11 +203,11 @@ const tableTopMat = new THREE.MeshPhysicalMaterial({
   map: stoneTex.map,
   bumpMap: stoneTex.bumpMap,
   bumpScale: 0.005,
-  roughness: 0.24,
-  metalness: 0.04,
-  clearcoat: 0.88,
-  clearcoatRoughness: 0.12,
-  envMapIntensity: 0.95,
+  roughness: 0.28,
+  metalness: 0.03,
+  clearcoat: 0.55,
+  clearcoatRoughness: 0.22,
+  envMapIntensity: 0.45,
 });
 const tableMesh = new THREE.Mesh(tableGeo, [tableTopMat, tableSideMat]);
 tableMesh.receiveShadow = true;
