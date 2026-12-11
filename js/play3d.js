@@ -1,0 +1,1054 @@
+import * as THREE from 'three';
+
+const container = document.getElementById('scene-container');
+const elTurn = document.getElementById('hud-turn');
+const elScorePlayer = document.getElementById('score-player');
+const elScoreAI = document.getElementById('score-ai');
+const elLeftPlayer = document.getElementById('left-player');
+const elLeftAI = document.getElementById('left-ai');
+const elMsg = document.getElementById('hud-msg');
+const btnRestartMatch = document.getElementById('btn-restart-match');
+const elDrawChoice = document.getElementById('draw-choice');
+const btnChooseAI = document.getElementById('btn-choose-ai');
+const btnChoosePlayer = document.getElementById('btn-choose-player');
+const seatSlider = document.getElementById('seat-slider');
+const discSlider = document.getElementById('disc-slider');
+
+/* =========================================================
+   THREE.JS SCENE & LIGHTING
+   ========================================================= */
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x16191d);
+scene.fog = new THREE.Fog(0x16191d, 16, 36);
+
+const camera = new THREE.PerspectiveCamera(46, window.innerWidth / window.innerHeight, 0.1, 100);
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+container.appendChild(renderer.domElement);
+
+const ambient = new THREE.HemisphereLight(0xfff4e6, 0x262930, 0.85);
+scene.add(ambient);
+
+const sun = new THREE.DirectionalLight(0xfff1dc, 1.35);
+sun.position.set(6, 12, 5);
+sun.castShadow = true;
+sun.shadow.mapSize.set(1024, 1024);
+sun.shadow.camera.near = 2;
+sun.shadow.camera.far = 28;
+sun.shadow.camera.left = -7;
+sun.shadow.camera.right = 7;
+sun.shadow.camera.top = 7;
+sun.shadow.camera.bottom = -7;
+scene.add(sun);
+
+/* =========================================================
+   PROCEDURAL TEXTURES (PRO SLATE TABLE & WOOD GRAINS)
+   ========================================================= */
+function makeStoneTableTextures() {
+  const size = 1024;
+  const c = document.createElement('canvas');
+  c.width = size;
+  c.height = size;
+  const ctx = c.getContext('2d');
+
+  // Base warm-slate stone gradient
+  const grad = ctx.createRadialGradient(size * 0.45, size * 0.45, size * 0.08, size * 0.5, size * 0.5, size * 0.72);
+  grad.addColorStop(0, '#727880');
+  grad.addColorStop(0.7, '#646970');
+  grad.addColorStop(1, '#545960');
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, size, size);
+
+  // Soft mineral mottling / slate patches
+  for (let i = 0; i < 160; i++) {
+    const x = Math.random() * size;
+    const y = Math.random() * size;
+    const r = 18 + Math.random() * 65;
+    const g = ctx.createRadialGradient(x, y, 0, x, y, r);
+    const bright = Math.random() > 0.5;
+    g.addColorStop(0, bright ? 'rgba(255,255,255,0.032)' : 'rgba(0,0,0,0.04)');
+    g.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.arc(x, y, r, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // Subtle mineral veins
+  ctx.save();
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.035)';
+  for (let i = 0; i < 14; i++) {
+    ctx.lineWidth = 0.8 + Math.random() * 1.4;
+    ctx.beginPath();
+    let vx = Math.random() * size;
+    let vy = Math.random() * size;
+    ctx.moveTo(vx, vy);
+    for (let s = 0; s < 5; s++) {
+      vx += (Math.random() - 0.5) * 180;
+      vy += (Math.random() - 0.5) * 180;
+      ctx.lineTo(vx, vy);
+    }
+    ctx.stroke();
+  }
+  ctx.restore();
+
+  // Fine stone grain speckles
+  for (let i = 0; i < 9000; i++) {
+    const x = Math.random() * size;
+    const y = Math.random() * size;
+    const a = Math.random() * 0.055;
+    ctx.fillStyle = Math.random() > 0.5 ? `rgba(255,255,255,${a})` : `rgba(0,0,0,${a})`;
+    ctx.fillRect(x, y, 1.5, 1.5);
+  }
+
+  // Subtle inner edge bevel shadow
+  ctx.strokeStyle = 'rgba(0, 0, 0, 0.25)';
+  ctx.lineWidth = 10;
+  ctx.strokeRect(5, 5, size - 10, size - 10);
+
+  // Dashed línea de saque (inset 7% of table width)
+  const pad = size * 0.07;
+  ctx.strokeStyle = 'rgba(235, 200, 145, 0.52)';
+  ctx.lineWidth = 4;
+  ctx.setLineDash([18, 14]);
+  ctx.strokeRect(pad, pad, size - pad * 2, size - pad * 2);
+
+  const map = new THREE.CanvasTexture(c);
+  map.anisotropy = 8;
+
+  // Bump map for subtle slate micro-relief
+  const b = document.createElement('canvas');
+  b.width = 512;
+  b.height = 512;
+  const bctx = b.getContext('2d');
+  bctx.fillStyle = '#808080';
+  bctx.fillRect(0, 0, 512, 512);
+  for (let i = 0; i < 6000; i++) {
+    const v = 110 + Math.floor(Math.random() * 36);
+    bctx.fillStyle = `rgb(${v},${v},${v})`;
+    bctx.fillRect(Math.random() * 512, Math.random() * 512, 2, 2);
+  }
+  const bumpMap = new THREE.CanvasTexture(b);
+  bumpMap.anisotropy = 4;
+
+  return { map, bumpMap };
+}
+
+function makeWoodTexture(baseColor, grainColor, alpha = 0.24) {
+  const c = document.createElement('canvas');
+  c.width = 512;
+  c.height = 512;
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = baseColor;
+  ctx.fillRect(0, 0, 512, 512);
+
+  ctx.strokeStyle = grainColor;
+  for (let y = 0; y < 512; y += 5) {
+    ctx.globalAlpha = alpha * (0.5 + Math.random() * 0.7);
+    ctx.lineWidth = 1.2 + Math.random() * 2;
+    ctx.beginPath();
+    ctx.moveTo(0, y);
+    const wave = (Math.random() - 0.5) * 18;
+    ctx.bezierCurveTo(170, y + wave, 340, y - wave, 512, y + (Math.random() - 0.5) * 10);
+    ctx.stroke();
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.anisotropy = 4;
+  return tex;
+}
+
+/* =========================================================
+   TABLE & ENVIRONMENT MESHES
+   ========================================================= */
+const TABLE_SIZE = 10;
+const HALF = TABLE_SIZE / 2;
+const SAQUE = 0.7;
+const PLAY_HALF = HALF - SAQUE; // 4.3
+const DISC_R = 0.34;
+const DISC_H = 0.16;
+const BOLICHE_R = 0.48;
+const BOLICHE_H = 0.2;
+
+const tableGeo = new THREE.BoxGeometry(TABLE_SIZE, 0.35, TABLE_SIZE);
+const tableSideMat = new THREE.MeshStandardMaterial({ color: 0x353940, roughness: 0.72 });
+const stoneTex = makeStoneTableTextures();
+const tableTopMat = new THREE.MeshStandardMaterial({
+  map: stoneTex.map,
+  bumpMap: stoneTex.bumpMap,
+  bumpScale: 0.015,
+  roughness: 0.62,
+  metalness: 0.04,
+});
+const tableMesh = new THREE.Mesh(tableGeo, [
+  tableSideMat,
+  tableSideMat,
+  tableTopMat,
+  tableSideMat,
+  tableSideMat,
+  tableSideMat,
+]);
+tableMesh.position.y = -0.175;
+tableMesh.receiveShadow = true;
+scene.add(tableMesh);
+
+// Table pedestal leg
+const legMesh = new THREE.Mesh(
+  new THREE.CylinderGeometry(0.35, 0.45, 4, 24),
+  new THREE.MeshStandardMaterial({ color: 0x222428, roughness: 0.8 })
+);
+legMesh.position.y = -2.35;
+scene.add(legMesh);
+
+// Subtle ground floor
+const floorMesh = new THREE.Mesh(
+  new THREE.CircleGeometry(18, 48),
+  new THREE.MeshStandardMaterial({ color: 0x1c1f24, roughness: 0.95 })
+);
+floorMesh.rotation.x = -Math.PI / 2;
+floorMesh.position.y = -4.2;
+scene.add(floorMesh);
+
+// Materials for discs
+const matLight = new THREE.MeshStandardMaterial({
+  map: makeWoodTexture('#dfb074', '#946229', 0.24),
+  roughness: 0.4,
+  metalness: 0.02,
+});
+const matDark = new THREE.MeshStandardMaterial({
+  map: makeWoodTexture('#24262a', '#0c0d0f', 0.32),
+  roughness: 0.46,
+  metalness: 0.03,
+});
+const matBoliche = new THREE.MeshStandardMaterial({
+  map: makeWoodTexture('#bd3440', '#70161e', 0.25),
+  roughness: 0.38,
+  metalness: 0.02,
+});
+
+// Rounded-bevel wooden disc geometry (LatheGeometry) matching real turned wooden pieces
+function createBeveledDiscGeometry(radius, height, bevel = 0.042) {
+  const halfH = height / 2;
+  const innerR = radius - bevel;
+  const pts = [new THREE.Vector2(0, -halfH), new THREE.Vector2(innerR, -halfH)];
+  // Bottom rounded edge
+  for (let i = 1; i <= 4; i++) {
+    const a = -Math.PI / 2 + (i / 4) * (Math.PI / 2);
+    pts.push(new THREE.Vector2(innerR + Math.cos(a) * bevel, -halfH + bevel + Math.sin(a) * bevel));
+  }
+  // Top rounded edge
+  for (let i = 0; i <= 4; i++) {
+    const a = (i / 4) * (Math.PI / 2);
+    pts.push(new THREE.Vector2(innerR + Math.cos(a) * bevel, halfH - bevel + Math.sin(a) * bevel));
+  }
+  pts.push(new THREE.Vector2(0, halfH));
+  return new THREE.LatheGeometry(pts, 44);
+}
+
+const geoPlayerDisc = createBeveledDiscGeometry(DISC_R, DISC_H, 0.04);
+const geoBolicheDisc = createBeveledDiscGeometry(BOLICHE_R, BOLICHE_H, 0.05);
+
+// Closest-disc indicator ring on the table
+const closestRingGeo = new THREE.RingGeometry(0.45, 0.5, 48);
+closestRingGeo.rotateX(-Math.PI / 2);
+const closestRingMat = new THREE.MeshBasicMaterial({
+  color: 0x64d98a,
+  transparent: true,
+  opacity: 0.55,
+});
+const closestRingMesh = new THREE.Mesh(closestRingGeo, closestRingMat);
+closestRingMesh.position.y = 0.008;
+closestRingMesh.visible = false;
+scene.add(closestRingMesh);
+
+// Thick, unmistakable 3D aim arrow on the table surface
+const aimGroup = new THREE.Group();
+const aimMat = new THREE.MeshBasicMaterial({
+  color: 0xffd27d,
+  transparent: true,
+  opacity: 0.9,
+  side: THREE.DoubleSide,
+});
+const aimShaftGeo = new THREE.PlaneGeometry(0.11, 1);
+aimShaftGeo.rotateX(-Math.PI / 2);
+aimShaftGeo.translate(0, 0, -0.5);
+const aimShaft = new THREE.Mesh(aimShaftGeo, aimMat);
+
+const aimHeadGeo = new THREE.ConeGeometry(0.24, 0.42, 3);
+aimHeadGeo.rotateX(-Math.PI / 2);
+const aimHead = new THREE.Mesh(aimHeadGeo, aimMat);
+
+aimGroup.add(aimShaft);
+aimGroup.add(aimHead);
+aimGroup.position.y = 0.035;
+aimGroup.visible = false;
+scene.add(aimGroup);
+
+/* =========================================================
+   GAME STATE & PHYSICS
+   ========================================================= */
+const FRICTION = 0.895;
+const MIN_SPEED = 0.006;
+
+let discs = [];
+let reserve = { player: 6, ai: 6 };
+let matchScore = { player: 0, ai: 0 };
+let turn = 'player';
+let lastShooter = 'player';
+let activeDisc = null;
+let isMoving = false;
+let roundOver = false;
+let isDrawPhase = false;
+let waitingDrawChoice = false;
+let aiTimeout = null;
+
+// Seat camera state
+let seatRatio = 0; // -1..1
+let discRatio = 0; // -1..1
+const keys = { left: false, right: false };
+
+function createDiscMesh(type) {
+  const h = type === 'boliche' ? BOLICHE_H : DISC_H;
+  const mat = type === 'boliche' ? matBoliche : type === 'player' ? matLight : matDark;
+  const geo = type === 'boliche' ? geoBolicheDisc : geoPlayerDisc;
+  const mesh = new THREE.Mesh(geo, mat);
+  mesh.castShadow = true;
+  mesh.receiveShadow = true;
+  mesh.position.y = h / 2;
+  mesh.rotation.y = Math.random() * Math.PI * 2;
+  scene.add(mesh);
+  return mesh;
+}
+
+let revealMeshes = [];
+let revealTimer = null;
+
+function clearReveal3D() {
+  if (revealTimer) {
+    clearTimeout(revealTimer);
+    revealTimer = null;
+  }
+  for (const m of revealMeshes) scene.remove(m);
+  revealMeshes = [];
+}
+
+function clearDiscs() {
+  clearReveal3D();
+  for (const d of discs) scene.remove(d.mesh);
+  if (activeDisc) scene.remove(activeDisc.mesh);
+  discs = [];
+  activeDisc = null;
+}
+
+function startMatch() {
+  matchScore = { player: 0, ai: 0 };
+  startDraw();
+}
+
+function startDraw() {
+  if (aiTimeout) {
+    clearTimeout(aiTimeout);
+    aiTimeout = null;
+  }
+  clearDiscs();
+  closestRingMesh.visible = false;
+  elDrawChoice.style.display = 'none';
+
+  // Boliche in center
+  const bMesh = createDiscMesh('boliche');
+  discs.push({
+    x: 0,
+    z: 0,
+    vx: 0,
+    vz: 0,
+    r: BOLICHE_R,
+    mass: 1.8,
+    type: 'boliche',
+    hitBy: null,
+    mesh: bMesh,
+  });
+
+  reserve = { player: 6, ai: 6 };
+  turn = 'player';
+  lastShooter = 'player';
+  roundOver = false;
+  isMoving = false;
+  isDrawPhase = true;
+  waitingDrawChoice = false;
+
+  // Spawn player's draw disc AND AI's draw disc simultaneously on their líneas de saque
+  const px = discRatio * (PLAY_HALF - DISC_R - 0.25);
+  const pMesh = createDiscMesh('player');
+  pMesh.position.set(px, DISC_H / 2, PLAY_HALF);
+  activeDisc = {
+    x: px,
+    z: PLAY_HALF,
+    vx: 0,
+    vz: 0,
+    r: DISC_R,
+    mass: 1,
+    type: 'player',
+    hitBy: 'player',
+    mesh: pMesh,
+  };
+
+  const aiStartX = (Math.random() - 0.5) * 2.4;
+  const aMesh = createDiscMesh('ai');
+  aMesh.position.set(aiStartX, DISC_H / 2, -PLAY_HALF);
+  discs.push({
+    x: aiStartX,
+    z: -PLAY_HALF,
+    vx: 0,
+    vz: 0,
+    r: DISC_R,
+    mass: 1,
+    type: 'ai',
+    hitBy: 'ai',
+    mesh: aMesh,
+  });
+
+  elTurn.textContent = 'Sorteo inicial';
+  updateHUD('Sorteo: lanza tu ficha hacia el boliche a la vez que la IA para decidir quién empieza.');
+}
+
+function startRound(openingTeam = 'player') {
+  if (aiTimeout) {
+    clearTimeout(aiTimeout);
+    aiTimeout = null;
+  }
+  clearDiscs();
+  elDrawChoice.style.display = 'none';
+  isDrawPhase = false;
+  waitingDrawChoice = false;
+
+  // Boliche in center
+  const bMesh = createDiscMesh('boliche');
+  discs.push({
+    x: 0,
+    z: 0,
+    vx: 0,
+    vz: 0,
+    r: BOLICHE_R,
+    mass: 1.8,
+    type: 'boliche',
+    hitBy: null,
+    mesh: bMesh,
+  });
+
+  reserve = { player: 6, ai: 6 };
+  turn = openingTeam;
+  lastShooter = openingTeam;
+  roundOver = false;
+  isMoving = false;
+  closestRingMesh.visible = false;
+
+  spawnShooterDisc();
+  updateHUD(
+    turn === 'player'
+      ? 'Tu turno: arrastra hacia atrás para apuntar y soltar el golpe.'
+      : 'Turno de la IA...'
+  );
+}
+
+function spawnShooterDisc() {
+  if (roundOver) return;
+
+  if (reserve[turn] <= 0) {
+    const other = turn === 'player' ? 'ai' : 'player';
+    if (reserve[other] <= 0) {
+      finishRoundByScoring();
+      return;
+    }
+    turn = other;
+  }
+
+  const z = turn === 'player' ? PLAY_HALF : -PLAY_HALF;
+  const x = turn === 'player' ? discRatio * (PLAY_HALF - DISC_R - 0.25) : 0;
+  const mesh = createDiscMesh(turn);
+  mesh.position.set(x, DISC_H / 2, z);
+
+  activeDisc = {
+    x,
+    z,
+    vx: 0,
+    vz: 0,
+    r: DISC_R,
+    mass: 1,
+    type: turn,
+    hitBy: turn,
+    mesh,
+  };
+
+  if (turn === 'ai') {
+    aiTimeout = setTimeout(performAIShot, 750);
+  }
+}
+
+function distToBoliche(d, boliche) {
+  return Math.hypot(d.x - boliche.x, d.z - boliche.z) - d.r - boliche.r;
+}
+
+function isOutsideSaque(d) {
+  return (
+    d.x - d.r <= -PLAY_HALF ||
+    d.x + d.r >= PLAY_HALF ||
+    d.z - d.r <= -PLAY_HALF ||
+    d.z + d.r >= PLAY_HALF
+  );
+}
+
+function determineNextTurn() {
+  if (reserve.player === 0 && reserve.ai === 0) {
+    finishRoundByScoring();
+    return;
+  }
+  if (reserve.player === 0) {
+    turn = 'ai';
+    spawnShooterDisc();
+    updateHUD('Sin fichas: sigue lanzando la IA.');
+    return;
+  }
+  if (reserve.ai === 0) {
+    turn = 'player';
+    spawnShooterDisc();
+    updateHUD('La IA se quedó sin fichas: tu turno.');
+    return;
+  }
+
+  const boliche = discs.find((d) => d.type === 'boliche');
+  const pDiscs = discs.filter((d) => d.type === 'player');
+  const aDiscs = discs.filter((d) => d.type === 'ai');
+
+  const bestP = pDiscs.length ? Math.min(...pDiscs.map((d) => distToBoliche(d, boliche))) : Infinity;
+  const bestA = aDiscs.length ? Math.min(...aDiscs.map((d) => distToBoliche(d, boliche))) : Infinity;
+
+  if (Math.abs(bestP - bestA) < 0.03) {
+    turn = lastShooter === 'player' ? 'ai' : 'player';
+    spawnShooterDisc();
+    updateHUD(`Empate de distancia: cambio de turno.`);
+  } else if (bestP > bestA) {
+    turn = 'player';
+    spawnShooterDisc();
+    updateHUD('Tu mejor ficha está más lejos: te toca lanzar.');
+  } else {
+    turn = 'ai';
+    spawnShooterDisc();
+    updateHUD('La IA está más lejos del boliche: lanza la IA.');
+  }
+}
+
+function finishRoundByScoring() {
+  roundOver = true;
+  if (activeDisc) {
+    scene.remove(activeDisc.mesh);
+    activeDisc = null;
+  }
+  closestRingMesh.visible = false;
+  clearReveal3D();
+
+  const boliche = discs.find((d) => d.type === 'boliche');
+  const pItems = discs
+    .filter((d) => d.type === 'player')
+    .map((disc) => ({ disc, dist: distToBoliche(disc, boliche) }))
+    .sort((a, b) => a.dist - b.dist);
+  const aItems = discs
+    .filter((d) => d.type === 'ai')
+    .map((disc) => ({ disc, dist: distToBoliche(disc, boliche) }))
+    .sort((a, b) => a.dist - b.dist);
+
+  const revealQueue = [];
+  while (pItems.length && aItems.length && Math.abs(pItems[0].dist - aItems[0].dist) < 0.03) {
+    const p = pItems.shift();
+    const a = aItems.shift();
+    revealQueue.push({ disc: p.disc, color: 0xff5b69, msg: 'Empate de distancia: ficha anulada.' });
+    revealQueue.push({ disc: a.disc, color: 0xff5b69, msg: 'Empate de distancia: ficha anulada.' });
+  }
+
+  let finalMsg = 'Fin de ronda: empate (0 puntos).';
+  let nextStarter = lastShooter;
+
+  if (pItems.length && (!aItems.length || pItems[0].dist < aItems[0].dist)) {
+    const rival = aItems.length ? aItems[0].dist : Infinity;
+    const scoring = pItems.filter((item) => item.dist < rival);
+    const pts = scoring.length;
+    scoring.forEach((item, idx) => {
+      revealQueue.push({
+        disc: item.disc,
+        color: 0x64d98a,
+        msg: `${idx + 1}ª más cercana: Tú (+1) — Parcial: ${idx + 1}`,
+      });
+    });
+    if (aItems.length) {
+      revealQueue.push({
+        disc: aItems[0].disc,
+        color: 0xffd27d,
+        msg: 'Ficha más cercana de la IA (límite de puntuación).',
+      });
+    }
+    matchScore.player += pts;
+    nextStarter = 'player';
+    finalMsg = `¡Fin de ronda! Anotas ${pts} ${pts === 1 ? 'punto' : 'puntos'}.`;
+  } else if (aItems.length && (!pItems.length || aItems[0].dist < pItems[0].dist)) {
+    const rival = pItems.length ? pItems[0].dist : Infinity;
+    const scoring = aItems.filter((item) => item.dist < rival);
+    const pts = scoring.length;
+    scoring.forEach((item, idx) => {
+      revealQueue.push({
+        disc: item.disc,
+        color: 0x64d98a,
+        msg: `${idx + 1}ª más cercana: IA (+1) — Parcial: ${idx + 1}`,
+      });
+    });
+    if (pItems.length) {
+      revealQueue.push({
+        disc: pItems[0].disc,
+        color: 0xffd27d,
+        msg: 'Tu ficha más cercana (límite de puntuación).',
+      });
+    }
+    matchScore.ai += pts;
+    nextStarter = 'ai';
+    finalMsg = `Fin de ronda: la IA anota ${pts} ${pts === 1 ? 'punto' : 'puntos'}.`;
+  }
+
+  if (matchScore.player >= 11 || matchScore.ai >= 11) {
+    const winner = matchScore.player >= 11 ? '¡Has ganado la partida!' : 'La IA gana la partida.';
+    finalMsg += ` ${winner}`;
+  }
+
+  elTurn.textContent = 'Recuento de puntos';
+  elMsg.textContent = 'Midiendo distancias desde el boliche...';
+
+  function addHighlightRing(disc, color) {
+    const ringGeo = new THREE.RingGeometry(DISC_R + 0.06, DISC_R + 0.13, 40);
+    ringGeo.rotateX(-Math.PI / 2);
+    const ring = new THREE.Mesh(
+      ringGeo,
+      new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.9 })
+    );
+    ring.position.set(disc.x, 0.015, disc.z);
+    scene.add(ring);
+    revealMeshes.push(ring);
+
+    const rad = Math.hypot(disc.x - boliche.x, disc.z - boliche.z);
+    const bRingGeo = new THREE.RingGeometry(Math.max(0.05, rad - 0.025), rad + 0.025, 64);
+    bRingGeo.rotateX(-Math.PI / 2);
+    const bRing = new THREE.Mesh(
+      bRingGeo,
+      new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.35 })
+    );
+    bRing.position.set(boliche.x, 0.01, boliche.z);
+    scene.add(bRing);
+    revealMeshes.push(bRing);
+  }
+
+  function stepReveal() {
+    if (!roundOver) return;
+    if (revealQueue.length > 0) {
+      const next = revealQueue.shift();
+      addHighlightRing(next.disc, next.color);
+      elMsg.textContent = next.msg;
+      revealTimer = setTimeout(stepReveal, 800);
+    } else {
+      elTurn.textContent = 'Ronda terminada';
+      updateHUD(finalMsg);
+      if (matchScore.player < 11 && matchScore.ai < 11) {
+        aiTimeout = setTimeout(() => startRound(nextStarter), 2400);
+      }
+    }
+  }
+
+  revealTimer = setTimeout(stepReveal, 500);
+}
+
+function performAIShot() {
+  if (roundOver || turn !== 'ai' || !activeDisc) return;
+
+  const boliche = discs.find((d) => d.type === 'boliche');
+  const pDiscs = discs.filter((d) => d.type === 'player');
+  const closestPlayer = pDiscs.length
+    ? pDiscs.reduce((best, d) => (distToBoliche(d, boliche) < distToBoliche(best, boliche) ? d : best))
+    : null;
+
+  // Choose launch X along AI's línea de saque
+  const startX = (Math.random() - 0.5) * 3.2;
+  activeDisc.x = startX;
+  activeDisc.mesh.position.x = startX;
+
+  let targetX = boliche.x + (Math.random() - 0.5) * 0.55;
+  let targetZ = boliche.z + (Math.random() - 0.5) * 0.55;
+  let speedScale = 1.0;
+
+  // If player has a disc very close, sometimes try a knock-out shot
+  if (closestPlayer && distToBoliche(closestPlayer, boliche) < 0.7 && Math.random() < 0.45) {
+    targetX = closestPlayer.x + (Math.random() - 0.5) * 0.28;
+    targetZ = closestPlayer.z + (Math.random() - 0.5) * 0.28;
+    speedScale = 1.18;
+  }
+
+  const dx = targetX - activeDisc.x;
+  const dz = targetZ - activeDisc.z;
+  const dist = Math.hypot(dx, dz);
+  // Required initial speed to travel `dist` with FRICTION: v0 ≈ dist * (1 - FRICTION)
+  const v0 = dist * (1 - FRICTION) * speedScale;
+
+  activeDisc.vx = (dx / dist) * v0;
+  activeDisc.vz = (dz / dist) * v0;
+  reserve.ai -= 1;
+  lastShooter = 'ai';
+  discs.push(activeDisc);
+  activeDisc = null;
+  isMoving = true;
+  updateHUD('La IA lanza...');
+}
+
+function resolveDraw() {
+  const boliche = discs.find((d) => d.type === 'boliche');
+  const pDisc = discs.find((d) => d.type === 'player');
+  const aDisc = discs.find((d) => d.type === 'ai');
+
+  const pOut = !pDisc || isOutsideSaque(pDisc);
+  const aOut = !aDisc || isOutsideSaque(aDisc);
+  const pDist = pOut ? Infinity : distToBoliche(pDisc, boliche);
+  const aDist = aOut ? Infinity : distToBoliche(aDisc, boliche);
+
+  if (Math.abs(pDist - aDist) < 0.04 || (pOut && aOut)) {
+    updateHUD('Empate en el sorteo: ¡repetimos el lanzamiento!');
+    aiTimeout = setTimeout(startDraw, 1500);
+    return;
+  }
+
+  if (pDist < aDist) {
+    waitingDrawChoice = true;
+    elTurn.textContent = 'Ganaste el sorteo';
+    elDrawChoice.style.display = 'flex';
+    updateHUD('¡Quedaste más cerca! Elige quién realiza el primer lanzamiento (las fichas se recuperan).');
+  } else {
+    // AI won the draw and habitually cedes the first throw to the opponent
+    const aiCedes = Math.random() < 0.85;
+    const starter = aiCedes ? 'player' : 'ai';
+    elTurn.textContent = 'Sorteo para la IA';
+    updateHUD(
+      aiCedes
+        ? 'La IA quedó más cerca y te cede el primer lanzamiento. Recuperando fichas...'
+        : 'La IA quedó más cerca y decide empezar lanzando. Recuperando fichas...'
+    );
+    aiTimeout = setTimeout(() => startRound(starter), 2000);
+  }
+}
+
+function resolveOutOfBounds() {
+  if (isDrawPhase) {
+    isDrawPhase = false;
+    resolveDraw();
+    return;
+  }
+  const boliche = discs.find((d) => d.type === 'boliche');
+  if (boliche && isOutsideSaque(boliche)) {
+    roundOver = true;
+    const winner = lastShooter === 'player' ? 'ai' : 'player';
+    matchScore[winner] += 5;
+    elTurn.textContent = 'Boliche fuera';
+    updateHUD(
+      winner === 'player'
+        ? '¡La IA sacó el boliche! Te anotas 5 puntos.'
+        : '¡Sacaste el boliche! La IA se anota 5 puntos.'
+    );
+    if (matchScore.player < 11 && matchScore.ai < 11) {
+      aiTimeout = setTimeout(() => startRound(winner), 2800);
+    }
+    return;
+  }
+
+  const kept = [];
+  let note = '';
+  for (const d of discs) {
+    if (d.type !== 'boliche' && isOutsideSaque(d)) {
+      scene.remove(d.mesh);
+      if (d.hitBy && d.hitBy !== d.type) {
+        reserve[d.type] += 1;
+        note =
+          d.type === 'player'
+            ? 'Tu ficha salió por impacto rival: ¡recuperada! '
+            : 'Ficha de la IA expulsada: la recupera. ';
+      } else {
+        note =
+          d.type === 'player'
+            ? 'Tu ficha salió por error propio: eliminada. '
+            : 'La IA se pasó de fuerza: ficha eliminada. ';
+      }
+    } else {
+      kept.push(d);
+    }
+  }
+  discs = kept;
+  determineNextTurn();
+  if (note && !roundOver) {
+    elMsg.textContent = note + elMsg.textContent;
+  }
+}
+
+function stepPhysics() {
+  if (!isMoving) return;
+  let anyMoving = false;
+
+  for (const d of discs) {
+    d.x += d.vx;
+    d.z += d.vz;
+    d.vx *= FRICTION;
+    d.vz *= FRICTION;
+    if (Math.hypot(d.vx, d.vz) < MIN_SPEED) {
+      d.vx = 0;
+      d.vz = 0;
+    } else {
+      anyMoving = true;
+    }
+    d.mesh.position.x = d.x;
+    d.mesh.position.z = d.z;
+  }
+
+  for (let i = 0; i < discs.length; i++) {
+    for (let j = i + 1; j < discs.length; j++) {
+      const a = discs[i];
+      const b = discs[j];
+      const dx = b.x - a.x;
+      const dz = b.z - a.z;
+      const dist = Math.hypot(dx, dz);
+      const minDist = a.r + b.r;
+      if (dist > 0 && dist < minDist) {
+        const nx = dx / dist;
+        const nz = dz / dist;
+        const overlap = minDist - dist;
+        const totalMass = a.mass + b.mass;
+        a.x -= nx * overlap * (b.mass / totalMass);
+        a.z -= nz * overlap * (b.mass / totalMass);
+        b.x += nx * overlap * (a.mass / totalMass);
+        b.z += nz * overlap * (a.mass / totalMass);
+
+        const dvx = a.vx - b.vx;
+        const dvz = a.vz - b.vz;
+        const relVel = dvx * nx + dvz * nz;
+        if (relVel > 0) {
+          const restitution = 0.68;
+          const impulse = ((1 + restitution) * relVel) / totalMass;
+          a.vx -= impulse * b.mass * nx;
+          a.vz -= impulse * b.mass * nz;
+          b.vx += impulse * a.mass * nx;
+          b.vz += impulse * a.mass * nz;
+          a.hitBy = lastShooter;
+          b.hitBy = lastShooter;
+        }
+      }
+    }
+  }
+
+  if (!anyMoving) {
+    isMoving = false;
+    resolveOutOfBounds();
+  }
+}
+
+function updateClosestIndicator() {
+  const boliche = discs.find((d) => d.type === 'boliche');
+  const played = discs.filter((d) => d.type !== 'boliche');
+  if (!boliche || !played.length || isMoving) {
+    closestRingMesh.visible = false;
+    return;
+  }
+  const best = played.reduce((minD, d) =>
+    distToBoliche(d, boliche) < distToBoliche(minD, boliche) ? d : minD
+  );
+  closestRingMesh.position.x = best.x;
+  closestRingMesh.position.z = best.z;
+  closestRingMesh.visible = true;
+}
+
+function updateHUD(msg) {
+  elScorePlayer.textContent = matchScore.player;
+  elScoreAI.textContent = matchScore.ai;
+  elLeftPlayer.textContent = reserve.player;
+  elLeftAI.textContent = reserve.ai;
+  if (!roundOver && !isDrawPhase && !waitingDrawChoice) {
+    elTurn.textContent = turn === 'player' ? 'Tu turno (Claras)' : 'Turno: IA (Oscuras)';
+  }
+  if (msg) elMsg.textContent = msg;
+}
+
+/* =========================================================
+   SCREEN-SPACE AIMING (WORKS WITH PLENTY OF ROOM ON MOBILE)
+   ========================================================= */
+let isDragging = false;
+let dragStartPx = null;
+let dragCurrPx = null;
+let lastAimVec = { dx: 0, dz: 0, power: 0 };
+
+function computeAimFromScreenDrag() {
+  if (!dragStartPx || !dragCurrPx) return { dx: 0, dz: 0, power: 0 };
+  // Pulling down (+dy) aims forward (-Z); pulling right (+dx) aims left (-X)
+  const rawDx = dragStartPx.x - dragCurrPx.x;
+  const rawDy = dragStartPx.y - dragCurrPx.y; // negative when pulling down on screen
+  const pullPx = Math.hypot(rawDx, rawDy);
+  const maxPullPx = Math.min(200, window.innerHeight * 0.28);
+
+  if (pullPx < 10) return { dx: 0, dz: 0, power: 0 };
+
+  // Rotate screen drag by current camera yaw so "pull straight back" always shoots straight ahead from your seat
+  const camAngle = seatRatio * 0.52;
+  const cosA = Math.cos(camAngle);
+  const sinA = Math.sin(camAngle);
+  // Screen right = +X in camera space, Screen up = -Z in camera space
+  const localX = rawDx;
+  const localZ = rawDy; // pulling down => dragStart.y - dragCurr.y < 0 => forward is -Z? Wait:
+  // If user pulls DOWN (dragCurr.y > dragStart.y), dragStart.y - dragCurr.y is NEGATIVE, which is -Z (forward)!
+  // If user pulls LEFT (dragCurr.x < dragStart.x), dragStart.x - dragCurr.x is POSITIVE, which is +X (right)!
+  const worldDx = localX * cosA + localZ * sinA;
+  const worldDz = -localX * sinA + localZ * cosA;
+  const len = Math.hypot(worldDx, worldDz) || 1;
+  const ratio = Math.min(1, pullPx / maxPullPx);
+
+  return {
+    dx: worldDx / len,
+    dz: worldDz / len,
+    power: ratio * 1.05,
+    ratio,
+  };
+}
+
+renderer.domElement.addEventListener('pointerdown', (e) => {
+  if (roundOver || isMoving || waitingDrawChoice || turn !== 'player' || !activeDisc) return;
+  isDragging = true;
+  dragStartPx = { x: e.clientX, y: e.clientY };
+  dragCurrPx = { x: e.clientX, y: e.clientY };
+  lastAimVec = { dx: 0, dz: 0, power: 0 };
+  renderer.domElement.setPointerCapture(e.pointerId);
+});
+
+renderer.domElement.addEventListener('pointermove', (e) => {
+  if (!isDragging || !activeDisc) return;
+  dragCurrPx = { x: e.clientX, y: e.clientY };
+  lastAimVec = computeAimFromScreenDrag();
+
+  if (lastAimVec.power > 0.02) {
+    const len = 0.7 + lastAimVec.ratio * 4.5;
+    aimGroup.visible = true;
+    aimGroup.position.set(activeDisc.x, 0.035, activeDisc.z);
+    aimGroup.rotation.y = Math.atan2(-lastAimVec.dx, -lastAimVec.dz);
+    aimShaft.scale.set(1, 1, Math.max(0.15, len - 0.35));
+    aimHead.position.set(0, 0, -len);
+    aimMat.color.setHSL(0.12 - lastAimVec.ratio * 0.1, 0.95, 0.62);
+  } else {
+    aimGroup.visible = false;
+  }
+});
+
+renderer.domElement.addEventListener('pointerup', () => {
+  if (!isDragging || !activeDisc) {
+    isDragging = false;
+    aimGroup.visible = false;
+    return;
+  }
+  isDragging = false;
+  aimGroup.visible = false;
+
+  if (lastAimVec.power > 0.05) {
+    activeDisc.vx = lastAimVec.dx * lastAimVec.power;
+    activeDisc.vz = lastAimVec.dz * lastAimVec.power;
+    lastShooter = 'player';
+    discs.push(activeDisc);
+    activeDisc = null;
+
+    if (isDrawPhase) {
+      // Simultaneous AI draw shot!
+      const aiDraw = discs.find((d) => d.type === 'ai');
+      const boliche = discs.find((d) => d.type === 'boliche');
+      if (aiDraw && boliche) {
+        const tx = boliche.x + (Math.random() - 0.5) * 0.7;
+        const tz = boliche.z + (Math.random() - 0.5) * 0.7;
+        const dx = tx - aiDraw.x;
+        const dz = tz - aiDraw.z;
+        const dist = Math.hypot(dx, dz);
+        const v0 = dist * (1 - FRICTION);
+        aiDraw.vx = (dx / dist) * v0;
+        aiDraw.vz = (dz / dist) * v0;
+      }
+      isMoving = true;
+      updateHUD('¡Lanzamiento simultáneo del sorteo!');
+    } else {
+      reserve.player -= 1;
+      isMoving = true;
+      updateHUD('Lanzamiento...');
+    }
+  }
+});
+
+seatSlider.addEventListener('input', () => {
+  seatRatio = Number(seatSlider.value);
+});
+
+discSlider.addEventListener('input', () => {
+  discRatio = Number(discSlider.value);
+  if (activeDisc && turn === 'player' && !isMoving) {
+    activeDisc.x = discRatio * (PLAY_HALF - DISC_R - 0.25);
+    activeDisc.mesh.position.x = activeDisc.x;
+  }
+});
+
+window.addEventListener('keydown', (e) => {
+  if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') keys.left = true;
+  if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') keys.right = true;
+});
+window.addEventListener('keyup', (e) => {
+  if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') keys.left = false;
+  if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') keys.right = false;
+});
+
+btnRestartMatch.addEventListener('click', startMatch);
+
+btnChooseAI.addEventListener('click', () => {
+  if (!waitingDrawChoice) return;
+  startRound('ai');
+});
+
+btnChoosePlayer.addEventListener('click', () => {
+  if (!waitingDrawChoice) return;
+  startRound('player');
+});
+
+window.addEventListener('resize', () => {
+  camera.aspect = window.innerWidth / window.innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth, window.innerHeight);
+});
+
+/* =========================================================
+   MAIN LOOP
+   ========================================================= */
+function animate() {
+  requestAnimationFrame(animate);
+
+  if (keys.left) {
+    seatRatio = Math.max(-1, seatRatio - 0.025);
+    seatSlider.value = seatRatio;
+  }
+  if (keys.right) {
+    seatRatio = Math.min(1, seatRatio + 0.025);
+    seatSlider.value = seatRatio;
+  }
+
+  // First-person seated camera orbiting along player's edge, scaled so the full table fits on any screen
+  const camAngle = seatRatio * 0.52;
+  const aspectFactor = camera.aspect < 1 ? 1.12 / Math.max(0.5, camera.aspect) : 1.0;
+  const camRadius = 9.8 * aspectFactor;
+  const camY = 6.2 * aspectFactor;
+  camera.position.set(Math.sin(camAngle) * camRadius, camY, Math.cos(camAngle) * camRadius);
+  camera.lookAt(0, 0, 0.2);
+
+  stepPhysics();
+  updateClosestIndicator();
+  renderer.render(scene, camera);
+}
+
+startMatch();
+animate();

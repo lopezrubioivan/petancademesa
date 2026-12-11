@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Petanca de Mesa 3D — Vista Subjetiva vs IA</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #111315;
+      --panel: rgba(20, 22, 25, 0.84);
+      --light: #d8a96e;
+      --boliche: #b8323e;
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: var(--bg);
+      color: #f4f1ea;
+      font-family: 'Outfit', system-ui, sans-serif;
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: none;
+    }
+
+    #scene-container {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+    }
+
+    .hud-top {
+      position: fixed;
+      top: 12px;
+      left: 12px;
+      right: 12px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      pointer-events: none;
+      z-index: 10;
+    }
+
+    .hud-card {
+      pointer-events: auto;
+      background: var(--panel);
+      backdrop-filter: blur(8px);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 12px;
+      padding: 8px 14px;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+    }
+
+    .back-link {
+      color: #e4e6eb;
+      text-decoration: none;
+      font-size: 0.86rem;
+      font-weight: 600;
+    }
+
+    .back-link:hover { color: var(--light); }
+
+    .score-pair {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-size: 0.9rem;
+      font-weight: 700;
+    }
+
+    .dot {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      display: inline-block;
+      margin-right: 4px;
+      vertical-align: middle;
+    }
+    .dot-light { background: var(--light); }
+    .dot-dark { background: #2c2f34; border: 1px solid rgba(255,255,255,0.4); }
+
+    .turn-badge {
+      font-size: 0.84rem;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(184, 50, 62, 0.35);
+      border: 1px solid rgba(184, 50, 62, 0.7);
+      color: #ffd9dd;
+    }
+
+    .hud-btn {
+      appearance: none;
+      border: none;
+      background: rgba(255, 255, 255, 0.12);
+      color: #fff;
+      font-family: inherit;
+      font-size: 0.82rem;
+      font-weight: 600;
+      padding: 6px 12px;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+    .hud-btn:hover { background: rgba(255, 255, 255, 0.2); }
+
+    .hud-bottom {
+      position: fixed;
+      bottom: 14px;
+      left: 12px;
+      right: 12px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      pointer-events: none;
+      z-index: 10;
+    }
+
+    .status-banner {
+      background: var(--panel);
+      backdrop-filter: blur(8px);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 999px;
+      padding: 7px 16px;
+      font-size: 0.86rem;
+      color: #e8eaed;
+      text-align: center;
+      max-width: 92vw;
+    }
+
+    .seat-controls {
+      pointer-events: auto;
+      background: var(--panel);
+      backdrop-filter: blur(8px);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 12px;
+      padding: 6px 12px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 0.8rem;
+      color: #c7cbd1;
+    }
+
+    input[type="range"] {
+      width: 120px;
+      accent-color: var(--light);
+    }
+
+    @media (max-width: 640px) {
+      .hud-card { padding: 6px 10px; gap: 8px; }
+      .score-pair { font-size: 0.82rem; gap: 8px; }
+      .status-banner { font-size: 0.8rem; padding: 6px 12px; }
+    }
+  </style>
+</head>
+<body>
+  <div id="scene-container"></div>
+
+  <div class="hud-top">
+    <div class="hud-card">
+      <a href="index.html" class="back-link">← Instrucciones</a>
+      <span class="turn-badge" id="hud-turn">Tu turno (Claras)</span>
+    </div>
+
+    <div class="hud-card">
+      <div class="score-pair">
+        <span><span class="dot dot-light"></span>Tú: <strong id="score-player">0</strong> (<span id="left-player">6</span>)</span>
+        <span><span class="dot dot-dark"></span>IA: <strong id="score-ai">0</strong> (<span id="left-ai">6</span>)</span>
+      </div>
+      <button type="button" class="hud-btn" id="btn-restart-match">Reiniciar partida</button>
+    </div>
+  </div>
+
+  <div class="hud-bottom">
+    <div class="hud-card" id="draw-choice" style="display: none;">
+      <span style="font-size: 0.85rem; font-weight: 600;">¡Quedaste más cerca! ¿Quién empieza?</span>
+      <button type="button" class="hud-btn" id="btn-choose-ai" style="background: var(--boliche);">Ceder a la IA (habitual)</button>
+      <button type="button" class="hud-btn" id="btn-choose-player">Empiezo yo</button>
+    </div>
+    <div class="status-banner" id="hud-msg">Arrastra hacia atrás desde tu ficha para apuntar y lanzar. Usa el deslizador para mover tu silla.</div>
+    <div class="seat-controls">
+      <span>Mover silla (← / →):</span>
+      <input type="range" id="seat-slider" min="-1" max="1" step="0.02" value="0" aria-label="Mover ángulo del asiento">
+      <span>Posición ficha:</span>
+      <input type="range" id="disc-slider" min="-1" max="1" step="0.02" value="0" aria-label="Posición lateral de la ficha en la línea de saque">
+    </div>
+  </div>
+
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://unpkg.com/three@0.169.0/build/three.module.js"
+      }
+    }
+  </script>
+  <script type="module" src="js/play3d.js"></script>
+</body>
+</html>
