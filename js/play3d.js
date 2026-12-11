@@ -79,16 +79,44 @@ pmrem.dispose();
    TABLE TEXTURE (NANO BANANA PHOTO-STONE + LÍNEA DE SAQUE)
    ========================================================= */
 function paintTableOverlay(ctx, size, saqueColor) {
-  ctx.strokeStyle = 'rgba(0, 0, 0, 0.08)';
-  ctx.lineWidth = 6;
-  ctx.strokeRect(3, 3, size - 6, size - 6);
-
   const pad = size * 0.07;
   ctx.strokeStyle = saqueColor;
   ctx.lineWidth = 2.5;
   ctx.setLineDash([14, 16]);
   ctx.strokeRect(pad, pad, size - pad * 2, size - pad * 2);
   ctx.setLineDash([]);
+}
+
+function paintGirasolCornerStar(ctx, size) {
+  // Homage to the classic Spanish terrace-table corner brewery stamp ("ESTRELLA DEL BAR" + amber star)
+  ctx.save();
+  ctx.translate(size * 0.095, size * 0.895);
+  ctx.rotate(-Math.PI / 4);
+
+  // 5-pointed amber-gold star outline
+  ctx.strokeStyle = 'rgba(232, 168, 72, 0.92)';
+  ctx.lineWidth = 3.2;
+  ctx.beginPath();
+  const outerR = 16;
+  const innerR = 6.8;
+  for (let i = 0; i < 10; i++) {
+    const r = i % 2 === 0 ? outerR : innerR;
+    const a = -Math.PI / 2 + (i * Math.PI) / 5;
+    const x = Math.cos(a) * r;
+    const y = Math.sin(a) * r - 14;
+    if (i === 0) ctx.moveTo(x, y);
+    else ctx.lineTo(x, y);
+  }
+  ctx.closePath();
+  ctx.stroke();
+
+  ctx.fillStyle = 'rgba(248, 250, 248, 0.9)';
+  ctx.font = '800 16px Outfit, sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText('ESTRELLA', 0, 14);
+  ctx.font = '700 9px Outfit, sans-serif';
+  ctx.fillText('DEL BAR', 0, 25);
+  ctx.restore();
 }
 
 function makeGirasolTableTextures() {
@@ -101,6 +129,7 @@ function makeGirasolTableTextures() {
   ctx.fillStyle = '#30614b';
   ctx.fillRect(0, 0, size, size);
   paintTableOverlay(ctx, size, 'rgba(232, 244, 236, 0.28)');
+  paintGirasolCornerStar(ctx, size);
 
   const map = new THREE.CanvasTexture(c);
   map.anisotropy = 8;
@@ -113,6 +142,7 @@ function makeGirasolTableTextures() {
   img.onload = () => {
     ctx.drawImage(img, 0, 0, size, size);
     paintTableOverlay(ctx, size, 'rgba(232, 244, 236, 0.28)');
+    paintGirasolCornerStar(ctx, size);
     map.needsUpdate = true;
     bumpMap.image = img;
     bumpMap.needsUpdate = true;
@@ -313,9 +343,9 @@ const girasolTex = makeGirasolTableTextures();
 const stoneTex = makeStoneTableTextures();
 const tableSideMat = new THREE.MeshStandardMaterial({
   color: 0x2c5c46,
-  roughness: 0.36,
-  metalness: 0.12,
-  envMapIntensity: 0.25,
+  roughness: 0.5,
+  metalness: 0.04,
+  envMapIntensity: 0.12,
 });
 let metalTex = null;
 let woodTableTex = null;
@@ -338,7 +368,7 @@ scene.add(tableMesh);
 
 // Planar mirror just below the top surface for subtle real-time disc reflections on glossy tables (El Girasol)
 const tableMirror = new Reflector(
-  new THREE.PlaneGeometry(TABLE_SIZE - 0.16, TABLE_SIZE - 0.16),
+  new THREE.PlaneGeometry(TABLE_SIZE - 0.12, TABLE_SIZE - 0.12),
   {
     clipBias: 0.003,
     textureWidth: 512,
@@ -347,7 +377,7 @@ const tableMirror = new Reflector(
   }
 );
 tableMirror.rotation.x = -Math.PI / 2;
-tableMirror.position.y = -0.003;
+tableMirror.position.y = -0.004;
 scene.add(tableMirror);
 
 function rebuildMetalLegs(tableSize) {
@@ -394,7 +424,7 @@ function setBarStyle(style) {
   tableMesh.geometry.dispose();
   tableMesh.geometry = createBeveledTableGeometry(TABLE_SIZE, 0.36, 0.28, 0.075);
   tableMirror.geometry.dispose();
-  tableMirror.geometry = new THREE.PlaneGeometry(TABLE_SIZE - 0.16, TABLE_SIZE - 0.16);
+  tableMirror.geometry = new THREE.PlaneGeometry(TABLE_SIZE - 0.12, TABLE_SIZE - 0.12);
   rebuildMetalLegs(TABLE_SIZE);
 
   if (style === 'girasol') {
@@ -411,8 +441,9 @@ function setBarStyle(style) {
     tableMirror.visible = true;
     tableSideMat.map = null;
     tableSideMat.color.setHex(0x2c5c46);
-    tableSideMat.metalness = 0.12;
-    tableSideMat.roughness = 0.36;
+    tableSideMat.metalness = 0.04;
+    tableSideMat.roughness = 0.5;
+    tableSideMat.envMapIntensity = 0.12;
     legGroup.visible = true;
     metalLegsGroup.visible = false;
     legMat.color.setHex(0x1b221e);
