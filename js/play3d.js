@@ -1118,9 +1118,10 @@ function screenToTable(clientX, clientY) {
 }
 
 const activePointers = new Map();
-let dragMode = null; // 'aim' | 'slide' | 'orbit' | 'pinch' | null
+let dragMode = null; // 'disc-pending' | 'aim' | 'slide' | 'orbit' | 'pinch' | null
 let dragStartPx = null;
 let dragCurrPx = null;
+let slideOffset = 0;
 let orbitStart = null;
 let pinchStartDist = 0;
 let pinchStartZoom = 1;
@@ -1181,14 +1182,15 @@ renderer.domElement.addEventListener('pointerdown', (e) => {
     );
     raycaster.setFromCamera(ndc, camera);
 
-    // 1. Check direct hit on the player's ready disc (or very tight margin around it)
+    // 1. Check direct hit on the player's ready disc
     const discHits = raycaster.intersectObject(activeDisc.mesh, false);
     const hit = screenToTable(e.clientX, e.clientY);
     const discDist = hit ? Math.hypot(hit.x - activeDisc.x, hit.z - activeDisc.z) : Infinity;
     if (discHits.length > 0 || discDist <= DISC_R * 1.35) {
-      dragMode = 'aim';
+      dragMode = 'disc-pending';
       dragStartPx = { x: e.clientX, y: e.clientY };
       dragCurrPx = { x: e.clientX, y: e.clientY };
+      slideOffset = hit ? activeDisc.x - hit.x : 0;
       lastAimVec = { dx: 0, dz: 0, power: 0 };
       return;
     }
@@ -1198,6 +1200,7 @@ renderer.domElement.addEventListener('pointerdown', (e) => {
     const handleDist = hit ? Math.hypot(hit.x - activeDisc.x, hit.z - HANDLE_Z) : Infinity;
     if (handleHits.length > 0 || handleDist <= 0.65) {
       dragMode = 'slide';
+      slideOffset = hit ? activeDisc.x - hit.x : 0;
       return;
     }
   }
@@ -1220,6 +1223,21 @@ renderer.domElement.addEventListener('pointermove', (e) => {
     return;
   }
 
+  if (dragMode === 'disc-pending' && activeDisc) {
+    const dx = e.clientX - dragStartPx.x;
+    const dy = e.clientY - dragStartPx.y;
+    if (Math.hypot(dx, dy) >= 8) {
+      // Predominantly horizontal along the edge => slide position; pulling back => aim & shoot
+      if (Math.abs(dx) > Math.abs(dy) * 1.4) {
+        dragMode = 'slide';
+      } else {
+        dragMode = 'aim';
+      }
+    } else {
+      return;
+    }
+  }
+
   if (dragMode === 'aim' && activeDisc) {
     dragCurrPx = { x: e.clientX, y: e.clientY };
     lastAimVec = computeAimFromScreenDrag();
@@ -1240,7 +1258,7 @@ renderer.domElement.addEventListener('pointermove', (e) => {
     }
   } else if (dragMode === 'slide' && activeDisc) {
     const hit = screenToTable(e.clientX, e.clientY);
-    if (hit) setDiscLateralX(hit.x);
+    if (hit) setDiscLateralX(hit.x + slideOffset);
   } else if (dragMode === 'orbit' && orbitStart) {
     const dx = e.clientX - orbitStart.x;
     const dy = e.clientY - orbitStart.y;
