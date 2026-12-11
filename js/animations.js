@@ -2,60 +2,20 @@
   'use strict';
 
   const COLORS = {
-    tableBg: '#e9e5dc',
-    tableBorder: '#7c756a',
-    saqueLine: 'rgba(130, 96, 48, 0.5)',
+    tableBg: '#5c626b',
+    tableBorder: '#79808a',
+    saqueLine: 'rgba(235, 200, 145, 0.5)',
     boliche: '#b8323e',
     bolicheHi: '#dc505c',
-    light: '#cf9753',
-    lightHi: '#ecc38d',
-    dark: '#222428',
-    darkHi: '#454952',
-    ring: 'rgba(35, 38, 42, 0.35)',
-    winRing: 'rgba(184, 50, 62, 0.72)',
-    danger: '#d92b3a',
-    ok: '#1e8e46',
+    light: '#d8a96e',
+    lightHi: '#eed1a7',
+    dark: '#232528',
+    darkHi: '#42464d',
+    ring: 'rgba(255, 255, 255, 0.35)',
+    winRing: 'rgba(235, 200, 145, 0.85)',
+    danger: '#ff5b69',
+    ok: '#64d98a',
   };
-
-  // Cached procedural marble bar-table pattern
-  let marblePattern = null;
-  function getMarblePattern(ctx) {
-    if (marblePattern) return marblePattern;
-    const mc = document.createElement('canvas');
-    mc.width = 256;
-    mc.height = 256;
-    const mctx = mc.getContext('2d');
-    mctx.fillStyle = COLORS.tableBg;
-    mctx.fillRect(0, 0, 256, 256);
-
-    // Soft mineral clouds
-    for (let i = 0; i < 18; i++) {
-      const x = (i * 73) % 256;
-      const y = (i * 137) % 256;
-      const r = 30 + (i % 4) * 18;
-      const g = mctx.createRadialGradient(x, y, 0, x, y, r);
-      g.addColorStop(0, i % 2 === 0 ? 'rgba(160, 154, 142, 0.14)' : 'rgba(255, 255, 255, 0.25)');
-      g.addColorStop(1, 'rgba(0,0,0,0)');
-      mctx.fillStyle = g;
-      mctx.beginPath();
-      mctx.arc(x, y, r, 0, Math.PI * 2);
-      mctx.fill();
-    }
-
-    // Delicate marble veins
-    mctx.strokeStyle = 'rgba(135, 128, 118, 0.18)';
-    mctx.lineWidth = 1.1;
-    for (let v = 0; v < 5; v++) {
-      mctx.beginPath();
-      const y0 = 24 + v * 48;
-      mctx.moveTo(0, y0);
-      mctx.bezierCurveTo(75, y0 - 18, 165, y0 + 22, 256, y0 - 6);
-      mctx.stroke();
-    }
-
-    marblePattern = ctx.createPattern(mc, 'repeat');
-    return marblePattern;
-  }
 
   function easeOutCubic(t) {
     return 1 - Math.pow(1 - Math.min(1, Math.max(0, t)), 3);
@@ -72,7 +32,7 @@
     // Shadow
     ctx.beginPath();
     ctx.arc(x + 1.5, y + 2.5, r, 0, Math.PI * 2);
-    ctx.fillStyle = 'rgba(0,0,0,0.28)';
+    ctx.fillStyle = 'rgba(0,0,0,0.36)';
     ctx.fill();
 
     // Body
@@ -93,24 +53,9 @@
     ctx.fillStyle = grad;
     ctx.fill();
 
-    // Subtle procedural wood grain on light & boliche discs
-    if (type === 'light' || type === 'boliche') {
-      ctx.save();
-      ctx.clip();
-      ctx.strokeStyle = type === 'light' ? 'rgba(128, 78, 28, 0.22)' : 'rgba(90, 12, 20, 0.18)';
-      ctx.lineWidth = 1;
-      for (let g = -r + 3; g < r; g += 4.5) {
-        ctx.beginPath();
-        ctx.moveTo(x - r, y + g);
-        ctx.quadraticCurveTo(x, y + g + 2, x + r, y + g - 1);
-        ctx.stroke();
-      }
-      ctx.restore();
-    }
-
     // Subtle rim
-    ctx.lineWidth = outline ? 2.5 : 1.2;
-    ctx.strokeStyle = outline || (type === 'dark' ? 'rgba(0,0,0,0.5)' : 'rgba(90,56,20,0.35)');
+    ctx.lineWidth = outline ? 2.5 : 1;
+    ctx.strokeStyle = outline || (type === 'dark' ? 'rgba(255,255,255,0.22)' : 'rgba(0,0,0,0.24)');
     ctx.stroke();
 
     ctx.restore();
@@ -118,9 +63,9 @@
 
   function drawSquareTable(ctx, x, y, w, h, saqueMargin = 18) {
     ctx.save();
-    ctx.fillStyle = getMarblePattern(ctx) || COLORS.tableBg;
+    ctx.fillStyle = COLORS.tableBg;
     ctx.strokeStyle = COLORS.tableBorder;
-    ctx.lineWidth = 3.5;
+    ctx.lineWidth = 3;
     ctx.beginPath();
     ctx.roundRect(x, y, w, h, 10);
     ctx.fill();
@@ -137,9 +82,9 @@
 
   function drawRoundTable(ctx, cx, cy, r, saqueMargin = 18) {
     ctx.save();
-    ctx.fillStyle = getMarblePattern(ctx) || COLORS.tableBg;
+    ctx.fillStyle = COLORS.tableBg;
     ctx.strokeStyle = COLORS.tableBorder;
-    ctx.lineWidth = 3.5;
+    ctx.lineWidth = 3;
     ctx.beginPath();
     ctx.arc(cx, cy, r, 0, Math.PI * 2);
     ctx.fill();

@@ -437,11 +437,11 @@
       grad.addColorStop(0, '#dc505c');
       grad.addColorStop(1, '#b8323e');
     } else if (d.type === 'light') {
-      grad.addColorStop(0, '#ecc38d');
-      grad.addColorStop(1, '#cf9753');
+      grad.addColorStop(0, '#eed1a7');
+      grad.addColorStop(1, '#d8a96e');
     } else {
-      grad.addColorStop(0, '#454952');
-      grad.addColorStop(1, '#222428');
+      grad.addColorStop(0, '#42464d');
+      grad.addColorStop(1, '#232528');
     }
 
     ctx.beginPath();
@@ -449,66 +449,10 @@
     ctx.fillStyle = grad;
     ctx.fill();
 
-    // Subtle procedural wood grain on light & boliche discs
-    if (d.type === 'light' || d.type === 'boliche') {
-      ctx.save();
-      ctx.clip();
-      ctx.strokeStyle = d.type === 'light' ? 'rgba(128, 78, 28, 0.22)' : 'rgba(90, 12, 20, 0.18)';
-      ctx.lineWidth = 1;
-      for (let g = -d.r + 3; g < d.r; g += 4.5) {
-        ctx.beginPath();
-        ctx.moveTo(d.x - d.r, d.y + g);
-        ctx.quadraticCurveTo(d.x, d.y + g + 2, d.x + d.r, d.y + g - 1);
-        ctx.stroke();
-      }
-      ctx.restore();
-    }
-
-    ctx.lineWidth = d.isReady ? 2.5 : 1.2;
-    ctx.strokeStyle = d.isReady
-      ? '#b8323e'
-      : d.type === 'dark'
-        ? 'rgba(0,0,0,0.5)'
-        : 'rgba(90,56,20,0.35)';
+    ctx.lineWidth = d.isReady ? 2.5 : 1;
+    ctx.strokeStyle = d.isReady ? '#ffffff' : 'rgba(255,255,255,0.2)';
     ctx.stroke();
     ctx.restore();
-  }
-
-  let sbMarblePattern = null;
-  function getSbMarblePattern() {
-    if (sbMarblePattern) return sbMarblePattern;
-    const mc = document.createElement('canvas');
-    mc.width = 256;
-    mc.height = 256;
-    const mctx = mc.getContext('2d');
-    mctx.fillStyle = '#e9e5dc';
-    mctx.fillRect(0, 0, 256, 256);
-
-    for (let i = 0; i < 18; i++) {
-      const x = (i * 73) % 256;
-      const y = (i * 137) % 256;
-      const r = 30 + (i % 4) * 18;
-      const g = mctx.createRadialGradient(x, y, 0, x, y, r);
-      g.addColorStop(0, i % 2 === 0 ? 'rgba(160, 154, 142, 0.14)' : 'rgba(255, 255, 255, 0.25)');
-      g.addColorStop(1, 'rgba(0,0,0,0)');
-      mctx.fillStyle = g;
-      mctx.beginPath();
-      mctx.arc(x, y, r, 0, Math.PI * 2);
-      mctx.fill();
-    }
-
-    mctx.strokeStyle = 'rgba(135, 128, 118, 0.18)';
-    mctx.lineWidth = 1.1;
-    for (let v = 0; v < 5; v++) {
-      mctx.beginPath();
-      const y0 = 24 + v * 48;
-      mctx.moveTo(0, y0);
-      mctx.bezierCurveTo(75, y0 - 18, 165, y0 + 22, 256, y0 - 6);
-      mctx.stroke();
-    }
-
-    sbMarblePattern = ctx.createPattern(mc, 'repeat');
-    return sbMarblePattern;
   }
 
   function drawSeatSaqueLine(seat, isActive) {
@@ -517,11 +461,11 @@
     const color =
       seat.team === 'light'
         ? isActive
-          ? 'rgba(168, 108, 36, 0.85)'
-          : 'rgba(168, 108, 36, 0.32)'
+          ? 'rgba(235, 190, 130, 0.92)'
+          : 'rgba(235, 190, 130, 0.35)'
         : isActive
-          ? 'rgba(34, 36, 40, 0.78)'
-          : 'rgba(34, 36, 40, 0.28)';
+          ? 'rgba(220, 224, 232, 0.88)'
+          : 'rgba(220, 224, 232, 0.32)';
     ctx.strokeStyle = color;
     ctx.lineWidth = isActive ? 3 : 2;
 
@@ -547,10 +491,10 @@
 
     ctx.clearRect(0, 0, canvas.width, canvas.height);
 
-    // Table surface (light marble bar table)
+    // Table surface (clean medium slate grey)
     ctx.save();
-    ctx.fillStyle = getSbMarblePattern() || '#e9e5dc';
-    ctx.strokeStyle = '#7c756a';
+    ctx.fillStyle = '#5c626b';
+    ctx.strokeStyle = '#79808a';
     ctx.lineWidth = 4;
 
     if (tableShape === 'round') {
@@ -560,7 +504,7 @@
       ctx.stroke();
 
       ctx.setLineDash([6, 6]);
-      ctx.strokeStyle = 'rgba(120, 90, 48, 0.45)';
+      ctx.strokeStyle = 'rgba(235, 200, 145, 0.45)';
       ctx.lineWidth = 1.5;
       ctx.beginPath();
       ctx.arc(CX, CY, TABLE_R - SAQUE, 0, Math.PI * 2);
@@ -574,7 +518,7 @@
       ctx.stroke();
 
       ctx.setLineDash([6, 6]);
-      ctx.strokeStyle = 'rgba(120, 90, 48, 0.45)';
+      ctx.strokeStyle = 'rgba(235, 200, 145, 0.45)';
       ctx.lineWidth = 1.5;
       ctx.strokeRect(x + SAQUE, y + SAQUE, TABLE_SIZE - SAQUE * 2, TABLE_SIZE - SAQUE * 2);
     }
@@ -629,7 +573,7 @@
       const ringR = Math.hypot(closestItems[0].disc.x - boliche.x, closestItems[0].disc.y - boliche.y);
       ctx.save();
       ctx.setLineDash([3, 5]);
-      ctx.strokeStyle = 'rgba(34, 36, 40, 0.28)';
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.25)';
       ctx.lineWidth = 1;
       ctx.beginPath();
       ctx.arc(boliche.x, boliche.y, ringR, 0, Math.PI * 2);
@@ -637,8 +581,8 @@
 
       for (const { disc } of closestItems) {
         ctx.setLineDash([]);
-        ctx.strokeStyle = 'rgba(30, 142, 70, 0.72)';
-        ctx.lineWidth = 1.8;
+        ctx.strokeStyle = 'rgba(100, 217, 138, 0.65)';
+        ctx.lineWidth = 1.5;
         ctx.beginPath();
         ctx.arc(disc.x, disc.y, disc.r + 2.5, 0, Math.PI * 2);
         ctx.stroke();
@@ -651,7 +595,7 @@
       for (const item of revealedItems) {
         const d = item.disc;
         const color =
-          item.status === 'score' ? '#1e8e46' : item.status === 'tie' ? '#d92b3a' : '#b87614';
+          item.status === 'score' ? '#64d98a' : item.status === 'tie' ? '#ff5b69' : '#ffd27d';
         const ringR = Math.hypot(d.x - boliche.x, d.y - boliche.y);
 
         ctx.save();
