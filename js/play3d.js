@@ -88,22 +88,22 @@ function paintTableOverlay(ctx, size, saqueColor) {
 }
 
 function paintGirasolCornerStar(ctx, size) {
-  // Homage to the classic Spanish terrace-table corner brewery stamp ("ESTRELLA DEL BAR" + amber star)
+  // Corner stamp parallel to the bottom-left corner (\), star pointing inward toward table center
   ctx.save();
-  ctx.translate(size * 0.095, size * 0.895);
-  ctx.rotate(-Math.PI / 4);
+  ctx.translate(size * 0.082, size * 0.918);
+  ctx.rotate(Math.PI / 4);
 
-  // 5-pointed amber-gold star outline
+  // 5-pointed amber-gold star outline above the text (toward table center)
   ctx.strokeStyle = 'rgba(232, 168, 72, 0.92)';
-  ctx.lineWidth = 3.2;
+  ctx.lineWidth = 2.2;
   ctx.beginPath();
-  const outerR = 16;
-  const innerR = 6.8;
+  const outerR = 10.5;
+  const innerR = 4.4;
   for (let i = 0; i < 10; i++) {
     const r = i % 2 === 0 ? outerR : innerR;
     const a = -Math.PI / 2 + (i * Math.PI) / 5;
     const x = Math.cos(a) * r;
-    const y = Math.sin(a) * r - 14;
+    const y = Math.sin(a) * r - 17;
     if (i === 0) ctx.moveTo(x, y);
     else ctx.lineTo(x, y);
   }
@@ -111,11 +111,11 @@ function paintGirasolCornerStar(ctx, size) {
   ctx.stroke();
 
   ctx.fillStyle = 'rgba(248, 250, 248, 0.9)';
-  ctx.font = '800 16px Outfit, sans-serif';
+  ctx.font = '800 13px Outfit, sans-serif';
   ctx.textAlign = 'center';
-  ctx.fillText('ESTRELLA', 0, 14);
-  ctx.font = '700 9px Outfit, sans-serif';
-  ctx.fillText('DEL BAR', 0, 25);
+  ctx.fillText('ESTRELLA', 0, 3);
+  ctx.font = '700 6.5px Outfit, sans-serif';
+  ctx.fillText('DEL BAR', 0, 11);
   ctx.restore();
 }
 
