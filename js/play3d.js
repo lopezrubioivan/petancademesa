@@ -45,7 +45,7 @@ sun.shadow.camera.bottom = -7;
 scene.add(sun);
 
 /* =========================================================
-   PROCEDURAL TEXTURES (PRO SLATE TABLE & WOOD GRAINS)
+   TABLE TEXTURE (NANO BANANA PHOTO-STONE + LÍNEA DE SAQUE)
    ========================================================= */
 function makeStoneTableTextures() {
   const size = 1024;
@@ -54,85 +54,41 @@ function makeStoneTableTextures() {
   c.height = size;
   const ctx = c.getContext('2d');
 
-  // Base warm-slate stone gradient
-  const grad = ctx.createRadialGradient(size * 0.45, size * 0.45, size * 0.08, size * 0.5, size * 0.5, size * 0.72);
-  grad.addColorStop(0, '#727880');
-  grad.addColorStop(0.7, '#646970');
-  grad.addColorStop(1, '#545960');
-  ctx.fillStyle = grad;
+  function paintOverlay() {
+    // Subtle inner edge bevel shadow
+    ctx.strokeStyle = 'rgba(0, 0, 0, 0.22)';
+    ctx.lineWidth = 10;
+    ctx.strokeRect(5, 5, size - 10, size - 10);
+
+    // Dashed línea de saque (inset 7% of table width)
+    const pad = size * 0.07;
+    ctx.strokeStyle = 'rgba(110, 78, 36, 0.65)';
+    ctx.lineWidth = 4;
+    ctx.setLineDash([18, 14]);
+    ctx.strokeRect(pad, pad, size - pad * 2, size - pad * 2);
+    ctx.setLineDash([]);
+  }
+
+  ctx.fillStyle = '#bdb7ab';
   ctx.fillRect(0, 0, size, size);
-
-  // Soft mineral mottling / slate patches
-  for (let i = 0; i < 160; i++) {
-    const x = Math.random() * size;
-    const y = Math.random() * size;
-    const r = 18 + Math.random() * 65;
-    const g = ctx.createRadialGradient(x, y, 0, x, y, r);
-    const bright = Math.random() > 0.5;
-    g.addColorStop(0, bright ? 'rgba(255,255,255,0.032)' : 'rgba(0,0,0,0.04)');
-    g.addColorStop(1, 'rgba(0,0,0,0)');
-    ctx.fillStyle = g;
-    ctx.beginPath();
-    ctx.arc(x, y, r, 0, Math.PI * 2);
-    ctx.fill();
-  }
-
-  // Subtle mineral veins
-  ctx.save();
-  ctx.strokeStyle = 'rgba(255, 255, 255, 0.035)';
-  for (let i = 0; i < 14; i++) {
-    ctx.lineWidth = 0.8 + Math.random() * 1.4;
-    ctx.beginPath();
-    let vx = Math.random() * size;
-    let vy = Math.random() * size;
-    ctx.moveTo(vx, vy);
-    for (let s = 0; s < 5; s++) {
-      vx += (Math.random() - 0.5) * 180;
-      vy += (Math.random() - 0.5) * 180;
-      ctx.lineTo(vx, vy);
-    }
-    ctx.stroke();
-  }
-  ctx.restore();
-
-  // Fine stone grain speckles
-  for (let i = 0; i < 9000; i++) {
-    const x = Math.random() * size;
-    const y = Math.random() * size;
-    const a = Math.random() * 0.055;
-    ctx.fillStyle = Math.random() > 0.5 ? `rgba(255,255,255,${a})` : `rgba(0,0,0,${a})`;
-    ctx.fillRect(x, y, 1.5, 1.5);
-  }
-
-  // Subtle inner edge bevel shadow
-  ctx.strokeStyle = 'rgba(0, 0, 0, 0.25)';
-  ctx.lineWidth = 10;
-  ctx.strokeRect(5, 5, size - 10, size - 10);
-
-  // Dashed línea de saque (inset 7% of table width)
-  const pad = size * 0.07;
-  ctx.strokeStyle = 'rgba(235, 200, 145, 0.52)';
-  ctx.lineWidth = 4;
-  ctx.setLineDash([18, 14]);
-  ctx.strokeRect(pad, pad, size - pad * 2, size - pad * 2);
+  paintOverlay();
 
   const map = new THREE.CanvasTexture(c);
   map.anisotropy = 8;
+  map.colorSpace = THREE.SRGBColorSpace;
 
-  // Bump map for subtle slate micro-relief
-  const b = document.createElement('canvas');
-  b.width = 512;
-  b.height = 512;
-  const bctx = b.getContext('2d');
-  bctx.fillStyle = '#808080';
-  bctx.fillRect(0, 0, 512, 512);
-  for (let i = 0; i < 6000; i++) {
-    const v = 110 + Math.floor(Math.random() * 36);
-    bctx.fillStyle = `rgb(${v},${v},${v})`;
-    bctx.fillRect(Math.random() * 512, Math.random() * 512, 2, 2);
-  }
-  const bumpMap = new THREE.CanvasTexture(b);
+  const bumpMap = new THREE.Texture();
   bumpMap.anisotropy = 4;
+
+  const img = new Image();
+  img.onload = () => {
+    ctx.drawImage(img, 0, 0, size, size);
+    paintOverlay();
+    map.needsUpdate = true;
+    bumpMap.image = img;
+    bumpMap.needsUpdate = true;
+  };
+  img.src = 'assets/table3d-albedo.jpg';
 
   return { map, bumpMap };
 }
@@ -173,14 +129,14 @@ const BOLICHE_R = 0.48;
 const BOLICHE_H = 0.2;
 
 const tableGeo = new THREE.BoxGeometry(TABLE_SIZE, 0.35, TABLE_SIZE);
-const tableSideMat = new THREE.MeshStandardMaterial({ color: 0x353940, roughness: 0.72 });
+const tableSideMat = new THREE.MeshStandardMaterial({ color: 0x736d63, roughness: 0.72 });
 const stoneTex = makeStoneTableTextures();
 const tableTopMat = new THREE.MeshStandardMaterial({
   map: stoneTex.map,
   bumpMap: stoneTex.bumpMap,
-  bumpScale: 0.015,
-  roughness: 0.62,
-  metalness: 0.04,
+  bumpScale: 0.012,
+  roughness: 0.65,
+  metalness: 0.03,
 });
 const tableMesh = new THREE.Mesh(tableGeo, [
   tableSideMat,
