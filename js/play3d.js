@@ -450,66 +450,6 @@ aimGroup.position.y = 0.02;
 aimGroup.visible = false;
 scene.add(aimGroup);
 
-// 3D Draggable lateral position handle with the official hand emblem, placed outside the player's edge
-const HANDLE_Z = HALF + 0.42;
-const lateralHandle = new THREE.Group();
-const handleMat = new THREE.MeshStandardMaterial({
-  color: 0xb8323e,
-  roughness: 0.35,
-  metalness: 0.08,
-});
-const handleKnob = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.33, 0.045, 32), handleMat);
-handleKnob.castShadow = true;
-lateralHandle.add(handleKnob);
-
-const handCanvas = document.createElement('canvas');
-handCanvas.width = 256;
-handCanvas.height = 256;
-const handTex = new THREE.CanvasTexture(handCanvas);
-handTex.colorSpace = THREE.SRGBColorSpace;
-const handImg = new Image();
-handImg.onload = () => {
-  const hctx = handCanvas.getContext('2d');
-  hctx.clearRect(0, 0, 256, 256);
-  hctx.drawImage(handImg, 12, 12, 232, 232);
-  handTex.needsUpdate = true;
-};
-handImg.src = 'assets/hand-emblem.svg';
-
-const handPlane = new THREE.Mesh(
-  new THREE.PlaneGeometry(0.56, 0.56),
-  new THREE.MeshBasicMaterial({ map: handTex, transparent: true, depthWrite: false })
-);
-handPlane.rotation.x = -Math.PI / 2;
-handPlane.position.y = 0.03;
-lateralHandle.add(handPlane);
-
-function createFlatArrowGeometry() {
-  const s = new THREE.Shape();
-  s.moveTo(0.2, 0);
-  s.lineTo(0, 0.11);
-  s.lineTo(0, -0.11);
-  s.closePath();
-  const g = new THREE.ExtrudeGeometry(s, { depth: 0.022, bevelEnabled: false });
-  g.rotateX(-Math.PI / 2);
-  g.translate(0, -0.011, 0);
-  return g;
-}
-
-const flatArrowGeo = createFlatArrowGeometry();
-const arrowR = new THREE.Mesh(flatArrowGeo, handleMat);
-arrowR.position.set(0.38, 0, 0);
-lateralHandle.add(arrowR);
-
-const arrowL = new THREE.Mesh(flatArrowGeo, handleMat);
-arrowL.rotation.y = Math.PI;
-arrowL.position.set(-0.38, 0, 0);
-lateralHandle.add(arrowL);
-
-lateralHandle.position.set(0, 0.025, HANDLE_Z);
-lateralHandle.visible = false;
-scene.add(lateralHandle);
-
 /* =========================================================
    GAME STATE & PHYSICS
    ========================================================= */
@@ -1197,7 +1137,7 @@ renderer.domElement.addEventListener('pointerdown', (e) => {
     );
     raycaster.setFromCamera(ndc, camera);
 
-    // 1. Check direct hit on the player's ready disc
+    // Direct hit on the player's ready disc
     const discHits = raycaster.intersectObject(activeDisc.mesh, false);
     const hit = screenToTable(e.clientX, e.clientY);
     const discDist = hit ? Math.hypot(hit.x - activeDisc.x, hit.z - activeDisc.z) : Infinity;
@@ -1207,15 +1147,6 @@ renderer.domElement.addEventListener('pointerdown', (e) => {
       dragCurrPx = { x: e.clientX, y: e.clientY };
       slideOffset = hit ? activeDisc.x - hit.x : 0;
       lastAimVec = { dx: 0, dz: 0, power: 0 };
-      return;
-    }
-
-    // 2. Check direct hit on the 3D lateral handle
-    const handleHits = raycaster.intersectObjects(lateralHandle.children, true);
-    const handleDist = hit ? Math.hypot(hit.x - activeDisc.x, hit.z - HANDLE_Z) : Infinity;
-    if (handleHits.length > 0 || handleDist <= 0.65) {
-      dragMode = 'slide';
-      slideOffset = hit ? activeDisc.x - hit.x : 0;
       return;
     }
   }
@@ -1418,12 +1349,10 @@ function animate() {
     }
   }
 
-  // Show/hide 3D lateral handle synced with activeDisc
-  const showHandle =
-    !roundOver && !isMoving && !waitingDrawChoice && turn === 'player' && activeDisc;
-  lateralHandle.visible = Boolean(showHandle);
-  if (showHandle) {
-    lateralHandle.position.x = activeDisc.x;
+  // Smoothly lift activeDisc while sliding laterally, and drop it back down when released
+  if (activeDisc && !isMoving) {
+    const targetY = dragMode === 'slide' ? DISC_H / 2 + 0.18 : DISC_H / 2;
+    activeDisc.mesh.position.y += (targetY - activeDisc.mesh.position.y) * 0.25;
   }
 
   // Orbiting 3D camera with zoom & pitch, scaled so full table fits on narrow screens
