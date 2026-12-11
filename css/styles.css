@@ -120,6 +120,11 @@ body {
   color: #ffffff;
 }
 
+.quick-nav a.is-active:not(.nav-pill) {
+  background: var(--wood-light);
+  color: #1c1d1f;
+}
+
 .quick-nav a.nav-pill {
   background: var(--accent);
   color: #ffffff;
@@ -127,6 +132,10 @@ body {
 
 .quick-nav a.nav-pill:hover {
   background: var(--accent-hover);
+}
+
+.quick-nav a.nav-pill.is-active {
+  box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.45);
 }
 
 /* Main container */
