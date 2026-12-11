@@ -279,17 +279,17 @@ function makeWoodTexture(baseColor, grainColor, alpha = 0.24) {
    TABLE & ENVIRONMENT MESHES
    ========================================================= */
 const BAR_CONFIGS = {
-  girasol: { size: 9.0, friction: 0.902 },
-  stone: { size: 10.0, friction: 0.895 },
-  metal: { size: 8.6, friction: 0.912 },
-  wood: { size: 11.2, friction: 0.878 },
+  girasol: { size: 10.0, friction: 0.904 },
+  stone: { size: 10.8, friction: 0.896 },
+  metal: { size: 9.2, friction: 0.914 },
+  wood: { size: 12.0, friction: 0.882 },
 };
 
-const DISC_R = 0.34;
-const DISC_H = 0.16;
-const BOLICHE_R = 0.48;
-const BOLICHE_H = 0.2;
-const SAQUE = DISC_R * 2; // 0.68 ("a una ficha de distancia del borde de la mesa")
+const DISC_R = 0.25;
+const DISC_H = 0.12;
+const BOLICHE_R = 0.36;
+const BOLICHE_H = 0.15;
+const SAQUE = DISC_R * 2; // 0.50 ("a una ficha de distancia del borde de la mesa")
 
 let currentBar = 'girasol';
 let TABLE_SIZE = BAR_CONFIGS.girasol.size;
@@ -644,11 +644,11 @@ function createBeveledDiscGeometry(radius, height, bevel = 0.042) {
   return geo;
 }
 
-const geoPlayerDisc = createBeveledDiscGeometry(DISC_R, DISC_H, 0.04);
-const geoBolicheDisc = createBeveledDiscGeometry(BOLICHE_R, BOLICHE_H, 0.05);
+const geoPlayerDisc = createBeveledDiscGeometry(DISC_R, DISC_H, 0.03);
+const geoBolicheDisc = createBeveledDiscGeometry(BOLICHE_R, BOLICHE_H, 0.04);
 
 // Closest-disc indicator ring on the table
-const closestRingGeo = new THREE.RingGeometry(0.45, 0.5, 48);
+const closestRingGeo = new THREE.RingGeometry(DISC_R + 0.06, DISC_R + 0.11, 48);
 closestRingGeo.rotateX(-Math.PI / 2);
 const closestRingMat = new THREE.MeshBasicMaterial({
   color: 0x64d98a,
