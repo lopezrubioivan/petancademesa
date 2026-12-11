@@ -75,14 +75,14 @@ pmrem.dispose();
    TABLE TEXTURE (NANO BANANA PHOTO-STONE + LÍNEA DE SAQUE)
    ========================================================= */
 function paintTableOverlay(ctx, size, saqueColor) {
-  ctx.strokeStyle = 'rgba(0, 0, 0, 0.22)';
-  ctx.lineWidth = 10;
-  ctx.strokeRect(5, 5, size - 10, size - 10);
+  ctx.strokeStyle = 'rgba(0, 0, 0, 0.08)';
+  ctx.lineWidth = 6;
+  ctx.strokeRect(3, 3, size - 6, size - 6);
 
   const pad = size * 0.07;
   ctx.strokeStyle = saqueColor;
-  ctx.lineWidth = 4;
-  ctx.setLineDash([18, 14]);
+  ctx.lineWidth = 2.5;
+  ctx.setLineDash([14, 16]);
   ctx.strokeRect(pad, pad, size - pad * 2, size - pad * 2);
   ctx.setLineDash([]);
 }
@@ -94,9 +94,9 @@ function makeStoneTableTextures() {
   c.height = size;
   const ctx = c.getContext('2d');
 
-  ctx.fillStyle = '#bdb7ab';
+  ctx.fillStyle = '#dcd5c7';
   ctx.fillRect(0, 0, size, size);
-  paintTableOverlay(ctx, size, 'rgba(110, 78, 36, 0.65)');
+  paintTableOverlay(ctx, size, 'rgba(110, 78, 36, 0.3)');
 
   const map = new THREE.CanvasTexture(c);
   map.anisotropy = 8;
@@ -108,7 +108,7 @@ function makeStoneTableTextures() {
   const img = new Image();
   img.onload = () => {
     ctx.drawImage(img, 0, 0, size, size);
-    paintTableOverlay(ctx, size, 'rgba(110, 78, 36, 0.65)');
+    paintTableOverlay(ctx, size, 'rgba(110, 78, 36, 0.3)');
     map.needsUpdate = true;
     bumpMap.image = img;
     bumpMap.needsUpdate = true;
@@ -155,7 +155,7 @@ function makeMetalTableTextures() {
     }
   }
 
-  paintTableOverlay(ctx, size, 'rgba(30, 34, 40, 0.6)');
+  paintTableOverlay(ctx, size, 'rgba(30, 34, 40, 0.32)');
   const map = new THREE.CanvasTexture(c);
   map.anisotropy = 8;
   map.colorSpace = THREE.SRGBColorSpace;
@@ -200,7 +200,7 @@ function makeWoodPlanksTableTextures() {
     }
   });
 
-  paintTableOverlay(ctx, size, 'rgba(248, 236, 214, 0.68)');
+  paintTableOverlay(ctx, size, 'rgba(248, 236, 214, 0.34)');
   const map = new THREE.CanvasTexture(c);
   map.anisotropy = 8;
   map.colorSpace = THREE.SRGBColorSpace;
@@ -286,8 +286,13 @@ function createBeveledTableGeometry(size, thickness, cornerR = 0.28, bevel = 0.0
 }
 
 const tableGeo = createBeveledTableGeometry(TABLE_SIZE, 0.36, 0.28, 0.075);
-const tableSideMat = new THREE.MeshStandardMaterial({ color: 0x6f695f, roughness: 0.42, metalness: 0.1 });
 const stoneTex = makeStoneTableTextures();
+const tableSideMat = new THREE.MeshStandardMaterial({
+  color: 0xd2cabd,
+  roughness: 0.56,
+  metalness: 0.02,
+  envMapIntensity: 0.2,
+});
 let metalTex = null;
 let woodTableTex = null;
 
@@ -315,9 +320,9 @@ function setBarStyle(style) {
     tableTopMat.clearcoat = 0.35;
     tableTopMat.clearcoatRoughness = 0.22;
     tableTopMat.envMapIntensity = 0.65;
-    tableSideMat.color.setHex(0xb8bec6);
-    tableSideMat.metalness = 0.8;
-    tableSideMat.roughness = 0.25;
+    tableSideMat.color.setHex(0xb4bac2);
+    tableSideMat.metalness = 0.75;
+    tableSideMat.roughness = 0.28;
     legMesh.material.color.setHex(0xa8aeb6);
     legMesh.material.metalness = 0.75;
     FRICTION = 0.912;
@@ -331,9 +336,9 @@ function setBarStyle(style) {
     tableTopMat.clearcoat = 0.24;
     tableTopMat.clearcoatRoughness = 0.36;
     tableTopMat.envMapIntensity = 0.25;
-    tableSideMat.color.setHex(0x8e5d32);
+    tableSideMat.color.setHex(0xa27144);
     tableSideMat.metalness = 0.02;
-    tableSideMat.roughness = 0.58;
+    tableSideMat.roughness = 0.56;
     legMesh.material.color.setHex(0x1c1e22);
     legMesh.material.metalness = 0.1;
     FRICTION = 0.878;
@@ -346,9 +351,9 @@ function setBarStyle(style) {
     tableTopMat.clearcoat = 0.16;
     tableTopMat.clearcoatRoughness = 0.42;
     tableTopMat.envMapIntensity = 0.2;
-    tableSideMat.color.setHex(0x6f695f);
-    tableSideMat.metalness = 0.1;
-    tableSideMat.roughness = 0.42;
+    tableSideMat.color.setHex(0xd2cabd);
+    tableSideMat.metalness = 0.02;
+    tableSideMat.roughness = 0.56;
     legMesh.material.color.setHex(0x222428);
     legMesh.material.metalness = 0.1;
     FRICTION = 0.895;
