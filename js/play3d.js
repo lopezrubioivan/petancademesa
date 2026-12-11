@@ -530,8 +530,10 @@ let aiTimeout = null;
 
 // Camera orbit & zoom state
 let camYaw = 0;       // radians around Y
-let camPitch = 0.56;  // elevation angle (0.22 = low, 1.35 = top-down)
+let camPitch = 0.56;  // elevation angle
 let camZoom = 1.0;    // 0.55 (zoom in) .. 1.6 (zoom out)
+let camTravelTarget = null; // { yaw, pitch, zoom } when auto-traveling
+let savedPlayerCam = null;
 let discRatio = 0;    // -1..1
 const keys = { left: false, right: false };
 
@@ -648,6 +650,10 @@ function startRound(openingTeam = 'player') {
   elDrawChoice.style.display = 'none';
   isDrawPhase = false;
   waitingDrawChoice = false;
+  if (savedPlayerCam) {
+    camTravelTarget = { ...savedPlayerCam };
+    savedPlayerCam = null;
+  }
 
   // Boliche in center
   const bMesh = createDiscMesh('boliche');
@@ -847,6 +853,10 @@ function finishRoundByScoring() {
   elTurn.textContent = 'Recuento de puntos';
   elMsg.textContent = 'Midiendo distancias desde el boliche...';
 
+  // Smooth camera traveling to an elevated, centered overview before revealing scoring discs
+  savedPlayerCam = { yaw: camYaw, pitch: camPitch, zoom: camZoom };
+  camTravelTarget = { yaw: 0, pitch: 1.24, zoom: 0.98 };
+
   function addHighlightRing(disc, color) {
     const ringGeo = new THREE.RingGeometry(DISC_R + 0.06, DISC_R + 0.13, 40);
     ringGeo.rotateX(-Math.PI / 2);
@@ -886,7 +896,7 @@ function finishRoundByScoring() {
     }
   }
 
-  revealTimer = setTimeout(stepReveal, 500);
+  revealTimer = setTimeout(stepReveal, 1000);
 }
 
 function performAIShot() {
@@ -1211,6 +1221,7 @@ renderer.domElement.addEventListener('pointerdown', (e) => {
   }
 
   // Otherwise: orbit the 3D camera
+  camTravelTarget = null;
   dragMode = 'orbit';
   orbitStart = { x: e.clientX, y: e.clientY, yaw: camYaw, pitch: camPitch };
 });
@@ -1382,10 +1393,29 @@ function animate() {
   requestAnimationFrame(animate);
 
   if (keys.left) {
+    camTravelTarget = null;
     camYaw = Math.max(-0.95, camYaw - 0.025);
   }
   if (keys.right) {
+    camTravelTarget = null;
     camYaw = Math.min(0.95, camYaw + 0.025);
+  }
+
+  // Smooth camera traveling (e.g. elevated centered view for end-of-round scoring)
+  if (camTravelTarget) {
+    camYaw += (camTravelTarget.yaw - camYaw) * 0.085;
+    camPitch += (camTravelTarget.pitch - camPitch) * 0.085;
+    camZoom += (camTravelTarget.zoom - camZoom) * 0.085;
+    if (
+      Math.abs(camTravelTarget.yaw - camYaw) < 0.004 &&
+      Math.abs(camTravelTarget.pitch - camPitch) < 0.004 &&
+      Math.abs(camTravelTarget.zoom - camZoom) < 0.004
+    ) {
+      camYaw = camTravelTarget.yaw;
+      camPitch = camTravelTarget.pitch;
+      camZoom = camTravelTarget.zoom;
+      camTravelTarget = null;
+    }
   }
 
   // Show/hide 3D lateral handle synced with activeDisc
