@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { Reflector } from 'three/addons/objects/Reflector.js';
 
 const container = document.getElementById('scene-container');
 const elTurn = document.getElementById('hud-turn');
@@ -85,6 +86,37 @@ function paintTableOverlay(ctx, size, saqueColor) {
   ctx.setLineDash([14, 16]);
   ctx.strokeRect(pad, pad, size - pad * 2, size - pad * 2);
   ctx.setLineDash([]);
+}
+
+function makeGirasolTableTextures() {
+  const size = 1024;
+  const c = document.createElement('canvas');
+  c.width = size;
+  c.height = size;
+  const ctx = c.getContext('2d');
+
+  ctx.fillStyle = '#30614b';
+  ctx.fillRect(0, 0, size, size);
+  paintTableOverlay(ctx, size, 'rgba(232, 244, 236, 0.28)');
+
+  const map = new THREE.CanvasTexture(c);
+  map.anisotropy = 8;
+  map.colorSpace = THREE.SRGBColorSpace;
+
+  const bumpMap = new THREE.Texture();
+  bumpMap.anisotropy = 4;
+
+  const img = new Image();
+  img.onload = () => {
+    ctx.drawImage(img, 0, 0, size, size);
+    paintTableOverlay(ctx, size, 'rgba(232, 244, 236, 0.28)');
+    map.needsUpdate = true;
+    bumpMap.image = img;
+    bumpMap.needsUpdate = true;
+  };
+  img.src = 'assets/table3d-girasol.jpg';
+
+  return { map, bumpMap };
 }
 
 function makeStoneTableTextures() {
@@ -265,32 +297,70 @@ function createBeveledTableGeometry(size, thickness, cornerR = 0.28, bevel = 0.0
 }
 
 const tableGeo = createBeveledTableGeometry(TABLE_SIZE, 0.36, 0.28, 0.075);
+const girasolTex = makeGirasolTableTextures();
 const stoneTex = makeStoneTableTextures();
 const tableSideMat = new THREE.MeshStandardMaterial({
-  color: 0xd2cabd,
-  roughness: 0.56,
-  metalness: 0.02,
-  envMapIntensity: 0.2,
+  color: 0x2c5c46,
+  roughness: 0.36,
+  metalness: 0.12,
+  envMapIntensity: 0.25,
 });
 let metalTex = null;
 let woodTableTex = null;
 
 const tableTopMat = new THREE.MeshPhysicalMaterial({
-  map: stoneTex.map,
-  bumpMap: stoneTex.bumpMap,
-  bumpScale: 0.006,
-  roughness: 0.54,
-  metalness: 0.02,
-  clearcoat: 0.16,
-  clearcoatRoughness: 0.42,
-  envMapIntensity: 0.2,
+  map: girasolTex.map,
+  bumpMap: girasolTex.bumpMap,
+  bumpScale: 0.005,
+  roughness: 0.34,
+  metalness: 0.06,
+  clearcoat: 0.45,
+  clearcoatRoughness: 0.22,
+  envMapIntensity: 0.25,
+  transparent: true,
+  opacity: 0.85,
 });
 const tableMesh = new THREE.Mesh(tableGeo, [tableTopMat, tableSideMat]);
 tableMesh.receiveShadow = true;
 scene.add(tableMesh);
 
+// Planar mirror just below the top surface for subtle real-time disc reflections on glossy tables (El Girasol)
+const tableMirror = new Reflector(
+  new THREE.PlaneGeometry(TABLE_SIZE - 0.16, TABLE_SIZE - 0.16),
+  {
+    clipBias: 0.003,
+    textureWidth: 512,
+    textureHeight: 512,
+    color: 0x3b6e56,
+  }
+);
+tableMirror.rotation.x = -Math.PI / 2;
+tableMirror.position.y = -0.003;
+scene.add(tableMirror);
+
 function setBarStyle(style) {
-  if (style === 'metal') {
+  if (style === 'girasol') {
+    tableTopMat.map = girasolTex.map;
+    tableTopMat.bumpMap = girasolTex.bumpMap;
+    tableTopMat.bumpScale = 0.005;
+    tableTopMat.roughness = 0.34;
+    tableTopMat.metalness = 0.06;
+    tableTopMat.clearcoat = 0.45;
+    tableTopMat.clearcoatRoughness = 0.22;
+    tableTopMat.envMapIntensity = 0.25;
+    tableTopMat.transparent = true;
+    tableTopMat.opacity = 0.85;
+    tableMirror.visible = true;
+    tableSideMat.map = null;
+    tableSideMat.color.setHex(0x2c5c46);
+    tableSideMat.metalness = 0.12;
+    tableSideMat.roughness = 0.36;
+    legGroup.visible = true;
+    metalLegsGroup.visible = false;
+    legMat.color.setHex(0x1b221e);
+    legMat.metalness = 0.18;
+    FRICTION = 0.902;
+  } else if (style === 'metal') {
     if (!metalTex) metalTex = makeMetalTableTextures();
     tableTopMat.map = metalTex.map;
     tableTopMat.bumpMap = null;
@@ -299,6 +369,9 @@ function setBarStyle(style) {
     tableTopMat.clearcoat = 0.35;
     tableTopMat.clearcoatRoughness = 0.22;
     tableTopMat.envMapIntensity = 0.65;
+    tableTopMat.transparent = false;
+    tableTopMat.opacity = 1.0;
+    tableMirror.visible = false;
     tableSideMat.map = null;
     tableSideMat.color.setHex(0xd4d9df);
     tableSideMat.metalness = 0.85;
@@ -316,6 +389,9 @@ function setBarStyle(style) {
     tableTopMat.clearcoat = 0.24;
     tableTopMat.clearcoatRoughness = 0.36;
     tableTopMat.envMapIntensity = 0.25;
+    tableTopMat.transparent = false;
+    tableTopMat.opacity = 1.0;
+    tableMirror.visible = false;
     tableSideMat.map = woodTableTex.sideMap;
     tableSideMat.color.setHex(0xffffff);
     tableSideMat.metalness = 0.02;
@@ -334,6 +410,9 @@ function setBarStyle(style) {
     tableTopMat.clearcoat = 0.16;
     tableTopMat.clearcoatRoughness = 0.42;
     tableTopMat.envMapIntensity = 0.2;
+    tableTopMat.transparent = false;
+    tableTopMat.opacity = 1.0;
+    tableMirror.visible = false;
     tableSideMat.map = null;
     tableSideMat.color.setHex(0xd2cabd);
     tableSideMat.metalness = 0.02;
