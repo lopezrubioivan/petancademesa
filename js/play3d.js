@@ -14,6 +14,9 @@ const btnChooseAI = document.getElementById('btn-choose-ai');
 const btnChoosePlayer = document.getElementById('btn-choose-player');
 const btnBarMenu = document.getElementById('btn-bar-menu');
 const barDropdown = document.getElementById('bar-dropdown');
+const confirmBarModal = document.getElementById('confirm-bar-modal');
+const btnBarCancel = document.getElementById('btn-bar-cancel');
+const btnBarConfirm = document.getElementById('btn-bar-confirm');
 
 /* =========================================================
    THREE.JS SCENE & LIGHTING
@@ -244,14 +247,23 @@ function makeWoodTexture(baseColor, grainColor, alpha = 0.24) {
 /* =========================================================
    TABLE & ENVIRONMENT MESHES
    ========================================================= */
-const TABLE_SIZE = 10;
-const HALF = TABLE_SIZE / 2;
-const SAQUE = 0.7;
-const PLAY_HALF = HALF - SAQUE; // 4.3
+const BAR_CONFIGS = {
+  girasol: { size: 9.0, friction: 0.902 },
+  stone: { size: 10.0, friction: 0.895 },
+  metal: { size: 8.6, friction: 0.912 },
+  wood: { size: 11.2, friction: 0.878 },
+};
+
 const DISC_R = 0.34;
 const DISC_H = 0.16;
 const BOLICHE_R = 0.48;
 const BOLICHE_H = 0.2;
+const SAQUE = DISC_R * 2; // 0.68 ("a una ficha de distancia del borde de la mesa")
+
+let currentBar = 'girasol';
+let TABLE_SIZE = BAR_CONFIGS.girasol.size;
+let HALF = TABLE_SIZE / 2;
+let PLAY_HALF = HALF - SAQUE;
 
 function createBeveledTableGeometry(size, thickness, cornerR = 0.28, bevel = 0.07) {
   const innerHalf = size / 2 - bevel;
@@ -338,7 +350,53 @@ tableMirror.rotation.x = -Math.PI / 2;
 tableMirror.position.y = -0.003;
 scene.add(tableMirror);
 
+function rebuildMetalLegs(tableSize) {
+  while (metalLegsGroup.children.length > 0) {
+    const child = metalLegsGroup.children.pop();
+    if (child.geometry) child.geometry.dispose();
+  }
+  const edge = tableSize / 2 - 0.85;
+  const inner = edge * 0.5;
+  for (const [sx, sz] of corners) {
+    addTubeWithFoot(
+      [
+        new THREE.Vector3(sx * inner, -0.34, sz * (edge - 0.12)),
+        new THREE.Vector3(sx * (edge - 0.35), -0.44, sz * (edge - 0.12)),
+        new THREE.Vector3(sx * (edge - 0.12), -1.0, sz * (edge - 0.12)),
+        new THREE.Vector3(sx * (edge - 0.12), -4.12, sz * (edge - 0.12)),
+      ],
+      sx * (edge - 0.12),
+      sz * (edge - 0.12)
+    );
+
+    addTubeWithFoot(
+      [
+        new THREE.Vector3(sx * (edge + 0.14), -0.34, sz * inner),
+        new THREE.Vector3(sx * (edge + 0.14), -0.44, sz * (edge - 0.35)),
+        new THREE.Vector3(sx * (edge + 0.14), -1.0, sz * (edge - 0.12)),
+        new THREE.Vector3(sx * (edge + 0.14), -4.12, sz * (edge - 0.12)),
+      ],
+      sx * (edge + 0.14),
+      sz * (edge - 0.12)
+    );
+  }
+}
+
 function setBarStyle(style) {
+  currentBar = style;
+  const cfg = BAR_CONFIGS[style] || BAR_CONFIGS.girasol;
+  TABLE_SIZE = cfg.size;
+  HALF = TABLE_SIZE / 2;
+  PLAY_HALF = HALF - SAQUE;
+  FRICTION = cfg.friction;
+
+  // Rebuild table geometry & mirror to match this bar's real table size
+  tableMesh.geometry.dispose();
+  tableMesh.geometry = createBeveledTableGeometry(TABLE_SIZE, 0.36, 0.28, 0.075);
+  tableMirror.geometry.dispose();
+  tableMirror.geometry = new THREE.PlaneGeometry(TABLE_SIZE - 0.16, TABLE_SIZE - 0.16);
+  rebuildMetalLegs(TABLE_SIZE);
+
   if (style === 'girasol') {
     tableTopMat.map = girasolTex.map;
     tableTopMat.bumpMap = girasolTex.bumpMap;
@@ -359,7 +417,6 @@ function setBarStyle(style) {
     metalLegsGroup.visible = false;
     legMat.color.setHex(0x1b221e);
     legMat.metalness = 0.18;
-    FRICTION = 0.902;
   } else if (style === 'metal') {
     if (!metalTex) metalTex = makeMetalTableTextures();
     tableTopMat.map = metalTex.map;
@@ -378,7 +435,6 @@ function setBarStyle(style) {
     tableSideMat.roughness = 0.22;
     legGroup.visible = false;
     metalLegsGroup.visible = true;
-    FRICTION = 0.912;
   } else if (style === 'wood') {
     if (!woodTableTex) woodTableTex = makeWoodPlanksTableTextures();
     tableTopMat.map = woodTableTex.map;
@@ -400,7 +456,6 @@ function setBarStyle(style) {
     metalLegsGroup.visible = false;
     legMat.color.setHex(0x1c1e22);
     legMat.metalness = 0.15;
-    FRICTION = 0.878;
   } else {
     tableTopMat.map = stoneTex.map;
     tableTopMat.bumpMap = stoneTex.bumpMap;
@@ -421,7 +476,6 @@ function setBarStyle(style) {
     metalLegsGroup.visible = false;
     legMat.color.setHex(0x222428);
     legMat.metalness = 0.15;
-    FRICTION = 0.895;
   }
   tableTopMat.needsUpdate = true;
   tableSideMat.needsUpdate = true;
@@ -465,31 +519,7 @@ function addTubeWithFoot(points, footX, footZ) {
   metalLegsGroup.add(foot);
 }
 
-for (const [sx, sz] of corners) {
-  // Tube curving along the X-side
-  addTubeWithFoot(
-    [
-      new THREE.Vector3(sx * 2.1, -0.34, sz * 4.02),
-      new THREE.Vector3(sx * 3.7, -0.44, sz * 4.02),
-      new THREE.Vector3(sx * 4.02, -1.0, sz * 4.02),
-      new THREE.Vector3(sx * 4.02, -4.12, sz * 4.02),
-    ],
-    sx * 4.02,
-    sz * 4.02
-  );
-
-  // Twin parallel tube curving along the Z-side
-  addTubeWithFoot(
-    [
-      new THREE.Vector3(sx * 4.28, -0.34, sz * 2.1),
-      new THREE.Vector3(sx * 4.28, -0.44, sz * 3.7),
-      new THREE.Vector3(sx * 4.28, -1.0, sz * 4.02),
-      new THREE.Vector3(sx * 4.28, -4.12, sz * 4.02),
-    ],
-    sx * 4.28,
-    sz * 4.02
-  );
-}
+rebuildMetalLegs(TABLE_SIZE);
 metalLegsGroup.visible = false;
 scene.add(metalLegsGroup);
 
@@ -1487,14 +1517,52 @@ btnBarMenu.addEventListener('click', (e) => {
   btnBarMenu.setAttribute('aria-expanded', String(isOpen));
 });
 
+let pendingBarStyle = null;
+
+function isMatchInProgress() {
+  if (matchScore.player > 0 || matchScore.ai > 0) return true;
+  if (reserve.player < 6 || reserve.ai < 6) return true;
+  if (!isDrawPhase && !roundOver) return true;
+  // In draw phase, check if a throw is already moving or finished
+  const pDraw = discs.find((d) => d.type === 'player');
+  if (isDrawPhase && (isMoving || pDraw)) return true;
+  return false;
+}
+
+function applyBarSelection(style) {
+  document.querySelectorAll('[data-bar]').forEach((b) => {
+    b.classList.toggle('active', b.dataset.bar === style);
+  });
+  setBarStyle(style);
+  startMatch();
+}
+
 document.querySelectorAll('[data-bar]').forEach((opt) => {
   opt.addEventListener('click', () => {
-    document.querySelectorAll('[data-bar]').forEach((b) => b.classList.remove('active'));
-    opt.classList.add('active');
-    setBarStyle(opt.dataset.bar);
+    const nextStyle = opt.dataset.bar;
     barDropdown.classList.remove('open');
     btnBarMenu.setAttribute('aria-expanded', 'false');
+    if (nextStyle === currentBar) return;
+
+    if (isMatchInProgress()) {
+      pendingBarStyle = nextStyle;
+      confirmBarModal.classList.add('open');
+    } else {
+      applyBarSelection(nextStyle);
+    }
   });
+});
+
+btnBarCancel.addEventListener('click', () => {
+  pendingBarStyle = null;
+  confirmBarModal.classList.remove('open');
+});
+
+btnBarConfirm.addEventListener('click', () => {
+  const style = pendingBarStyle;
+  pendingBarStyle = null;
+  confirmBarModal.classList.remove('open');
+  if (style) applyBarSelection(style);
 });
 
 window.addEventListener('pointerdown', (e) => {
@@ -1558,9 +1626,10 @@ function animate() {
     activeDisc.mesh.position.y += (targetY - activeDisc.mesh.position.y) * 0.25;
   }
 
-  // Orbiting 3D camera with zoom & pitch, scaled so full table fits on narrow screens
+  // Orbiting 3D camera with zoom & pitch, scaled proportionally to the selected table size
+  const sizeScale = TABLE_SIZE / 10;
   const aspectFactor = camera.aspect < 1 ? 1.12 / Math.max(0.5, camera.aspect) : 1.0;
-  const baseDist = 11.6 * aspectFactor * camZoom;
+  const baseDist = 11.6 * sizeScale * aspectFactor * camZoom;
   const horizDist = Math.cos(camPitch) * baseDist;
   const camY = Math.sin(camPitch) * baseDist;
   camera.position.set(Math.sin(camYaw) * horizDist, camY, Math.cos(camYaw) * horizDist);

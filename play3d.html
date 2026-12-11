@@ -218,6 +218,46 @@
       color: #ffffff;
     }
 
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(10, 12, 14, 0.62);
+      backdrop-filter: blur(4px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 40;
+      padding: 16px;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-box {
+      background: rgba(24, 26, 30, 0.96);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 14px;
+      padding: 18px 20px;
+      max-width: 340px;
+      width: 100%;
+      text-align: center;
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.5);
+    }
+
+    .modal-box p {
+      margin: 0 0 14px;
+      font-size: 0.94rem;
+      line-height: 1.45;
+      color: #f0ede6;
+    }
+
+    .modal-actions {
+      display: flex;
+      justify-content: center;
+      gap: 10px;
+    }
+
     .hud-bottom {
       position: fixed;
       bottom: 14px;
@@ -292,6 +332,16 @@
     <div class="status-banner" id="hud-msg">Arrastra la ficha lateralmente para moverla, o hacia atrás para lanzar · Arrastra el fondo para girar/zoom.</div>
   </div>
 
+  <div class="modal-backdrop" id="confirm-bar-modal" role="dialog" aria-modal="true" aria-labelledby="confirm-bar-text">
+    <div class="modal-box">
+      <p id="confirm-bar-text">¿Cambiar de mesa? Se reiniciará la partida actual.</p>
+      <div class="modal-actions">
+        <button type="button" class="hud-btn" id="btn-bar-cancel">Cancelar</button>
+        <button type="button" class="hud-btn" id="btn-bar-confirm" style="background: var(--boliche);">Cambiar y reiniciar</button>
+      </div>
+    </div>
+  </div>
+
   <script type="importmap">
     {
       "imports": {
@@ -300,6 +350,6 @@
       }
     }
   </script>
-  <script type="module" src="js/play3d.js?v=26"></script>
+  <script type="module" src="js/play3d.js?v=27"></script>
 </body>
 </html>
