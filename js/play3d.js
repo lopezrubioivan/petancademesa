@@ -33,7 +33,7 @@ const ambient = new THREE.HemisphereLight(0xfff4e2, 0x262930, 0.45);
 scene.add(ambient);
 
 const sun = new THREE.DirectionalLight(0xfff3dc, 2.1);
-sun.position.set(6, 9, -8);
+sun.position.set(5, 10, 8);
 sun.castShadow = true;
 sun.shadow.mapSize.set(2048, 2048);
 sun.shadow.bias = -0.0004;
@@ -58,14 +58,14 @@ const sunDisc = new THREE.Mesh(
   new THREE.CircleGeometry(3.2, 32),
   new THREE.MeshBasicMaterial({ color: 0xfff8eb, side: THREE.DoubleSide })
 );
-sunDisc.position.set(6, 9, -8);
+sunDisc.position.set(5, 10, 8);
 sunDisc.lookAt(0, 0, 0);
 envScene.add(sunDisc);
 const skyPanel = new THREE.Mesh(
   new THREE.PlaneGeometry(32, 16),
   new THREE.MeshBasicMaterial({ color: 0xffe4bd, side: THREE.DoubleSide })
 );
-skyPanel.position.set(4, 12, -10);
+skyPanel.position.set(4, 12, 10);
 skyPanel.lookAt(0, 0, 0);
 envScene.add(skyPanel);
 scene.environment = pmrem.fromScene(envScene, 0.04).texture;
