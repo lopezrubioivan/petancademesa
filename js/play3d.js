@@ -242,6 +242,33 @@ aimGroup.position.y = 0.035;
 aimGroup.visible = false;
 scene.add(aimGroup);
 
+// 3D Draggable lateral position handle on the player's edge
+const lateralHandle = new THREE.Group();
+const handleMat = new THREE.MeshStandardMaterial({
+  color: 0xb8323e,
+  roughness: 0.35,
+  metalness: 0.1,
+});
+const handleKnob = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.2, 0.14, 24), handleMat);
+handleKnob.castShadow = true;
+lateralHandle.add(handleKnob);
+
+const arrowGeoL = new THREE.ConeGeometry(0.11, 0.22, 12);
+arrowGeoL.rotateZ(Math.PI / 2);
+const arrowL = new THREE.Mesh(arrowGeoL, handleMat);
+arrowL.position.set(-0.34, 0, 0);
+lateralHandle.add(arrowL);
+
+const arrowGeoR = new THREE.ConeGeometry(0.11, 0.22, 12);
+arrowGeoR.rotateZ(-Math.PI / 2);
+const arrowR = new THREE.Mesh(arrowGeoR, handleMat);
+arrowR.position.set(0.34, 0, 0);
+lateralHandle.add(arrowR);
+
+lateralHandle.position.set(0, 0.07, PLAY_HALF + 0.42);
+lateralHandle.visible = false;
+scene.add(lateralHandle);
+
 /* =========================================================
    GAME STATE & PHYSICS
    ========================================================= */
@@ -260,9 +287,11 @@ let isDrawPhase = false;
 let waitingDrawChoice = false;
 let aiTimeout = null;
 
-// Seat camera state
-let seatRatio = 0; // -1..1
-let discRatio = 0; // -1..1
+// Camera orbit & zoom state
+let camYaw = 0;       // radians around Y
+let camPitch = 0.56;  // elevation angle (0.22 = low, 1.35 = top-down)
+let camZoom = 1.0;    // 0.55 (zoom in) .. 1.6 (zoom out)
+let discRatio = 0;    // -1..1
 const keys = { left: false, right: false };
 
 function createDiscMesh(type) {
@@ -833,34 +862,47 @@ function updateHUD(msg) {
 }
 
 /* =========================================================
-   SCREEN-SPACE AIMING (WORKS WITH PLENTY OF ROOM ON MOBILE)
+   THREE-MODE POINTER CONTROLS:
+   - Drag disc       -> Aim & shoot
+   - Drag 3D handle  -> Slide launch position laterally
+   - Drag table/bg   -> Orbit camera (plus wheel / pinch zoom)
    ========================================================= */
-let isDragging = false;
+const raycaster = new THREE.Raycaster();
+const groundPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
+
+function screenToTable(clientX, clientY) {
+  const ndc = new THREE.Vector2(
+    (clientX / window.innerWidth) * 2 - 1,
+    -(clientY / window.innerHeight) * 2 + 1
+  );
+  raycaster.setFromCamera(ndc, camera);
+  const hit = new THREE.Vector3();
+  const ok = raycaster.ray.intersectPlane(groundPlane, hit);
+  return ok ? hit : null;
+}
+
+const activePointers = new Map();
+let dragMode = null; // 'aim' | 'slide' | 'orbit' | 'pinch' | null
 let dragStartPx = null;
 let dragCurrPx = null;
+let orbitStart = null;
+let pinchStartDist = 0;
+let pinchStartZoom = 1;
 let lastAimVec = { dx: 0, dz: 0, power: 0 };
 
 function computeAimFromScreenDrag() {
   if (!dragStartPx || !dragCurrPx) return { dx: 0, dz: 0, power: 0 };
-  // Pulling down (+dy) aims forward (-Z); pulling right (+dx) aims left (-X)
   const rawDx = dragStartPx.x - dragCurrPx.x;
-  const rawDy = dragStartPx.y - dragCurrPx.y; // negative when pulling down on screen
+  const rawDy = dragStartPx.y - dragCurrPx.y;
   const pullPx = Math.hypot(rawDx, rawDy);
   const maxPullPx = Math.min(200, window.innerHeight * 0.28);
 
   if (pullPx < 10) return { dx: 0, dz: 0, power: 0 };
 
-  // Rotate screen drag by current camera yaw so "pull straight back" always shoots straight ahead from your seat
-  const camAngle = seatRatio * 0.52;
-  const cosA = Math.cos(camAngle);
-  const sinA = Math.sin(camAngle);
-  // Screen right = +X in camera space, Screen up = -Z in camera space
-  const localX = rawDx;
-  const localZ = rawDy; // pulling down => dragStart.y - dragCurr.y < 0 => forward is -Z? Wait:
-  // If user pulls DOWN (dragCurr.y > dragStart.y), dragStart.y - dragCurr.y is NEGATIVE, which is -Z (forward)!
-  // If user pulls LEFT (dragCurr.x < dragStart.x), dragStart.x - dragCurr.x is POSITIVE, which is +X (right)!
-  const worldDx = localX * cosA + localZ * sinA;
-  const worldDz = -localX * sinA + localZ * cosA;
+  const cosA = Math.cos(camYaw);
+  const sinA = Math.sin(camYaw);
+  const worldDx = rawDx * cosA + rawDy * sinA;
+  const worldDz = -rawDx * sinA + rawDy * cosA;
   const len = Math.hypot(worldDx, worldDz) || 1;
   const ratio = Math.min(1, pullPx / maxPullPx);
 
@@ -872,75 +914,150 @@ function computeAimFromScreenDrag() {
   };
 }
 
+function setDiscLateralX(worldX) {
+  if (!activeDisc) return;
+  const limit = PLAY_HALF - DISC_R - 0.25;
+  const clamped = Math.max(-limit, Math.min(limit, worldX));
+  activeDisc.x = clamped;
+  activeDisc.mesh.position.x = clamped;
+  discRatio = clamped / limit;
+  discSlider.value = discRatio;
+}
+
 renderer.domElement.addEventListener('pointerdown', (e) => {
-  if (roundOver || isMoving || waitingDrawChoice || turn !== 'player' || !activeDisc) return;
-  isDragging = true;
-  dragStartPx = { x: e.clientX, y: e.clientY };
-  dragCurrPx = { x: e.clientX, y: e.clientY };
-  lastAimVec = { dx: 0, dz: 0, power: 0 };
+  activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
   renderer.domElement.setPointerCapture(e.pointerId);
-});
 
-renderer.domElement.addEventListener('pointermove', (e) => {
-  if (!isDragging || !activeDisc) return;
-  dragCurrPx = { x: e.clientX, y: e.clientY };
-  lastAimVec = computeAimFromScreenDrag();
-
-  if (lastAimVec.power > 0.02) {
-    const len = 0.7 + lastAimVec.ratio * 4.5;
-    aimGroup.visible = true;
-    aimGroup.position.set(activeDisc.x, 0.035, activeDisc.z);
-    aimGroup.rotation.y = Math.atan2(-lastAimVec.dx, -lastAimVec.dz);
-    aimShaft.scale.set(1, 1, Math.max(0.15, len - 0.35));
-    aimHead.position.set(0, 0, -len);
-    aimMat.color.setHSL(0.12 - lastAimVec.ratio * 0.1, 0.95, 0.62);
-  } else {
-    aimGroup.visible = false;
-  }
-});
-
-renderer.domElement.addEventListener('pointerup', () => {
-  if (!isDragging || !activeDisc) {
-    isDragging = false;
+  if (activePointers.size === 2) {
+    const pts = Array.from(activePointers.values());
+    pinchStartDist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+    pinchStartZoom = camZoom;
+    dragMode = 'pinch';
     aimGroup.visible = false;
     return;
   }
-  isDragging = false;
-  aimGroup.visible = false;
 
-  if (lastAimVec.power > 0.05) {
-    activeDisc.vx = lastAimVec.dx * lastAimVec.power;
-    activeDisc.vz = lastAimVec.dz * lastAimVec.power;
-    lastShooter = 'player';
-    discs.push(activeDisc);
-    activeDisc = null;
+  const canPlay = !roundOver && !isMoving && !waitingDrawChoice && turn === 'player' && activeDisc;
+  const hit = screenToTable(e.clientX, e.clientY);
+  const isTouch = e.pointerType === 'touch';
 
-    if (isDrawPhase) {
-      // Simultaneous AI draw shot!
-      const aiDraw = discs.find((d) => d.type === 'ai');
-      const boliche = discs.find((d) => d.type === 'boliche');
-      if (aiDraw && boliche) {
-        const tx = boliche.x + (Math.random() - 0.5) * 0.7;
-        const tz = boliche.z + (Math.random() - 0.5) * 0.7;
-        const dx = tx - aiDraw.x;
-        const dz = tz - aiDraw.z;
-        const dist = Math.hypot(dx, dz);
-        const v0 = dist * (1 - FRICTION);
-        aiDraw.vx = (dx / dist) * v0;
-        aiDraw.vz = (dz / dist) * v0;
-      }
-      isMoving = true;
-      updateHUD('¡Lanzamiento simultáneo del sorteo!');
-    } else {
-      reserve.player -= 1;
-      isMoving = true;
-      updateHUD('Lanzamiento...');
+  if (canPlay && hit) {
+    const discDist = Math.hypot(hit.x - activeDisc.x, hit.z - activeDisc.z);
+    if (discDist <= DISC_R * (isTouch ? 3.2 : 2.5)) {
+      dragMode = 'aim';
+      dragStartPx = { x: e.clientX, y: e.clientY };
+      dragCurrPx = { x: e.clientX, y: e.clientY };
+      lastAimVec = { dx: 0, dz: 0, power: 0 };
+      return;
     }
+
+    const handleDist = Math.hypot(hit.x - activeDisc.x, hit.z - (PLAY_HALF + 0.42));
+    if (handleDist <= (isTouch ? 0.95 : 0.7)) {
+      dragMode = 'slide';
+      return;
+    }
+  }
+
+  // Otherwise: orbit the 3D camera
+  dragMode = 'orbit';
+  orbitStart = { x: e.clientX, y: e.clientY, yaw: camYaw, pitch: camPitch };
+});
+
+renderer.domElement.addEventListener('pointermove', (e) => {
+  if (!activePointers.has(e.pointerId)) return;
+  activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+
+  if (dragMode === 'pinch' && activePointers.size >= 2) {
+    const pts = Array.from(activePointers.values());
+    const dist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+    if (pinchStartDist > 10) {
+      camZoom = Math.max(0.55, Math.min(1.6, pinchStartZoom * (pinchStartDist / dist)));
+    }
+    return;
+  }
+
+  if (dragMode === 'aim' && activeDisc) {
+    dragCurrPx = { x: e.clientX, y: e.clientY };
+    lastAimVec = computeAimFromScreenDrag();
+
+    if (lastAimVec.power > 0.02) {
+      const len = 0.7 + lastAimVec.ratio * 4.5;
+      aimGroup.visible = true;
+      aimGroup.position.set(activeDisc.x, 0.035, activeDisc.z);
+      aimGroup.rotation.y = Math.atan2(-lastAimVec.dx, -lastAimVec.dz);
+      aimShaft.scale.set(1, 1, Math.max(0.15, len - 0.35));
+      aimHead.position.set(0, 0, -len);
+      aimMat.color.setHSL(0.12 - lastAimVec.ratio * 0.1, 0.95, 0.62);
+    } else {
+      aimGroup.visible = false;
+    }
+  } else if (dragMode === 'slide' && activeDisc) {
+    const hit = screenToTable(e.clientX, e.clientY);
+    if (hit) setDiscLateralX(hit.x);
+  } else if (dragMode === 'orbit' && orbitStart) {
+    const dx = e.clientX - orbitStart.x;
+    const dy = e.clientY - orbitStart.y;
+    camYaw = orbitStart.yaw - dx * 0.0065;
+    camPitch = Math.max(0.22, Math.min(1.38, orbitStart.pitch + dy * 0.0055));
+    seatSlider.value = Math.max(-1, Math.min(1, camYaw / 0.52));
   }
 });
 
+function endPointer(e) {
+  activePointers.delete(e.pointerId);
+
+  if (dragMode === 'aim' && activeDisc) {
+    aimGroup.visible = false;
+    if (lastAimVec.power > 0.05) {
+      activeDisc.vx = lastAimVec.dx * lastAimVec.power;
+      activeDisc.vz = lastAimVec.dz * lastAimVec.power;
+      lastShooter = 'player';
+      discs.push(activeDisc);
+      activeDisc = null;
+
+      if (isDrawPhase) {
+        const aiDraw = discs.find((d) => d.type === 'ai');
+        const boliche = discs.find((d) => d.type === 'boliche');
+        if (aiDraw && boliche) {
+          const tx = boliche.x + (Math.random() - 0.5) * 0.7;
+          const tz = boliche.z + (Math.random() - 0.5) * 0.7;
+          const dx = tx - aiDraw.x;
+          const dz = tz - aiDraw.z;
+          const dist = Math.hypot(dx, dz);
+          const v0 = dist * (1 - FRICTION);
+          aiDraw.vx = (dx / dist) * v0;
+          aiDraw.vz = (dz / dist) * v0;
+        }
+        isMoving = true;
+        updateHUD('¡Lanzamiento simultáneo del sorteo!');
+      } else {
+        reserve.player -= 1;
+        isMoving = true;
+        updateHUD('Lanzamiento...');
+      }
+    }
+  }
+
+  if (activePointers.size === 0) {
+    dragMode = null;
+    orbitStart = null;
+  }
+}
+
+renderer.domElement.addEventListener('pointerup', endPointer);
+renderer.domElement.addEventListener('pointercancel', endPointer);
+
+renderer.domElement.addEventListener(
+  'wheel',
+  (e) => {
+    e.preventDefault();
+    camZoom = Math.max(0.55, Math.min(1.6, camZoom + e.deltaY * 0.0008));
+  },
+  { passive: false }
+);
+
 seatSlider.addEventListener('input', () => {
-  seatRatio = Number(seatSlider.value);
+  camYaw = Number(seatSlider.value) * 0.52;
 });
 
 discSlider.addEventListener('input', () => {
@@ -985,21 +1102,29 @@ function animate() {
   requestAnimationFrame(animate);
 
   if (keys.left) {
-    seatRatio = Math.max(-1, seatRatio - 0.025);
-    seatSlider.value = seatRatio;
+    camYaw -= 0.025;
+    seatSlider.value = Math.max(-1, Math.min(1, camYaw / 0.52));
   }
   if (keys.right) {
-    seatRatio = Math.min(1, seatRatio + 0.025);
-    seatSlider.value = seatRatio;
+    camYaw += 0.025;
+    seatSlider.value = Math.max(-1, Math.min(1, camYaw / 0.52));
   }
 
-  // First-person seated camera orbiting along player's edge, scaled so the full table fits on any screen
-  const camAngle = seatRatio * 0.52;
+  // Show/hide 3D lateral handle synced with activeDisc
+  const showHandle =
+    !roundOver && !isMoving && !waitingDrawChoice && turn === 'player' && activeDisc;
+  lateralHandle.visible = Boolean(showHandle);
+  if (showHandle) {
+    lateralHandle.position.x = activeDisc.x;
+  }
+
+  // Orbiting 3D camera with zoom & pitch, scaled so full table fits on narrow screens
   const aspectFactor = camera.aspect < 1 ? 1.12 / Math.max(0.5, camera.aspect) : 1.0;
-  const camRadius = 9.8 * aspectFactor;
-  const camY = 6.2 * aspectFactor;
-  camera.position.set(Math.sin(camAngle) * camRadius, camY, Math.cos(camAngle) * camRadius);
-  camera.lookAt(0, 0, 0.2);
+  const baseDist = 11.6 * aspectFactor * camZoom;
+  const horizDist = Math.cos(camPitch) * baseDist;
+  const camY = Math.sin(camPitch) * baseDist;
+  camera.position.set(Math.sin(camYaw) * horizDist, camY, Math.cos(camYaw) * horizDist);
+  camera.lookAt(0, 0, 0.15);
 
   stepPhysics();
   updateClosestIndicator();
