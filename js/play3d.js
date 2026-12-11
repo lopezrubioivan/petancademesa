@@ -310,7 +310,7 @@ const handleMat = new THREE.MeshStandardMaterial({
   roughness: 0.35,
   metalness: 0.08,
 });
-const handleKnob = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.34, 0.08, 32), handleMat);
+const handleKnob = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.33, 0.045, 32), handleMat);
 handleKnob.castShadow = true;
 lateralHandle.add(handleKnob);
 
@@ -333,22 +333,32 @@ const handPlane = new THREE.Mesh(
   new THREE.MeshBasicMaterial({ map: handTex, transparent: true, depthWrite: false })
 );
 handPlane.rotation.x = -Math.PI / 2;
-handPlane.position.y = 0.05;
+handPlane.position.y = 0.03;
 lateralHandle.add(handPlane);
 
-const arrowGeoL = new THREE.ConeGeometry(0.09, 0.2, 12);
-arrowGeoL.rotateZ(Math.PI / 2);
-const arrowL = new THREE.Mesh(arrowGeoL, handleMat);
-arrowL.position.set(-0.46, 0, 0);
-lateralHandle.add(arrowL);
+function createFlatArrowGeometry() {
+  const s = new THREE.Shape();
+  s.moveTo(0.2, 0);
+  s.lineTo(0, 0.11);
+  s.lineTo(0, -0.11);
+  s.closePath();
+  const g = new THREE.ExtrudeGeometry(s, { depth: 0.022, bevelEnabled: false });
+  g.rotateX(-Math.PI / 2);
+  g.translate(0, -0.011, 0);
+  return g;
+}
 
-const arrowGeoR = new THREE.ConeGeometry(0.09, 0.2, 12);
-arrowGeoR.rotateZ(-Math.PI / 2);
-const arrowR = new THREE.Mesh(arrowGeoR, handleMat);
-arrowR.position.set(0.46, 0, 0);
+const flatArrowGeo = createFlatArrowGeometry();
+const arrowR = new THREE.Mesh(flatArrowGeo, handleMat);
+arrowR.position.set(0.38, 0, 0);
 lateralHandle.add(arrowR);
 
-lateralHandle.position.set(0, 0.04, HANDLE_Z);
+const arrowL = new THREE.Mesh(flatArrowGeo, handleMat);
+arrowL.rotation.y = Math.PI;
+arrowL.position.set(-0.38, 0, 0);
+lateralHandle.add(arrowL);
+
+lateralHandle.position.set(0, 0.025, HANDLE_Z);
 lateralHandle.visible = false;
 scene.add(lateralHandle);
 
