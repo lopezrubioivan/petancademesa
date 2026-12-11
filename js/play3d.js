@@ -242,30 +242,41 @@ aimGroup.position.y = 0.035;
 aimGroup.visible = false;
 scene.add(aimGroup);
 
-// 3D Draggable lateral position handle on the player's edge
+// 3D Draggable lateral position handle with the official hand emblem, placed outside the player's edge
+const HANDLE_Z = HALF + 0.42;
 const lateralHandle = new THREE.Group();
 const handleMat = new THREE.MeshStandardMaterial({
   color: 0xb8323e,
   roughness: 0.35,
-  metalness: 0.1,
+  metalness: 0.08,
 });
-const handleKnob = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.2, 0.14, 24), handleMat);
+const handleKnob = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.34, 0.08, 32), handleMat);
 handleKnob.castShadow = true;
 lateralHandle.add(handleKnob);
 
-const arrowGeoL = new THREE.ConeGeometry(0.11, 0.22, 12);
+const handTex = new THREE.TextureLoader().load('assets/hand-emblem.svg');
+handTex.colorSpace = THREE.SRGBColorSpace;
+const handPlane = new THREE.Mesh(
+  new THREE.PlaneGeometry(0.54, 0.54),
+  new THREE.MeshBasicMaterial({ map: handTex, transparent: true })
+);
+handPlane.rotation.x = -Math.PI / 2;
+handPlane.position.y = 0.045;
+lateralHandle.add(handPlane);
+
+const arrowGeoL = new THREE.ConeGeometry(0.09, 0.2, 12);
 arrowGeoL.rotateZ(Math.PI / 2);
 const arrowL = new THREE.Mesh(arrowGeoL, handleMat);
-arrowL.position.set(-0.34, 0, 0);
+arrowL.position.set(-0.46, 0, 0);
 lateralHandle.add(arrowL);
 
-const arrowGeoR = new THREE.ConeGeometry(0.11, 0.22, 12);
+const arrowGeoR = new THREE.ConeGeometry(0.09, 0.2, 12);
 arrowGeoR.rotateZ(-Math.PI / 2);
 const arrowR = new THREE.Mesh(arrowGeoR, handleMat);
-arrowR.position.set(0.34, 0, 0);
+arrowR.position.set(0.46, 0, 0);
 lateralHandle.add(arrowR);
 
-lateralHandle.position.set(0, 0.07, PLAY_HALF + 0.42);
+lateralHandle.position.set(0, 0.04, HANDLE_Z);
 lateralHandle.visible = false;
 scene.add(lateralHandle);
 
@@ -960,8 +971,8 @@ renderer.domElement.addEventListener('pointerdown', (e) => {
 
     // 2. Check direct hit on the 3D lateral handle
     const handleHits = raycaster.intersectObjects(lateralHandle.children, true);
-    const handleDist = hit ? Math.hypot(hit.x - activeDisc.x, hit.z - (PLAY_HALF + 0.42)) : Infinity;
-    if (handleHits.length > 0 || handleDist <= 0.55) {
+    const handleDist = hit ? Math.hypot(hit.x - activeDisc.x, hit.z - HANDLE_Z) : Infinity;
+    if (handleHits.length > 0 || handleDist <= 0.65) {
       dragMode = 'slide';
       return;
     }
@@ -1006,9 +1017,9 @@ renderer.domElement.addEventListener('pointermove', (e) => {
   } else if (dragMode === 'orbit' && orbitStart) {
     const dx = e.clientX - orbitStart.x;
     const dy = e.clientY - orbitStart.y;
-    camYaw = orbitStart.yaw - dx * 0.0065;
-    camPitch = Math.max(0.22, Math.min(1.38, orbitStart.pitch + dy * 0.0055));
-    seatSlider.value = Math.max(-1, Math.min(1, camYaw / 0.52));
+    camYaw = Math.max(-0.95, Math.min(0.95, orbitStart.yaw - dx * 0.0065));
+    camPitch = Math.max(0.24, Math.min(1.32, orbitStart.pitch + dy * 0.0055));
+    seatSlider.value = Math.max(-1, Math.min(1, camYaw / 0.95));
   }
 });
 
@@ -1066,7 +1077,7 @@ renderer.domElement.addEventListener(
 );
 
 seatSlider.addEventListener('input', () => {
-  camYaw = Number(seatSlider.value) * 0.52;
+  camYaw = Number(seatSlider.value) * 0.95;
 });
 
 discSlider.addEventListener('input', () => {
@@ -1111,12 +1122,12 @@ function animate() {
   requestAnimationFrame(animate);
 
   if (keys.left) {
-    camYaw -= 0.025;
-    seatSlider.value = Math.max(-1, Math.min(1, camYaw / 0.52));
+    camYaw = Math.max(-0.95, camYaw - 0.025);
+    seatSlider.value = camYaw / 0.95;
   }
   if (keys.right) {
-    camYaw += 0.025;
-    seatSlider.value = Math.max(-1, Math.min(1, camYaw / 0.52));
+    camYaw = Math.min(0.95, camYaw + 0.025);
+    seatSlider.value = camYaw / 0.95;
   }
 
   // Show/hide 3D lateral handle synced with activeDisc
