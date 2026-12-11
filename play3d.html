@@ -82,6 +82,55 @@
       font-weight: 700;
     }
 
+    .team-score-box {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .disc-pips {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .pip {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      display: inline-block;
+      box-sizing: border-box;
+    }
+
+    .pip-reserve-player {
+      background: var(--light);
+    }
+
+    .pip-reserve-ai {
+      background: #3a3e45;
+      border: 1px solid rgba(255, 255, 255, 0.55);
+    }
+
+    .pip-table {
+      background: transparent;
+      border: 1.5px solid rgba(255, 255, 255, 0.4);
+    }
+
+    .pip-elim {
+      background: transparent;
+      border: 1.5px solid rgba(255, 91, 105, 0.75);
+      position: relative;
+    }
+
+    .pip-elim::after {
+      content: '';
+      position: absolute;
+      inset: 2px;
+      border-top: 1.5px solid rgba(255, 91, 105, 0.85);
+      transform: rotate(-45deg);
+      transform-origin: center;
+    }
+
     .dot {
       width: 12px;
       height: 12px;
@@ -212,8 +261,14 @@
 
     <div class="hud-card">
       <div class="score-pair">
-        <span><span class="dot dot-light"></span>Tú: <strong id="score-player">0</strong> (<span id="left-player">6</span>)</span>
-        <span><span class="dot dot-dark"></span>IA: <strong id="score-ai">0</strong> (<span id="left-ai">6</span>)</span>
+        <div class="team-score-box" title="Sólido: en reserva · Aro blanco: en mesa · Rojo: eliminada">
+          <span><span class="dot dot-light"></span>Tú: <strong id="score-player">0</strong></span>
+          <div class="disc-pips" id="pips-player"></div>
+        </div>
+        <div class="team-score-box" title="Sólido: en reserva · Aro blanco: en mesa · Rojo: eliminada">
+          <span><span class="dot dot-dark"></span>IA: <strong id="score-ai">0</strong></span>
+          <div class="disc-pips" id="pips-ai"></div>
+        </div>
       </div>
       <button type="button" class="hud-btn" id="btn-restart-match">Reiniciar partida</button>
       <div class="bar-menu-wrap">
@@ -243,6 +298,6 @@
       }
     }
   </script>
-  <script type="module" src="js/play3d.js?v=23"></script>
+  <script type="module" src="js/play3d.js?v=24"></script>
 </body>
 </html>

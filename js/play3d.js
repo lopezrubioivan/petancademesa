@@ -4,8 +4,8 @@ const container = document.getElementById('scene-container');
 const elTurn = document.getElementById('hud-turn');
 const elScorePlayer = document.getElementById('score-player');
 const elScoreAI = document.getElementById('score-ai');
-const elLeftPlayer = document.getElementById('left-player');
-const elLeftAI = document.getElementById('left-ai');
+const elPipsPlayer = document.getElementById('pips-player');
+const elPipsAI = document.getElementById('pips-ai');
 const elMsg = document.getElementById('hud-msg');
 const btnRestartMatch = document.getElementById('btn-restart-match');
 const elDrawChoice = document.getElementById('draw-choice');
@@ -1107,11 +1107,25 @@ function updateClosestIndicator() {
   closestRingMesh.visible = true;
 }
 
+function renderDiscPips(container, team) {
+  const left = reserve[team];
+  const activeCount = activeDisc && activeDisc.type === team && !isDrawPhase ? 1 : 0;
+  const onTable = isDrawPhase ? 0 : discs.filter((d) => d.type === team).length + activeCount;
+  const eliminated = isDrawPhase ? 0 : Math.max(0, 6 - left - onTable);
+
+  const reserveCls = team === 'player' ? 'pip-reserve-player' : 'pip-reserve-ai';
+  let html = '';
+  for (let i = 0; i < left; i++) html += `<span class="pip ${reserveCls}" title="En reserva"></span>`;
+  for (let i = 0; i < onTable; i++) html += '<span class="pip pip-table" title="En mesa"></span>';
+  for (let i = 0; i < eliminated; i++) html += '<span class="pip pip-elim" title="Eliminada"></span>';
+  container.innerHTML = html;
+}
+
 function updateHUD(msg) {
   elScorePlayer.textContent = matchScore.player;
   elScoreAI.textContent = matchScore.ai;
-  elLeftPlayer.textContent = reserve.player;
-  elLeftAI.textContent = reserve.ai;
+  renderDiscPips(elPipsPlayer, 'player');
+  renderDiscPips(elPipsAI, 'ai');
   if (!roundOver && !isDrawPhase && !waitingDrawChoice) {
     elTurn.textContent = turn === 'player' ? 'Tu turno (Claras)' : 'Turno: IA (Oscuras)';
   }
