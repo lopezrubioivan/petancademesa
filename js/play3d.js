@@ -376,40 +376,65 @@ floorMesh.rotation.x = -Math.PI / 2;
 floorMesh.position.y = -4.2;
 scene.add(floorMesh);
 
-// Materials for discs
+// Realistic wood textures for discs (Nano Banana based on original photos)
+const texLoader = new THREE.TextureLoader();
+function loadDiscTexture(path) {
+  const tex = texLoader.load(path);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 4;
+  return tex;
+}
+
+const texDiscLight = loadDiscTexture('assets/disc-light.jpg');
+const texDiscDark = loadDiscTexture('assets/disc-dark.jpg');
+const texDiscBoliche = loadDiscTexture('assets/disc-boliche.jpg');
+
 const matLight = new THREE.MeshStandardMaterial({
-  map: makeWoodTexture('#dfb074', '#946229', 0.24),
-  roughness: 0.4,
+  map: texDiscLight,
+  bumpMap: texDiscLight,
+  bumpScale: 0.004,
+  roughness: 0.42,
   metalness: 0.02,
 });
 const matDark = new THREE.MeshStandardMaterial({
-  map: makeWoodTexture('#24262a', '#0c0d0f', 0.32),
-  roughness: 0.46,
-  metalness: 0.03,
+  map: texDiscDark,
+  bumpMap: texDiscDark,
+  bumpScale: 0.004,
+  roughness: 0.52,
+  metalness: 0.02,
 });
 const matBoliche = new THREE.MeshStandardMaterial({
-  map: makeWoodTexture('#bd3440', '#70161e', 0.25),
-  roughness: 0.38,
+  map: texDiscBoliche,
+  bumpMap: texDiscBoliche,
+  bumpScale: 0.004,
+  roughness: 0.44,
   metalness: 0.02,
 });
 
-// Rounded-bevel wooden disc geometry (LatheGeometry) matching real turned wooden pieces
+// Rounded-bevel wooden disc geometry (LatheGeometry) with planar UVs so wood grain runs straight across each disc
 function createBeveledDiscGeometry(radius, height, bevel = 0.042) {
   const halfH = height / 2;
   const innerR = radius - bevel;
   const pts = [new THREE.Vector2(0, -halfH), new THREE.Vector2(innerR, -halfH)];
-  // Bottom rounded edge
   for (let i = 1; i <= 4; i++) {
     const a = -Math.PI / 2 + (i / 4) * (Math.PI / 2);
     pts.push(new THREE.Vector2(innerR + Math.cos(a) * bevel, -halfH + bevel + Math.sin(a) * bevel));
   }
-  // Top rounded edge
   for (let i = 0; i <= 4; i++) {
     const a = (i / 4) * (Math.PI / 2);
     pts.push(new THREE.Vector2(innerR + Math.cos(a) * bevel, halfH - bevel + Math.sin(a) * bevel));
   }
   pts.push(new THREE.Vector2(0, halfH));
-  return new THREE.LatheGeometry(pts, 44);
+  const geo = new THREE.LatheGeometry(pts, 44);
+
+  const pos = geo.attributes.position;
+  const uv = geo.attributes.uv;
+  const d = radius * 2;
+  for (let i = 0; i < pos.count; i++) {
+    uv.setXY(i, pos.getX(i) / d + 0.5, 1 - (pos.getZ(i) / d + 0.5));
+  }
+  uv.needsUpdate = true;
+  return geo;
 }
 
 const geoPlayerDisc = createBeveledDiscGeometry(DISC_R, DISC_H, 0.04);
