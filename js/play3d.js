@@ -366,19 +366,33 @@ const tableMesh = new THREE.Mesh(tableGeo, [tableTopMat, tableSideMat]);
 tableMesh.receiveShadow = true;
 scene.add(tableMesh);
 
+function createRoundedPlaneGeometry(size, cornerR = 0.28) {
+  const half = size / 2;
+  const r = Math.min(cornerR, half * 0.4);
+  const s = new THREE.Shape();
+  s.moveTo(-half + r, -half);
+  s.lineTo(half - r, -half);
+  s.quadraticCurveTo(half, -half, half, -half + r);
+  s.lineTo(half, half - r);
+  s.quadraticCurveTo(half, half, half - r, half);
+  s.lineTo(-half + r, half);
+  s.quadraticCurveTo(-half, half, -half, half - r);
+  s.lineTo(-half, -half + r);
+  s.quadraticCurveTo(-half, -half, -half + r, -half);
+  return new THREE.ShapeGeometry(s, 10);
+}
+
 // Planar mirror just below the top surface for subtle real-time disc reflections on glossy tables (El Girasol)
-const tableMirror = new Reflector(
-  new THREE.PlaneGeometry(TABLE_SIZE - 0.12, TABLE_SIZE - 0.12),
-  {
-    clipBias: 0.003,
-    textureWidth: 512,
-    textureHeight: 512,
-    color: 0x3b6e56,
-  }
-);
-tableMirror.rotation.x = -Math.PI / 2;
-tableMirror.position.y = -0.004;
-scene.add(tableMirror);
+const mirrorGeo = createRoundedPlaneGeometry(TABLE_SIZE - 0.18, 0.28);
+const tableReflector = new Reflector(mirrorGeo, {
+  clipBias: 0.003,
+  textureWidth: 512,
+  textureHeight: 512,
+  color: 0x3b6e56,
+});
+tableReflector.rotation.x = -Math.PI / 2;
+tableReflector.position.y = -0.004;
+scene.add(tableReflector);
 
 function rebuildMetalLegs(tableSize) {
   while (metalLegsGroup.children.length > 0) {
@@ -420,11 +434,11 @@ function setBarStyle(style) {
   PLAY_HALF = HALF - SAQUE;
   FRICTION = cfg.friction;
 
-  // Rebuild table geometry & mirror to match this bar's real table size
+  // Rebuild table geometry & rounded mirror to match this bar's real table size
   tableMesh.geometry.dispose();
   tableMesh.geometry = createBeveledTableGeometry(TABLE_SIZE, 0.36, 0.28, 0.075);
-  tableMirror.geometry.dispose();
-  tableMirror.geometry = new THREE.PlaneGeometry(TABLE_SIZE - 0.12, TABLE_SIZE - 0.12);
+  tableReflector.geometry.dispose();
+  tableReflector.geometry = createRoundedPlaneGeometry(TABLE_SIZE - 0.18, 0.28);
   rebuildMetalLegs(TABLE_SIZE);
 
   if (style === 'girasol') {
@@ -438,7 +452,7 @@ function setBarStyle(style) {
     tableTopMat.envMapIntensity = 0.25;
     tableTopMat.transparent = true;
     tableTopMat.opacity = 0.85;
-    tableMirror.visible = true;
+    tableReflector.visible = true;
     tableSideMat.map = null;
     tableSideMat.color.setHex(0x2c5c46);
     tableSideMat.metalness = 0.04;
@@ -459,7 +473,7 @@ function setBarStyle(style) {
     tableTopMat.envMapIntensity = 0.65;
     tableTopMat.transparent = false;
     tableTopMat.opacity = 1.0;
-    tableMirror.visible = false;
+    tableReflector.visible = false;
     tableSideMat.map = null;
     tableSideMat.color.setHex(0xd4d9df);
     tableSideMat.metalness = 0.85;
@@ -478,7 +492,7 @@ function setBarStyle(style) {
     tableTopMat.envMapIntensity = 0.25;
     tableTopMat.transparent = false;
     tableTopMat.opacity = 1.0;
-    tableMirror.visible = false;
+    tableReflector.visible = false;
     tableSideMat.map = woodTableTex.sideMap;
     tableSideMat.color.setHex(0xffffff);
     tableSideMat.metalness = 0.02;
@@ -498,7 +512,7 @@ function setBarStyle(style) {
     tableTopMat.envMapIntensity = 0.2;
     tableTopMat.transparent = false;
     tableTopMat.opacity = 1.0;
-    tableMirror.visible = false;
+    tableReflector.visible = false;
     tableSideMat.map = null;
     tableSideMat.color.setHex(0xd2cabd);
     tableSideMat.metalness = 0.02;
