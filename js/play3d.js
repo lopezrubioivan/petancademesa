@@ -453,22 +453,39 @@ closestRingMesh.position.y = 0.008;
 closestRingMesh.visible = false;
 scene.add(closestRingMesh);
 
-// Clean, flat dashed aim line on the table surface (no 3D arrowhead)
+// Subtle flat dashed aim line that shifts color with power, fades toward the tip, and ends with a subtle flat arrowhead
 const aimGroup = new THREE.Group();
-const aimMat = new THREE.MeshBasicMaterial({
-  color: 0xb8323e,
-  transparent: true,
-  opacity: 0.85,
-  depthWrite: false,
-});
 const aimDashes = [];
-const dashGeo = new THREE.PlaneGeometry(0.055, 0.22);
+const dashGeo = new THREE.PlaneGeometry(0.052, 0.22);
 dashGeo.rotateX(-Math.PI / 2);
 for (let i = 0; i < 12; i++) {
-  const dash = new THREE.Mesh(dashGeo, aimMat);
-  aimDashes.push(dash);
+  const mat = new THREE.MeshBasicMaterial({
+    color: 0x38a169,
+    transparent: true,
+    opacity: 0.85,
+    depthWrite: false,
+  });
+  const dash = new THREE.Mesh(dashGeo, mat);
+  aimDashes.push({ mesh: dash, mat });
   aimGroup.add(dash);
 }
+
+const tipShape = new THREE.Shape();
+tipShape.moveTo(0, 0.16);
+tipShape.lineTo(-0.11, -0.04);
+tipShape.lineTo(0.11, -0.04);
+tipShape.closePath();
+const tipGeo = new THREE.ShapeGeometry(tipShape);
+tipGeo.rotateX(-Math.PI / 2);
+const aimTipMat = new THREE.MeshBasicMaterial({
+  color: 0x38a169,
+  transparent: true,
+  opacity: 0.3,
+  depthWrite: false,
+});
+const aimTip = new THREE.Mesh(tipGeo, aimTipMat);
+aimGroup.add(aimTip);
+
 aimGroup.position.y = 0.02;
 aimGroup.visible = false;
 scene.add(aimGroup);
@@ -1213,16 +1230,39 @@ renderer.domElement.addEventListener('pointermove', (e) => {
     lastAimVec = computeAimFromScreenDrag();
 
     if (lastAimVec.power > 0.02) {
-      const len = 0.6 + lastAimVec.ratio * 4.4;
+      const len = 0.65 + lastAimVec.ratio * 4.2;
       aimGroup.visible = true;
       aimGroup.position.set(activeDisc.x, 0.02, activeDisc.z);
       aimGroup.rotation.y = Math.atan2(-lastAimVec.dx, -lastAimVec.dz);
-      const step = 0.4;
-      aimDashes.forEach((dash, i) => {
+
+      // Hue shifts smoothly from green (0.30, soft) -> amber (0.12, medium) -> red (0.0, max power)
+      const hue = 0.3 * (1 - lastAimVec.ratio);
+      const step = 0.38;
+      let lastVisibleDist = 0.45;
+      const visibleDashes = [];
+
+      aimDashes.forEach((item, i) => {
         const dist = 0.45 + i * step;
-        dash.visible = dist <= len;
-        dash.position.set(0, 0, -dist);
+        const show = dist <= len;
+        item.mesh.visible = show;
+        if (show) {
+          item.mesh.position.set(0, 0, -dist);
+          item.mat.color.setHSL(hue, 0.82, 0.44);
+          visibleDashes.push(item);
+          lastVisibleDist = dist;
+        }
       });
+
+      const count = visibleDashes.length;
+      visibleDashes.forEach((item, idx) => {
+        // Fade out gently toward the tip so the exact end stays subtle
+        const fade = count > 1 ? 1 - idx / (count + 0.6) : 0.85;
+        item.mat.opacity = Math.max(0.16, fade * 0.88);
+      });
+
+      aimTip.position.set(0, 0, -(lastVisibleDist + 0.28));
+      aimTipMat.color.setHSL(hue, 0.82, 0.44);
+      aimTipMat.opacity = 0.28;
     } else {
       aimGroup.visible = false;
     }
