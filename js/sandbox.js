@@ -653,9 +653,9 @@
       const ty = activeDisc.y + Math.sin(angle) * dist * 1.4;
 
       ctx.save();
-      ctx.strokeStyle = '#ffd27d';
-      ctx.lineWidth = 2.5;
-      ctx.setLineDash([5, 5]);
+      ctx.strokeStyle = '#b8323e';
+      ctx.lineWidth = 3;
+      ctx.setLineDash([6, 5]);
       ctx.beginPath();
       ctx.moveTo(activeDisc.x, activeDisc.y);
       ctx.lineTo(tx, ty);
