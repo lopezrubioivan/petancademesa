@@ -361,12 +361,12 @@ legBase.receiveShadow = true;
 legGroup.add(legBase);
 scene.add(legGroup);
 
-// 4 curved tubular aluminum corner legs (for aluminum terrace table)
+// 4 double tubular aluminum corner legs (one pair per corner curving under adjacent sides, matching reference photo)
 const metalLegsGroup = new THREE.Group();
 const chromeMat = new THREE.MeshStandardMaterial({
-  color: 0xd0d5dc,
-  metalness: 0.86,
-  roughness: 0.2,
+  color: 0xd4d9df,
+  metalness: 0.88,
+  roughness: 0.18,
 });
 const rubberFootMat = new THREE.MeshStandardMaterial({ color: 0x1a1c1e, roughness: 0.85 });
 const corners = [
@@ -375,20 +375,41 @@ const corners = [
   [1, 1],
   [-1, 1],
 ];
-for (const [sx, sz] of corners) {
-  const curve = new THREE.CatmullRomCurve3([
-    new THREE.Vector3(sx * 2.4, -0.35, sz * 4.05),
-    new THREE.Vector3(sx * 3.85, -0.45, sz * 4.05),
-    new THREE.Vector3(sx * 4.15, -1.0, sz * 4.05),
-    new THREE.Vector3(sx * 4.15, -4.12, sz * 4.05),
-  ]);
-  const tube = new THREE.Mesh(new THREE.TubeGeometry(curve, 20, 0.15, 14, false), chromeMat);
+
+function addTubeWithFoot(points, footX, footZ) {
+  const curve = new THREE.CatmullRomCurve3(points);
+  const tube = new THREE.Mesh(new THREE.TubeGeometry(curve, 22, 0.125, 14, false), chromeMat);
   metalLegsGroup.add(tube);
 
-  // Subtle black rubber foot cap
-  const foot = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 0.1, 16), rubberFootMat);
-  foot.position.set(sx * 4.15, -4.15, sz * 4.05);
+  const foot = new THREE.Mesh(new THREE.CylinderGeometry(0.135, 0.135, 0.1, 16), rubberFootMat);
+  foot.position.set(footX, -4.15, footZ);
   metalLegsGroup.add(foot);
+}
+
+for (const [sx, sz] of corners) {
+  // Tube curving along the X-side
+  addTubeWithFoot(
+    [
+      new THREE.Vector3(sx * 2.1, -0.34, sz * 4.02),
+      new THREE.Vector3(sx * 3.7, -0.44, sz * 4.02),
+      new THREE.Vector3(sx * 4.02, -1.0, sz * 4.02),
+      new THREE.Vector3(sx * 4.02, -4.12, sz * 4.02),
+    ],
+    sx * 4.02,
+    sz * 4.02
+  );
+
+  // Twin parallel tube curving along the Z-side
+  addTubeWithFoot(
+    [
+      new THREE.Vector3(sx * 4.28, -0.34, sz * 2.1),
+      new THREE.Vector3(sx * 4.28, -0.44, sz * 3.7),
+      new THREE.Vector3(sx * 4.28, -1.0, sz * 4.02),
+      new THREE.Vector3(sx * 4.28, -4.12, sz * 4.02),
+    ],
+    sx * 4.28,
+    sz * 4.02
+  );
 }
 metalLegsGroup.visible = false;
 scene.add(metalLegsGroup);
