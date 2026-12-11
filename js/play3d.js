@@ -523,9 +523,10 @@ function setBarStyle(style) {
     legMat.color.setHex(0x222428);
     legMat.metalness = 0.15;
   }
-  // Scale coffee obstacle position proportionally to table size
-  obstaclePos.x = -(TABLE_SIZE * 0.23);
-  obstaclePos.z = -(TABLE_SIZE * 0.19);
+  // Place coffee obstacle in the top-left corner of the table
+  const cornerMargin = HALF - OBSTACLE_R - 0.28;
+  obstaclePos.x = -cornerMargin;
+  obstaclePos.z = -cornerMargin;
   coffeeGroup.position.set(obstaclePos.x, 0, obstaclePos.z);
 
   tableTopMat.needsUpdate = true;
@@ -660,21 +661,21 @@ closestRingMesh.position.y = 0.008;
 closestRingMesh.visible = false;
 scene.add(closestRingMesh);
 
-// 3D Coffee Glass + Saucer obstacle (bounce without penalty)
-const OBSTACLE_R = 0.62;
+// 3D Coffee Glass + Saucer obstacle (bounce without penalty) in top-left corner
+const OBSTACLE_R = 0.82;
 let obstacleEnabled = true;
-const obstaclePos = { x: -2.2, z: -1.8 };
+const obstaclePos = { x: -(HALF - OBSTACLE_R - 0.28), z: -(HALF - OBSTACLE_R - 0.28) };
 
 const coffeeGroup = new THREE.Group();
-// White porcelain saucer
+// White porcelain saucer (proportionally ~3.3x disc diameter)
 const saucerPts = [
   new THREE.Vector2(0, 0),
-  new THREE.Vector2(0.32, 0),
-  new THREE.Vector2(0.56, 0.05),
-  new THREE.Vector2(OBSTACLE_R, 0.09),
-  new THREE.Vector2(OBSTACLE_R - 0.03, 0.1),
-  new THREE.Vector2(0.32, 0.03),
-  new THREE.Vector2(0, 0.03),
+  new THREE.Vector2(0.42, 0),
+  new THREE.Vector2(0.74, 0.06),
+  new THREE.Vector2(OBSTACLE_R, 0.11),
+  new THREE.Vector2(OBSTACLE_R - 0.04, 0.12),
+  new THREE.Vector2(0.42, 0.04),
+  new THREE.Vector2(0, 0.04),
 ];
 const saucerMat = new THREE.MeshPhysicalMaterial({
   color: 0xf4f3ef,
@@ -689,23 +690,23 @@ coffeeGroup.add(saucerMesh);
 
 // Café con leche liquid inside the glass
 const coffeeLiquid = new THREE.Mesh(
-  new THREE.CylinderGeometry(0.3, 0.22, 0.66, 24),
+  new THREE.CylinderGeometry(0.4, 0.29, 0.88, 24),
   new THREE.MeshStandardMaterial({ color: 0xb68150, roughness: 0.35 })
 );
-coffeeLiquid.position.y = 0.37;
+coffeeLiquid.position.y = 0.49;
 coffeeGroup.add(coffeeLiquid);
 
 // Milk foam top
 const foamTop = new THREE.Mesh(
-  new THREE.CylinderGeometry(0.302, 0.3, 0.04, 24),
+  new THREE.CylinderGeometry(0.402, 0.4, 0.05, 24),
   new THREE.MeshStandardMaterial({ color: 0xe8d4b8, roughness: 0.5 })
 );
-foamTop.position.y = 0.71;
+foamTop.position.y = 0.94;
 coffeeGroup.add(foamTop);
 
 // Clear glass exterior
 const glassMesh = new THREE.Mesh(
-  new THREE.CylinderGeometry(0.34, 0.25, 0.88, 28, 1, true),
+  new THREE.CylinderGeometry(0.45, 0.33, 1.16, 28, 1, true),
   new THREE.MeshPhysicalMaterial({
     color: 0xffffff,
     transparent: true,
@@ -715,16 +716,16 @@ const glassMesh = new THREE.Mesh(
     side: THREE.DoubleSide,
   })
 );
-glassMesh.position.y = 0.47;
+glassMesh.position.y = 0.62;
 glassMesh.castShadow = true;
 coffeeGroup.add(glassMesh);
 
 // Little metal spoon sticking out
 const spoonMesh = new THREE.Mesh(
-  new THREE.CylinderGeometry(0.016, 0.016, 0.95, 8),
+  new THREE.CylinderGeometry(0.02, 0.02, 1.24, 8),
   new THREE.MeshStandardMaterial({ color: 0xd0d5dc, metalness: 0.9, roughness: 0.2 })
 );
-spoonMesh.position.set(-0.08, 0.62, 0);
+spoonMesh.position.set(-0.1, 0.82, 0);
 spoonMesh.rotation.z = 0.32;
 coffeeGroup.add(spoonMesh);
 
