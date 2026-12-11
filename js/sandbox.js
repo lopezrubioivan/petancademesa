@@ -50,7 +50,7 @@
     if (!sbTileReady) return '#e7e1d4';
     const pat = ctx.createPattern(sbTileImg, 'repeat');
     if (pat && pat.setTransform && typeof DOMMatrix !== 'undefined') {
-      pat.setTransform(new DOMMatrix().scale(0.35, 0.35));
+      pat.setTransform(new DOMMatrix().scale(0.6, 0.6));
     }
     return pat || '#e7e1d4';
   }

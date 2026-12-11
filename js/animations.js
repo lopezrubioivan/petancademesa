@@ -31,7 +31,7 @@
     if (!tableTileReady) return COLORS.tableBg;
     const pat = ctx.createPattern(tableTileImg, 'repeat');
     if (pat && pat.setTransform && typeof DOMMatrix !== 'undefined') {
-      pat.setTransform(new DOMMatrix().scale(0.35, 0.35));
+      pat.setTransform(new DOMMatrix().scale(0.48, 0.48));
     }
     return pat || COLORS.tableBg;
   }
