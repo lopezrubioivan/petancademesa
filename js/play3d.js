@@ -153,8 +153,51 @@ const DISC_H = 0.16;
 const BOLICHE_R = 0.48;
 const BOLICHE_H = 0.2;
 
-const tableGeo = new THREE.BoxGeometry(TABLE_SIZE, 0.35, TABLE_SIZE);
-const tableSideMat = new THREE.MeshStandardMaterial({ color: 0x6f695f, roughness: 0.45, metalness: 0.1 });
+function createBeveledTableGeometry(size, thickness, cornerR = 0.28, bevel = 0.07) {
+  const innerHalf = size / 2 - bevel;
+  const r = Math.min(cornerR, innerHalf * 0.4);
+  const shape = new THREE.Shape();
+  shape.moveTo(-innerHalf + r, -innerHalf);
+  shape.lineTo(innerHalf - r, -innerHalf);
+  shape.quadraticCurveTo(innerHalf, -innerHalf, innerHalf, -innerHalf + r);
+  shape.lineTo(innerHalf, innerHalf - r);
+  shape.quadraticCurveTo(innerHalf, innerHalf, innerHalf - r, innerHalf);
+  shape.lineTo(-innerHalf + r, innerHalf);
+  shape.quadraticCurveTo(-innerHalf, innerHalf, -innerHalf, innerHalf - r);
+  shape.lineTo(-innerHalf, -innerHalf + r);
+  shape.quadraticCurveTo(-innerHalf, -innerHalf, -innerHalf + r, -innerHalf);
+
+  const coreDepth = Math.max(0.05, thickness - bevel * 2);
+  const geo = new THREE.ExtrudeGeometry(shape, {
+    depth: coreDepth,
+    bevelEnabled: true,
+    bevelThickness: bevel,
+    bevelSize: bevel,
+    bevelSegments: 5,
+    curveSegments: 10,
+  });
+
+  // Rotate so extrusion is along +Y, then shift so top surface is at y = 0
+  geo.rotateX(-Math.PI / 2);
+  geo.computeBoundingBox();
+  const maxY = geo.boundingBox.max.y;
+  geo.translate(0, -maxY, 0);
+
+  // Planar top-down UVs so the stone texture and línea de saque map 1:1 onto [-HALF, +HALF]
+  const pos = geo.attributes.position;
+  const uv = geo.attributes.uv;
+  for (let i = 0; i < pos.count; i++) {
+    const x = pos.getX(i);
+    const z = pos.getZ(i);
+    uv.setXY(i, x / size + 0.5, 1 - (z / size + 0.5));
+  }
+  uv.needsUpdate = true;
+  geo.computeVertexNormals();
+  return geo;
+}
+
+const tableGeo = createBeveledTableGeometry(TABLE_SIZE, 0.36, 0.28, 0.075);
+const tableSideMat = new THREE.MeshStandardMaterial({ color: 0x6f695f, roughness: 0.42, metalness: 0.1 });
 const stoneTex = makeStoneTableTextures();
 const tableTopMat = new THREE.MeshPhysicalMaterial({
   map: stoneTex.map,
@@ -166,15 +209,7 @@ const tableTopMat = new THREE.MeshPhysicalMaterial({
   clearcoatRoughness: 0.12,
   envMapIntensity: 0.95,
 });
-const tableMesh = new THREE.Mesh(tableGeo, [
-  tableSideMat,
-  tableSideMat,
-  tableTopMat,
-  tableSideMat,
-  tableSideMat,
-  tableSideMat,
-]);
-tableMesh.position.y = -0.175;
+const tableMesh = new THREE.Mesh(tableGeo, [tableTopMat, tableSideMat]);
 tableMesh.receiveShadow = true;
 scene.add(tableMesh);
 
