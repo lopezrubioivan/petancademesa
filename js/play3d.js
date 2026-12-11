@@ -42,6 +42,32 @@ sun.shadow.camera.top = 7;
 sun.shadow.camera.bottom = -7;
 scene.add(sun);
 
+// Subtle warm-cool rim light so beveled edges and tabletop sheen catch light when orbiting
+const rimLight = new THREE.DirectionalLight(0xdce8ff, 0.45);
+rimLight.position.set(-7, 6, -6);
+scene.add(rimLight);
+
+// Procedural terrace environment map for realistic satin reflections on stone & turned wood
+const pmrem = new THREE.PMREMGenerator(renderer);
+const envScene = new THREE.Scene();
+envScene.background = new THREE.Color(0x2a2f38);
+const skyPanel = new THREE.Mesh(
+  new THREE.PlaneGeometry(24, 14),
+  new THREE.MeshBasicMaterial({ color: 0xfff3de, side: THREE.DoubleSide })
+);
+skyPanel.position.set(5, 9, -6);
+skyPanel.lookAt(0, 0, 0);
+envScene.add(skyPanel);
+const coolPanel = new THREE.Mesh(
+  new THREE.PlaneGeometry(20, 10),
+  new THREE.MeshBasicMaterial({ color: 0x8ea8c8, side: THREE.DoubleSide })
+);
+coolPanel.position.set(-8, 6, 7);
+coolPanel.lookAt(0, 0, 0);
+envScene.add(coolPanel);
+scene.environment = pmrem.fromScene(envScene, 0.04).texture;
+pmrem.dispose();
+
 /* =========================================================
    TABLE TEXTURE (NANO BANANA PHOTO-STONE + LÍNEA DE SAQUE)
    ========================================================= */
@@ -127,14 +153,16 @@ const BOLICHE_R = 0.48;
 const BOLICHE_H = 0.2;
 
 const tableGeo = new THREE.BoxGeometry(TABLE_SIZE, 0.35, TABLE_SIZE);
-const tableSideMat = new THREE.MeshStandardMaterial({ color: 0x736d63, roughness: 0.72 });
+const tableSideMat = new THREE.MeshStandardMaterial({ color: 0x6f695f, roughness: 0.55, metalness: 0.1 });
 const stoneTex = makeStoneTableTextures();
 const tableTopMat = new THREE.MeshStandardMaterial({
   map: stoneTex.map,
   bumpMap: stoneTex.bumpMap,
   bumpScale: 0.012,
-  roughness: 0.65,
-  metalness: 0.03,
+  roughnessMap: stoneTex.bumpMap,
+  roughness: 0.36,
+  metalness: 0.06,
+  envMapIntensity: 0.9,
 });
 const tableMesh = new THREE.Mesh(tableGeo, [
   tableSideMat,
