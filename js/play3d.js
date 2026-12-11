@@ -938,12 +938,19 @@ renderer.domElement.addEventListener('pointerdown', (e) => {
   }
 
   const canPlay = !roundOver && !isMoving && !waitingDrawChoice && turn === 'player' && activeDisc;
-  const hit = screenToTable(e.clientX, e.clientY);
-  const isTouch = e.pointerType === 'touch';
 
-  if (canPlay && hit) {
-    const discDist = Math.hypot(hit.x - activeDisc.x, hit.z - activeDisc.z);
-    if (discDist <= DISC_R * (isTouch ? 3.2 : 2.5)) {
+  if (canPlay) {
+    const ndc = new THREE.Vector2(
+      (e.clientX / window.innerWidth) * 2 - 1,
+      -(e.clientY / window.innerHeight) * 2 + 1
+    );
+    raycaster.setFromCamera(ndc, camera);
+
+    // 1. Check direct hit on the player's ready disc (or very tight margin around it)
+    const discHits = raycaster.intersectObject(activeDisc.mesh, false);
+    const hit = screenToTable(e.clientX, e.clientY);
+    const discDist = hit ? Math.hypot(hit.x - activeDisc.x, hit.z - activeDisc.z) : Infinity;
+    if (discHits.length > 0 || discDist <= DISC_R * 1.35) {
       dragMode = 'aim';
       dragStartPx = { x: e.clientX, y: e.clientY };
       dragCurrPx = { x: e.clientX, y: e.clientY };
@@ -951,8 +958,10 @@ renderer.domElement.addEventListener('pointerdown', (e) => {
       return;
     }
 
-    const handleDist = Math.hypot(hit.x - activeDisc.x, hit.z - (PLAY_HALF + 0.42));
-    if (handleDist <= (isTouch ? 0.95 : 0.7)) {
+    // 2. Check direct hit on the 3D lateral handle
+    const handleHits = raycaster.intersectObjects(lateralHandle.children, true);
+    const handleDist = hit ? Math.hypot(hit.x - activeDisc.x, hit.z - (PLAY_HALF + 0.42)) : Infinity;
+    if (handleHits.length > 0 || handleDist <= 0.55) {
       dragMode = 'slide';
       return;
     }
