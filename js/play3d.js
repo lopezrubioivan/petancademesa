@@ -318,8 +318,8 @@ function setBarStyle(style) {
     tableSideMat.color.setHex(0xb4bac2);
     tableSideMat.metalness = 0.75;
     tableSideMat.roughness = 0.28;
-    legMesh.material.color.setHex(0xa8aeb6);
-    legMesh.material.metalness = 0.75;
+    legMat.color.setHex(0xa8aeb6);
+    legMat.metalness = 0.75;
     FRICTION = 0.912;
   } else if (style === 'wood') {
     if (!woodTableTex) woodTableTex = makeWoodPlanksTableTextures();
@@ -335,8 +335,8 @@ function setBarStyle(style) {
     tableSideMat.color.setHex(0xffffff);
     tableSideMat.metalness = 0.02;
     tableSideMat.roughness = 0.56;
-    legMesh.material.color.setHex(0x1c1e22);
-    legMesh.material.metalness = 0.1;
+    legMat.color.setHex(0x1c1e22);
+    legMat.metalness = 0.15;
     FRICTION = 0.878;
   } else {
     tableTopMat.map = stoneTex.map;
@@ -351,21 +351,26 @@ function setBarStyle(style) {
     tableSideMat.color.setHex(0xd2cabd);
     tableSideMat.metalness = 0.02;
     tableSideMat.roughness = 0.56;
-    legMesh.material.color.setHex(0x222428);
-    legMesh.material.metalness = 0.1;
+    legMat.color.setHex(0x222428);
+    legMat.metalness = 0.15;
     FRICTION = 0.895;
   }
   tableTopMat.needsUpdate = true;
   tableSideMat.needsUpdate = true;
 }
 
-// Table pedestal leg
-const legMesh = new THREE.Mesh(
-  new THREE.CylinderGeometry(0.35, 0.45, 4, 24),
-  new THREE.MeshStandardMaterial({ color: 0x222428, roughness: 0.8 })
-);
-legMesh.position.y = -2.35;
-scene.add(legMesh);
+// Square table pedestal column + flat square base plate
+const legMat = new THREE.MeshStandardMaterial({ color: 0x222428, roughness: 0.65, metalness: 0.15 });
+const legGroup = new THREE.Group();
+const legColumn = new THREE.Mesh(new THREE.BoxGeometry(0.75, 4.0, 0.75), legMat);
+legColumn.position.y = -2.2;
+legGroup.add(legColumn);
+
+const legBase = new THREE.Mesh(new THREE.BoxGeometry(4.2, 0.14, 4.2), legMat);
+legBase.position.y = -4.13;
+legBase.receiveShadow = true;
+legGroup.add(legBase);
+scene.add(legGroup);
 
 // Subtle ground floor
 const floorMesh = new THREE.Mesh(
