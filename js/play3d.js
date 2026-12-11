@@ -169,42 +169,36 @@ function makeWoodPlanksTableTextures() {
   c.height = size;
   const ctx = c.getContext('2d');
 
-  const plankTones = ['#b3804e', '#9e6b3d', '#c18f5c', '#8f5f35', '#ad7a48', '#b88552', '#9b693c'];
-  const pw = size / plankTones.length;
-
-  plankTones.forEach((base, idx) => {
-    const x0 = idx * pw;
-    ctx.fillStyle = base;
-    ctx.fillRect(x0, 0, pw + 1, size);
-
-    // Vertical wood grain
-    ctx.save();
-    ctx.beginPath();
-    ctx.rect(x0, 0, pw, size);
-    ctx.clip();
-    ctx.strokeStyle = 'rgba(65, 36, 12, 0.24)';
-    for (let x = x0 + 4; x < x0 + pw; x += 6) {
-      ctx.lineWidth = 1 + (x % 3) * 0.6;
-      ctx.beginPath();
-      ctx.moveTo(x, 0);
-      const w = ((x + idx * 17) % 14) - 7;
-      ctx.bezierCurveTo(x + w, size * 0.33, x - w, size * 0.66, x + w * 0.5, size);
-      ctx.stroke();
-    }
-    ctx.restore();
-
-    // Subtle plank seam
-    if (idx > 0) {
-      ctx.fillStyle = 'rgba(42, 22, 8, 0.42)';
-      ctx.fillRect(x0 - 1.5, 0, 3, size);
-    }
-  });
-
+  ctx.fillStyle = '#a87849';
+  ctx.fillRect(0, 0, size, size);
   paintTableOverlay(ctx, size, 'rgba(248, 236, 214, 0.34)');
+
   const map = new THREE.CanvasTexture(c);
   map.anisotropy = 8;
   map.colorSpace = THREE.SRGBColorSpace;
-  return { map, bumpMap: map };
+
+  const sideMap = new THREE.Texture();
+  sideMap.anisotropy = 4;
+  sideMap.colorSpace = THREE.SRGBColorSpace;
+
+  const bumpMap = new THREE.Texture();
+  bumpMap.anisotropy = 4;
+
+  const img = new Image();
+  img.onload = () => {
+    ctx.drawImage(img, 0, 0, size, size);
+    paintTableOverlay(ctx, size, 'rgba(248, 236, 214, 0.34)');
+    map.needsUpdate = true;
+
+    sideMap.image = img;
+    sideMap.needsUpdate = true;
+
+    bumpMap.image = img;
+    bumpMap.needsUpdate = true;
+  };
+  img.src = 'assets/table3d-wood.jpg';
+
+  return { map, sideMap, bumpMap };
 }
 
 function makeWoodTexture(baseColor, grainColor, alpha = 0.24) {
@@ -320,6 +314,7 @@ function setBarStyle(style) {
     tableTopMat.clearcoat = 0.35;
     tableTopMat.clearcoatRoughness = 0.22;
     tableTopMat.envMapIntensity = 0.65;
+    tableSideMat.map = null;
     tableSideMat.color.setHex(0xb4bac2);
     tableSideMat.metalness = 0.75;
     tableSideMat.roughness = 0.28;
@@ -336,7 +331,8 @@ function setBarStyle(style) {
     tableTopMat.clearcoat = 0.24;
     tableTopMat.clearcoatRoughness = 0.36;
     tableTopMat.envMapIntensity = 0.25;
-    tableSideMat.color.setHex(0xa27144);
+    tableSideMat.map = woodTableTex.sideMap;
+    tableSideMat.color.setHex(0xffffff);
     tableSideMat.metalness = 0.02;
     tableSideMat.roughness = 0.56;
     legMesh.material.color.setHex(0x1c1e22);
@@ -351,6 +347,7 @@ function setBarStyle(style) {
     tableTopMat.clearcoat = 0.16;
     tableTopMat.clearcoatRoughness = 0.42;
     tableTopMat.envMapIntensity = 0.2;
+    tableSideMat.map = null;
     tableSideMat.color.setHex(0xd2cabd);
     tableSideMat.metalness = 0.02;
     tableSideMat.roughness = 0.56;
@@ -359,6 +356,7 @@ function setBarStyle(style) {
     FRICTION = 0.895;
   }
   tableTopMat.needsUpdate = true;
+  tableSideMat.needsUpdate = true;
 }
 
 // Table pedestal leg
