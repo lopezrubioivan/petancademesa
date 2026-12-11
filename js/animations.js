@@ -2,20 +2,39 @@
   'use strict';
 
   const COLORS = {
-    tableBg: '#5c626b',
-    tableBorder: '#79808a',
-    saqueLine: 'rgba(235, 200, 145, 0.5)',
+    tableBg: '#e7e1d4',
+    tableBorder: '#918879',
+    saqueLine: 'rgba(130, 96, 48, 0.5)',
     boliche: '#b8323e',
     bolicheHi: '#dc505c',
-    light: '#d8a96e',
-    lightHi: '#eed1a7',
+    light: '#d19854',
+    lightHi: '#ecc48e',
     dark: '#232528',
     darkHi: '#42464d',
-    ring: 'rgba(255, 255, 255, 0.35)',
-    winRing: 'rgba(235, 200, 145, 0.85)',
-    danger: '#ff5b69',
-    ok: '#64d98a',
+    ring: 'rgba(40, 42, 46, 0.35)',
+    winRing: 'rgba(184, 50, 62, 0.72)',
+    danger: '#d92b3a',
+    ok: '#1e8e46',
   };
+
+  // Load worn cream tabletop tile generated with Nano Banana
+  const tableTileCallbacks = [];
+  let tableTileImg = new Image();
+  let tableTileReady = false;
+  tableTileImg.onload = () => {
+    tableTileReady = true;
+    tableTileCallbacks.forEach((fn) => fn());
+  };
+  tableTileImg.src = 'assets/table-tile.jpg';
+
+  function getTableFill(ctx) {
+    if (!tableTileReady) return COLORS.tableBg;
+    const pat = ctx.createPattern(tableTileImg, 'repeat');
+    if (pat && pat.setTransform && typeof DOMMatrix !== 'undefined') {
+      pat.setTransform(new DOMMatrix().scale(0.35, 0.35));
+    }
+    return pat || COLORS.tableBg;
+  }
 
   function easeOutCubic(t) {
     return 1 - Math.pow(1 - Math.min(1, Math.max(0, t)), 3);
@@ -32,7 +51,7 @@
     // Shadow
     ctx.beginPath();
     ctx.arc(x + 1.5, y + 2.5, r, 0, Math.PI * 2);
-    ctx.fillStyle = 'rgba(0,0,0,0.36)';
+    ctx.fillStyle = 'rgba(0,0,0,0.28)';
     ctx.fill();
 
     // Body
@@ -54,8 +73,8 @@
     ctx.fill();
 
     // Subtle rim
-    ctx.lineWidth = outline ? 2.5 : 1;
-    ctx.strokeStyle = outline || (type === 'dark' ? 'rgba(255,255,255,0.22)' : 'rgba(0,0,0,0.24)');
+    ctx.lineWidth = outline ? 2.5 : 1.2;
+    ctx.strokeStyle = outline || (type === 'dark' ? 'rgba(0,0,0,0.45)' : 'rgba(110,70,25,0.35)');
     ctx.stroke();
 
     ctx.restore();
@@ -63,7 +82,7 @@
 
   function drawSquareTable(ctx, x, y, w, h, saqueMargin = 18) {
     ctx.save();
-    ctx.fillStyle = COLORS.tableBg;
+    ctx.fillStyle = getTableFill(ctx);
     ctx.strokeStyle = COLORS.tableBorder;
     ctx.lineWidth = 3;
     ctx.beginPath();
@@ -82,7 +101,7 @@
 
   function drawRoundTable(ctx, cx, cy, r, saqueMargin = 18) {
     ctx.save();
-    ctx.fillStyle = COLORS.tableBg;
+    ctx.fillStyle = getTableFill(ctx);
     ctx.strokeStyle = COLORS.tableBorder;
     ctx.lineWidth = 3;
     ctx.beginPath();
@@ -186,6 +205,7 @@
     });
 
     renderPrep();
+    tableTileCallbacks.push(renderPrep);
   }
 
   /* =========================================================
@@ -284,7 +304,7 @@
         ctx.lineTo(318, 254);
         ctx.stroke();
         ctx.restore();
-        drawLabel(ctx, 'Línea de saque (1 ficha del borde)', 190, 267, COLORS.light, 11);
+        drawLabel(ctx, 'Línea de saque (1 ficha del borde)', 190, 267, '#6b471c', 11);
 
         const startX = 140;
         const startY = 254;
@@ -297,13 +317,13 @@
           drawDisc(ctx, startX, startY, 11, 'light');
           // Hand indicator
           ctx.save();
-          ctx.strokeStyle = '#ffffff';
+          ctx.strokeStyle = '#33363b';
           ctx.lineWidth = 2;
           ctx.beginPath();
           ctx.arc(startX - 4 * pull, startY + 18 + 8 * pull, 7, 0, Math.PI * 2);
           ctx.stroke();
           ctx.restore();
-          drawLabel(ctx, 'Flexiona el dedo contra el pulgar...', 190, 44, '#cfd3da', 12);
+          drawLabel(ctx, 'Flexiona el dedo contra el pulgar...', 190, 44, '#33363b', 12);
         } else {
           const moveP = easeOutCubic((p - 0.35) / 0.65);
           const x = lerp(startX, endX, moveP);
@@ -448,6 +468,7 @@
     });
 
     renderRound(true);
+    tableTileCallbacks.push(() => renderRound(false));
   }
 
   /* =========================================================
@@ -641,5 +662,6 @@
     });
 
     renderScore();
+    tableTileCallbacks.push(renderScore);
   }
 })();

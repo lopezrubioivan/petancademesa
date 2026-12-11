@@ -39,6 +39,22 @@
   let revealedItems = [];
   let revealTimer = null;
 
+  const sbTileImg = new Image();
+  let sbTileReady = false;
+  sbTileImg.onload = () => {
+    sbTileReady = true;
+  };
+  sbTileImg.src = 'assets/table-tile.jpg';
+
+  function getSbTableFill() {
+    if (!sbTileReady) return '#e7e1d4';
+    const pat = ctx.createPattern(sbTileImg, 'repeat');
+    if (pat && pat.setTransform && typeof DOMMatrix !== 'undefined') {
+      pat.setTransform(new DOMMatrix().scale(0.35, 0.35));
+    }
+    return pat || '#e7e1d4';
+  }
+
   function clearReveal() {
     if (revealTimer) {
       clearTimeout(revealTimer);
@@ -437,8 +453,8 @@
       grad.addColorStop(0, '#dc505c');
       grad.addColorStop(1, '#b8323e');
     } else if (d.type === 'light') {
-      grad.addColorStop(0, '#eed1a7');
-      grad.addColorStop(1, '#d8a96e');
+      grad.addColorStop(0, '#ecc48e');
+      grad.addColorStop(1, '#d19854');
     } else {
       grad.addColorStop(0, '#42464d');
       grad.addColorStop(1, '#232528');
@@ -449,8 +465,12 @@
     ctx.fillStyle = grad;
     ctx.fill();
 
-    ctx.lineWidth = d.isReady ? 2.5 : 1;
-    ctx.strokeStyle = d.isReady ? '#ffffff' : 'rgba(255,255,255,0.2)';
+    ctx.lineWidth = d.isReady ? 2.5 : 1.2;
+    ctx.strokeStyle = d.isReady
+      ? '#b8323e'
+      : d.type === 'dark'
+        ? 'rgba(0,0,0,0.45)'
+        : 'rgba(110,70,25,0.35)';
     ctx.stroke();
     ctx.restore();
   }
@@ -461,11 +481,11 @@
     const color =
       seat.team === 'light'
         ? isActive
-          ? 'rgba(235, 190, 130, 0.92)'
-          : 'rgba(235, 190, 130, 0.35)'
+          ? 'rgba(168, 108, 36, 0.88)'
+          : 'rgba(168, 108, 36, 0.32)'
         : isActive
-          ? 'rgba(220, 224, 232, 0.88)'
-          : 'rgba(220, 224, 232, 0.32)';
+          ? 'rgba(34, 36, 40, 0.78)'
+          : 'rgba(34, 36, 40, 0.28)';
     ctx.strokeStyle = color;
     ctx.lineWidth = isActive ? 3 : 2;
 
@@ -491,10 +511,10 @@
 
     ctx.clearRect(0, 0, canvas.width, canvas.height);
 
-    // Table surface (clean medium slate grey)
+    // Table surface (worn cream tile)
     ctx.save();
-    ctx.fillStyle = '#5c626b';
-    ctx.strokeStyle = '#79808a';
+    ctx.fillStyle = getSbTableFill();
+    ctx.strokeStyle = '#918879';
     ctx.lineWidth = 4;
 
     if (tableShape === 'round') {
@@ -504,7 +524,7 @@
       ctx.stroke();
 
       ctx.setLineDash([6, 6]);
-      ctx.strokeStyle = 'rgba(235, 200, 145, 0.45)';
+      ctx.strokeStyle = 'rgba(120, 90, 48, 0.45)';
       ctx.lineWidth = 1.5;
       ctx.beginPath();
       ctx.arc(CX, CY, TABLE_R - SAQUE, 0, Math.PI * 2);
@@ -518,7 +538,7 @@
       ctx.stroke();
 
       ctx.setLineDash([6, 6]);
-      ctx.strokeStyle = 'rgba(235, 200, 145, 0.45)';
+      ctx.strokeStyle = 'rgba(120, 90, 48, 0.45)';
       ctx.lineWidth = 1.5;
       ctx.strokeRect(x + SAQUE, y + SAQUE, TABLE_SIZE - SAQUE * 2, TABLE_SIZE - SAQUE * 2);
     }
@@ -573,7 +593,7 @@
       const ringR = Math.hypot(closestItems[0].disc.x - boliche.x, closestItems[0].disc.y - boliche.y);
       ctx.save();
       ctx.setLineDash([3, 5]);
-      ctx.strokeStyle = 'rgba(255, 255, 255, 0.25)';
+      ctx.strokeStyle = 'rgba(34, 36, 40, 0.28)';
       ctx.lineWidth = 1;
       ctx.beginPath();
       ctx.arc(boliche.x, boliche.y, ringR, 0, Math.PI * 2);
@@ -581,8 +601,8 @@
 
       for (const { disc } of closestItems) {
         ctx.setLineDash([]);
-        ctx.strokeStyle = 'rgba(100, 217, 138, 0.65)';
-        ctx.lineWidth = 1.5;
+        ctx.strokeStyle = 'rgba(30, 142, 70, 0.72)';
+        ctx.lineWidth = 1.8;
         ctx.beginPath();
         ctx.arc(disc.x, disc.y, disc.r + 2.5, 0, Math.PI * 2);
         ctx.stroke();
@@ -595,7 +615,7 @@
       for (const item of revealedItems) {
         const d = item.disc;
         const color =
-          item.status === 'score' ? '#64d98a' : item.status === 'tie' ? '#ff5b69' : '#ffd27d';
+          item.status === 'score' ? '#1e8e46' : item.status === 'tie' ? '#d92b3a' : '#b87614';
         const ringR = Math.hypot(d.x - boliche.x, d.y - boliche.y);
 
         ctx.save();
