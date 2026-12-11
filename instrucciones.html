@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Petanca de Mesa — Instrucciones Oficiales</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Courier+Prime:ital,wght@0,400;0,700;1,400&family=Outfit:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+  <header class="hero">
+    <div class="hero-inner">
+      <div class="brand-lockup">
+        <a href="index.html" title="Volver al inicio" aria-label="Volver al inicio">
+          <img src="assets/logo-horizontal.svg" alt="Petanca de Mesa" class="brand-logo">
+        </a>
+        <h1 class="sr-only">PETANCA DE MESA</h1>
+      </div>
+
+      <nav class="quick-nav" aria-label="Secciones de las instrucciones">
+        <a href="#objetivo">Objetivo</a>
+        <a href="#preparacion">Preparación</a>
+        <a href="#quien-empieza">Quién empieza</a>
+        <a href="#como-lanzar">Cómo lanzar</a>
+        <a href="#desarrollo">Desarrollo</a>
+        <a href="#fuera-de-mesa">Fuera de la mesa</a>
+        <a href="#puntuacion">Puntuación</a>
+        <a href="#practica" class="nav-pill">Mesa de práctica</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- 1. OBJETIVO -->
+    <section id="objetivo" class="rule-card rule-split">
+      <div class="rule-text">
+        <h2>Objetivo</h2>
+        <p class="literal-text">
+          Consigue que las fichas de tu equipo queden lo más cerca posible del <strong>boliche</strong> (la ficha grande y de color diferenciado) al final de cada ronda para sumar puntos. El primer equipo en alcanzar la puntuación acordada gana la partida.
+        </p>
+        <div class="piece-legend" aria-label="Componentes del juego">
+          <div class="legend-item">
+            <span class="disc-sample disc-boliche"></span>
+            <span>Boliche</span>
+          </div>
+          <div class="legend-item">
+            <span class="disc-sample disc-light"></span>
+            <span>6 fichas claras</span>
+          </div>
+          <div class="legend-item">
+            <span class="disc-sample disc-dark"></span>
+            <span>6 fichas oscuras</span>
+          </div>
+        </div>
+      </div>
+      <figure class="hero-photo-wrap">
+        <img src="assets/petanca-foto.jpg" alt="Petanca de Mesa: bolsa de tela con el logotipo, boliche rojo y fichas de madera clara y negra sobre mesa de terraza" class="hero-photo">
+      </figure>
+    </section>
+
+    <!-- 2. PREPARACIÓN -->
+    <section id="preparacion" class="rule-card rule-split">
+      <div class="rule-text">
+        <h2>Preparación</h2>
+        <ul class="literal-list">
+          <li><strong>Superficie:</strong> Solo necesitas una superficie lisa (una mesa de terraza de bar, cuadrada o redonda, es el tablero perfecto).</li>
+          <li>
+            <strong>Distribución:</strong> Las personas que juegan se sientan de forma alterna alrededor de la mesa, de modo que cada miembro tenga a su pareja de equipo enfrente.
+            <ul class="literal-sublist">
+              <li><strong>A 2 jugadores:</strong> Se sientan una persona frente a la otra y utilizan 6 fichas cada una.</li>
+              <li><strong>A 4 jugadores (por equipos):</strong> cada persona dispone de 3 fichas.</li>
+            </ul>
+          </li>
+          <li><strong>Inicio:</strong> El boliche se coloca en el centro exacto de la mesa. Cada persona sitúa sus fichas en el borde de la mesa que le corresponde.</li>
+        </ul>
+      </div>
+      <div class="demo-panel">
+        <div class="demo-controls">
+          <div class="btn-group" role="group" aria-label="Número de jugadores">
+            <button type="button" class="ctrl-btn active" data-prep-players="2">2 jugadores (6 c/u)</button>
+            <button type="button" class="ctrl-btn" data-prep-players="4">4 jugadores (3 c/u)</button>
+          </div>
+          <div class="btn-group" role="group" aria-label="Forma de la mesa">
+            <button type="button" class="ctrl-btn active" data-prep-shape="square">Cuadrada</button>
+            <button type="button" class="ctrl-btn" data-prep-shape="round">Redonda</button>
+          </div>
+        </div>
+        <canvas id="canvas-prep" width="380" height="320" aria-label="Animación de preparación de la mesa"></canvas>
+        <p class="demo-caption" id="caption-prep">2 jugadores frente a frente con 6 fichas cada uno y el boliche en el centro.</p>
+      </div>
+    </section>
+
+    <!-- 3. DETERMINAR QUIÉN EMPIEZA -->
+    <section id="quien-empieza" class="rule-card rule-split">
+      <div class="rule-text">
+        <h2>Determinar quién empieza</h2>
+        <p class="literal-text">
+          A la cuenta de tres, todas las personas lanzan simultáneamente una de sus fichas hacia el boliche. El equipo cuya ficha quede más cerca decide qué equipo realizará el primer lanzamiento de la partida (habitualmente se cede el turno al rival). Las fichas usadas en este sorteo se recuperan para la ronda.
+        </p>
+      </div>
+      <div class="demo-panel">
+        <div class="demo-controls">
+          <button type="button" class="ctrl-btn primary" id="btn-replay-start">▶ Simular sorteo ("1, 2, 3...")</button>
+        </div>
+        <canvas id="canvas-start" width="380" height="300" aria-label="Animación del lanzamiento simultáneo inicial"></canvas>
+        <p class="demo-caption" id="caption-start">Pulsa para ver el lanzamiento simultáneo hacia el boliche.</p>
+      </div>
+    </section>
+
+    <!-- 4. CÓMO LANZAR -->
+    <section id="como-lanzar" class="rule-card rule-split">
+      <div class="rule-text">
+        <h2>Cómo lanzar</h2>
+        <ul class="literal-list">
+          <li>El golpe a la ficha debe ser seco y limpio, flexionando un dedo contra el pulgar y soltándolo con fuerza, golpeando la ficha con la uña del dedo índice o corazón.</li>
+          <li><strong>Línea de saque:</strong> Se lanza desde una línea imaginaria a una ficha de distancia del borde de la mesa.</li>
+          <li>Se debe permanecer en la silla durante el lanzamiento. Está permitido mover el asiento para buscar el mejor ángulo antes de tirar.</li>
+          <li>Se puede disparar desde cualquier punto del borde propio de la mesa.</li>
+          <li>Es importante que los miembros de un mismo equipo hablen entre sí para determinar la estrategia óptima, planear las carambolas y decidir quién lanza cada tirada.</li>
+        </ul>
+      </div>
+      <div class="demo-panel">
+        <div class="demo-controls">
+          <button type="button" class="ctrl-btn primary" id="btn-replay-flick">▶ Ver golpe seco y línea de saque</button>
+        </div>
+        <canvas id="canvas-flick" width="380" height="300" aria-label="Animación de la técnica de lanzamiento y línea de saque"></canvas>
+        <p class="demo-caption" id="caption-flick">La línea discontinua marca la línea de saque (1 ficha de distancia desde el borde).</p>
+      </div>
+    </section>
+
+    <!-- 5. DESARROLLO DE LA RONDA -->
+    <section id="desarrollo" class="rule-card rule-split">
+      <div class="rule-text">
+        <h2>Desarrollo de la ronda</h2>
+        <ul class="literal-list">
+          <li>Siempre juega el equipo cuya ficha mejor posicionada esté más lejos del boliche que la mejor ficha del equipo rival.</li>
+          <li>Ese equipo seguirá lanzando sucesivamente hasta que consiga situar una ficha más cerca del boliche que la mejor del rival, o bien se quede sin fichas.</li>
+          <li>Si se produce un empate absoluto en la distancia durante la ronda y no se puede determinar quién va ganando, hay cambio de turno y juega el siguiente equipo.</li>
+        </ul>
+      </div>
+      <div class="demo-panel">
+        <div class="demo-controls">
+          <button type="button" class="ctrl-btn primary" id="btn-next-turn">Siguiente lanzamiento →</button>
+          <button type="button" class="ctrl-btn" id="btn-reset-turn">Reiniciar</button>
+        </div>
+        <canvas id="canvas-round" width="380" height="300" aria-label="Animación del orden de turnos en la ronda"></canvas>
+        <p class="demo-caption" id="caption-round">Paso 1: El equipo claro lanza primero.</p>
+      </div>
+    </section>
+
+    <!-- 6. FICHAS FUERA DE LA MESA -->
+    <section id="fuera-de-mesa" class="rule-card rule-split">
+      <div class="rule-text">
+        <h2>Fichas fuera de la mesa</h2>
+        <p class="literal-text">
+          <strong>Definición:</strong> una ficha cuenta como "fuera de la mesa" si toca o atraviesa la <strong>línea de saque</strong>.
+        </p>
+        <ul class="literal-list">
+          <li><strong>Por error propio:</strong> Si tu ficha abandona la mesa por exceso de fuerza o por un rebote provocado directamente por tu propio lanzamiento, queda eliminada para el resto de la ronda.</li>
+          <li><strong>Por ataque rival:</strong> Si una de tus fichas es expulsada de la mesa debido al impacto de una ficha rival, ¡estás de suerte! Recuperas esa ficha y vuelve a tu reserva para poder ser lanzada más adelante en la misma ronda.</li>
+          <li><strong>El Boliche:</strong> Si debido a un impacto el boliche cae fuera de la mesa o toca la <strong>línea de saque</strong> de cualquiera de las personas que juegan, la ronda termina inmediatamente. El equipo responsable de haber sacado el boliche pierde la ronda, y el equipo contrario se anota 5 puntos.</li>
+        </ul>
+      </div>
+      <div class="demo-panel">
+        <div class="demo-controls">
+          <button type="button" class="ctrl-btn active" data-out-mode="self">Error propio</button>
+          <button type="button" class="ctrl-btn" data-out-mode="rival">Ataque rival</button>
+          <button type="button" class="ctrl-btn" data-out-mode="boliche">El Boliche</button>
+        </div>
+        <canvas id="canvas-out" width="380" height="300" aria-label="Animación de fichas fuera de la mesa"></canvas>
+        <p class="demo-caption" id="caption-out">Exceso de fuerza: la ficha cruza la línea de saque y queda eliminada.</p>
+      </div>
+    </section>
+
+    <!-- 7. PUNTUACIÓN Y VICTORIA -->
+    <section id="puntuacion" class="rule-card rule-split">
+      <div class="rule-text">
+        <h2>Puntuación y Victoria</h2>
+        <ul class="literal-list">
+          <li>Al finalizar la ronda (cuando se han lanzado las 12 fichas), solo puntúa el equipo que tenga la ficha más cercana al boliche.</li>
+          <li>Dicho equipo se anota 1 punto por cada una de sus fichas que esté más cerca del boliche que la ficha más cercana del rival.</li>
+          <li><strong>Empate extremo:</strong> Si al final de la ronda la mejor ficha de cada equipo está exactamente a la misma distancia y es imposible desempatar, ambas fichas quedan anuladas. Se compararán entonces las siguientes fichas más cercanas para determinar el resultado de la ronda.</li>
+          <li>El boliche vuelve al centro de la mesa y el equipo que ha puntuado realiza el primer lanzamiento de la siguiente ronda.</li>
+          <li>El primer equipo en alcanzar la puntuación acordada (habitualmente 11 puntos) gana la partida.</li>
+        </ul>
+      </div>
+      <div class="demo-panel">
+        <div class="demo-controls">
+          <button type="button" class="ctrl-btn active" data-score-mode="example">Ejemplo del folleto</button>
+          <button type="button" class="ctrl-btn" data-score-mode="tie">Empate extremo</button>
+        </div>
+        <canvas id="canvas-score" width="380" height="300" aria-label="Diagrama animado de puntuación"></canvas>
+        <p class="demo-caption" id="caption-score">(Blancas anotan 2 puntos)</p>
+      </div>
+    </section>
+
+    <!-- 8. MESA DE PRÁCTICA INTERACTIVA -->
+    <section id="practica" class="rule-card sandbox-card">
+      <div class="sandbox-header">
+        <div>
+          <h2>Mesa de práctica interactiva</h2>
+          <p class="sandbox-subtitle">Arrastra desde una ficha hacia atrás y suelta para lanzarla. Prueba carambolas y comprueba el recuento automático de puntos.</p>
+        </div>
+        <div class="sandbox-scoreboard">
+          <div class="btn-group" role="group" aria-label="Jugadores en mesa práctica">
+            <button type="button" class="ctrl-btn active" data-sb-players="2">2 jugadores</button>
+            <button type="button" class="ctrl-btn" data-sb-players="4">4 jugadores</button>
+          </div>
+          <div class="btn-group" role="group" aria-label="Forma de mesa práctica">
+            <button type="button" class="ctrl-btn active" data-sb-shape="square">Cuadrada</button>
+            <button type="button" class="ctrl-btn" data-sb-shape="round">Redonda</button>
+          </div>
+          <div class="score-pill light-pill">
+            <span class="disc-mini disc-light"></span>
+            <span>Claras: <strong id="sb-light-left">6</strong></span>
+          </div>
+          <div class="score-pill dark-pill">
+            <span class="disc-mini disc-dark"></span>
+            <span>Oscuras: <strong id="sb-dark-left">6</strong></span>
+          </div>
+          <div class="score-pill status-pill" id="sb-status">Turno: Claras</div>
+          <button type="button" class="ctrl-btn" id="btn-sb-reset">Nueva ronda</button>
+        </div>
+      </div>
+      <div class="sandbox-canvas-wrap">
+        <canvas id="canvas-sandbox" width="760" height="440" aria-label="Mesa interactiva para practicar lanzamientos"></canvas>
+      </div>
+      <p class="demo-caption" id="caption-sandbox">Consejo: tira desde tu línea de saque (zona resaltada). Tira hacia atrás como un tirachinas para apuntar y dar fuerza.</p>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <p>Un juego de Sergio Consuegra · para cualquier duda: <a href="mailto:sercongo@gmail.com">sercongo@gmail.com</a> <a href="play3d.html" class="easter-egg" title="Modo 3D experimental" aria-label="Probar modo 3D contra IA">·</a></p>
+  </footer>
+
+  <script src="js/animations.js"></script>
+  <script src="js/sandbox.js"></script>
+</body>
+</html>

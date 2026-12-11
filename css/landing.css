@@ -1,0 +1,224 @@
+:root {
+  --paper: #fcfbf8;
+  --backdrop: #efece4;
+  --ink: #18191b;
+  --ink-soft: #43464c;
+  --accent: #b8323e;
+  --accent-hover: #992530;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  background: var(--backdrop);
+  color: var(--ink);
+  font-family: 'Courier Prime', 'Courier New', monospace;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 28px 16px;
+}
+
+.sheet {
+  width: 100%;
+  max-width: 780px;
+  background: var(--paper);
+  border: 1px solid #e2ddd2;
+  border-radius: 6px;
+  box-shadow: 0 18px 48px rgba(0, 0, 0, 0.12);
+  padding: 44px 48px 40px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 28px;
+}
+
+/* Top 2-column quotes matching pdm.pdf */
+.quotes-columns {
+  width: 100%;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 18px 36px;
+  font-size: 0.88rem;
+  line-height: 1.45;
+}
+
+.quotes-col {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.pdm-quote {
+  margin: 0;
+  text-align: center;
+}
+
+.pdm-quote.is-bold {
+  font-weight: 700;
+}
+
+.pdm-quote p {
+  margin: 0 0 4px;
+}
+
+.pdm-quote cite {
+  display: block;
+  font-style: normal;
+  text-align: right;
+  padding-right: 12px;
+  color: var(--ink-soft);
+}
+
+/* Centerpiece logo */
+.centerpiece {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  margin: 4px 0;
+}
+
+.pdm-logo {
+  width: 185px;
+  height: auto;
+  display: block;
+}
+
+.author-line {
+  margin: 0;
+  font-size: 1.05rem;
+  font-weight: 700;
+  text-align: center;
+  letter-spacing: 0.01em;
+}
+
+/* Tagline & description */
+.tagline {
+  margin: 0;
+  font-size: 1.5rem;
+  font-weight: 700;
+  text-align: center;
+  letter-spacing: 0.01em;
+}
+
+.description {
+  width: 100%;
+  max-width: 650px;
+  font-size: 0.96rem;
+  line-height: 1.55;
+}
+
+.description p {
+  margin: 0 0 14px;
+}
+
+.description p:last-child {
+  margin-bottom: 0;
+}
+
+/* Actions */
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 14px;
+  margin-top: 6px;
+}
+
+.btn-primary {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  background: var(--ink);
+  color: #ffffff;
+  text-decoration: none;
+  font-family: 'Outfit', system-ui, sans-serif;
+  font-weight: 700;
+  font-size: 0.98rem;
+  padding: 13px 24px;
+  border-radius: 999px;
+  transition: background-color 0.16s ease, transform 0.1s ease;
+}
+
+.btn-primary:hover {
+  background: var(--accent);
+}
+
+.btn-primary:active {
+  transform: scale(0.98);
+}
+
+.btn-secondary {
+  display: inline-flex;
+  align-items: center;
+  color: var(--ink);
+  text-decoration: none;
+  font-family: 'Outfit', system-ui, sans-serif;
+  font-weight: 600;
+  font-size: 0.92rem;
+  padding: 11px 18px;
+  border-radius: 999px;
+  border: 1.5px solid #cfcac0;
+  transition: border-color 0.16s ease, color 0.16s ease;
+}
+
+.btn-secondary:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+@media (max-width: 680px) {
+  body {
+    padding: 12px 10px;
+    background: var(--paper);
+  }
+
+  .sheet {
+    border: none;
+    box-shadow: none;
+    padding: 18px 10px 28px;
+    gap: 22px;
+  }
+
+  .quotes-columns {
+    grid-template-columns: 1fr;
+    gap: 12px;
+    font-size: 0.84rem;
+  }
+
+  .quotes-col {
+    gap: 12px;
+  }
+
+  .pdm-logo {
+    width: 145px;
+  }
+
+  .tagline {
+    font-size: 1.25rem;
+  }
+
+  .description {
+    font-size: 0.92rem;
+  }
+
+  .actions {
+    width: 100%;
+    flex-direction: column;
+  }
+
+  .btn-primary,
+  .btn-secondary {
+    width: 100%;
+    justify-content: center;
+  }
+}
