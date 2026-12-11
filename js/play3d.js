@@ -125,37 +125,22 @@ function makeMetalTableTextures() {
   c.height = size;
   const ctx = c.getContext('2d');
 
-  // Classic brushed aluminum checkered ("damero") bar terrace table
-  const cells = 16;
-  const cell = size / cells;
-  for (let row = 0; row < cells; row++) {
-    for (let col = 0; col < cells; col++) {
-      const even = (row + col) % 2 === 0;
-      const x = col * cell;
-      const y = row * cell;
-      ctx.fillStyle = even ? '#c7ccd2' : '#969da6';
-      ctx.fillRect(x, y, cell, cell);
+  // Smooth brushed silver-aluminum terrace tabletop matching the reference photo
+  const grad = ctx.createLinearGradient(0, 0, size, size);
+  grad.addColorStop(0, '#d6dbe0');
+  grad.addColorStop(0.5, '#cbd0d6');
+  grad.addColorStop(1, '#d3d8de');
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, size, size);
 
-      // Brushed metal streaks alternating direction per square
-      ctx.save();
-      ctx.strokeStyle = even ? 'rgba(255,255,255,0.22)' : 'rgba(20,24,28,0.16)';
-      ctx.lineWidth = 1;
-      for (let i = 2; i < cell; i += 4) {
-        ctx.beginPath();
-        if (even) {
-          ctx.moveTo(x, y + i);
-          ctx.lineTo(x + cell, y + i);
-        } else {
-          ctx.moveTo(x + i, y);
-          ctx.lineTo(x + i, y + cell);
-        }
-        ctx.stroke();
-      }
-      ctx.restore();
-    }
+  // Fine horizontal brushed aluminum grain
+  for (let y = 0; y < size; y += 2) {
+    const bright = (y * 13) % 7 === 0;
+    ctx.fillStyle = bright ? 'rgba(255,255,255,0.08)' : 'rgba(60,68,78,0.04)';
+    ctx.fillRect(0, y, size, 1);
   }
 
-  paintTableOverlay(ctx, size, 'rgba(30, 34, 40, 0.32)');
+  paintTableOverlay(ctx, size, 'rgba(30, 34, 40, 0.3)');
   const map = new THREE.CanvasTexture(c);
   map.anisotropy = 8;
   map.colorSpace = THREE.SRGBColorSpace;
@@ -315,11 +300,11 @@ function setBarStyle(style) {
     tableTopMat.clearcoatRoughness = 0.22;
     tableTopMat.envMapIntensity = 0.65;
     tableSideMat.map = null;
-    tableSideMat.color.setHex(0xb4bac2);
-    tableSideMat.metalness = 0.75;
-    tableSideMat.roughness = 0.28;
-    legMat.color.setHex(0xa8aeb6);
-    legMat.metalness = 0.75;
+    tableSideMat.color.setHex(0xd4d9df);
+    tableSideMat.metalness = 0.85;
+    tableSideMat.roughness = 0.22;
+    legGroup.visible = false;
+    metalLegsGroup.visible = true;
     FRICTION = 0.912;
   } else if (style === 'wood') {
     if (!woodTableTex) woodTableTex = makeWoodPlanksTableTextures();
@@ -335,6 +320,8 @@ function setBarStyle(style) {
     tableSideMat.color.setHex(0xffffff);
     tableSideMat.metalness = 0.02;
     tableSideMat.roughness = 0.56;
+    legGroup.visible = true;
+    metalLegsGroup.visible = false;
     legMat.color.setHex(0x1c1e22);
     legMat.metalness = 0.15;
     FRICTION = 0.878;
@@ -351,6 +338,8 @@ function setBarStyle(style) {
     tableSideMat.color.setHex(0xd2cabd);
     tableSideMat.metalness = 0.02;
     tableSideMat.roughness = 0.56;
+    legGroup.visible = true;
+    metalLegsGroup.visible = false;
     legMat.color.setHex(0x222428);
     legMat.metalness = 0.15;
     FRICTION = 0.895;
@@ -359,7 +348,7 @@ function setBarStyle(style) {
   tableSideMat.needsUpdate = true;
 }
 
-// Square table pedestal column + flat square base plate
+// Square table pedestal column + flat square base plate (for stone & wood tables)
 const legMat = new THREE.MeshStandardMaterial({ color: 0x222428, roughness: 0.65, metalness: 0.15 });
 const legGroup = new THREE.Group();
 const legColumn = new THREE.Mesh(new THREE.BoxGeometry(0.75, 4.0, 0.75), legMat);
@@ -371,6 +360,38 @@ legBase.position.y = -4.13;
 legBase.receiveShadow = true;
 legGroup.add(legBase);
 scene.add(legGroup);
+
+// 4 curved tubular aluminum corner legs (for aluminum terrace table)
+const metalLegsGroup = new THREE.Group();
+const chromeMat = new THREE.MeshStandardMaterial({
+  color: 0xd0d5dc,
+  metalness: 0.86,
+  roughness: 0.2,
+});
+const rubberFootMat = new THREE.MeshStandardMaterial({ color: 0x1a1c1e, roughness: 0.85 });
+const corners = [
+  [-1, -1],
+  [1, -1],
+  [1, 1],
+  [-1, 1],
+];
+for (const [sx, sz] of corners) {
+  const curve = new THREE.CatmullRomCurve3([
+    new THREE.Vector3(sx * 2.4, -0.35, sz * 4.05),
+    new THREE.Vector3(sx * 3.85, -0.45, sz * 4.05),
+    new THREE.Vector3(sx * 4.15, -1.0, sz * 4.05),
+    new THREE.Vector3(sx * 4.15, -4.12, sz * 4.05),
+  ]);
+  const tube = new THREE.Mesh(new THREE.TubeGeometry(curve, 20, 0.15, 14, false), chromeMat);
+  metalLegsGroup.add(tube);
+
+  // Subtle black rubber foot cap
+  const foot = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 0.1, 16), rubberFootMat);
+  foot.position.set(sx * 4.15, -4.15, sz * 4.05);
+  metalLegsGroup.add(foot);
+}
+metalLegsGroup.visible = false;
+scene.add(metalLegsGroup);
 
 // Subtle ground floor
 const floorMesh = new THREE.Mesh(
