@@ -89,34 +89,34 @@ function paintTableOverlay(ctx, size, saqueColor) {
 }
 
 function paintGirasolCornerStar(ctx, size) {
-  // Corner stamp parallel to the bottom-left corner (\), star pointing inward toward table center
+  // Stamp parallel to the left edge of the table (90° CW), star pointing inward toward center
   ctx.save();
-  ctx.translate(size * 0.082, size * 0.918);
-  ctx.rotate(Math.PI / 4);
+  ctx.translate(size * 0.055, size * 0.855);
+  ctx.rotate(Math.PI / 2);
 
-  // 5-pointed amber-gold star outline above the text (toward table center)
-  ctx.strokeStyle = 'rgba(232, 168, 72, 0.92)';
-  ctx.lineWidth = 2.2;
+  // 5-pointed amber-gold star outline facing inward toward the table
+  ctx.strokeStyle = 'rgba(232, 168, 72, 0.94)';
+  ctx.lineWidth = 3.4;
   ctx.beginPath();
-  const outerR = 10.5;
-  const innerR = 4.4;
+  const outerR = 18;
+  const innerR = 7.6;
   for (let i = 0; i < 10; i++) {
     const r = i % 2 === 0 ? outerR : innerR;
     const a = -Math.PI / 2 + (i * Math.PI) / 5;
     const x = Math.cos(a) * r;
-    const y = Math.sin(a) * r - 17;
+    const y = Math.sin(a) * r - 28;
     if (i === 0) ctx.moveTo(x, y);
     else ctx.lineTo(x, y);
   }
   ctx.closePath();
   ctx.stroke();
 
-  ctx.fillStyle = 'rgba(248, 250, 248, 0.9)';
-  ctx.font = '800 13px Outfit, sans-serif';
+  ctx.fillStyle = 'rgba(248, 250, 248, 0.92)';
+  ctx.font = '800 23px Outfit, sans-serif';
   ctx.textAlign = 'center';
-  ctx.fillText('ESTRELLA', 0, 3);
-  ctx.font = '700 6.5px Outfit, sans-serif';
-  ctx.fillText('DEL BAR', 0, 11);
+  ctx.fillText('ESTRELLA', 0, 5);
+  ctx.font = '700 10px Outfit, sans-serif';
+  ctx.fillText('DEL BAR', 0, 18);
   ctx.restore();
 }
 
