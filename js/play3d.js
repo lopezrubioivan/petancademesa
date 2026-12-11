@@ -254,14 +254,26 @@ const handleKnob = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.34, 0.08, 3
 handleKnob.castShadow = true;
 lateralHandle.add(handleKnob);
 
-const handTex = new THREE.TextureLoader().load('assets/hand-emblem.svg');
+const handCanvas = document.createElement('canvas');
+handCanvas.width = 256;
+handCanvas.height = 256;
+const handTex = new THREE.CanvasTexture(handCanvas);
 handTex.colorSpace = THREE.SRGBColorSpace;
+const handImg = new Image();
+handImg.onload = () => {
+  const hctx = handCanvas.getContext('2d');
+  hctx.clearRect(0, 0, 256, 256);
+  hctx.drawImage(handImg, 12, 12, 232, 232);
+  handTex.needsUpdate = true;
+};
+handImg.src = 'assets/hand-emblem.svg';
+
 const handPlane = new THREE.Mesh(
-  new THREE.PlaneGeometry(0.54, 0.54),
-  new THREE.MeshBasicMaterial({ map: handTex, transparent: true })
+  new THREE.PlaneGeometry(0.56, 0.56),
+  new THREE.MeshBasicMaterial({ map: handTex, transparent: true, depthWrite: false })
 );
 handPlane.rotation.x = -Math.PI / 2;
-handPlane.position.y = 0.045;
+handPlane.position.y = 0.05;
 lateralHandle.add(handPlane);
 
 const arrowGeoL = new THREE.ConeGeometry(0.09, 0.2, 12);
@@ -1018,7 +1030,7 @@ renderer.domElement.addEventListener('pointermove', (e) => {
     const dx = e.clientX - orbitStart.x;
     const dy = e.clientY - orbitStart.y;
     camYaw = Math.max(-0.95, Math.min(0.95, orbitStart.yaw - dx * 0.0065));
-    camPitch = Math.max(0.24, Math.min(1.32, orbitStart.pitch + dy * 0.0055));
+    camPitch = Math.max(0.26, Math.min(0.92, orbitStart.pitch + dy * 0.0055));
     seatSlider.value = Math.max(-1, Math.min(1, camYaw / 0.95));
   }
 });
