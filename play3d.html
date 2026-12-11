@@ -117,6 +117,58 @@
     }
     .hud-btn:hover { background: rgba(255, 255, 255, 0.2); }
 
+    .bar-menu-wrap {
+      position: relative;
+    }
+
+    .bar-dropdown {
+      position: absolute;
+      top: calc(100% + 8px);
+      right: 0;
+      min-width: 190px;
+      background: rgba(20, 22, 25, 0.95);
+      backdrop-filter: blur(10px);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 12px;
+      padding: 6px;
+      display: none;
+      flex-direction: column;
+      gap: 4px;
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.45);
+      z-index: 30;
+    }
+
+    .bar-dropdown.open {
+      display: flex;
+    }
+
+    .bar-opt {
+      appearance: none;
+      border: none;
+      background: transparent;
+      color: #e4e6eb;
+      font-family: inherit;
+      font-size: 0.84rem;
+      font-weight: 600;
+      text-align: left;
+      padding: 8px 10px;
+      border-radius: 8px;
+      cursor: pointer;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .bar-opt:hover {
+      background: rgba(255, 255, 255, 0.1);
+    }
+
+    .bar-opt.active {
+      background: var(--boliche);
+      color: #ffffff;
+    }
+
     .hud-bottom {
       position: fixed;
       bottom: 14px;
@@ -164,6 +216,14 @@
         <span><span class="dot dot-dark"></span>IA: <strong id="score-ai">0</strong> (<span id="left-ai">6</span>)</span>
       </div>
       <button type="button" class="hud-btn" id="btn-restart-match">Reiniciar partida</button>
+      <div class="bar-menu-wrap">
+        <button type="button" class="hud-btn" id="btn-bar-menu" aria-expanded="false" aria-controls="bar-dropdown" title="Cambiar de bar">☰ Bar</button>
+        <div class="bar-dropdown" id="bar-dropdown" role="menu">
+          <button type="button" class="bar-opt active" data-bar="stone" role="menuitem"><span>🪨 Terraza Piedra</span></button>
+          <button type="button" class="bar-opt" data-bar="metal" role="menuitem"><span>🪩 Aluminio de Bar</span></button>
+          <button type="button" class="bar-opt" data-bar="wood" role="menuitem"><span>🪵 Madera Rústica</span></button>
+        </div>
+      </div>
     </div>
   </div>
 
@@ -183,6 +243,6 @@
       }
     }
   </script>
-  <script type="module" src="js/play3d.js?v=12"></script>
+  <script type="module" src="js/play3d.js?v=13"></script>
 </body>
 </html>

@@ -11,6 +11,8 @@ const btnRestartMatch = document.getElementById('btn-restart-match');
 const elDrawChoice = document.getElementById('draw-choice');
 const btnChooseAI = document.getElementById('btn-choose-ai');
 const btnChoosePlayer = document.getElementById('btn-choose-player');
+const btnBarMenu = document.getElementById('btn-bar-menu');
+const barDropdown = document.getElementById('bar-dropdown');
 
 /* =========================================================
    THREE.JS SCENE & LIGHTING
@@ -72,6 +74,19 @@ pmrem.dispose();
 /* =========================================================
    TABLE TEXTURE (NANO BANANA PHOTO-STONE + LÍNEA DE SAQUE)
    ========================================================= */
+function paintTableOverlay(ctx, size, saqueColor) {
+  ctx.strokeStyle = 'rgba(0, 0, 0, 0.22)';
+  ctx.lineWidth = 10;
+  ctx.strokeRect(5, 5, size - 10, size - 10);
+
+  const pad = size * 0.07;
+  ctx.strokeStyle = saqueColor;
+  ctx.lineWidth = 4;
+  ctx.setLineDash([18, 14]);
+  ctx.strokeRect(pad, pad, size - pad * 2, size - pad * 2);
+  ctx.setLineDash([]);
+}
+
 function makeStoneTableTextures() {
   const size = 1024;
   const c = document.createElement('canvas');
@@ -79,24 +94,9 @@ function makeStoneTableTextures() {
   c.height = size;
   const ctx = c.getContext('2d');
 
-  function paintOverlay() {
-    // Subtle inner edge bevel shadow
-    ctx.strokeStyle = 'rgba(0, 0, 0, 0.22)';
-    ctx.lineWidth = 10;
-    ctx.strokeRect(5, 5, size - 10, size - 10);
-
-    // Dashed línea de saque (inset 7% of table width)
-    const pad = size * 0.07;
-    ctx.strokeStyle = 'rgba(110, 78, 36, 0.65)';
-    ctx.lineWidth = 4;
-    ctx.setLineDash([18, 14]);
-    ctx.strokeRect(pad, pad, size - pad * 2, size - pad * 2);
-    ctx.setLineDash([]);
-  }
-
   ctx.fillStyle = '#bdb7ab';
   ctx.fillRect(0, 0, size, size);
-  paintOverlay();
+  paintTableOverlay(ctx, size, 'rgba(110, 78, 36, 0.65)');
 
   const map = new THREE.CanvasTexture(c);
   map.anisotropy = 8;
@@ -108,7 +108,7 @@ function makeStoneTableTextures() {
   const img = new Image();
   img.onload = () => {
     ctx.drawImage(img, 0, 0, size, size);
-    paintOverlay();
+    paintTableOverlay(ctx, size, 'rgba(110, 78, 36, 0.65)');
     map.needsUpdate = true;
     bumpMap.image = img;
     bumpMap.needsUpdate = true;
@@ -116,6 +116,95 @@ function makeStoneTableTextures() {
   img.src = 'assets/table3d-albedo.jpg';
 
   return { map, bumpMap };
+}
+
+function makeMetalTableTextures() {
+  const size = 1024;
+  const c = document.createElement('canvas');
+  c.width = size;
+  c.height = size;
+  const ctx = c.getContext('2d');
+
+  // Classic brushed aluminum checkered ("damero") bar terrace table
+  const cells = 16;
+  const cell = size / cells;
+  for (let row = 0; row < cells; row++) {
+    for (let col = 0; col < cells; col++) {
+      const even = (row + col) % 2 === 0;
+      const x = col * cell;
+      const y = row * cell;
+      ctx.fillStyle = even ? '#c7ccd2' : '#969da6';
+      ctx.fillRect(x, y, cell, cell);
+
+      // Brushed metal streaks alternating direction per square
+      ctx.save();
+      ctx.strokeStyle = even ? 'rgba(255,255,255,0.22)' : 'rgba(20,24,28,0.16)';
+      ctx.lineWidth = 1;
+      for (let i = 2; i < cell; i += 4) {
+        ctx.beginPath();
+        if (even) {
+          ctx.moveTo(x, y + i);
+          ctx.lineTo(x + cell, y + i);
+        } else {
+          ctx.moveTo(x + i, y);
+          ctx.lineTo(x + i, y + cell);
+        }
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+  }
+
+  paintTableOverlay(ctx, size, 'rgba(30, 34, 40, 0.6)');
+  const map = new THREE.CanvasTexture(c);
+  map.anisotropy = 8;
+  map.colorSpace = THREE.SRGBColorSpace;
+  return { map, bumpMap: null };
+}
+
+function makeWoodPlanksTableTextures() {
+  const size = 1024;
+  const c = document.createElement('canvas');
+  c.width = size;
+  c.height = size;
+  const ctx = c.getContext('2d');
+
+  const plankTones = ['#b3804e', '#9e6b3d', '#c18f5c', '#8f5f35', '#ad7a48', '#b88552', '#9b693c'];
+  const pw = size / plankTones.length;
+
+  plankTones.forEach((base, idx) => {
+    const x0 = idx * pw;
+    ctx.fillStyle = base;
+    ctx.fillRect(x0, 0, pw + 1, size);
+
+    // Vertical wood grain
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(x0, 0, pw, size);
+    ctx.clip();
+    ctx.strokeStyle = 'rgba(65, 36, 12, 0.24)';
+    for (let x = x0 + 4; x < x0 + pw; x += 6) {
+      ctx.lineWidth = 1 + (x % 3) * 0.6;
+      ctx.beginPath();
+      ctx.moveTo(x, 0);
+      const w = ((x + idx * 17) % 14) - 7;
+      ctx.bezierCurveTo(x + w, size * 0.33, x - w, size * 0.66, x + w * 0.5, size);
+      ctx.stroke();
+    }
+    ctx.restore();
+
+    // Subtle plank seam
+    if (idx > 0) {
+      ctx.fillStyle = 'rgba(42, 22, 8, 0.42)';
+      ctx.fillRect(x0 - 1.5, 0, 3, size);
+    }
+  });
+
+  paintTableOverlay(ctx, size, 'rgba(248, 236, 214, 0.68)');
+  const map = new THREE.CanvasTexture(c);
+  map.anisotropy = 8;
+  map.colorSpace = THREE.SRGBColorSpace;
+  return { map, bumpMap: map };
 }
 
 function makeWoodTexture(baseColor, grainColor, alpha = 0.24) {
@@ -199,6 +288,9 @@ function createBeveledTableGeometry(size, thickness, cornerR = 0.28, bevel = 0.0
 const tableGeo = createBeveledTableGeometry(TABLE_SIZE, 0.36, 0.28, 0.075);
 const tableSideMat = new THREE.MeshStandardMaterial({ color: 0x6f695f, roughness: 0.42, metalness: 0.1 });
 const stoneTex = makeStoneTableTextures();
+let metalTex = null;
+let woodTableTex = null;
+
 const tableTopMat = new THREE.MeshPhysicalMaterial({
   map: stoneTex.map,
   bumpMap: stoneTex.bumpMap,
@@ -212,6 +304,57 @@ const tableTopMat = new THREE.MeshPhysicalMaterial({
 const tableMesh = new THREE.Mesh(tableGeo, [tableTopMat, tableSideMat]);
 tableMesh.receiveShadow = true;
 scene.add(tableMesh);
+
+function setBarStyle(style) {
+  if (style === 'metal') {
+    if (!metalTex) metalTex = makeMetalTableTextures();
+    tableTopMat.map = metalTex.map;
+    tableTopMat.bumpMap = null;
+    tableTopMat.roughness = 0.28;
+    tableTopMat.metalness = 0.72;
+    tableTopMat.clearcoat = 0.35;
+    tableTopMat.clearcoatRoughness = 0.22;
+    tableTopMat.envMapIntensity = 0.65;
+    tableSideMat.color.setHex(0xb8bec6);
+    tableSideMat.metalness = 0.8;
+    tableSideMat.roughness = 0.25;
+    legMesh.material.color.setHex(0xa8aeb6);
+    legMesh.material.metalness = 0.75;
+    FRICTION = 0.912;
+  } else if (style === 'wood') {
+    if (!woodTableTex) woodTableTex = makeWoodPlanksTableTextures();
+    tableTopMat.map = woodTableTex.map;
+    tableTopMat.bumpMap = woodTableTex.bumpMap;
+    tableTopMat.bumpScale = 0.008;
+    tableTopMat.roughness = 0.56;
+    tableTopMat.metalness = 0.02;
+    tableTopMat.clearcoat = 0.24;
+    tableTopMat.clearcoatRoughness = 0.36;
+    tableTopMat.envMapIntensity = 0.25;
+    tableSideMat.color.setHex(0x8e5d32);
+    tableSideMat.metalness = 0.02;
+    tableSideMat.roughness = 0.58;
+    legMesh.material.color.setHex(0x1c1e22);
+    legMesh.material.metalness = 0.1;
+    FRICTION = 0.878;
+  } else {
+    tableTopMat.map = stoneTex.map;
+    tableTopMat.bumpMap = stoneTex.bumpMap;
+    tableTopMat.bumpScale = 0.006;
+    tableTopMat.roughness = 0.54;
+    tableTopMat.metalness = 0.02;
+    tableTopMat.clearcoat = 0.16;
+    tableTopMat.clearcoatRoughness = 0.42;
+    tableTopMat.envMapIntensity = 0.2;
+    tableSideMat.color.setHex(0x6f695f);
+    tableSideMat.metalness = 0.1;
+    tableSideMat.roughness = 0.42;
+    legMesh.material.color.setHex(0x222428);
+    legMesh.material.metalness = 0.1;
+    FRICTION = 0.895;
+  }
+  tableTopMat.needsUpdate = true;
+}
 
 // Table pedestal leg
 const legMesh = new THREE.Mesh(
@@ -365,7 +508,7 @@ scene.add(lateralHandle);
 /* =========================================================
    GAME STATE & PHYSICS
    ========================================================= */
-const FRICTION = 0.895;
+let FRICTION = 0.895;
 const MIN_SPEED = 0.006;
 
 let discs = [];
@@ -1169,6 +1312,29 @@ window.addEventListener('keyup', (e) => {
 });
 
 btnRestartMatch.addEventListener('click', startMatch);
+
+btnBarMenu.addEventListener('click', (e) => {
+  e.stopPropagation();
+  const isOpen = barDropdown.classList.toggle('open');
+  btnBarMenu.setAttribute('aria-expanded', String(isOpen));
+});
+
+document.querySelectorAll('[data-bar]').forEach((opt) => {
+  opt.addEventListener('click', () => {
+    document.querySelectorAll('[data-bar]').forEach((b) => b.classList.remove('active'));
+    opt.classList.add('active');
+    setBarStyle(opt.dataset.bar);
+    barDropdown.classList.remove('open');
+    btnBarMenu.setAttribute('aria-expanded', 'false');
+  });
+});
+
+window.addEventListener('pointerdown', (e) => {
+  if (!e.target.closest('.bar-menu-wrap')) {
+    barDropdown.classList.remove('open');
+    btnBarMenu.setAttribute('aria-expanded', 'false');
+  }
+});
 
 btnChooseAI.addEventListener('click', () => {
   if (!waitingDrawChoice) return;
