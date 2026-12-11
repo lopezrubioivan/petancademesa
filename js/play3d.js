@@ -11,8 +11,6 @@ const btnRestartMatch = document.getElementById('btn-restart-match');
 const elDrawChoice = document.getElementById('draw-choice');
 const btnChooseAI = document.getElementById('btn-choose-ai');
 const btnChoosePlayer = document.getElementById('btn-choose-player');
-const seatSlider = document.getElementById('seat-slider');
-const discSlider = document.getElementById('disc-slider');
 
 /* =========================================================
    THREE.JS SCENE & LIGHTING
@@ -944,7 +942,6 @@ function setDiscLateralX(worldX) {
   activeDisc.x = clamped;
   activeDisc.mesh.position.x = clamped;
   discRatio = clamped / limit;
-  discSlider.value = discRatio;
 }
 
 renderer.domElement.addEventListener('pointerdown', (e) => {
@@ -1031,7 +1028,6 @@ renderer.domElement.addEventListener('pointermove', (e) => {
     const dy = e.clientY - orbitStart.y;
     camYaw = Math.max(-0.95, Math.min(0.95, orbitStart.yaw - dx * 0.0065));
     camPitch = Math.max(0.26, Math.min(0.92, orbitStart.pitch + dy * 0.0055));
-    seatSlider.value = Math.max(-1, Math.min(1, camYaw / 0.95));
   }
 });
 
@@ -1088,18 +1084,6 @@ renderer.domElement.addEventListener(
   { passive: false }
 );
 
-seatSlider.addEventListener('input', () => {
-  camYaw = Number(seatSlider.value) * 0.95;
-});
-
-discSlider.addEventListener('input', () => {
-  discRatio = Number(discSlider.value);
-  if (activeDisc && turn === 'player' && !isMoving) {
-    activeDisc.x = discRatio * (PLAY_HALF - DISC_R - 0.25);
-    activeDisc.mesh.position.x = activeDisc.x;
-  }
-});
-
 window.addEventListener('keydown', (e) => {
   if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') keys.left = true;
   if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') keys.right = true;
@@ -1135,11 +1119,9 @@ function animate() {
 
   if (keys.left) {
     camYaw = Math.max(-0.95, camYaw - 0.025);
-    seatSlider.value = camYaw / 0.95;
   }
   if (keys.right) {
     camYaw = Math.min(0.95, camYaw + 0.025);
-    seatSlider.value = camYaw / 0.95;
   }
 
   // Show/hide 3D lateral handle synced with activeDisc

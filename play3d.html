@@ -142,25 +142,6 @@
       max-width: 92vw;
     }
 
-    .seat-controls {
-      pointer-events: auto;
-      background: var(--panel);
-      backdrop-filter: blur(8px);
-      border: 1px solid rgba(255, 255, 255, 0.12);
-      border-radius: 12px;
-      padding: 6px 12px;
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      font-size: 0.8rem;
-      color: #c7cbd1;
-    }
-
-    input[type="range"] {
-      width: 120px;
-      accent-color: var(--light);
-    }
-
     @media (max-width: 640px) {
       .hud-card { padding: 6px 10px; gap: 8px; }
       .score-pair { font-size: 0.82rem; gap: 8px; }
@@ -192,13 +173,7 @@
       <button type="button" class="hud-btn" id="btn-choose-ai" style="background: var(--boliche);">Ceder a la IA (habitual)</button>
       <button type="button" class="hud-btn" id="btn-choose-player">Empiezo yo</button>
     </div>
-    <div class="status-banner" id="hud-msg">Arrastra desde tu ficha para lanzar · Mueve el marcador lateral para cambiar de sitio · Arrastra el fondo para girar/zoom.</div>
-    <div class="seat-controls">
-      <span>Mover silla (← / →):</span>
-      <input type="range" id="seat-slider" min="-1" max="1" step="0.02" value="0" aria-label="Mover ángulo del asiento">
-      <span>Posición ficha:</span>
-      <input type="range" id="disc-slider" min="-1" max="1" step="0.02" value="0" aria-label="Posición lateral de la ficha en la línea de saque">
-    </div>
+    <div class="status-banner" id="hud-msg">Arrastra desde tu ficha para lanzar · Mueve el marcador de la mano para cambiar de sitio · Arrastra el fondo para girar/zoom.</div>
   </div>
 
   <script type="importmap">
@@ -208,6 +183,6 @@
       }
     }
   </script>
-  <script type="module" src="js/play3d.js?v=4"></script>
+  <script type="module" src="js/play3d.js?v=5"></script>
 </body>
 </html>
