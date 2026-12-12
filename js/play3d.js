@@ -148,6 +148,243 @@ function makeGirasolTableTextures() {
   return { map, bumpMap };
 }
 
+function paintRacoTableGraphics(ctx, size) {
+  const ink = document.createElement('canvas');
+  ink.width = size;
+  ink.height = size;
+  const ictx = ink.getContext('2d');
+
+  const inkColor = 'rgba(38, 27, 20, 0.82)';
+  ictx.strokeStyle = inkColor;
+  ictx.fillStyle = inkColor;
+  ictx.lineJoin = 'round';
+  ictx.lineCap = 'round';
+
+  // 1. Left-edge vertical eco/wood certification stamp
+  ictx.save();
+  ictx.translate(size * 0.088, size * 0.49);
+  const sw = size * 0.034;
+  const sh = size * 0.23;
+  ictx.lineWidth = 1.6;
+  ictx.strokeRect(-sw / 2, -sh / 2, sw, sh);
+  for (let i = 1; i <= 3; i++) {
+    const yy = -sh / 2 + sw * i;
+    ictx.beginPath();
+    ictx.moveTo(-sw / 2, yy);
+    ictx.lineTo(sw / 2, yy);
+    ictx.stroke();
+  }
+  // Tiny icon marks inside top 3 boxes
+  ictx.beginPath();
+  ictx.arc(0, -sh / 2 + sw * 0.5, sw * 0.22, 0, Math.PI * 2);
+  ictx.stroke();
+  ictx.beginPath();
+  ictx.moveTo(-sw * 0.22, -sh / 2 + sw * 1.68);
+  ictx.lineTo(0, -sh / 2 + sw * 1.28);
+  ictx.lineTo(sw * 0.22, -sh / 2 + sw * 1.68);
+  ictx.closePath();
+  ictx.stroke();
+  ictx.beginPath();
+  ictx.arc(0, -sh / 2 + sw * 2.5, sw * 0.24, 0, Math.PI * 1.5);
+  ictx.stroke();
+  // Vertical micro-text in lower box
+  ictx.save();
+  ictx.translate(0, sh * 0.14);
+  ictx.rotate(-Math.PI / 2);
+  ictx.font = `600 ${Math.round(size * 0.0085)}px Outfit, sans-serif`;
+  ictx.textAlign = 'center';
+  ictx.textBaseline = 'middle';
+  ictx.fillText('100% MADERA CERTIFICADA', 0, -sw * 0.18);
+  ictx.fillText('BOSQUES SOSTENIBLES', 0, sw * 0.18);
+  ictx.restore();
+  ictx.restore();
+
+  // 2. Right-side double border lines + bracketed ends
+  const lineX1 = size * 0.842;
+  const lineX2 = size * 0.854;
+  ictx.lineWidth = 2.2;
+  ictx.beginPath();
+  ictx.moveTo(lineX1, size * 0.015);
+  ictx.lineTo(lineX1, size * 0.985);
+  ictx.moveTo(lineX2, size * 0.015);
+  ictx.lineTo(lineX2, size * 0.985);
+  ictx.stroke();
+
+  // Bracketed inner framing lines top & bottom around the wordmark
+  ictx.lineWidth = 2.4;
+  ictx.beginPath();
+  ictx.moveTo(size * 0.822, size * 0.018);
+  ictx.lineTo(size * 0.822, size * 0.115);
+  ictx.quadraticCurveTo(size * 0.822, size * 0.132, size * 0.842, size * 0.132);
+  ictx.moveTo(size * 0.822, size * 0.982);
+  ictx.lineTo(size * 0.822, size * 0.885);
+  ictx.quadraticCurveTo(size * 0.822, size * 0.868, size * 0.842, size * 0.868);
+  ictx.stroke();
+
+  // 3. Giant outlined "Heineken" wordmark along right edge (reading bottom-to-top)
+  ictx.save();
+  ictx.translate(size * 0.935, size * 0.50);
+  ictx.rotate(-Math.PI / 2);
+  ictx.font = `900 ${Math.round(size * 0.165)}px "Outfit", "Arial Black", sans-serif`;
+  ictx.textAlign = 'center';
+  ictx.textBaseline = 'middle';
+  ictx.lineWidth = 2.8;
+  ictx.strokeText('Heineken', 0, 0);
+  ictx.restore();
+
+  // Tiny ® mark near top of wordmark
+  ictx.save();
+  ictx.translate(size * 0.868, size * 0.048);
+  ictx.lineWidth = 1.4;
+  ictx.beginPath();
+  ictx.arc(0, 0, size * 0.011, 0, Math.PI * 2);
+  ictx.stroke();
+  ictx.rotate(-Math.PI / 2);
+  ictx.font = `700 ${Math.round(size * 0.012)}px sans-serif`;
+  ictx.textAlign = 'center';
+  ictx.textBaseline = 'middle';
+  ictx.fillText('R', 0, 0);
+  ictx.restore();
+
+  // 4. Center-right 5-pointed hollow-ribbon star pointing left
+  ictx.save();
+  ictx.translate(size * 0.682, size * 0.495);
+  ictx.rotate(-Math.PI / 2);
+  const outerR = size * 0.145;
+  const innerR = size * 0.056;
+  const pts = [];
+  for (let i = 0; i < 10; i++) {
+    const rad = i % 2 === 0 ? outerR : innerR;
+    const ang = -Math.PI / 2 + (i * Math.PI) / 5;
+    pts.push({ x: Math.cos(ang) * rad, y: Math.sin(ang) * rad });
+  }
+  // Draw each of the 5 star points as a double-stroked chevron with small gaps at inner valleys
+  ictx.lineWidth = 2.6;
+  for (let k = 0; k < 5; k++) {
+    const prev = pts[(k * 2 + 9) % 10];
+    const tip = pts[k * 2];
+    const next = pts[(k * 2 + 1) % 10];
+    const p1x = prev.x + (tip.x - prev.x) * 0.12;
+    const p1y = prev.y + (tip.y - prev.y) * 0.12;
+    const p2x = next.x + (tip.x - next.x) * 0.12;
+    const p2y = next.y + (tip.y - next.y) * 0.12;
+    ictx.beginPath();
+    ictx.moveTo(p1x, p1y);
+    ictx.lineTo(tip.x, tip.y);
+    ictx.lineTo(p2x, p2y);
+    ictx.stroke();
+
+    // Inner parallel line for hollow-ribbon look
+    const scaleIn = 0.84;
+    ictx.beginPath();
+    ictx.moveTo(p1x * scaleIn, p1y * scaleIn);
+    ictx.lineTo(tip.x * scaleIn, tip.y * scaleIn);
+    ictx.lineTo(p2x * scaleIn, p2y * scaleIn);
+    ictx.stroke();
+  }
+  ictx.restore();
+
+  // 5. "EST." & "1873" flanking the star (reading bottom-to-top)
+  ictx.save();
+  ictx.translate(size * 0.785, size * 0.595);
+  ictx.rotate(-Math.PI / 2);
+  ictx.font = `800 ${Math.round(size * 0.032)}px "Outfit", sans-serif`;
+  ictx.textAlign = 'center';
+  ictx.textBaseline = 'middle';
+  ictx.lineWidth = 1.6;
+  ictx.strokeText('EST.', 0, 0);
+  ictx.restore();
+
+  ictx.save();
+  ictx.translate(size * 0.768, size * 0.39);
+  ictx.rotate(-Math.PI / 2);
+  ictx.font = `800 ${Math.round(size * 0.032)}px "Outfit", sans-serif`;
+  ictx.textAlign = 'center';
+  ictx.textBaseline = 'middle';
+  ictx.lineWidth = 1.6;
+  ictx.strokeText('1873', 0, 0);
+  ictx.restore();
+
+  // 6. Erode ink with deterministic scratches & corner wear so it looks genuinely weathered
+  ictx.globalCompositeOperation = 'destination-out';
+  let seed = 4217;
+  const rand = () => {
+    seed = (seed * 16807) % 2147483647;
+    return (seed - 1) / 2147483646;
+  };
+  // Fine vertical grain erosion + scratches across the printed lines
+  for (let i = 0; i < 420; i++) {
+    const sx = rand() * size;
+    const sy = rand() * size;
+    const len = 12 + rand() * 55;
+    const ang = (rand() - 0.5) * 1.4;
+    ictx.strokeStyle = `rgba(0,0,0,${0.18 + rand() * 0.45})`;
+    ictx.lineWidth = 0.8 + rand() * 2.1;
+    ictx.beginPath();
+    ictx.moveTo(sx, sy);
+    ictx.lineTo(sx + Math.cos(ang) * len, sy + Math.sin(ang) * len);
+    ictx.stroke();
+  }
+  // Extra scuffing near bottom-right corner (matching photo 2)
+  for (let i = 0; i < 95; i++) {
+    const sx = size * (0.70 + rand() * 0.29);
+    const sy = size * (0.72 + rand() * 0.27);
+    const r = 4 + rand() * 16;
+    ictx.fillStyle = `rgba(0,0,0,${0.14 + rand() * 0.32})`;
+    ictx.beginPath();
+    ictx.arc(sx, sy, r, 0, Math.PI * 2);
+    ictx.fill();
+  }
+
+  ctx.save();
+  ctx.drawImage(ink, 0, 0);
+  // Subtle pale surface scuff scratches on the laminate itself (catches light)
+  ctx.strokeStyle = 'rgba(248, 240, 226, 0.14)';
+  for (let i = 0; i < 110; i++) {
+    const sx = size * (0.55 + rand() * 0.43);
+    const sy = size * (0.58 + rand() * 0.40);
+    const len = 18 + rand() * 65;
+    const ang = -0.7 + (rand() - 0.5) * 1.1;
+    ctx.lineWidth = 0.8 + rand() * 1.4;
+    ctx.beginPath();
+    ctx.moveTo(sx, sy);
+    ctx.lineTo(sx + Math.cos(ang) * len, sy + Math.sin(ang) * len);
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+function makeRacoTableTextures() {
+  const size = 1024;
+  const c = document.createElement('canvas');
+  c.width = size;
+  c.height = size;
+  const ctx = c.getContext('2d');
+
+  ctx.fillStyle = '#b99c79';
+  ctx.fillRect(0, 0, size, size);
+  paintRacoTableGraphics(ctx, size);
+
+  const map = new THREE.CanvasTexture(c);
+  map.anisotropy = 8;
+  map.colorSpace = THREE.SRGBColorSpace;
+
+  const bumpMap = new THREE.Texture();
+  bumpMap.anisotropy = 4;
+
+  const img = new Image();
+  img.onload = () => {
+    ctx.drawImage(img, 0, 0, size, size);
+    paintRacoTableGraphics(ctx, size);
+    map.needsUpdate = true;
+    bumpMap.image = img;
+    bumpMap.needsUpdate = true;
+  };
+  img.src = 'assets/table3d-raco.jpg';
+
+  return { map, bumpMap };
+}
+
 function makeStoneTableTextures() {
   const size = 1024;
   const c = document.createElement('canvas');
@@ -275,6 +512,7 @@ function makeWoodTexture(baseColor, grainColor, alpha = 0.24) {
    ========================================================= */
 const BAR_CONFIGS = {
   girasol: { size: 10.0, friction: 0.904, round: false, label: '🌻 El Girasol' },
+  raco: { size: 9.2, friction: 0.895, round: false, label: '🍺 El Racó' },
   stone: { size: 10.8, friction: 0.896, round: false, label: '🪨 Terraza Piedra' },
   metal: { size: 9.2, friction: 0.914, round: false, label: '🪩 Aluminio de Bar' },
   wood: { size: 12.0, friction: 0.882, round: false, label: '🪵 Madera Rústica' },
@@ -479,6 +717,7 @@ function createRoundTableGeometry(diameter, thickness = 0.34, bevel = 0.055) {
   return geo;
 }
 
+let racoTex = null;
 let mosaicTex = null;
 let metalTex = null;
 let woodTableTex = null;
@@ -624,6 +863,28 @@ function rebuildMosaicLegs(tableSize) {
   }
 }
 
+function rebuildRacoLegs(tableSize) {
+  while (racoLegsGroup.children.length > 0) {
+    const child = racoLegsGroup.children.pop();
+    if (child.geometry) child.geometry.dispose();
+  }
+  const topInset = tableSize / 2 - 0.58;
+  const botInset = tableSize / 2 - 0.34;
+  for (const [sx, sz] of corners) {
+    const curve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(sx * topInset, -0.15, sz * topInset),
+      new THREE.Vector3(sx * ((topInset + botInset) * 0.5), FLOOR_Y * 0.45, sz * ((topInset + botInset) * 0.5)),
+      new THREE.Vector3(sx * botInset, FLOOR_Y + 0.05, sz * botInset),
+    ]);
+    const leg = new THREE.Mesh(new THREE.TubeGeometry(curve, 16, 0.085, 10, false), racoLegMat);
+    racoLegsGroup.add(leg);
+
+    const foot = new THREE.Mesh(new THREE.CylinderGeometry(0.095, 0.1, 0.08, 12), racoLegMat);
+    foot.position.set(sx * botInset, FLOOR_Y + 0.04, sz * botInset);
+    racoLegsGroup.add(foot);
+  }
+}
+
 function setBarStyle(style) {
   currentBar = style;
   const cfg = BAR_CONFIGS[style] || BAR_CONFIGS.girasol;
@@ -639,16 +900,17 @@ function setBarStyle(style) {
     ? createRoundTableGeometry(TABLE_SIZE, 0.34, 0.055)
     : createBeveledTableGeometry(
         TABLE_SIZE,
-        style === 'girasol' ? 0.16 : style === 'metal' ? 0.18 : 0.34,
-        style === 'girasol' ? 0.1 : 0.22,
-        style === 'girasol' ? 0.032 : 0.055,
-        style === 'girasol' ? 1 : 5
+        style === 'girasol' || style === 'raco' ? 0.16 : style === 'metal' ? 0.18 : 0.34,
+        style === 'girasol' ? 0.1 : style === 'raco' ? 0.34 : 0.22,
+        style === 'girasol' ? 0.032 : style === 'raco' ? 0.042 : 0.055,
+        style === 'girasol' ? 1 : style === 'raco' ? 3 : 5
       );
   tableReflector.geometry.dispose();
   tableReflector.geometry = createRoundedPlaneGeometry(TABLE_SIZE - 0.1, style === 'girasol' ? 0.1 : 0.22);
   rebuildMetalLegs(TABLE_SIZE);
   rebuildGirasolLegs(TABLE_SIZE);
   rebuildMosaicLegs(TABLE_SIZE);
+  rebuildRacoLegs(TABLE_SIZE);
 
   if (style === 'girasol') {
     tableTopMat.map = girasolTex.map;
@@ -676,6 +938,35 @@ function setBarStyle(style) {
     metalLegsGroup.visible = false;
     girasolLegsGroup.visible = true;
     mosaicLegsGroup.visible = false;
+    racoLegsGroup.visible = false;
+  } else if (style === 'raco') {
+    if (!racoTex) racoTex = makeRacoTableTextures();
+    tableTopMat.map = racoTex.map;
+    tableTopMat.bumpMap = racoTex.bumpMap;
+    tableTopMat.bumpScale = 0.007;
+    tableTopMat.roughness = 0.42;
+    tableTopMat.metalness = 0.04;
+    tableTopMat.clearcoat = 0.34;
+    tableTopMat.clearcoatRoughness = 0.28;
+    tableTopMat.envMapIntensity = 0.32;
+    tableTopMat.transparent = false;
+    tableTopMat.opacity = 1.0;
+    tableReflector.visible = false;
+    tableSideMat.map = null;
+    tableSideMat.color.setHex(0xb99b76);
+    tableSideMat.metalness = 0.04;
+    tableSideMat.roughness = 0.56;
+    tableSideMat.envMapIntensity = 0.16;
+    tableBevelMat.map = null;
+    tableBevelMat.color.setHex(0xd8c3a5);
+    tableBevelMat.metalness = 0.04;
+    tableBevelMat.roughness = 0.48;
+    tableBevelMat.envMapIntensity = 0.22;
+    legGroup.visible = false;
+    metalLegsGroup.visible = false;
+    girasolLegsGroup.visible = false;
+    mosaicLegsGroup.visible = false;
+    racoLegsGroup.visible = true;
   } else if (style === 'mosaic') {
     if (!mosaicTex) mosaicTex = makeMosaicTableTextures();
     tableTopMat.map = mosaicTex.map;
@@ -701,6 +992,7 @@ function setBarStyle(style) {
     metalLegsGroup.visible = false;
     girasolLegsGroup.visible = false;
     mosaicLegsGroup.visible = true;
+    racoLegsGroup.visible = false;
   } else if (style === 'metal') {
     if (!metalTex) metalTex = makeMetalTableTextures();
     tableTopMat.map = metalTex.map;
@@ -725,6 +1017,7 @@ function setBarStyle(style) {
     metalLegsGroup.visible = true;
     girasolLegsGroup.visible = false;
     mosaicLegsGroup.visible = false;
+    racoLegsGroup.visible = false;
   } else if (style === 'wood') {
     if (!woodTableTex) woodTableTex = makeWoodPlanksTableTextures();
     tableTopMat.map = woodTableTex.map;
@@ -750,6 +1043,7 @@ function setBarStyle(style) {
     metalLegsGroup.visible = false;
     girasolLegsGroup.visible = false;
     mosaicLegsGroup.visible = false;
+    racoLegsGroup.visible = false;
     legMat.color.setHex(0x1c1e22);
     legMat.metalness = 0.15;
   } else {
@@ -776,6 +1070,7 @@ function setBarStyle(style) {
     metalLegsGroup.visible = false;
     girasolLegsGroup.visible = false;
     mosaicLegsGroup.visible = false;
+    racoLegsGroup.visible = false;
     legMat.color.setHex(0x222428);
     legMat.metalness = 0.15;
   }
@@ -851,6 +1146,12 @@ const mosaicIronMat = new THREE.MeshStandardMaterial({ color: 0x1b1d20, roughnes
 rebuildMosaicLegs(TABLE_SIZE);
 mosaicLegsGroup.visible = false;
 scene.add(mosaicLegsGroup);
+
+const racoLegsGroup = new THREE.Group();
+const racoLegMat = new THREE.MeshStandardMaterial({ color: 0x1d1f22, roughness: 0.58, metalness: 0.25 });
+rebuildRacoLegs(TABLE_SIZE);
+racoLegsGroup.visible = false;
+scene.add(racoLegsGroup);
 
 // Subtle ground floor
 const floorMesh = new THREE.Mesh(
