@@ -278,7 +278,7 @@ const BAR_CONFIGS = {
   stone: { size: 10.8, friction: 0.896, round: false, label: '🪨 Terraza Piedra' },
   metal: { size: 9.2, friction: 0.914, round: false, label: '🪩 Aluminio de Bar' },
   wood: { size: 12.0, friction: 0.882, round: false, label: '🪵 Madera Rústica' },
-  mosaic: { size: 10.6, friction: 0.892, round: true, label: '🎨 Mosaico Redonda' },
+  mosaic: { size: 10.6, friction: 0.858, round: true, label: '🎨 Mosaico Redonda' },
 };
 
 const DISC_R = 0.25;
@@ -402,11 +402,52 @@ const tableBevelMat = new THREE.MeshStandardMaterial({
   metalness: 0.45,
   envMapIntensity: 0.35,
 });
+let mosaicHeightMap = null;
+const MOSAIC_HM_SIZE = 256;
+
 function makeMosaicTableTextures() {
-  const map = new THREE.TextureLoader().load('assets/table3d-mosaic.jpg');
-  map.anisotropy = 8;
-  map.colorSpace = THREE.SRGBColorSpace;
-  return { map, bumpMap: map };
+  const tex = new THREE.Texture();
+  tex.anisotropy = 8;
+  tex.colorSpace = THREE.SRGBColorSpace;
+
+  const bump = new THREE.Texture();
+  bump.anisotropy = 4;
+
+  const img = new Image();
+  img.onload = () => {
+    tex.image = img;
+    tex.needsUpdate = true;
+    bump.image = img;
+    bump.needsUpdate = true;
+
+    // Sample luminance heightmap once (256x256) for O(1) real-time joint/tile physics
+    const c = document.createElement('canvas');
+    c.width = MOSAIC_HM_SIZE;
+    c.height = MOSAIC_HM_SIZE;
+    const ctx = c.getContext('2d');
+    ctx.drawImage(img, 0, 0, MOSAIC_HM_SIZE, MOSAIC_HM_SIZE);
+    const data = ctx.getImageData(0, 0, MOSAIC_HM_SIZE, MOSAIC_HM_SIZE).data;
+    const hm = new Float32Array(MOSAIC_HM_SIZE * MOSAIC_HM_SIZE);
+    for (let i = 0; i < hm.length; i++) {
+      const idx = i * 4;
+      hm[i] = (0.299 * data[idx] + 0.587 * data[idx + 1] + 0.114 * data[idx + 2]) / 255;
+    }
+    mosaicHeightMap = hm;
+  };
+  img.src = 'assets/table3d-mosaic.jpg';
+
+  return { map: tex, bumpMap: bump };
+}
+
+function sampleMosaicGradient(worldX, worldZ) {
+  if (!mosaicHeightMap) return { gx: 0, gz: 0, seam: 0 };
+  const u = Math.max(1, Math.min(MOSAIC_HM_SIZE - 2, Math.round((worldX / TABLE_SIZE + 0.5) * (MOSAIC_HM_SIZE - 1))));
+  const v = Math.max(1, Math.min(MOSAIC_HM_SIZE - 2, Math.round((worldZ / TABLE_SIZE + 0.5) * (MOSAIC_HM_SIZE - 1))));
+  const i = v * MOSAIC_HM_SIZE + u;
+  const gx = mosaicHeightMap[i + 1] - mosaicHeightMap[i - 1];
+  const gz = mosaicHeightMap[i + MOSAIC_HM_SIZE] - mosaicHeightMap[i - MOSAIC_HM_SIZE];
+  const seam = Math.min(1, Math.hypot(gx, gz) * 4.5);
+  return { gx, gz, seam };
 }
 
 function createRoundTableGeometry(diameter, thickness = 0.34, bevel = 0.055) {
@@ -1610,6 +1651,24 @@ function stepPhysics() {
       d.vx *= subFriction;
       d.vz *= subFriction;
 
+      // On the uneven mosaic table, crossing tile seams deflects & brakes slightly and adds a micro-hop
+      if (isRoundTable && mosaicHeightMap) {
+        const spd = Math.hypot(d.vx, d.vz);
+        if (spd > 0.025) {
+          const { gx, gz, seam } = sampleMosaicGradient(d.x, d.z);
+          d.vx -= gx * 0.0055 * dt;
+          d.vz -= gz * 0.0055 * dt;
+          const seamBrake = 1 - seam * 0.055 * dt;
+          d.vx *= seamBrake;
+          d.vz *= seamBrake;
+          d.hop = Math.min(0.038, seam * spd * 0.065);
+        } else {
+          d.hop = 0;
+        }
+      } else {
+        d.hop = 0;
+      }
+
       // Immediately tumble off the table edge keeping actual velocity & direction
       const offEdge = isRoundTable
         ? Math.hypot(d.x, d.z) > HALF
@@ -1684,11 +1743,14 @@ function stepPhysics() {
   }
 
   for (const d of discs) {
+    const baseY = d.type === 'boliche' ? BOLICHE_H / 2 : DISC_H / 2;
     if (Math.hypot(d.vx, d.vz) < MIN_SPEED) {
       d.vx = 0;
       d.vz = 0;
+      d.mesh.position.y = baseY;
     } else {
       anyMoving = true;
+      d.mesh.position.y = baseY + (d.hop || 0);
     }
     d.mesh.position.x = d.x;
     d.mesh.position.z = d.z;
