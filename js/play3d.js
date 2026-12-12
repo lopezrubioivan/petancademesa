@@ -306,7 +306,7 @@ function createBeveledTableGeometry(size, thickness, cornerR = 0.28, bevel = 0.0
   shape.lineTo(innerHalf, innerHalf - r);
   shape.quadraticCurveTo(innerHalf, innerHalf, innerHalf - r, innerHalf);
   shape.lineTo(-innerHalf + r, innerHalf);
-  shape.quadraticCurveTo(-innerHalf, halfOrInner(innerHalf), -innerHalf, innerHalf - r);
+  shape.quadraticCurveTo(-innerHalf, innerHalf, -innerHalf, innerHalf - r);
   shape.lineTo(-innerHalf, -innerHalf + r);
   shape.quadraticCurveTo(-innerHalf, -innerHalf, -innerHalf + r, -innerHalf);
 
@@ -316,7 +316,7 @@ function createBeveledTableGeometry(size, thickness, cornerR = 0.28, bevel = 0.0
     bevelEnabled: true,
     bevelThickness: bevel,
     bevelSize: bevel,
-    bevelSegments: 5,
+    bevelSegments,
     curveSegments: 10,
   });
 
@@ -336,17 +336,73 @@ function createBeveledTableGeometry(size, thickness, cornerR = 0.28, bevel = 0.0
   }
   uv.needsUpdate = true;
   geo.computeVertexNormals();
+
+  // Separate top angled bevel (group 2) from vertical sides (group 1) while keeping caps as group 0
+  if (geo.groups.length >= 2) {
+    const norm = geo.attributes.normal;
+    const g0 = geo.groups[0];
+    const g1 = geo.groups[1];
+    const sideVerts = [];
+    const sideNorms = [];
+    const sideUvs = [];
+    const bevelVerts = [];
+    const bevelNorms = [];
+    const bevelUvs = [];
+
+    for (let i = g1.start; i < g1.start + g1.count; i += 3) {
+      const avgY = (pos.getY(i) + pos.getY(i + 1) + pos.getY(i + 2)) / 3;
+      const avgNy = (norm.getY(i) + norm.getY(i + 1) + norm.getY(i + 2)) / 3;
+      const isTopBevel = avgY > -bevel * 1.15 && avgNy > 0.22;
+      const tPos = isTopBevel ? bevelVerts : sideVerts;
+      const tNorm = isTopBevel ? bevelNorms : sideNorms;
+      const tUv = isTopBevel ? bevelUvs : sideUvs;
+      for (let k = 0; k < 3; k++) {
+        tPos.push(pos.getX(i + k), pos.getY(i + k), pos.getZ(i + k));
+        tNorm.push(norm.getX(i + k), norm.getY(i + k), norm.getZ(i + k));
+        tUv.push(uv.getX(i + k), uv.getY(i + k));
+      }
+    }
+
+    const totalSide = sideVerts.length / 3;
+    const totalBevel = bevelVerts.length / 3;
+    let writeIdx = g1.start;
+    for (let j = 0; j < totalSide; j++, writeIdx++) {
+      pos.setXYZ(writeIdx, sideVerts[j * 3], sideVerts[j * 3 + 1], sideVerts[j * 3 + 2]);
+      norm.setXYZ(writeIdx, sideNorms[j * 3], sideNorms[j * 3 + 1], sideNorms[j * 3 + 2]);
+      uv.setXY(writeIdx, sideUvs[j * 2], sideUvs[j * 2 + 1]);
+    }
+    for (let j = 0; j < totalBevel; j++, writeIdx++) {
+      pos.setXYZ(writeIdx, bevelVerts[j * 3], bevelVerts[j * 3 + 1], bevelVerts[j * 3 + 2]);
+      norm.setXYZ(writeIdx, bevelNorms[j * 3], bevelNorms[j * 3 + 1], bevelNorms[j * 3 + 2]);
+      uv.setXY(writeIdx, bevelUvs[j * 2], bevelUvs[j * 2 + 1]);
+    }
+    pos.needsUpdate = true;
+    norm.needsUpdate = true;
+    uv.needsUpdate = true;
+
+    geo.clearGroups();
+    geo.addGroup(g0.start, g0.count, 0);
+    geo.addGroup(g1.start, totalSide, 1);
+    geo.addGroup(g1.start + totalSide, totalBevel, 2);
+  }
+
   return geo;
 }
 
-const tableGeo = createBeveledTableGeometry(TABLE_SIZE, 0.36, 0.28, 0.075);
+const tableGeo = createBeveledTableGeometry(TABLE_SIZE, 0.36, 0.28, 0.065, 1);
 const girasolTex = makeGirasolTableTextures();
 const stoneTex = makeStoneTableTextures();
 const tableSideMat = new THREE.MeshStandardMaterial({
-  color: 0x2c5c46,
-  roughness: 0.5,
-  metalness: 0.04,
+  color: 0x1b1e21,
+  roughness: 0.65,
+  metalness: 0.1,
   envMapIntensity: 0.12,
+});
+const tableBevelMat = new THREE.MeshStandardMaterial({
+  color: 0xd0d5dc,
+  roughness: 0.32,
+  metalness: 0.45,
+  envMapIntensity: 0.35,
 });
 let metalTex = null;
 let woodTableTex = null;
@@ -363,7 +419,7 @@ const tableTopMat = new THREE.MeshPhysicalMaterial({
   transparent: true,
   opacity: 0.85,
 });
-const tableMesh = new THREE.Mesh(tableGeo, [tableTopMat, tableSideMat]);
+const tableMesh = new THREE.Mesh(tableGeo, [tableTopMat, tableSideMat, tableBevelMat]);
 tableMesh.receiveShadow = true;
 scene.add(tableMesh);
 
@@ -471,7 +527,13 @@ function setBarStyle(style) {
 
   // Rebuild table geometry & rounded mirror to match this bar's real table size
   tableMesh.geometry.dispose();
-  tableMesh.geometry = createBeveledTableGeometry(TABLE_SIZE, 0.36, 0.28, 0.075);
+  tableMesh.geometry = createBeveledTableGeometry(
+    TABLE_SIZE,
+    0.36,
+    0.28,
+    style === 'girasol' ? 0.065 : 0.075,
+    style === 'girasol' ? 1 : 5
+  );
   tableReflector.geometry.dispose();
   tableReflector.geometry = createRoundedPlaneGeometry(TABLE_SIZE - 0.18, 0.28);
   rebuildMetalLegs(TABLE_SIZE);
@@ -490,10 +552,15 @@ function setBarStyle(style) {
     tableTopMat.opacity = 0.85;
     tableReflector.visible = true;
     tableSideMat.map = null;
-    tableSideMat.color.setHex(0x2c5c46);
-    tableSideMat.metalness = 0.04;
-    tableSideMat.roughness = 0.5;
+    tableSideMat.color.setHex(0x1b1e21);
+    tableSideMat.metalness = 0.1;
+    tableSideMat.roughness = 0.65;
     tableSideMat.envMapIntensity = 0.12;
+    tableBevelMat.map = null;
+    tableBevelMat.color.setHex(0xd0d5dc);
+    tableBevelMat.metalness = 0.45;
+    tableBevelMat.roughness = 0.32;
+    tableBevelMat.envMapIntensity = 0.35;
     legGroup.visible = false;
     metalLegsGroup.visible = false;
     girasolLegsGroup.visible = true;
@@ -513,6 +580,10 @@ function setBarStyle(style) {
     tableSideMat.color.setHex(0xd4d9df);
     tableSideMat.metalness = 0.85;
     tableSideMat.roughness = 0.22;
+    tableBevelMat.map = null;
+    tableBevelMat.color.setHex(0xd4d9df);
+    tableBevelMat.metalness = 0.85;
+    tableBevelMat.roughness = 0.22;
     legGroup.visible = false;
     metalLegsGroup.visible = true;
     girasolLegsGroup.visible = false;
@@ -533,6 +604,10 @@ function setBarStyle(style) {
     tableSideMat.color.setHex(0xffffff);
     tableSideMat.metalness = 0.02;
     tableSideMat.roughness = 0.56;
+    tableBevelMat.map = woodTableTex.sideMap;
+    tableBevelMat.color.setHex(0xffffff);
+    tableBevelMat.metalness = 0.02;
+    tableBevelMat.roughness = 0.56;
     legGroup.visible = true;
     metalLegsGroup.visible = false;
     girasolLegsGroup.visible = false;
@@ -554,12 +629,19 @@ function setBarStyle(style) {
     tableSideMat.color.setHex(0xd2cabd);
     tableSideMat.metalness = 0.02;
     tableSideMat.roughness = 0.56;
+    tableBevelMat.map = null;
+    tableBevelMat.color.setHex(0xd2cabd);
+    tableBevelMat.metalness = 0.02;
+    tableBevelMat.roughness = 0.56;
     legGroup.visible = true;
     metalLegsGroup.visible = false;
     girasolLegsGroup.visible = false;
     legMat.color.setHex(0x222428);
     legMat.metalness = 0.15;
   }
+  tableTopMat.needsUpdate = true;
+  tableSideMat.needsUpdate = true;
+  tableBevelMat.needsUpdate = true;
   // Place coffee obstacle in the top-left corner of the table
   const cornerMargin = HALF - OBSTACLE_R - 0.28;
   obstaclePos.x = -cornerMargin;
