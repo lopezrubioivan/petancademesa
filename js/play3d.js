@@ -389,7 +389,7 @@ function createBeveledTableGeometry(size, thickness, cornerR = 0.28, bevel = 0.0
   return geo;
 }
 
-const tableGeo = createBeveledTableGeometry(TABLE_SIZE, 0.36, 0.28, 0.065, 1);
+const tableGeo = createBeveledTableGeometry(TABLE_SIZE, 0.16, 0.1, 0.032, 1);
 const girasolTex = makeGirasolTableTextures();
 const stoneTex = makeStoneTableTextures();
 const tableSideMat = new THREE.MeshStandardMaterial({
@@ -440,7 +440,7 @@ function createRoundedPlaneGeometry(size, cornerR = 0.28) {
 }
 
 // Planar mirror just below the top surface for subtle real-time disc reflections on glossy tables (El Girasol)
-const mirrorGeo = createRoundedPlaneGeometry(TABLE_SIZE - 0.18, 0.28);
+const mirrorGeo = createRoundedPlaneGeometry(TABLE_SIZE - 0.1, 0.1);
 const tableReflector = new Reflector(mirrorGeo, {
   clipBias: 0.003,
   textureWidth: 512,
@@ -501,13 +501,13 @@ function rebuildGirasolLegs(tableSize) {
       girasolLegMat
     );
     bar.rotation.x = Math.PI / 2;
-    bar.position.set(sx * topX, -0.34, 0);
+    bar.position.set(sx * topX, -0.15, 0);
     girasolLegsGroup.add(bar);
 
     for (const sz of [-1, 1]) {
       const curve = new THREE.CatmullRomCurve3([
-        new THREE.Vector3(sx * topX, -0.34, sz * topZ),
-        new THREE.Vector3(sx * (topX + 0.12), -1.7, sz * (topZ + 0.12)),
+        new THREE.Vector3(sx * topX, -0.15, sz * topZ),
+        new THREE.Vector3(sx * (topX + 0.12), -1.6, sz * (topZ + 0.12)),
         new THREE.Vector3(sx * botX, -4.16, sz * botZ),
       ]);
       const leg = new THREE.Mesh(new THREE.TubeGeometry(curve, 16, 0.095, 12, false), girasolLegMat);
@@ -529,13 +529,13 @@ function setBarStyle(style) {
   tableMesh.geometry.dispose();
   tableMesh.geometry = createBeveledTableGeometry(
     TABLE_SIZE,
-    0.36,
-    0.28,
-    style === 'girasol' ? 0.065 : 0.075,
+    style === 'girasol' ? 0.16 : style === 'metal' ? 0.18 : 0.34,
+    style === 'girasol' ? 0.1 : 0.22,
+    style === 'girasol' ? 0.032 : 0.055,
     style === 'girasol' ? 1 : 5
   );
   tableReflector.geometry.dispose();
-  tableReflector.geometry = createRoundedPlaneGeometry(TABLE_SIZE - 0.18, 0.28);
+  tableReflector.geometry = createRoundedPlaneGeometry(TABLE_SIZE - 0.1, style === 'girasol' ? 0.1 : 0.22);
   rebuildMetalLegs(TABLE_SIZE);
   rebuildGirasolLegs(TABLE_SIZE);
 
