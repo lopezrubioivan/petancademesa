@@ -427,6 +427,39 @@ function rebuildMetalLegs(tableSize) {
   }
 }
 
+function rebuildGirasolLegs(tableSize) {
+  while (girasolLegsGroup.children.length > 0) {
+    const child = girasolLegsGroup.children.pop();
+    if (child.geometry) child.geometry.dispose();
+  }
+  const half = tableSize / 2;
+  const topX = half - 0.85;
+  const botX = half - 0.52;
+  const topZ = half - 0.95;
+  const botZ = half - 0.58;
+
+  for (const sx of [-1, 1]) {
+    // Upper horizontal crossbar joining the two legs on this side
+    const bar = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.085, 0.085, topZ * 2, 12),
+      girasolLegMat
+    );
+    bar.rotation.x = Math.PI / 2;
+    bar.position.set(sx * topX, -0.34, 0);
+    girasolLegsGroup.add(bar);
+
+    for (const sz of [-1, 1]) {
+      const curve = new THREE.CatmullRomCurve3([
+        new THREE.Vector3(sx * topX, -0.34, sz * topZ),
+        new THREE.Vector3(sx * (topX + 0.1), -1.6, sz * (topZ + 0.12)),
+        new THREE.Vector3(sx * botX, -4.16, sz * botZ),
+      ]);
+      const leg = new THREE.Mesh(new THREE.TubeGeometry(curve, 16, 0.095, 12, false), girasolLegMat);
+      girasolLegsGroup.add(leg);
+    }
+  }
+}
+
 function setBarStyle(style) {
   currentBar = style;
   const cfg = BAR_CONFIGS[style] || BAR_CONFIGS.girasol;
@@ -441,6 +474,7 @@ function setBarStyle(style) {
   tableReflector.geometry.dispose();
   tableReflector.geometry = createRoundedPlaneGeometry(TABLE_SIZE - 0.18, 0.28);
   rebuildMetalLegs(TABLE_SIZE);
+  rebuildGirasolLegs(TABLE_SIZE);
 
   if (style === 'girasol') {
     tableTopMat.map = girasolTex.map;
@@ -459,10 +493,9 @@ function setBarStyle(style) {
     tableSideMat.metalness = 0.04;
     tableSideMat.roughness = 0.5;
     tableSideMat.envMapIntensity = 0.12;
-    legGroup.visible = true;
+    legGroup.visible = false;
     metalLegsGroup.visible = false;
-    legMat.color.setHex(0x1b221e);
-    legMat.metalness = 0.18;
+    girasolLegsGroup.visible = true;
   } else if (style === 'metal') {
     if (!metalTex) metalTex = makeMetalTableTextures();
     tableTopMat.map = metalTex.map;
@@ -481,6 +514,7 @@ function setBarStyle(style) {
     tableSideMat.roughness = 0.22;
     legGroup.visible = false;
     metalLegsGroup.visible = true;
+    girasolLegsGroup.visible = false;
   } else if (style === 'wood') {
     if (!woodTableTex) woodTableTex = makeWoodPlanksTableTextures();
     tableTopMat.map = woodTableTex.map;
@@ -500,6 +534,7 @@ function setBarStyle(style) {
     tableSideMat.roughness = 0.56;
     legGroup.visible = true;
     metalLegsGroup.visible = false;
+    girasolLegsGroup.visible = false;
     legMat.color.setHex(0x1c1e22);
     legMat.metalness = 0.15;
   } else {
@@ -520,6 +555,7 @@ function setBarStyle(style) {
     tableSideMat.roughness = 0.56;
     legGroup.visible = true;
     metalLegsGroup.visible = false;
+    girasolLegsGroup.visible = false;
     legMat.color.setHex(0x222428);
     legMat.metalness = 0.15;
   }
@@ -544,7 +580,15 @@ const legBase = new THREE.Mesh(new THREE.BoxGeometry(4.2, 0.14, 4.2), legMat);
 legBase.position.y = -4.13;
 legBase.receiveShadow = true;
 legGroup.add(legBase);
+legGroup.visible = false;
 scene.add(legGroup);
+
+// 2 splayed double-leg side frames (for El Girasol)
+const girasolLegsGroup = new THREE.Group();
+const girasolLegMat = new THREE.MeshStandardMaterial({ color: 0x1e2522, roughness: 0.55, metalness: 0.25 });
+rebuildGirasolLegs(TABLE_SIZE);
+girasolLegsGroup.visible = true;
+scene.add(girasolLegsGroup);
 
 // 4 double tubular aluminum corner legs (one pair per corner curving under adjacent sides, matching reference photo)
 const metalLegsGroup = new THREE.Group();
