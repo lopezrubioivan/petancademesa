@@ -279,10 +279,10 @@ function makeWoodTexture(baseColor, grainColor, alpha = 0.24) {
    TABLE & ENVIRONMENT MESHES
    ========================================================= */
 const BAR_CONFIGS = {
-  girasol: { size: 10.0, friction: 0.904 },
-  stone: { size: 10.8, friction: 0.896 },
-  metal: { size: 9.2, friction: 0.914 },
-  wood: { size: 12.0, friction: 0.882 },
+  girasol: { size: 10.0, friction: 0.904, label: '🌻 El Girasol' },
+  stone: { size: 10.8, friction: 0.896, label: '🪨 Terraza Piedra' },
+  metal: { size: 9.2, friction: 0.914, label: '🪩 Aluminio de Bar' },
+  wood: { size: 12.0, friction: 0.882, label: '🪵 Madera Rústica' },
 };
 
 const DISC_R = 0.25;
@@ -433,13 +433,13 @@ function rebuildGirasolLegs(tableSize) {
     if (child.geometry) child.geometry.dispose();
   }
   const half = tableSize / 2;
-  const topX = half - 0.85;
-  const botX = half - 0.52;
-  const topZ = half - 0.95;
-  const botZ = half - 0.58;
+  const topX = half - 0.32;
+  const botX = half + 0.02;
+  const topZ = half - 0.18;
+  const botZ = half + 0.16;
 
   for (const sx of [-1, 1]) {
-    // Upper horizontal crossbar joining the two legs on this side
+    // Full-depth upper crossbar spanning nearly the entire tabletop depth
     const bar = new THREE.Mesh(
       new THREE.CylinderGeometry(0.085, 0.085, topZ * 2, 12),
       girasolLegMat
@@ -451,7 +451,7 @@ function rebuildGirasolLegs(tableSize) {
     for (const sz of [-1, 1]) {
       const curve = new THREE.CatmullRomCurve3([
         new THREE.Vector3(sx * topX, -0.34, sz * topZ),
-        new THREE.Vector3(sx * (topX + 0.1), -1.6, sz * (topZ + 0.12)),
+        new THREE.Vector3(sx * (topX + 0.12), -1.7, sz * (topZ + 0.12)),
         new THREE.Vector3(sx * botX, -4.16, sz * botZ),
       ]);
       const leg = new THREE.Mesh(new THREE.TubeGeometry(curve, 16, 0.095, 12, false), girasolLegMat);
@@ -463,6 +463,7 @@ function rebuildGirasolLegs(tableSize) {
 function setBarStyle(style) {
   currentBar = style;
   const cfg = BAR_CONFIGS[style] || BAR_CONFIGS.girasol;
+  btnBarMenu.textContent = `☰ ${cfg.label}`;
   TABLE_SIZE = cfg.size;
   HALF = TABLE_SIZE / 2;
   PLAY_HALF = HALF - SAQUE;
