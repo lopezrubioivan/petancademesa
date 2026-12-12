@@ -296,7 +296,7 @@ let TABLE_SIZE = BAR_CONFIGS.girasol.size;
 let HALF = TABLE_SIZE / 2;
 let PLAY_HALF = HALF - SAQUE;
 
-function createBeveledTableGeometry(size, thickness, cornerR = 0.28, bevel = 0.07) {
+function createBeveledTableGeometry(size, thickness, cornerR = 0.28, bevel = 0.07, bevelSegments = 5) {
   const innerHalf = size / 2 - bevel;
   const r = Math.min(cornerR, innerHalf * 0.4);
   const shape = new THREE.Shape();
@@ -306,7 +306,7 @@ function createBeveledTableGeometry(size, thickness, cornerR = 0.28, bevel = 0.0
   shape.lineTo(innerHalf, innerHalf - r);
   shape.quadraticCurveTo(innerHalf, innerHalf, innerHalf - r, innerHalf);
   shape.lineTo(-innerHalf + r, innerHalf);
-  shape.quadraticCurveTo(-innerHalf, innerHalf, -innerHalf, innerHalf - r);
+  shape.quadraticCurveTo(-innerHalf, halfOrInner(innerHalf), -innerHalf, innerHalf - r);
   shape.lineTo(-innerHalf, -innerHalf + r);
   shape.quadraticCurveTo(-innerHalf, -innerHalf, -innerHalf + r, -innerHalf);
 
