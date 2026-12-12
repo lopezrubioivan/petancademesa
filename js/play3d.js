@@ -15,6 +15,8 @@ const btnChooseAI = document.getElementById('btn-choose-ai');
 const btnChoosePlayer = document.getElementById('btn-choose-player');
 const btnBarMenu = document.getElementById('btn-bar-menu');
 const barDropdown = document.getElementById('bar-dropdown');
+const btnEnvToggle = document.getElementById('btn-env-toggle');
+const elEnvState = document.getElementById('env-state');
 const confirmBarModal = document.getElementById('confirm-bar-modal');
 const btnBarCancel = document.getElementById('btn-bar-cancel');
 const btnBarConfirm = document.getElementById('btn-bar-confirm');
@@ -702,14 +704,108 @@ rebuildMetalLegs(TABLE_SIZE);
 metalLegsGroup.visible = false;
 scene.add(metalLegsGroup);
 
-// Subtle ground floor
+// Simple dark studio floor (used when ambient environment is off)
 const floorMesh = new THREE.Mesh(
   new THREE.CircleGeometry(18, 48),
   new THREE.MeshStandardMaterial({ color: 0x1c1f24, roughness: 0.95 })
 );
 floorMesh.rotation.x = -Math.PI / 2;
 floorMesh.position.y = -4.2;
+floorMesh.visible = false;
 scene.add(floorMesh);
+
+// Lightweight low-poly outdoor bar terrace environment (El Girasol / street background)
+let envEnabled = true;
+const envGroup = new THREE.Group();
+
+// Asphalt street
+const streetFloor = new THREE.Mesh(
+  new THREE.PlaneGeometry(110, 110),
+  new THREE.MeshStandardMaterial({ color: 0x45494f, roughness: 0.95 })
+);
+streetFloor.rotation.x = -Math.PI / 2;
+streetFloor.position.y = -4.22;
+envGroup.add(streetFloor);
+
+// Painted sage-green terrace pad
+const greenTerrace = new THREE.Mesh(
+  new THREE.BoxGeometry(24, 0.04, 20),
+  new THREE.MeshStandardMaterial({ color: 0x68856f, roughness: 0.88 })
+);
+greenTerrace.position.set(1, -4.2, -1);
+greenTerrace.receiveShadow = true;
+envGroup.add(greenTerrace);
+
+// Reddish terracotta tiled sidewalk on the left
+const sidewalk = new THREE.Mesh(
+  new THREE.BoxGeometry(12, 0.14, 28),
+  new THREE.MeshStandardMaterial({ color: 0x9b5a4d, roughness: 0.85 })
+);
+sidewalk.position.set(-16.5, -4.16, -2);
+envGroup.add(sidewalk);
+
+// Concrete blocks + wooden terrace fence posts
+const blockMat = new THREE.MeshStandardMaterial({ color: 0x8f949a, roughness: 0.9 });
+const postMat = new THREE.MeshStandardMaterial({ color: 0xb99162, roughness: 0.85 });
+const postPositions = [
+  [-9, -11],
+  [-2, -11],
+  [5, -11],
+  [12, -11],
+  [12.5, -4],
+  [12.5, 3],
+];
+for (const [px, pz] of postPositions) {
+  const block = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.65, 0.95), blockMat);
+  block.position.set(px, -3.88, pz);
+  envGroup.add(block);
+
+  const post = new THREE.Mesh(new THREE.BoxGeometry(0.24, 2.5, 0.24), postMat);
+  post.position.set(px, -2.95, pz);
+  envGroup.add(post);
+}
+
+// Distant low-poly terracotta brick apartment blocks & cypresses
+const buildingMat = new THREE.MeshStandardMaterial({ color: 0xb05b43, roughness: 0.9 });
+const roofMat = new THREE.MeshStandardMaterial({ color: 0xc84b3c, roughness: 0.85 });
+const treeMat = new THREE.MeshStandardMaterial({ color: 0x2f4c35, roughness: 0.92 });
+
+const buildings = [
+  [-22, -38, 12, 16, 8],
+  [-6, -42, 14, 19, 8],
+  [12, -40, 15, 17, 8],
+  [28, -36, 12, 14, 8],
+];
+for (const [bx, bz, bw, bh, bd] of buildings) {
+  const bMesh = new THREE.Mesh(new THREE.BoxGeometry(bw, bh, bd), buildingMat);
+  bMesh.position.set(bx, -4.2 + bh / 2, bz);
+  envGroup.add(bMesh);
+  const rMesh = new THREE.Mesh(new THREE.BoxGeometry(bw * 0.92, 1.4, bd * 0.9), roofMat);
+  rMesh.position.set(bx, -4.2 + bh + 0.7, bz);
+  envGroup.add(rMesh);
+}
+
+for (let i = 0; i < 6; i++) {
+  const tree = new THREE.Mesh(new THREE.ConeGeometry(1.1, 6.5, 7), treeMat);
+  tree.position.set(6 + i * 3.8, -4.2 + 3.25, -26);
+  envGroup.add(tree);
+}
+
+scene.add(envGroup);
+
+function applyEnvironmentState() {
+  envGroup.visible = envEnabled;
+  floorMesh.visible = !envEnabled;
+  if (envEnabled) {
+    scene.background = new THREE.Color(0xc5d6e6);
+    scene.fog = new THREE.Fog(0xd4e0ea, 22, 66);
+  } else {
+    scene.background = new THREE.Color(0x16191d);
+    scene.fog = new THREE.Fog(0x16191d, 16, 36);
+  }
+  elEnvState.textContent = envEnabled ? 'Sí' : 'No';
+}
+applyEnvironmentState();
 
 // Realistic wood textures for discs (Nano Banana based on original photos)
 const texLoader = new THREE.TextureLoader();
@@ -1789,6 +1885,11 @@ btnObstacle.addEventListener('click', () => {
   obstacleEnabled = !obstacleEnabled;
   coffeeGroup.visible = obstacleEnabled;
   btnObstacle.textContent = obstacleEnabled ? '☕ Café: Sí' : '☕ Café: No';
+});
+
+btnEnvToggle.addEventListener('click', () => {
+  envEnabled = !envEnabled;
+  applyEnvironmentState();
 });
 
 btnBarMenu.addEventListener('click', (e) => {

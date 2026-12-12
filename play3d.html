@@ -213,6 +213,12 @@
       background: rgba(255, 255, 255, 0.1);
     }
 
+    .bar-divider {
+      height: 1px;
+      background: rgba(255, 255, 255, 0.12);
+      margin: 4px 2px;
+    }
+
     .bar-opt.active {
       background: var(--boliche);
       color: #ffffff;
@@ -319,6 +325,8 @@
           <button type="button" class="bar-opt" data-bar="stone" role="menuitem"><span>🪨 Terraza Piedra</span></button>
           <button type="button" class="bar-opt" data-bar="metal" role="menuitem"><span>🪩 Aluminio de Bar</span></button>
           <button type="button" class="bar-opt" data-bar="wood" role="menuitem"><span>🪵 Madera Rústica</span></button>
+          <div class="bar-divider" role="separator"></div>
+          <button type="button" class="bar-opt" id="btn-env-toggle" role="menuitem"><span>🏞️ Entorno</span><strong id="env-state">Sí</strong></button>
         </div>
       </div>
     </div>
@@ -351,6 +359,6 @@
       }
     }
   </script>
-  <script type="module" src="js/play3d.js?v=38"></script>
+  <script type="module" src="js/play3d.js?v=39"></script>
 </body>
 </html>
