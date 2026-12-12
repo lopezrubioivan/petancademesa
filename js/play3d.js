@@ -285,6 +285,7 @@ const DISC_H = 0.12;
 const BOLICHE_R = 0.36;
 const BOLICHE_H = 0.15;
 const SAQUE = DISC_R * 2; // 0.50 ("a una ficha de distancia del borde de la mesa")
+const FLOOR_Y = -9.6;     // Real bar-table height (~equal to table width)
 
 let currentBar = 'girasol';
 let TABLE_SIZE = BAR_CONFIGS.girasol.size;
@@ -456,10 +457,10 @@ function rebuildMetalLegs(tableSize) {
   for (const [sx, sz] of corners) {
     addTubeWithFoot(
       [
-        new THREE.Vector3(sx * inner, -0.34, sz * (edge - 0.12)),
-        new THREE.Vector3(sx * (edge - 0.35), -0.44, sz * (edge - 0.12)),
-        new THREE.Vector3(sx * (edge - 0.12), -1.0, sz * (edge - 0.12)),
-        new THREE.Vector3(sx * (edge - 0.12), -4.12, sz * (edge - 0.12)),
+        new THREE.Vector3(sx * inner, -0.18, sz * (edge - 0.12)),
+        new THREE.Vector3(sx * (edge - 0.35), -0.3, sz * (edge - 0.12)),
+        new THREE.Vector3(sx * (edge - 0.12), -0.95, sz * (edge - 0.12)),
+        new THREE.Vector3(sx * (edge - 0.12), FLOOR_Y + 0.08, sz * (edge - 0.12)),
       ],
       sx * (edge - 0.12),
       sz * (edge - 0.12)
@@ -467,10 +468,10 @@ function rebuildMetalLegs(tableSize) {
 
     addTubeWithFoot(
       [
-        new THREE.Vector3(sx * (edge + 0.14), -0.34, sz * inner),
-        new THREE.Vector3(sx * (edge + 0.14), -0.44, sz * (edge - 0.35)),
-        new THREE.Vector3(sx * (edge + 0.14), -1.0, sz * (edge - 0.12)),
-        new THREE.Vector3(sx * (edge + 0.14), -4.12, sz * (edge - 0.12)),
+        new THREE.Vector3(sx * (edge + 0.14), -0.18, sz * inner),
+        new THREE.Vector3(sx * (edge + 0.14), -0.3, sz * (edge - 0.35)),
+        new THREE.Vector3(sx * (edge + 0.14), -0.95, sz * (edge - 0.12)),
+        new THREE.Vector3(sx * (edge + 0.14), FLOOR_Y + 0.08, sz * (edge - 0.12)),
       ],
       sx * (edge + 0.14),
       sz * (edge - 0.12)
@@ -485,9 +486,9 @@ function rebuildGirasolLegs(tableSize) {
   }
   const half = tableSize / 2;
   const topX = half - 0.32;
-  const botX = half + 0.02;
+  const botX = half + 0.18;
   const topZ = half - 0.18;
-  const botZ = half + 0.16;
+  const botZ = half + 0.32;
 
   for (const sx of [-1, 1]) {
     // Full-depth upper crossbar spanning nearly the entire tabletop depth
@@ -502,8 +503,8 @@ function rebuildGirasolLegs(tableSize) {
     for (const sz of [-1, 1]) {
       const curve = new THREE.CatmullRomCurve3([
         new THREE.Vector3(sx * topX, -0.15, sz * topZ),
-        new THREE.Vector3(sx * (topX + 0.12), -1.6, sz * (topZ + 0.12)),
-        new THREE.Vector3(sx * botX, -4.16, sz * botZ),
+        new THREE.Vector3(sx * (topX + 0.22), FLOOR_Y * 0.45, sz * (topZ + 0.22)),
+        new THREE.Vector3(sx * botX, FLOOR_Y + 0.04, sz * botZ),
       ]);
       const leg = new THREE.Mesh(new THREE.TubeGeometry(curve, 16, 0.095, 12, false), girasolLegMat);
       girasolLegsGroup.add(leg);
@@ -650,12 +651,13 @@ function setBarStyle(style) {
 // Square table pedestal column + flat square base plate (for stone & wood tables)
 const legMat = new THREE.MeshStandardMaterial({ color: 0x222428, roughness: 0.65, metalness: 0.15 });
 const legGroup = new THREE.Group();
-const legColumn = new THREE.Mesh(new THREE.BoxGeometry(0.75, 4.0, 0.75), legMat);
-legColumn.position.y = -2.2;
+const colHeight = Math.abs(FLOOR_Y) - 0.25;
+const legColumn = new THREE.Mesh(new THREE.BoxGeometry(0.75, colHeight, 0.75), legMat);
+legColumn.position.y = FLOOR_Y / 2 - 0.1;
 legGroup.add(legColumn);
 
-const legBase = new THREE.Mesh(new THREE.BoxGeometry(4.2, 0.14, 4.2), legMat);
-legBase.position.y = -4.13;
+const legBase = new THREE.Mesh(new THREE.BoxGeometry(4.2, 0.16, 4.2), legMat);
+legBase.position.y = FLOOR_Y + 0.08;
 legBase.receiveShadow = true;
 legGroup.add(legBase);
 legGroup.visible = false;
@@ -689,7 +691,7 @@ function addTubeWithFoot(points, footX, footZ) {
   metalLegsGroup.add(tube);
 
   const foot = new THREE.Mesh(new THREE.CylinderGeometry(0.135, 0.135, 0.1, 16), rubberFootMat);
-  foot.position.set(footX, -4.15, footZ);
+  foot.position.set(footX, FLOOR_Y + 0.05, footZ);
   metalLegsGroup.add(foot);
 }
 
@@ -699,11 +701,11 @@ scene.add(metalLegsGroup);
 
 // Subtle ground floor
 const floorMesh = new THREE.Mesh(
-  new THREE.CircleGeometry(18, 48),
+  new THREE.CircleGeometry(24, 48),
   new THREE.MeshStandardMaterial({ color: 0x1c1f24, roughness: 0.95 })
 );
 floorMesh.rotation.x = -Math.PI / 2;
-floorMesh.position.y = -4.2;
+floorMesh.position.y = FLOOR_Y;
 scene.add(floorMesh);
 
 // Realistic wood textures for discs (Nano Banana based on original photos)
@@ -1964,7 +1966,7 @@ function animate() {
       f.mesh.position.z += f.vz;
       f.mesh.rotation.x += f.rx;
       f.mesh.rotation.z += f.rz;
-      if (f.mesh.position.y > -4.2) {
+      if (f.mesh.position.y > FLOOR_Y) {
         remaining.push(f);
       } else {
         scene.remove(f.mesh);
