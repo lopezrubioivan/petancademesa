@@ -213,12 +213,6 @@
       background: rgba(255, 255, 255, 0.1);
     }
 
-    .bar-divider {
-      height: 1px;
-      background: rgba(255, 255, 255, 0.12);
-      margin: 4px 2px;
-    }
-
     .bar-opt.active {
       background: var(--boliche);
       color: #ffffff;
@@ -325,8 +319,6 @@
           <button type="button" class="bar-opt" data-bar="stone" role="menuitem"><span>🪨 Terraza Piedra</span></button>
           <button type="button" class="bar-opt" data-bar="metal" role="menuitem"><span>🪩 Aluminio de Bar</span></button>
           <button type="button" class="bar-opt" data-bar="wood" role="menuitem"><span>🪵 Madera Rústica</span></button>
-          <div class="bar-divider" role="separator"></div>
-          <button type="button" class="bar-opt" id="btn-env-toggle" role="menuitem"><span>🏞️ Entorno</span><strong id="env-state">Sí</strong></button>
         </div>
       </div>
     </div>
@@ -338,7 +330,7 @@
       <button type="button" class="hud-btn" id="btn-choose-ai" style="background: var(--boliche);">Ceder a la IA (habitual)</button>
       <button type="button" class="hud-btn" id="btn-choose-player">Empiezo yo</button>
     </div>
-    <div class="status-banner" id="hud-msg">Arrastra la ficha lateralmente para moverla, o hacia atrás para lanzar · Arrastra el fondo para girar/zoom.</div>
+    <div class="status-banner" id="hud-msg">Mantén pulsada la ficha (o deslízala lateralmente) para moverla · Arrastra hacia atrás para lanzar.</div>
   </div>
 
   <div class="modal-backdrop" id="confirm-bar-modal" role="dialog" aria-modal="true" aria-labelledby="confirm-bar-text">
