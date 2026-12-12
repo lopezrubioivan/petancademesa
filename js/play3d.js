@@ -1432,13 +1432,78 @@ function resolveOutOfBounds() {
 
 function stepPhysics() {
   if (!isMoving) return;
+  const SUBSTEPS = 8;
+  const dt = 1 / SUBSTEPS;
+  const subFriction = Math.pow(FRICTION, dt);
   let anyMoving = false;
 
+  for (let s = 0; s < SUBSTEPS; s++) {
+    for (const d of discs) {
+      d.x += d.vx * dt;
+      d.z += d.vz * dt;
+      d.vx *= subFriction;
+      d.vz *= subFriction;
+    }
+
+    for (let i = 0; i < discs.length; i++) {
+      for (let j = i + 1; j < discs.length; j++) {
+        const a = discs[i];
+        const b = discs[j];
+        const dx = b.x - a.x;
+        const dz = b.z - a.z;
+        const dist = Math.hypot(dx, dz);
+        const minDist = a.r + b.r;
+        if (dist > 0 && dist < minDist) {
+          const nx = dx / dist;
+          const nz = dz / dist;
+          const overlap = minDist - dist;
+          const totalMass = a.mass + b.mass;
+          a.x -= nx * overlap * (b.mass / totalMass);
+          a.z -= nz * overlap * (b.mass / totalMass);
+          b.x += nx * overlap * (a.mass / totalMass);
+          b.z += nz * overlap * (a.mass / totalMass);
+
+          const dvx = a.vx - b.vx;
+          const dvz = a.vz - b.vz;
+          const relVel = dvx * nx + dvz * nz;
+          if (relVel > 0) {
+            const restitution = 0.68;
+            const impulse = ((1 + restitution) * relVel) / totalMass;
+            a.vx -= impulse * b.mass * nx;
+            a.vz -= impulse * b.mass * nz;
+            b.vx += impulse * a.mass * nx;
+            b.vz += impulse * a.mass * nz;
+            a.hitBy = lastShooter;
+            b.hitBy = lastShooter;
+          }
+        }
+      }
+    }
+
+    // Bounce off the coffee glass + saucer obstacle (without penalty)
+    if (obstacleEnabled) {
+      for (const d of discs) {
+        const dx = d.x - obstaclePos.x;
+        const dz = d.z - obstaclePos.z;
+        const dist = Math.hypot(dx, dz);
+        const minDist = d.r + OBSTACLE_R;
+        if (dist > 0 && dist < minDist) {
+          const nx = dx / dist;
+          const nz = dz / dist;
+          d.x = obstaclePos.x + nx * minDist;
+          d.z = obstaclePos.z + nz * minDist;
+          const vn = d.vx * nx + d.vz * nz;
+          if (vn < 0) {
+            const restitution = 0.72;
+            d.vx -= (1 + restitution) * vn * nx;
+            d.vz -= (1 + restitution) * vn * nz;
+          }
+        }
+      }
+    }
+  }
+
   for (const d of discs) {
-    d.x += d.vx;
-    d.z += d.vz;
-    d.vx *= FRICTION;
-    d.vz *= FRICTION;
     if (Math.hypot(d.vx, d.vz) < MIN_SPEED) {
       d.vx = 0;
       d.vz = 0;
@@ -1447,65 +1512,6 @@ function stepPhysics() {
     }
     d.mesh.position.x = d.x;
     d.mesh.position.z = d.z;
-  }
-
-  for (let i = 0; i < discs.length; i++) {
-    for (let j = i + 1; j < discs.length; j++) {
-      const a = discs[i];
-      const b = discs[j];
-      const dx = b.x - a.x;
-      const dz = b.z - a.z;
-      const dist = Math.hypot(dx, dz);
-      const minDist = a.r + b.r;
-      if (dist > 0 && dist < minDist) {
-        const nx = dx / dist;
-        const nz = dz / dist;
-        const overlap = minDist - dist;
-        const totalMass = a.mass + b.mass;
-        a.x -= nx * overlap * (b.mass / totalMass);
-        a.z -= nz * overlap * (b.mass / totalMass);
-        b.x += nx * overlap * (a.mass / totalMass);
-        b.z += nz * overlap * (a.mass / totalMass);
-
-        const dvx = a.vx - b.vx;
-        const dvz = a.vz - b.vz;
-        const relVel = dvx * nx + dvz * nz;
-        if (relVel > 0) {
-          const restitution = 0.68;
-          const impulse = ((1 + restitution) * relVel) / totalMass;
-          a.vx -= impulse * b.mass * nx;
-          a.vz -= impulse * b.mass * nz;
-          b.vx += impulse * a.mass * nx;
-          b.vz += impulse * a.mass * nz;
-          a.hitBy = lastShooter;
-          b.hitBy = lastShooter;
-        }
-      }
-    }
-  }
-
-  // Bounce off the coffee glass + saucer obstacle (without penalty)
-  if (obstacleEnabled) {
-    for (const d of discs) {
-      const dx = d.x - obstaclePos.x;
-      const dz = d.z - obstaclePos.z;
-      const dist = Math.hypot(dx, dz);
-      const minDist = d.r + OBSTACLE_R;
-      if (dist > 0 && dist < minDist) {
-        const nx = dx / dist;
-        const nz = dz / dist;
-        d.x = obstaclePos.x + nx * minDist;
-        d.z = obstaclePos.z + nz * minDist;
-        const vn = d.vx * nx + d.vz * nz;
-        if (vn < 0) {
-          const restitution = 0.72;
-          d.vx -= (1 + restitution) * vn * nx;
-          d.vz -= (1 + restitution) * vn * nz;
-        }
-        d.mesh.position.x = d.x;
-        d.mesh.position.z = d.z;
-      }
-    }
   }
 
   if (!anyMoving) {
@@ -1601,13 +1607,12 @@ function computeAimFromScreenDrag() {
   const len = Math.hypot(worldDx, worldDz) || 1;
   const ratio = Math.min(1, pullPx / maxPullPx);
 
-  // Scale max power to current table size & friction so a full-power shot can always clear the far edge
-  const maxPower = (TABLE_SIZE + 2.6) * (1 - FRICTION);
+  const MAX_POWER = 1.48;
 
   return {
     dx: worldDx / len,
     dz: worldDz / len,
-    power: ratio * maxPower,
+    power: ratio * MAX_POWER,
     ratio,
   };
 }
