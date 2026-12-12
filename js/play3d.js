@@ -1601,10 +1601,13 @@ function computeAimFromScreenDrag() {
   const len = Math.hypot(worldDx, worldDz) || 1;
   const ratio = Math.min(1, pullPx / maxPullPx);
 
+  // Scale max power to current table size & friction so a full-power shot can always clear the far edge
+  const maxPower = (TABLE_SIZE + 2.6) * (1 - FRICTION);
+
   return {
     dx: worldDx / len,
     dz: worldDz / len,
-    power: ratio * 1.05,
+    power: ratio * maxPower,
     ratio,
   };
 }
