@@ -959,6 +959,7 @@ function spawnFallingDisc(d, keepVelocity = false) {
     rx = oz * 1.4 || (Math.random() - 0.5) * 0.12;
     rz = -ox * 1.4 || (Math.random() - 0.5) * 0.12;
   }
+  const speed = keepVelocity ? Math.hypot(d.vx, d.vz) : 0;
   fallingDiscs.push({
     mesh: d.mesh,
     halfH: d.type === 'boliche' ? BOLICHE_H / 2 : DISC_H / 2,
@@ -967,6 +968,7 @@ function spawnFallingDisc(d, keepVelocity = false) {
     vz,
     rx,
     rz,
+    trackCamera: speed >= 0.35,
     bounceCount: 0,
     settled: false,
   });
@@ -2009,7 +2011,7 @@ function animate() {
   const camY = Math.sin(camPitch) * baseDist;
   camera.position.set(Math.sin(camYaw) * horizDist, camY, Math.cos(camYaw) * horizDist);
 
-  const activeFalling = fallingDiscs.filter((f) => !f.settled);
+  const activeFalling = fallingDiscs.filter((f) => !f.settled && f.trackCamera);
   let targetLookX = 0;
   let targetLookY = 0;
   let targetLookZ = 0.15;
