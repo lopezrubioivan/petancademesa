@@ -637,11 +637,12 @@ function setBarStyle(style) {
   tableTopMat.needsUpdate = true;
   tableSideMat.needsUpdate = true;
   tableBevelMat.needsUpdate = true;
-  // Place coffee obstacle in the top-left corner of the table
+  // Keep coffee obstacle in top-left corner and opponent seated behind far edge
   const cornerMargin = HALF - OBSTACLE_R - 0.28;
   obstaclePos.x = -cornerMargin;
   obstaclePos.z = -cornerMargin;
   coffeeGroup.position.set(obstaclePos.x, 0, obstaclePos.z);
+  opponentGroup.position.z = -(HALF + 1.45);
 
   tableTopMat.needsUpdate = true;
   tableSideMat.needsUpdate = true;
@@ -853,6 +854,88 @@ coffeeGroup.add(spoonMesh);
 
 coffeeGroup.position.set(obstaclePos.x, 0, obstaclePos.z);
 scene.add(coffeeGroup);
+
+// Stylized 3D AI opponent seated across the table (bald, ~50, dark glasses, beard, dark hoodie + red tee)
+const opponentGroup = new THREE.Group();
+const skinMat = new THREE.MeshStandardMaterial({ color: 0xdfb08e, roughness: 0.6 });
+const hoodieMat = new THREE.MeshStandardMaterial({ color: 0x22252a, roughness: 0.78 });
+const teeMat = new THREE.MeshStandardMaterial({ color: 0xb8323e, roughness: 0.7 });
+const beardMat = new THREE.MeshStandardMaterial({ color: 0x4f4640, roughness: 0.85 });
+const glassesMat = new THREE.MeshStandardMaterial({ color: 0x16181b, roughness: 0.3, metalness: 0.2 });
+
+// Torso & shoulders (dark hoodie)
+const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.95, 1.1, 2.2, 16), hoodieMat);
+torso.scale.set(1.25, 1, 0.78);
+torso.position.y = -0.85;
+torso.castShadow = true;
+opponentGroup.add(torso);
+
+// Red t-shirt peeking at the collar
+const collarTee = new THREE.Mesh(new THREE.ConeGeometry(0.36, 0.55, 12), teeMat);
+collarTee.rotation.x = Math.PI;
+collarTee.position.set(0, 0.12, 0.52);
+opponentGroup.add(collarTee);
+
+// Bald head
+const headGroup = new THREE.Group();
+headGroup.position.set(0, 1.05, 0.05);
+const headMesh = new THREE.Mesh(new THREE.SphereGeometry(0.66, 24, 20), skinMat);
+headMesh.scale.set(0.92, 1.08, 0.96);
+headMesh.castShadow = true;
+headGroup.add(headMesh);
+
+// Ears
+for (const sx of [-1, 1]) {
+  const ear = new THREE.Mesh(new THREE.SphereGeometry(0.14, 10, 10), skinMat);
+  ear.scale.set(0.5, 1, 0.7);
+  ear.position.set(sx * 0.6, -0.02, 0);
+  headGroup.add(ear);
+}
+
+// Long salt-and-pepper beard
+const beardUpper = new THREE.Mesh(new THREE.SphereGeometry(0.62, 18, 14), beardMat);
+beardUpper.scale.set(0.88, 0.72, 0.75);
+beardUpper.position.set(0, -0.28, 0.18);
+headGroup.add(beardUpper);
+
+const beardLower = new THREE.Mesh(new THREE.ConeGeometry(0.46, 0.95, 16), beardMat);
+beardLower.rotation.x = Math.PI;
+beardLower.scale.set(1.0, 1.0, 0.68);
+beardLower.position.set(0, -0.72, 0.34);
+headGroup.add(beardLower);
+
+// Mustache
+const mustache = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.1, 0.14), beardMat);
+mustache.position.set(0, -0.18, 0.6);
+headGroup.add(mustache);
+
+// Nose
+const nose = new THREE.Mesh(new THREE.SphereGeometry(0.11, 10, 10), skinMat);
+nose.scale.set(0.85, 1.1, 1.1);
+nose.position.set(0, -0.03, 0.64);
+headGroup.add(nose);
+
+// Thick dark rectangular glasses
+const bridge = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.05, 0.06), glassesMat);
+bridge.position.set(0, 0.1, 0.64);
+headGroup.add(bridge);
+
+for (const sx of [-1, 1]) {
+  const frame = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.21, 0.06), glassesMat);
+  frame.position.set(sx * 0.24, 0.09, 0.63);
+  headGroup.add(frame);
+
+  const lens = new THREE.Mesh(
+    new THREE.BoxGeometry(0.25, 0.14, 0.07),
+    new THREE.MeshStandardMaterial({ color: 0x262a30, roughness: 0.15, metalness: 0.4 })
+  );
+  lens.position.set(sx * 0.24, 0.09, 0.635);
+  headGroup.add(lens);
+}
+
+opponentGroup.add(headGroup);
+opponentGroup.position.set(0, -0.1, -(HALF + 1.45));
+scene.add(opponentGroup);
 
 // Subtle flat dashed aim line that shifts color with power, fades toward the tip, and ends with a subtle flat arrowhead
 const aimGroup = new THREE.Group();
@@ -1951,6 +2034,13 @@ function animate() {
   const camY = Math.sin(camPitch) * baseDist;
   camera.position.set(Math.sin(camYaw) * horizDist, camY, Math.cos(camYaw) * horizDist);
   camera.lookAt(0, 0, 0.15);
+
+  // Subtle idle breathing & lean-in animation for the AI opponent
+  const t = performance.now() * 0.002;
+  const targetLean = turn === 'ai' && !roundOver ? 0.14 : 0.02;
+  opponentGroup.rotation.x += (targetLean - opponentGroup.rotation.x) * 0.08;
+  headGroup.position.y = 1.05 + Math.sin(t) * 0.022;
+  headGroup.rotation.x = turn === 'ai' && !roundOver ? 0.16 : 0.06;
 
   stepPhysics();
 
