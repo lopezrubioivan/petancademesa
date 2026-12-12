@@ -936,20 +936,39 @@ function createDiscMesh(type) {
 let revealMeshes = [];
 let revealTimer = null;
 let fallingDiscs = [];
+let fallenFloorMeshes = [];
+let shotFallenDiscs = [];
+const camLookCurrent = new THREE.Vector3(0, 0, 0.15);
 
-function spawnFallingDisc(d) {
-  // Push slightly outward toward the nearest edge and tumble off the table
-  const absX = Math.abs(d.x);
-  const absZ = Math.abs(d.z);
-  const ox = absX >= absZ ? Math.sign(d.x || 1) * 0.09 : 0;
-  const oz = absZ > absX ? Math.sign(d.z || 1) * 0.09 : 0;
+function spawnFallingDisc(d, keepVelocity = false) {
+  let vx, vy, vz, rx, rz;
+  if (keepVelocity) {
+    vx = d.vx;
+    vz = d.vz;
+    vy = -0.02;
+    rx = d.vz * 0.25;
+    rz = -d.vx * 0.25;
+  } else {
+    const absX = Math.abs(d.x);
+    const absZ = Math.abs(d.z);
+    const ox = absX >= absZ ? Math.sign(d.x || 1) * 0.09 : 0;
+    const oz = absZ > absX ? Math.sign(d.z || 1) * 0.09 : 0;
+    vx = ox;
+    vz = oz;
+    vy = 0.035;
+    rx = oz * 1.4 || (Math.random() - 0.5) * 0.12;
+    rz = -ox * 1.4 || (Math.random() - 0.5) * 0.12;
+  }
   fallingDiscs.push({
     mesh: d.mesh,
-    vx: ox,
-    vy: 0.035,
-    vz: oz,
-    rx: oz * 1.4 || (Math.random() - 0.5) * 0.12,
-    rz: -ox * 1.4 || (Math.random() - 0.5) * 0.12,
+    halfH: d.type === 'boliche' ? BOLICHE_H / 2 : DISC_H / 2,
+    vx,
+    vy,
+    vz,
+    rx,
+    rz,
+    bounceCount: 0,
+    settled: false,
   });
 }
 
@@ -966,6 +985,9 @@ function clearDiscs() {
   clearReveal3D();
   for (const f of fallingDiscs) scene.remove(f.mesh);
   fallingDiscs = [];
+  for (const m of fallenFloorMeshes) scene.remove(m);
+  fallenFloorMeshes = [];
+  shotFallenDiscs = [];
   for (const d of discs) scene.remove(d.mesh);
   if (activeDisc) scene.remove(activeDisc.mesh);
   discs = [];
@@ -1380,14 +1402,19 @@ function resolveDraw() {
 function resolveOutOfBounds() {
   if (isDrawPhase) {
     isDrawPhase = false;
+    shotFallenDiscs = [];
     resolveDraw();
     return;
   }
-  const boliche = discs.find((d) => d.type === 'boliche');
-  if (boliche && isOutsideSaque(boliche)) {
+  const bolicheOnTable = discs.find((d) => d.type === 'boliche');
+  const bolicheFell = shotFallenDiscs.find((d) => d.type === 'boliche');
+  if (bolicheFell || (bolicheOnTable && isOutsideSaque(bolicheOnTable))) {
     roundOver = true;
-    discs = discs.filter((d) => d !== boliche);
-    spawnFallingDisc(boliche);
+    if (bolicheOnTable) {
+      discs = discs.filter((d) => d !== bolicheOnTable);
+      spawnFallingDisc(bolicheOnTable, false);
+    }
+    shotFallenDiscs = [];
     const winner = lastShooter === 'player' ? 'ai' : 'player';
     matchScore[winner] += 5;
     elTurn.textContent = 'Boliche fuera';
@@ -1404,26 +1431,35 @@ function resolveOutOfBounds() {
 
   const kept = [];
   let note = '';
+  const allOut = [...shotFallenDiscs];
+  shotFallenDiscs = [];
+
   for (const d of discs) {
     if (d.type !== 'boliche' && isOutsideSaque(d)) {
-      spawnFallingDisc(d);
-      if (d.hitBy && d.hitBy !== d.type) {
-        reserve[d.type] += 1;
-        note =
-          d.type === 'player'
-            ? 'Tu ficha salió por impacto rival: ¡recuperada! '
-            : 'Ficha de la IA expulsada: la recupera. ';
-      } else {
-        note =
-          d.type === 'player'
-            ? 'Tu ficha salió por error propio: eliminada. '
-            : 'La IA se pasó de fuerza: ficha eliminada. ';
-      }
+      spawnFallingDisc(d, false);
+      allOut.push(d);
     } else {
       kept.push(d);
     }
   }
   discs = kept;
+
+  for (const d of allOut) {
+    if (d.type === 'boliche') continue;
+    if (d.hitBy && d.hitBy !== d.type) {
+      reserve[d.type] += 1;
+      note =
+        d.type === 'player'
+          ? 'Tu ficha salió por impacto rival: ¡recuperada! '
+          : 'Ficha de la IA expulsada: la recupera. ';
+    } else {
+      note =
+        d.type === 'player'
+          ? 'Tu ficha salió por error propio: eliminada. '
+          : 'La IA se pasó de fuerza: ficha eliminada. ';
+    }
+  }
+
   determineNextTurn();
   if (note && !roundOver) {
     elMsg.textContent = note + elMsg.textContent;
@@ -1438,12 +1474,24 @@ function stepPhysics() {
   let anyMoving = false;
 
   for (let s = 0; s < SUBSTEPS; s++) {
+    const stillOnTable = [];
     for (const d of discs) {
       d.x += d.vx * dt;
       d.z += d.vz * dt;
       d.vx *= subFriction;
       d.vz *= subFriction;
+
+      // Immediately tumble off the table edge keeping actual velocity & direction
+      if (Math.abs(d.x) > HALF || Math.abs(d.z) > HALF) {
+        d.mesh.position.x = d.x;
+        d.mesh.position.z = d.z;
+        shotFallenDiscs.push(d);
+        spawnFallingDisc(d, true);
+      } else {
+        stillOnTable.push(d);
+      }
     }
+    discs = stillOnTable;
 
     for (let i = 0; i < discs.length; i++) {
       for (let j = i + 1; j < discs.length; j++) {
@@ -1514,7 +1562,7 @@ function stepPhysics() {
     d.mesh.position.z = d.z;
   }
 
-  if (!anyMoving) {
+  if (!anyMoving && fallingDiscs.length === 0) {
     isMoving = false;
     resolveOutOfBounds();
   }
@@ -1953,34 +2001,81 @@ function animate() {
     activeDisc.mesh.position.y += (targetY - activeDisc.mesh.position.y) * 0.25;
   }
 
-  // Orbiting 3D camera with zoom & pitch, scaled proportionally to the selected table size
+  // Orbiting 3D camera with zoom & pitch, smoothly tracking falling discs when any fly off the table
   const sizeScale = TABLE_SIZE / 10;
   const aspectFactor = camera.aspect < 1 ? 1.12 / Math.max(0.5, camera.aspect) : 1.0;
   const baseDist = 11.6 * sizeScale * aspectFactor * camZoom;
   const horizDist = Math.cos(camPitch) * baseDist;
   const camY = Math.sin(camPitch) * baseDist;
   camera.position.set(Math.sin(camYaw) * horizDist, camY, Math.cos(camYaw) * horizDist);
-  camera.lookAt(0, 0, 0.15);
+
+  const activeFalling = fallingDiscs.filter((f) => !f.settled);
+  let targetLookX = 0;
+  let targetLookY = 0;
+  let targetLookZ = 0.15;
+  if (activeFalling.length > 0) {
+    let sx = 0;
+    let sy = 0;
+    let sz = 0;
+    for (const f of activeFalling) {
+      sx += f.mesh.position.x;
+      sy += f.mesh.position.y;
+      sz += f.mesh.position.z;
+    }
+    const n = activeFalling.length;
+    targetLookX = (sx / n) * 0.6;
+    targetLookY = Math.max(FLOOR_Y * 0.45, (sy / n) * 0.55);
+    targetLookZ = (sz / n) * 0.6;
+  }
+  camLookCurrent.x += (targetLookX - camLookCurrent.x) * 0.08;
+  camLookCurrent.y += (targetLookY - camLookCurrent.y) * 0.08;
+  camLookCurrent.z += (targetLookZ - camLookCurrent.z) * 0.08;
+  camera.lookAt(camLookCurrent);
 
   stepPhysics();
 
-  // Animate eliminated/knocked-out discs tumbling off the table edge
+  // Animate falling discs with real velocity, gravity, single floor bounce, and keep them on the floor
   if (fallingDiscs.length) {
-    const remaining = [];
+    const stillFalling = [];
     for (const f of fallingDiscs) {
-      f.vy -= 0.015;
+      const floorLevel = FLOOR_Y + f.halfH;
+      f.vy -= 0.016;
       f.mesh.position.x += f.vx;
       f.mesh.position.y += f.vy;
       f.mesh.position.z += f.vz;
       f.mesh.rotation.x += f.rx;
       f.mesh.rotation.z += f.rz;
-      if (f.mesh.position.y > FLOOR_Y) {
-        remaining.push(f);
+
+      if (f.mesh.position.y <= floorLevel) {
+        f.mesh.position.y = floorLevel;
+        if (f.bounceCount === 0 && Math.abs(f.vy) > 0.08) {
+          f.vy = -f.vy * 0.24;
+          f.vx *= 0.55;
+          f.vz *= 0.55;
+          f.rx *= 0.25;
+          f.rz *= 0.25;
+          f.bounceCount = 1;
+          stillFalling.push(f);
+        } else {
+          f.vy = 0;
+          f.vx *= 0.84;
+          f.vz *= 0.84;
+          f.rx = 0;
+          f.rz = 0;
+          f.mesh.rotation.x = 0;
+          f.mesh.rotation.z = 0;
+          if (Math.hypot(f.vx, f.vz) < 0.008) {
+            f.settled = true;
+            fallenFloorMeshes.push(f.mesh);
+          } else {
+            stillFalling.push(f);
+          }
+        }
       } else {
-        scene.remove(f.mesh);
+        stillFalling.push(f);
       }
     }
-    fallingDiscs = remaining;
+    fallingDiscs = stillFalling;
   }
 
   updateClosestIndicator();
