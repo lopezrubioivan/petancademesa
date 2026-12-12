@@ -79,13 +79,8 @@ pmrem.dispose();
 /* =========================================================
    TABLE TEXTURE (NANO BANANA PHOTO-STONE + LÍNEA DE SAQUE)
    ========================================================= */
-function paintTableOverlay(ctx, size, saqueColor) {
-  const pad = size * 0.07;
-  ctx.strokeStyle = saqueColor;
-  ctx.lineWidth = 2.5;
-  ctx.setLineDash([14, 16]);
-  ctx.strokeRect(pad, pad, size - pad * 2, size - pad * 2);
-  ctx.setLineDash([]);
+function paintTableOverlay() {
+  // Clean table surface without artificial dashed lines
 }
 
 function paintGirasolCornerStar(ctx, size) {
@@ -938,6 +933,23 @@ function createDiscMesh(type) {
 
 let revealMeshes = [];
 let revealTimer = null;
+let fallingDiscs = [];
+
+function spawnFallingDisc(d) {
+  // Push slightly outward toward the nearest edge and tumble off the table
+  const absX = Math.abs(d.x);
+  const absZ = Math.abs(d.z);
+  const ox = absX >= absZ ? Math.sign(d.x || 1) * 0.09 : 0;
+  const oz = absZ > absX ? Math.sign(d.z || 1) * 0.09 : 0;
+  fallingDiscs.push({
+    mesh: d.mesh,
+    vx: ox,
+    vy: 0.035,
+    vz: oz,
+    rx: oz * 1.4 || (Math.random() - 0.5) * 0.12,
+    rz: -ox * 1.4 || (Math.random() - 0.5) * 0.12,
+  });
+}
 
 function clearReveal3D() {
   if (revealTimer) {
@@ -950,6 +962,8 @@ function clearReveal3D() {
 
 function clearDiscs() {
   clearReveal3D();
+  for (const f of fallingDiscs) scene.remove(f.mesh);
+  fallingDiscs = [];
   for (const d of discs) scene.remove(d.mesh);
   if (activeDisc) scene.remove(activeDisc.mesh);
   discs = [];
@@ -1370,6 +1384,8 @@ function resolveOutOfBounds() {
   const boliche = discs.find((d) => d.type === 'boliche');
   if (boliche && isOutsideSaque(boliche)) {
     roundOver = true;
+    discs = discs.filter((d) => d !== boliche);
+    spawnFallingDisc(boliche);
     const winner = lastShooter === 'player' ? 'ai' : 'player';
     matchScore[winner] += 5;
     elTurn.textContent = 'Boliche fuera';
@@ -1388,7 +1404,7 @@ function resolveOutOfBounds() {
   let note = '';
   for (const d of discs) {
     if (d.type !== 'boliche' && isOutsideSaque(d)) {
-      scene.remove(d.mesh);
+      spawnFallingDisc(d);
       if (d.hitBy && d.hitBy !== d.type) {
         reserve[d.type] += 1;
         note =
@@ -1937,6 +1953,26 @@ function animate() {
   camera.lookAt(0, 0, 0.15);
 
   stepPhysics();
+
+  // Animate eliminated/knocked-out discs tumbling off the table edge
+  if (fallingDiscs.length) {
+    const remaining = [];
+    for (const f of fallingDiscs) {
+      f.vy -= 0.015;
+      f.mesh.position.x += f.vx;
+      f.mesh.position.y += f.vy;
+      f.mesh.position.z += f.vz;
+      f.mesh.rotation.x += f.rx;
+      f.mesh.rotation.z += f.rz;
+      if (f.mesh.position.y > -4.2) {
+        remaining.push(f);
+      } else {
+        scene.remove(f.mesh);
+      }
+    }
+    fallingDiscs = remaining;
+  }
+
   updateClosestIndicator();
   renderer.render(scene, camera);
 }
