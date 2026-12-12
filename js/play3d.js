@@ -637,12 +637,11 @@ function setBarStyle(style) {
   tableTopMat.needsUpdate = true;
   tableSideMat.needsUpdate = true;
   tableBevelMat.needsUpdate = true;
-  // Keep coffee obstacle in top-left corner and opponent seated behind far edge
-  const cornerMargin = HALF - OBSTACLE_R - 0.28;
+  // Keep coffee obstacle in top-left corner
+  const cornerMargin = HALF - OBSTACLE_R - 0.25;
   obstaclePos.x = -cornerMargin;
   obstaclePos.z = -cornerMargin;
   coffeeGroup.position.set(obstaclePos.x, 0, obstaclePos.z);
-  opponentGroup.position.z = -(HALF + 2.25);
 
   tableTopMat.needsUpdate = true;
   tableSideMat.needsUpdate = true;
@@ -785,20 +784,20 @@ closestRingMesh.visible = false;
 scene.add(closestRingMesh);
 
 // 3D Coffee Glass + Saucer obstacle (bounce without penalty) in top-left corner
-const OBSTACLE_R = 0.82;
+const OBSTACLE_R = 1.05;
 let obstacleEnabled = true;
-const obstaclePos = { x: -(HALF - OBSTACLE_R - 0.28), z: -(HALF - OBSTACLE_R - 0.28) };
+const obstaclePos = { x: -(HALF - OBSTACLE_R - 0.25), z: -(HALF - OBSTACLE_R - 0.25) };
 
 const coffeeGroup = new THREE.Group();
-// White porcelain saucer (proportionally ~3.3x disc diameter)
+// White porcelain saucer (~4.2x disc diameter, matching real terrace café saucer)
 const saucerPts = [
   new THREE.Vector2(0, 0),
-  new THREE.Vector2(0.42, 0),
-  new THREE.Vector2(0.74, 0.06),
-  new THREE.Vector2(OBSTACLE_R, 0.11),
-  new THREE.Vector2(OBSTACLE_R - 0.04, 0.12),
-  new THREE.Vector2(0.42, 0.04),
-  new THREE.Vector2(0, 0.04),
+  new THREE.Vector2(0.54, 0),
+  new THREE.Vector2(0.95, 0.08),
+  new THREE.Vector2(OBSTACLE_R, 0.14),
+  new THREE.Vector2(OBSTACLE_R - 0.05, 0.15),
+  new THREE.Vector2(0.54, 0.05),
+  new THREE.Vector2(0, 0.05),
 ];
 const saucerMat = new THREE.MeshPhysicalMaterial({
   color: 0xf4f3ef,
@@ -806,30 +805,30 @@ const saucerMat = new THREE.MeshPhysicalMaterial({
   clearcoat: 0.65,
   clearcoatRoughness: 0.15,
 });
-const saucerMesh = new THREE.Mesh(new THREE.LatheGeometry(saucerPts, 32), saucerMat);
+const saucerMesh = new THREE.Mesh(new THREE.LatheGeometry(saucerPts, 36), saucerMat);
 saucerMesh.castShadow = true;
 saucerMesh.receiveShadow = true;
 coffeeGroup.add(saucerMesh);
 
 // Café con leche liquid inside the glass
 const coffeeLiquid = new THREE.Mesh(
-  new THREE.CylinderGeometry(0.4, 0.29, 0.88, 24),
+  new THREE.CylinderGeometry(0.51, 0.37, 1.14, 24),
   new THREE.MeshStandardMaterial({ color: 0xb68150, roughness: 0.35 })
 );
-coffeeLiquid.position.y = 0.49;
+coffeeLiquid.position.y = 0.63;
 coffeeGroup.add(coffeeLiquid);
 
 // Milk foam top
 const foamTop = new THREE.Mesh(
-  new THREE.CylinderGeometry(0.402, 0.4, 0.05, 24),
+  new THREE.CylinderGeometry(0.512, 0.51, 0.06, 24),
   new THREE.MeshStandardMaterial({ color: 0xe8d4b8, roughness: 0.5 })
 );
-foamTop.position.y = 0.94;
+foamTop.position.y = 1.22;
 coffeeGroup.add(foamTop);
 
 // Clear glass exterior
 const glassMesh = new THREE.Mesh(
-  new THREE.CylinderGeometry(0.45, 0.33, 1.16, 28, 1, true),
+  new THREE.CylinderGeometry(0.57, 0.42, 1.5, 28, 1, true),
   new THREE.MeshPhysicalMaterial({
     color: 0xffffff,
     transparent: true,
@@ -839,152 +838,21 @@ const glassMesh = new THREE.Mesh(
     side: THREE.DoubleSide,
   })
 );
-glassMesh.position.y = 0.62;
+glassMesh.position.y = 0.8;
 glassMesh.castShadow = true;
 coffeeGroup.add(glassMesh);
 
 // Little metal spoon sticking out
 const spoonMesh = new THREE.Mesh(
-  new THREE.CylinderGeometry(0.02, 0.02, 1.24, 8),
+  new THREE.CylinderGeometry(0.025, 0.025, 1.6, 8),
   new THREE.MeshStandardMaterial({ color: 0xd0d5dc, metalness: 0.9, roughness: 0.2 })
 );
-spoonMesh.position.set(-0.1, 0.82, 0);
+spoonMesh.position.set(-0.13, 1.06, 0);
 spoonMesh.rotation.z = 0.32;
 coffeeGroup.add(spoonMesh);
 
 coffeeGroup.position.set(obstaclePos.x, 0, obstaclePos.z);
 scene.add(coffeeGroup);
-
-// Stylized 3D AI opponent seated across the table at true human scale vs the coffee glass
-const opponentGroup = new THREE.Group();
-const skinMat = new THREE.MeshStandardMaterial({ color: 0xdfb08e, roughness: 0.52 });
-const hoodieMat = new THREE.MeshStandardMaterial({ color: 0x22252a, roughness: 0.78 });
-const teeMat = new THREE.MeshStandardMaterial({ color: 0xb8323e, roughness: 0.7 });
-const beardMat = new THREE.MeshStandardMaterial({ color: 0x2a2523, roughness: 0.88 });
-const greyBeardMat = new THREE.MeshStandardMaterial({ color: 0xd0d0ce, roughness: 0.86 });
-const glassesMat = new THREE.MeshStandardMaterial({ color: 0x121417, roughness: 0.25, metalness: 0.25 });
-
-// Torso & shoulders (dark hoodie)
-const torso = new THREE.Mesh(new THREE.CylinderGeometry(1.05, 1.2, 2.5, 16), hoodieMat);
-torso.scale.set(1.3, 1, 0.78);
-torso.position.y = -0.95;
-torso.castShadow = true;
-opponentGroup.add(torso);
-
-// Red t-shirt peeking at the collar
-const collarTee = new THREE.Mesh(new THREE.ConeGeometry(0.38, 0.58, 12), teeMat);
-collarTee.rotation.x = Math.PI;
-collarTee.position.set(0, 0.14, 0.58);
-opponentGroup.add(collarTee);
-
-// Bald shiny head
-const headGroup = new THREE.Group();
-headGroup.position.set(0, 1.15, 0.05);
-const headMesh = new THREE.Mesh(new THREE.SphereGeometry(0.68, 28, 22), skinMat);
-headMesh.scale.set(0.9, 1.12, 0.96);
-headMesh.castShadow = true;
-headGroup.add(headMesh);
-
-// Ears
-for (const sx of [-1, 1]) {
-  const ear = new THREE.Mesh(new THREE.SphereGeometry(0.14, 10, 10), skinMat);
-  ear.scale.set(0.5, 1, 0.7);
-  ear.position.set(sx * 0.6, -0.02, 0);
-  headGroup.add(ear);
-}
-
-// Expressive dark eyebrows
-for (const sx of [-1, 1]) {
-  const brow = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.06, 0.06), beardMat);
-  brow.position.set(sx * 0.24, 0.26, 0.59);
-  brow.rotation.z = sx * -0.1;
-  headGroup.add(brow);
-}
-
-// Wide-open eyes visible behind the glasses
-const eyeWhiteMat = new THREE.MeshBasicMaterial({ color: 0xfafaf8 });
-const pupilMat = new THREE.MeshBasicMaterial({ color: 0x151515 });
-for (const sx of [-1, 1]) {
-  const eye = new THREE.Mesh(new THREE.SphereGeometry(0.095, 12, 12), eyeWhiteMat);
-  eye.scale.set(1, 0.9, 0.5);
-  eye.position.set(sx * 0.23, 0.11, 0.59);
-  headGroup.add(eye);
-
-  const pupil = new THREE.Mesh(new THREE.SphereGeometry(0.048, 10, 10), pupilMat);
-  pupil.position.set(sx * 0.23, 0.11, 0.635);
-  headGroup.add(pupil);
-}
-
-// Thick black glasses frames with clear lenses
-const bridge = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.045, 0.05), glassesMat);
-bridge.position.set(0, 0.13, 0.66);
-headGroup.add(bridge);
-
-const lensMat = new THREE.MeshPhysicalMaterial({
-  color: 0xffffff,
-  transparent: true,
-  opacity: 0.18,
-  roughness: 0.05,
-});
-
-for (const sx of [-1, 1]) {
-  // Top rim, bottom rim, outer & inner sides
-  const topRim = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.045, 0.05), glassesMat);
-  topRim.position.set(sx * 0.23, 0.2, 0.66);
-  headGroup.add(topRim);
-
-  const botRim = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.038, 0.05), glassesMat);
-  botRim.position.set(sx * 0.23, 0.02, 0.66);
-  headGroup.add(botRim);
-
-  const outerRim = new THREE.Mesh(new THREE.BoxGeometry(0.042, 0.21, 0.05), glassesMat);
-  outerRim.position.set(sx * 0.37, 0.11, 0.66);
-  headGroup.add(outerRim);
-
-  const innerRim = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.21, 0.05), glassesMat);
-  innerRim.position.set(sx * 0.09, 0.11, 0.66);
-  headGroup.add(innerRim);
-
-  const lens = new THREE.Mesh(new THREE.PlaneGeometry(0.25, 0.15), lensMat);
-  lens.position.set(sx * 0.23, 0.11, 0.665);
-  headGroup.add(lens);
-}
-
-// Nose
-const nose = new THREE.Mesh(new THREE.SphereGeometry(0.11, 10, 10), skinMat);
-nose.scale.set(0.85, 1.15, 1.15);
-nose.position.set(0, -0.04, 0.65);
-headGroup.add(nose);
-
-// Full dark beard + prominent silver-grey chin patch ("canas en la barba")
-const beardUpper = new THREE.Mesh(new THREE.SphereGeometry(0.64, 18, 14), beardMat);
-beardUpper.scale.set(0.9, 0.72, 0.78);
-beardUpper.position.set(0, -0.32, 0.18);
-headGroup.add(beardUpper);
-
-const beardLower = new THREE.Mesh(new THREE.ConeGeometry(0.48, 0.92, 16), beardMat);
-beardLower.rotation.x = Math.PI;
-beardLower.scale.set(1.05, 1.0, 0.7);
-beardLower.position.set(0, -0.74, 0.34);
-headGroup.add(beardLower);
-
-// Grey/white chin streaks in center of beard
-const greyChin = new THREE.Mesh(new THREE.ConeGeometry(0.24, 0.65, 12), greyBeardMat);
-greyChin.rotation.x = Math.PI;
-greyChin.scale.set(0.95, 1.0, 0.65);
-greyChin.position.set(0, -0.68, 0.49);
-headGroup.add(greyChin);
-
-// Bushy mustache
-const mustache = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.12, 0.15), beardMat);
-mustache.position.set(0, -0.19, 0.61);
-headGroup.add(mustache);
-
-opponentGroup.add(headGroup);
-// Human-scale proportions (~1.85x so head & shoulders match real size next to the 1.16-tall coffee glass)
-opponentGroup.scale.set(1.85, 1.85, 1.85);
-opponentGroup.position.set(0, -1.5, -(HALF + 2.25));
-scene.add(opponentGroup);
 
 // Subtle flat dashed aim line that shifts color with power, fades toward the tip, and ends with a subtle flat arrowhead
 const aimGroup = new THREE.Group();
@@ -2083,13 +1951,6 @@ function animate() {
   const camY = Math.sin(camPitch) * baseDist;
   camera.position.set(Math.sin(camYaw) * horizDist, camY, Math.cos(camYaw) * horizDist);
   camera.lookAt(0, 0, 0.15);
-
-  // Subtle idle breathing & lean-in animation for the AI opponent
-  const t = performance.now() * 0.002;
-  const targetLean = turn === 'ai' && !roundOver ? 0.14 : 0.02;
-  opponentGroup.rotation.x += (targetLean - opponentGroup.rotation.x) * 0.08;
-  headGroup.position.y = 1.15 + Math.sin(t) * 0.022;
-  headGroup.rotation.x = turn === 'ai' && !roundOver ? 0.16 : 0.06;
 
   stepPhysics();
 
