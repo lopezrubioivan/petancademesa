@@ -274,10 +274,11 @@ function makeWoodTexture(baseColor, grainColor, alpha = 0.24) {
    TABLE & ENVIRONMENT MESHES
    ========================================================= */
 const BAR_CONFIGS = {
-  girasol: { size: 10.0, friction: 0.904, label: '🌻 El Girasol' },
-  stone: { size: 10.8, friction: 0.896, label: '🪨 Terraza Piedra' },
-  metal: { size: 9.2, friction: 0.914, label: '🪩 Aluminio de Bar' },
-  wood: { size: 12.0, friction: 0.882, label: '🪵 Madera Rústica' },
+  girasol: { size: 10.0, friction: 0.904, round: false, label: '🌻 El Girasol' },
+  stone: { size: 10.8, friction: 0.896, round: false, label: '🪨 Terraza Piedra' },
+  metal: { size: 9.2, friction: 0.914, round: false, label: '🪩 Aluminio de Bar' },
+  wood: { size: 12.0, friction: 0.882, round: false, label: '🪵 Madera Rústica' },
+  mosaic: { size: 10.6, friction: 0.892, round: true, label: '🎨 Mosaico Redonda' },
 };
 
 const DISC_R = 0.25;
@@ -288,6 +289,7 @@ const SAQUE = DISC_R * 2; // 0.50 ("a una ficha de distancia del borde de la mes
 const FLOOR_Y = -9.6;     // Real bar-table height (~equal to table width)
 
 let currentBar = 'girasol';
+let isRoundTable = false;
 let TABLE_SIZE = BAR_CONFIGS.girasol.size;
 let HALF = TABLE_SIZE / 2;
 let PLAY_HALF = HALF - SAQUE;
@@ -400,6 +402,43 @@ const tableBevelMat = new THREE.MeshStandardMaterial({
   metalness: 0.45,
   envMapIntensity: 0.35,
 });
+function makeMosaicTableTextures() {
+  const map = new THREE.TextureLoader().load('assets/table3d-mosaic.jpg');
+  map.anisotropy = 8;
+  map.colorSpace = THREE.SRGBColorSpace;
+  return { map, bumpMap: map };
+}
+
+function createRoundTableGeometry(diameter, thickness = 0.34, bevel = 0.055) {
+  const innerR = diameter / 2 - bevel;
+  const shape = new THREE.Shape();
+  shape.absarc(0, 0, innerR, 0, Math.PI * 2, false);
+
+  const coreDepth = Math.max(0.05, thickness - bevel * 2);
+  const geo = new THREE.ExtrudeGeometry(shape, {
+    depth: coreDepth,
+    bevelEnabled: true,
+    bevelThickness: bevel,
+    bevelSize: bevel,
+    bevelSegments: 4,
+    curveSegments: 64,
+  });
+
+  geo.rotateX(-Math.PI / 2);
+  geo.computeBoundingBox();
+  geo.translate(0, -geo.boundingBox.max.y, 0);
+
+  const pos = geo.attributes.position;
+  const uv = geo.attributes.uv;
+  for (let i = 0; i < pos.count; i++) {
+    uv.setXY(i, pos.getX(i) / diameter + 0.5, 1 - (pos.getZ(i) / diameter + 0.5));
+  }
+  uv.needsUpdate = true;
+  geo.computeVertexNormals();
+  return geo;
+}
+
+let mosaicTex = null;
 let metalTex = null;
 let woodTableTex = null;
 
@@ -512,28 +551,63 @@ function rebuildGirasolLegs(tableSize) {
   }
 }
 
+function rebuildMosaicLegs(tableSize) {
+  while (mosaicLegsGroup.children.length > 0) {
+    const child = mosaicLegsGroup.children.pop();
+    if (child.geometry) child.geometry.dispose();
+  }
+  const half = tableSize / 2;
+  const topR = half * 0.68;
+  const midR = half * 0.28;
+  const botR = half * 0.62;
+
+  const ring = new THREE.Mesh(
+    new THREE.TorusGeometry(midR, 0.08, 10, 32),
+    mosaicIronMat
+  );
+  ring.rotation.x = Math.PI / 2;
+  ring.position.y = FLOOR_Y * 0.45;
+  mosaicLegsGroup.add(ring);
+
+  for (let i = 0; i < 4; i++) {
+    const a = Math.PI / 4 + (i * Math.PI) / 2;
+    const ca = Math.cos(a);
+    const sa = Math.sin(a);
+    const curve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(ca * topR, -0.25, sa * topR),
+      new THREE.Vector3(ca * midR, FLOOR_Y * 0.45, sa * midR),
+      new THREE.Vector3(ca * botR, FLOOR_Y + 0.05, sa * botR),
+    ]);
+    const leg = new THREE.Mesh(new THREE.TubeGeometry(curve, 20, 0.09, 10, false), mosaicIronMat);
+    mosaicLegsGroup.add(leg);
+  }
+}
+
 function setBarStyle(style) {
   currentBar = style;
   const cfg = BAR_CONFIGS[style] || BAR_CONFIGS.girasol;
   btnBarMenu.textContent = `☰ ${cfg.label}`;
+  isRoundTable = Boolean(cfg.round);
   TABLE_SIZE = cfg.size;
   HALF = TABLE_SIZE / 2;
   PLAY_HALF = HALF - SAQUE;
   FRICTION = cfg.friction;
 
-  // Rebuild table geometry & rounded mirror to match this bar's real table size
   tableMesh.geometry.dispose();
-  tableMesh.geometry = createBeveledTableGeometry(
-    TABLE_SIZE,
-    style === 'girasol' ? 0.16 : style === 'metal' ? 0.18 : 0.34,
-    style === 'girasol' ? 0.1 : 0.22,
-    style === 'girasol' ? 0.032 : 0.055,
-    style === 'girasol' ? 1 : 5
-  );
+  tableMesh.geometry = isRoundTable
+    ? createRoundTableGeometry(TABLE_SIZE, 0.34, 0.055)
+    : createBeveledTableGeometry(
+        TABLE_SIZE,
+        style === 'girasol' ? 0.16 : style === 'metal' ? 0.18 : 0.34,
+        style === 'girasol' ? 0.1 : 0.22,
+        style === 'girasol' ? 0.032 : 0.055,
+        style === 'girasol' ? 1 : 5
+      );
   tableReflector.geometry.dispose();
   tableReflector.geometry = createRoundedPlaneGeometry(TABLE_SIZE - 0.1, style === 'girasol' ? 0.1 : 0.22);
   rebuildMetalLegs(TABLE_SIZE);
   rebuildGirasolLegs(TABLE_SIZE);
+  rebuildMosaicLegs(TABLE_SIZE);
 
   if (style === 'girasol') {
     tableTopMat.map = girasolTex.map;
@@ -560,6 +634,32 @@ function setBarStyle(style) {
     legGroup.visible = false;
     metalLegsGroup.visible = false;
     girasolLegsGroup.visible = true;
+    mosaicLegsGroup.visible = false;
+  } else if (style === 'mosaic') {
+    if (!mosaicTex) mosaicTex = makeMosaicTableTextures();
+    tableTopMat.map = mosaicTex.map;
+    tableTopMat.bumpMap = mosaicTex.bumpMap;
+    tableTopMat.bumpScale = 0.014;
+    tableTopMat.roughness = 0.46;
+    tableTopMat.metalness = 0.04;
+    tableTopMat.clearcoat = 0.32;
+    tableTopMat.clearcoatRoughness = 0.28;
+    tableTopMat.envMapIntensity = 0.28;
+    tableTopMat.transparent = false;
+    tableTopMat.opacity = 1.0;
+    tableReflector.visible = false;
+    tableSideMat.map = null;
+    tableSideMat.color.setHex(0x1f2124);
+    tableSideMat.metalness = 0.35;
+    tableSideMat.roughness = 0.45;
+    tableBevelMat.map = null;
+    tableBevelMat.color.setHex(0x1f2124);
+    tableBevelMat.metalness = 0.35;
+    tableBevelMat.roughness = 0.45;
+    legGroup.visible = false;
+    metalLegsGroup.visible = false;
+    girasolLegsGroup.visible = false;
+    mosaicLegsGroup.visible = true;
   } else if (style === 'metal') {
     if (!metalTex) metalTex = makeMetalTableTextures();
     tableTopMat.map = metalTex.map;
@@ -583,6 +683,7 @@ function setBarStyle(style) {
     legGroup.visible = false;
     metalLegsGroup.visible = true;
     girasolLegsGroup.visible = false;
+    mosaicLegsGroup.visible = false;
   } else if (style === 'wood') {
     if (!woodTableTex) woodTableTex = makeWoodPlanksTableTextures();
     tableTopMat.map = woodTableTex.map;
@@ -607,6 +708,7 @@ function setBarStyle(style) {
     legGroup.visible = true;
     metalLegsGroup.visible = false;
     girasolLegsGroup.visible = false;
+    mosaicLegsGroup.visible = false;
     legMat.color.setHex(0x1c1e22);
     legMat.metalness = 0.15;
   } else {
@@ -632,20 +734,24 @@ function setBarStyle(style) {
     legGroup.visible = true;
     metalLegsGroup.visible = false;
     girasolLegsGroup.visible = false;
+    mosaicLegsGroup.visible = false;
     legMat.color.setHex(0x222428);
     legMat.metalness = 0.15;
   }
   tableTopMat.needsUpdate = true;
   tableSideMat.needsUpdate = true;
   tableBevelMat.needsUpdate = true;
-  // Keep coffee obstacle in top-left corner
-  const cornerMargin = HALF - OBSTACLE_R - 0.25;
-  obstaclePos.x = -cornerMargin;
-  obstaclePos.z = -cornerMargin;
-  coffeeGroup.position.set(obstaclePos.x, 0, obstaclePos.z);
 
-  tableTopMat.needsUpdate = true;
-  tableSideMat.needsUpdate = true;
+  if (isRoundTable) {
+    const r = HALF - OBSTACLE_R - 0.32;
+    obstaclePos.x = -r * 0.707;
+    obstaclePos.z = -r * 0.707;
+  } else {
+    const cornerMargin = HALF - OBSTACLE_R - 0.25;
+    obstaclePos.x = -cornerMargin;
+    obstaclePos.z = -cornerMargin;
+  }
+  coffeeGroup.position.set(obstaclePos.x, 0, obstaclePos.z);
 }
 
 // Square table pedestal column + flat square base plate (for stone & wood tables)
@@ -698,6 +804,12 @@ function addTubeWithFoot(points, footX, footZ) {
 rebuildMetalLegs(TABLE_SIZE);
 metalLegsGroup.visible = false;
 scene.add(metalLegsGroup);
+
+const mosaicLegsGroup = new THREE.Group();
+const mosaicIronMat = new THREE.MeshStandardMaterial({ color: 0x1b1d20, roughness: 0.55, metalness: 0.45 });
+rebuildMosaicLegs(TABLE_SIZE);
+mosaicLegsGroup.visible = false;
+scene.add(mosaicLegsGroup);
 
 // Subtle ground floor
 const floorMesh = new THREE.Mesh(
@@ -996,6 +1108,18 @@ function clearDiscs() {
   activeDisc = null;
 }
 
+function getLaunchCoords(team, ratio) {
+  if (isRoundTable) {
+    const spread = 0.78;
+    const angle = ratio * spread;
+    const x = Math.sin(angle) * PLAY_HALF;
+    const z = (team === 'player' ? 1 : -1) * Math.cos(angle) * PLAY_HALF;
+    return { x, z };
+  }
+  const limit = PLAY_HALF - DISC_R - 0.25;
+  return { x: ratio * limit, z: team === 'player' ? PLAY_HALF : -PLAY_HALF };
+}
+
 function startMatch() {
   matchScore = { player: 0, ai: 0 };
   startDraw();
@@ -1033,12 +1157,12 @@ function startDraw() {
   waitingDrawChoice = false;
 
   // Spawn player's draw disc AND AI's draw disc simultaneously on their líneas de saque
-  const px = discRatio * (PLAY_HALF - DISC_R - 0.25);
+  const { x: px, z: pz } = getLaunchCoords('player', discRatio);
   const pMesh = createDiscMesh('player');
-  pMesh.position.set(px, DISC_H / 2, PLAY_HALF);
+  pMesh.position.set(px, DISC_H / 2, pz);
   activeDisc = {
     x: px,
-    z: PLAY_HALF,
+    z: pz,
     vx: 0,
     vz: 0,
     r: DISC_R,
@@ -1048,12 +1172,12 @@ function startDraw() {
     mesh: pMesh,
   };
 
-  const aiStartX = (Math.random() - 0.5) * 2.4;
+  const { x: aiStartX, z: aiStartZ } = getLaunchCoords('ai', (Math.random() - 0.5) * 1.1);
   const aMesh = createDiscMesh('ai');
-  aMesh.position.set(aiStartX, DISC_H / 2, -PLAY_HALF);
+  aMesh.position.set(aiStartX, DISC_H / 2, aiStartZ);
   discs.push({
     x: aiStartX,
-    z: -PLAY_HALF,
+    z: aiStartZ,
     vx: 0,
     vz: 0,
     r: DISC_R,
@@ -1122,8 +1246,7 @@ function spawnShooterDisc() {
     turn = other;
   }
 
-  const z = turn === 'player' ? PLAY_HALF : -PLAY_HALF;
-  const x = turn === 'player' ? discRatio * (PLAY_HALF - DISC_R - 0.25) : 0;
+  const { x, z } = turn === 'player' ? getLaunchCoords('player', discRatio) : getLaunchCoords('ai', 0);
   const mesh = createDiscMesh(turn);
   mesh.position.set(x, DISC_H / 2, z);
 
@@ -1149,6 +1272,9 @@ function distToBoliche(d, boliche) {
 }
 
 function isOutsideSaque(d) {
+  if (isRoundTable) {
+    return Math.hypot(d.x, d.z) + d.r >= PLAY_HALF;
+  }
   return (
     d.x - d.r <= -PLAY_HALF ||
     d.x + d.r >= PLAY_HALF ||
@@ -1334,10 +1460,11 @@ function performAIShot() {
     ? pDiscs.reduce((best, d) => (distToBoliche(d, boliche) < distToBoliche(best, boliche) ? d : best))
     : null;
 
-  // Choose launch X along AI's línea de saque
-  const startX = (Math.random() - 0.5) * 3.2;
+  const { x: startX, z: startZ } = getLaunchCoords('ai', (Math.random() - 0.5) * 1.2);
   activeDisc.x = startX;
+  activeDisc.z = startZ;
   activeDisc.mesh.position.x = startX;
+  activeDisc.mesh.position.z = startZ;
 
   let targetX = boliche.x + (Math.random() - 0.5) * 0.55;
   let targetZ = boliche.z + (Math.random() - 0.5) * 0.55;
@@ -1484,7 +1611,10 @@ function stepPhysics() {
       d.vz *= subFriction;
 
       // Immediately tumble off the table edge keeping actual velocity & direction
-      if (Math.abs(d.x) > HALF || Math.abs(d.z) > HALF) {
+      const offEdge = isRoundTable
+        ? Math.hypot(d.x, d.z) > HALF
+        : Math.abs(d.x) > HALF || Math.abs(d.z) > HALF;
+      if (offEdge) {
         d.mesh.position.x = d.x;
         d.mesh.position.z = d.z;
         shotFallenDiscs.push(d);
@@ -1669,11 +1799,14 @@ function computeAimFromScreenDrag() {
 
 function setDiscLateralX(worldX) {
   if (!activeDisc) return;
-  const limit = PLAY_HALF - DISC_R - 0.25;
+  const limit = isRoundTable ? Math.sin(0.78) * PLAY_HALF : PLAY_HALF - DISC_R - 0.25;
   const clamped = Math.max(-limit, Math.min(limit, worldX));
-  activeDisc.x = clamped;
-  activeDisc.mesh.position.x = clamped;
   discRatio = clamped / limit;
+  const coords = getLaunchCoords('player', discRatio);
+  activeDisc.x = coords.x;
+  activeDisc.z = coords.z;
+  activeDisc.mesh.position.x = coords.x;
+  activeDisc.mesh.position.z = coords.z;
 }
 
 renderer.domElement.addEventListener('pointerdown', (e) => {
