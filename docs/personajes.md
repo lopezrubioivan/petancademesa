@@ -4,7 +4,7 @@ Guía de tono y personalidad para diálogos, tutoriales y comentarios en partida
 
 ---
 
-## 1. Iván «Chicocalla»
+## 1. Nico «Chicocalla»
 - **Rol:** Narrador del tutorial y rival del Nivel 1 (**🌻 Cafetería El Girasol**).
 - **Dificultad:** `★☆☆` (Principiante).
 - **Carta habitual:** Café solo / Cortado.
@@ -18,8 +18,18 @@ Guía de tono y personalidad para diálogos, tutoriales y comentarios en partida
 
 ---
 
-## 2. Carlos «El cultureta»
+## 2. Curtis «El Cultureta»
 - **Rol:** Rival del Nivel 2 (**🍺 Bar El Racó**).
 - **Dificultad:** `★★☆` (Intermedio).
 - **Carta habitual:** Café con leche / Café con hielo / Caña fría.
-- *(Pendiente de ampliar perfil y líneas de diálogo).*
+
+### Aspecto
+- Calvo y rapado, gafas Ray-Ban de pasta grandes y barba tupida, larga, desaliñada, canosa y de corte más cuadrado.
+
+### Rasgos de personalidad
+- **Madrileño y escritor:** Habla con soltura castiza mezclada con vocabulario literario; siempre está buscando inspiración o comparando la partida con alguna trama.
+- **Cultura underground y desconocida:** Le encanta citar obras, fanzines, autores o artistas rarísimos que casi nadie conoce (*«un relato pulp argentino de 1953 que solo se editó en ciclostil»*).
+- **Pasiones:** Ciencia ficción clásica, tebeos antiguos, novela *pulp* e historia (desde crónicas medievales hasta batallas olvidadas).
+- *Ejemplos de tono:*
+  - «Esto tiene más tensión que un tebeo de *pulp* espacial de los años cuarenta.»
+  - «Me recuerdas a un ilustrador belga de los setenta al que solo leíamos cuatro en Madrid.»

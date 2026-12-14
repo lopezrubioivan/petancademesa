@@ -86,6 +86,16 @@
       display: flex;
       flex-direction: column;
       gap: 3px;
+      padding: 4px 8px;
+      border-radius: 9px;
+      border: 1.5px solid transparent;
+      transition: border-color 0.2s ease, background 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .team-score-box.is-turn {
+      border-color: rgba(244, 197, 66, 0.85);
+      background: rgba(244, 197, 66, 0.14);
+      box-shadow: 0 0 12px rgba(244, 197, 66, 0.28);
     }
 
     .disc-pips {
@@ -244,6 +254,313 @@
       text-align: left;
     }
 
+    #story-map-modal {
+      padding: 0;
+      background: #0f1316;
+    }
+
+    .story-map-fullscreen {
+      width: 100vw;
+      height: 100vh;
+      max-width: none;
+      max-height: none;
+      border-radius: 0;
+      border: 0;
+      padding: 12px 18px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      text-align: left;
+      background: radial-gradient(circle at top, #1b2228 0%, #0f1316 100%);
+      box-shadow: none;
+    }
+
+    .story-map-topbar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+    }
+
+    .story-map-brand {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .story-map-brand h2 {
+      margin: 0;
+      font-size: 1.12rem;
+      color: #f6f0e2;
+      line-height: 1.1;
+    }
+
+    .story-map-logo-wrap {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .story-map-logo {
+      height: 38px;
+      width: 38px;
+      object-fit: contain;
+      background: transparent;
+      border: 0;
+      padding: 0;
+      filter: invert(94%) sepia(12%) saturate(380%) hue-rotate(350deg) brightness(102%) contrast(92%);
+      flex-shrink: 0;
+    }
+
+    .story-map-subtitle {
+      font-size: 0.74rem;
+      font-weight: 800;
+      color: #f4c542;
+      letter-spacing: 0.8px;
+      text-transform: uppercase;
+      margin-top: 2px;
+    }
+
+    .tour-highlight {
+      position: relative !important;
+      z-index: 62 !important;
+      box-shadow: 0 0 0 3px #f4c542, 0 0 28px rgba(244, 197, 66, 0.55) !important;
+      border-radius: 12px;
+      animation: tourPulse 1.6s ease-in-out infinite;
+    }
+
+    @keyframes tourPulse {
+      0%, 100% { box-shadow: 0 0 0 3px #f4c542, 0 0 22px rgba(244, 197, 66, 0.45); }
+      50% { box-shadow: 0 0 0 5px #f4c542, 0 0 32px rgba(244, 197, 66, 0.78); }
+    }
+
+    #map-tour-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(8, 10, 14, 0.62);
+      z-index: 60;
+      display: none;
+    }
+
+    #map-tour-backdrop.open {
+      display: block;
+    }
+
+    #map-tour-card {
+      position: fixed;
+      bottom: 22px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: min(560px, 94vw);
+      z-index: 65;
+      display: none;
+      gap: 14px;
+      align-items: center;
+      pointer-events: none;
+    }
+
+    #map-tour-card.open {
+      display: flex;
+    }
+
+    .map-tour-avatar {
+      width: 92px;
+      height: 92px;
+      flex-shrink: 0;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 30%, #2f433a, #171d1a);
+      border: 3px solid var(--light);
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.6);
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      animation: speakerBob 0.75s ease-in-out infinite alternate;
+      pointer-events: auto;
+    }
+
+    .map-tour-avatar .speaker-mouth {
+      transform-origin: 50px 61px;
+      animation: speakerMouth 0.28s ease-in-out infinite alternate;
+    }
+
+    .map-tour-avatar .speaker-brows {
+      transform-origin: 50px 33px;
+      animation: speakerBrows 1.4s ease-in-out infinite alternate;
+    }
+
+    .map-tour-avatar .speaker-eyes {
+      transform-origin: 50px 41px;
+      animation: speakerBlink 4.4s ease-in-out infinite;
+    }
+
+    .map-tour-body {
+      position: relative;
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      background: rgba(24, 28, 32, 0.96);
+      box-shadow: 0 20px 48px rgba(0, 0, 0, 0.68);
+      border: 2px solid rgba(216, 169, 110, 0.55);
+      border-radius: 16px;
+      padding: 12px 15px;
+      pointer-events: auto;
+    }
+
+    .map-tour-body::before {
+      content: '';
+      position: absolute;
+      left: -12px;
+      top: 50%;
+      transform: translateY(-50%);
+      border-top: 9px solid transparent;
+      border-bottom: 9px solid transparent;
+      border-right: 12px solid rgba(216, 169, 110, 0.55);
+    }
+
+    @media (max-width: 640px) {
+      #map-tour-card {
+        flex-direction: column;
+        gap: 10px;
+      }
+      .map-tour-body::before {
+        left: 50%;
+        top: -12px;
+        transform: translateX(-50%);
+        border-left: 9px solid transparent;
+        border-right: 9px solid transparent;
+        border-top: 0;
+        border-bottom: 12px solid rgba(216, 169, 110, 0.55);
+      }
+    }
+
+    .map-tour-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.76rem;
+      font-weight: 800;
+      color: #f4c542;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .map-tour-text {
+      font-size: 0.88rem;
+      line-height: 1.45;
+      color: #edf1f7;
+    }
+
+    .map-tour-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+      margin-top: 4px;
+    }
+
+    .story-stats-wrap {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+    }
+
+    .story-stat-btn {
+      appearance: none;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      background: rgba(255, 255, 255, 0.08);
+      color: #f0ede6;
+      font-family: inherit;
+      font-size: 0.8rem;
+      font-weight: 700;
+      border-radius: 999px;
+      padding: 5px 12px;
+      cursor: pointer;
+    }
+
+    .story-stat-btn:hover {
+      background: rgba(255, 255, 255, 0.16);
+    }
+
+    .story-stats-popover {
+      position: absolute;
+      top: calc(100% + 6px);
+      left: 0;
+      min-width: 220px;
+      background: rgba(22, 25, 30, 0.98);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 0.8rem;
+      color: #d6dce5;
+      line-height: 1.55;
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.5);
+      display: none;
+      z-index: 45;
+    }
+
+    .story-stats-popover.open {
+      display: block;
+    }
+
+    .story-map-menu {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .story-map-body {
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      gap: 16px;
+      align-items: stretch;
+    }
+
+    .sg-map-frame {
+      flex: 1;
+      min-width: 0;
+      min-height: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .story-map-sidebar {
+      width: 330px;
+      flex-shrink: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      overflow-y: auto;
+    }
+
+    body.map-screen-open .hud-top,
+    body.map-screen-open .hud-bottom,
+    body.map-screen-open #rival-toast {
+      display: none !important;
+    }
+
+    @media (max-width: 820px) {
+      .story-map-fullscreen {
+        padding: 10px 12px 12px;
+      }
+      .story-map-body {
+        flex-direction: column;
+        gap: 10px;
+      }
+      .story-map-sidebar {
+        width: 100%;
+        max-height: 36vh;
+      }
+    }
+
     .story-header {
       display: flex;
       justify-content: space-between;
@@ -264,7 +581,7 @@
       gap: 8px;
       font-size: 0.78rem;
       color: #cfd5de;
-      margin-bottom: 12px;
+      margin-bottom: 0;
     }
 
     .story-stat-chip {
@@ -275,15 +592,23 @@
 
     .sg-map-wrap {
       position: relative;
-      border-radius: 12px;
+      border-radius: 14px;
       overflow: hidden;
-      border: 1px solid rgba(255, 255, 255, 0.16);
+      border: 1px solid rgba(255, 255, 255, 0.18);
       background: #18201d;
-      margin-bottom: 12px;
-      height: 260px;
+      width: min(100%, calc((100vh - 110px) * 4 / 3));
+      aspect-ratio: 4 / 3;
+      max-height: 100%;
       touch-action: none;
       cursor: grab;
       user-select: none;
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.45);
+    }
+
+    @media (max-width: 820px) {
+      .sg-map-wrap {
+        width: min(100%, calc((52vh) * 4 / 3));
+      }
     }
 
     .sg-map-wrap:active {
@@ -331,8 +656,50 @@
       display: block;
       width: 100%;
       height: 100%;
-      object-fit: fill;
+      object-fit: cover;
       pointer-events: none;
+    }
+
+    .sg-map-svg {
+      display: none;
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+    }
+
+    .sg-landmark-pill rect {
+      fill: rgba(18, 22, 26, 0.84);
+      stroke: rgba(244, 197, 66, 0.65);
+      stroke-width: 1.4;
+      rx: 6;
+      ry: 6;
+    }
+
+    .sg-landmark-pill.zone-palmeral rect {
+      fill: rgba(20, 62, 46, 0.88);
+      stroke: rgba(102, 214, 155, 0.85);
+    }
+
+    .sg-landmark-pill.zone-water rect {
+      fill: rgba(16, 48, 70, 0.88);
+      stroke: rgba(102, 194, 240, 0.85);
+    }
+
+    .sg-landmark-pill.zone-tunnel rect {
+      fill: rgba(68, 24, 22, 0.88);
+      stroke: rgba(242, 114, 96, 0.9);
+    }
+
+    .sg-landmark-pill text {
+      fill: #f6f2e8;
+      font-family: system-ui, -apple-system, sans-serif;
+      font-size: 13.5px;
+      font-weight: 700;
+      dominant-baseline: central;
+      text-anchor: middle;
+      letter-spacing: 0.2px;
     }
 
     #sg-pins-layer {
@@ -355,7 +722,6 @@
       justify-content: center;
       box-shadow: 0 4px 12px rgba(0, 0, 0, 0.55);
       cursor: pointer;
-      position: relative;
       transition: transform 0.15s ease, box-shadow 0.15s ease;
     }
 
@@ -492,6 +858,13 @@
       justify-content: center;
       z-index: 40;
       padding: 16px;
+    }
+
+    #intro-modal,
+    #carta-modal,
+    #confirm-bar-modal,
+    #story-result-modal {
+      z-index: 55;
     }
 
     .modal-backdrop.open {
@@ -881,38 +1254,36 @@
 
   <div class="hud-top">
     <div class="hud-card">
-      <a href="instrucciones.html" class="back-link">← Instrucciones</a>
-      <button type="button" class="hud-btn" id="btn-open-intro" title="Ver introducción del juego" style="padding: 4px 8px;">❓</button>
-      <span class="turn-badge" id="hud-turn">Tu turno (Claras)</span>
+      <button type="button" class="hud-btn" id="btn-exit-match">← Salir</button>
     </div>
 
     <div class="hud-card">
       <div class="score-pair">
-        <div class="team-score-box" title="Sólido: en reserva · Aro blanco: en mesa · Rojo: eliminada">
+        <div class="team-score-box" id="box-score-player" title="Sólido: en reserva · Aro blanco: en mesa · Rojo: eliminada">
           <span><span class="dot dot-light"></span>Tú: <strong id="score-player">0</strong></span>
           <div class="disc-pips" id="pips-player"></div>
         </div>
-        <div class="team-score-box" title="Sólido: en reserva · Aro blanco: en mesa · Rojo: eliminada">
-          <span><span class="dot dot-dark"></span><span id="label-ai">Iván</span>: <strong id="score-ai">0</strong></span>
+        <div class="team-score-box" id="box-score-ai" title="Sólido: en reserva · Aro blanco: en mesa · Rojo: eliminada">
+          <span><span class="dot dot-dark"></span><span id="label-ai">Nico</span>: <strong id="score-ai">0</strong></span>
           <div class="disc-pips" id="pips-ai"></div>
         </div>
       </div>
-      <button type="button" class="hud-btn" id="btn-story-mode" style="background: rgba(74, 159, 184, 0.35);">🗺️ Historia</button>
-      <span class="wallet-pill" id="hud-wallet" title="Día actual y cartera para pagar rondas (+3,00 €/día)">📅 Día 1 · 💶 15,00 €</span>
-      <select id="select-win-score" class="hud-btn" title="Puntos para ganar la partida (modo pruebas)" aria-label="Puntos para ganar">
-        <option value="11" selected>🏆 A 11 pts</option>
-        <option value="5">🏆 A 5 pts</option>
-        <option value="3">🏆 A 3 pts</option>
-        <option value="1">🏆 A 1 pt</option>
-      </select>
-      <button type="button" class="hud-btn" id="btn-restart-match">Reiniciar partida</button>
-      <div class="bar-menu-wrap">
-        <button type="button" class="hud-btn" id="btn-bar-menu" aria-expanded="false" aria-controls="bar-dropdown" title="Cambiar de bar (Partida libre)">☰ 🌻 El Girasol</button>
-        <div class="bar-dropdown" id="bar-dropdown" role="menu">
-          <button type="button" class="bar-opt active" data-bar="girasol" role="menuitem"><span>🌻 El Girasol</span></button>
-          <button type="button" class="bar-opt locked" data-bar="raco" role="menuitem" disabled title="Gana en El Girasol (Modo Historia) para desbloquear"><span>🍺 El Racó</span><span>🔒</span></button>
+      <span id="dev-hud-controls" style="display: none; gap: 8px; align-items: center;">
+        <select id="select-win-score" class="hud-btn" title="Puntos para ganar la partida (solo dev)" aria-label="Puntos para ganar">
+          <option value="11" selected>🏆 A 11 pts</option>
+          <option value="5">🏆 A 5 pts</option>
+          <option value="3">🏆 A 3 pts</option>
+          <option value="1">🏆 A 1 pt</option>
+        </select>
+        <div class="bar-menu-wrap">
+          <button type="button" class="hud-btn" id="btn-bar-menu" aria-expanded="false" aria-controls="bar-dropdown" title="Cambiar de bar (solo dev)">☰ 🌻 El Girasol</button>
+          <div class="bar-dropdown" id="bar-dropdown" role="menu">
+            <button type="button" class="bar-opt active" data-bar="girasol" role="menuitem"><span>🌻 El Girasol</span></button>
+            <button type="button" class="bar-opt locked" data-bar="raco" role="menuitem" disabled title="Gana en El Girasol (Modo Historia) para desbloquear"><span>🍺 El Racó</span><span>🔒</span></button>
+            <button type="button" class="bar-opt locked" data-bar="noupinet" role="menuitem" disabled title="Gana en El Racó (Modo Historia) para desbloquear"><span>🐙 El Nou Pinet</span><span>🔒</span></button>
+          </div>
         </div>
-      </div>
+      </span>
     </div>
   </div>
 
@@ -926,7 +1297,7 @@
     </div>
     <div class="rival-toast-body">
       <div class="rival-toast-head">
-        <div class="rival-toast-name" id="rival-toast-name">Iván "Chicocalla"</div>
+        <div class="rival-toast-name" id="rival-toast-name">Nico "Chicocalla"</div>
         <button type="button" id="btn-rival-toggle" title="Minimizar diálogo" aria-label="Minimizar diálogo">−</button>
       </div>
       <div class="rival-toast-msg" id="rival-toast-msg"></div>
@@ -987,14 +1358,7 @@
       <div id="tutorial-actions" style="display: none; justify-content: flex-end; gap: 8px; margin-top: 2px;">
         <button type="button" class="hud-btn" id="btn-tutorial-story" style="background: var(--boliche);">🗺️ Ir al Modo Historia</button>
       </div>
-    </div>
-  </div>
-
-  <div class="hud-bottom">
-    <div class="hud-card" id="draw-choice" style="display: none;">
-      <span style="font-size: 0.85rem; font-weight: 600;">¡Quedaste más cerca! ¿Quién empieza?</span>
-      <button type="button" class="hud-btn" id="btn-choose-ai" style="background: var(--boliche);">Ceder al rival (habitual)</button>
-      <button type="button" class="hud-btn" id="btn-choose-player">Empiezo yo</button>
+      <div id="rival-choice-row" style="display: none; justify-content: flex-end; gap: 8px; flex-wrap: wrap; margin-top: 4px;"></div>
     </div>
   </div>
 
@@ -1009,8 +1373,19 @@
         <div id="intro-progress-box" class="story-rival-box" style="margin: 2px 0 0;"></div>
       </div>
       <div class="modal-actions" style="flex-wrap: wrap;">
+        <button type="button" class="hud-btn" id="btn-intro-tour">👋 Tour de Curtis</button>
         <button type="button" class="hud-btn" id="btn-intro-tutorial">🎓 Jugar tutorial</button>
         <button type="button" class="hud-btn" id="btn-intro-story" style="background: var(--boliche);">🗺️ Continuar</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="confirm-exit-modal" role="dialog" aria-modal="true" aria-labelledby="confirm-exit-text" style="z-index: 55;">
+    <div class="modal-box">
+      <p id="confirm-exit-text">¿Salir de la partida y volver al mapa?</p>
+      <div class="modal-actions">
+        <button type="button" class="hud-btn" id="btn-exit-cancel">Cancelar</button>
+        <button type="button" class="hud-btn" id="btn-exit-confirm" style="background: var(--boliche);">Salir al mapa</button>
       </div>
     </div>
   </div>
@@ -1026,25 +1401,127 @@
   </div>
 
   <div class="modal-backdrop" id="story-map-modal" role="dialog" aria-modal="true" aria-labelledby="story-map-title">
-    <div class="modal-box story-modal-box">
-      <div class="story-header">
-        <h2 id="story-map-title">🗺️ Ruta de San Gabriel</h2>
-        <button type="button" class="hud-btn" id="btn-story-close">Cerrar</button>
+    <div class="story-map-fullscreen">
+      <div class="story-map-topbar">
+        <div class="story-map-brand">
+          <div class="story-map-logo-wrap">
+            <img src="assets/logo.svg" alt="Petanca de Mesa" class="story-map-logo" />
+            <div>
+              <h2 id="story-map-title">Petanca de Mesa</h2>
+              <div class="story-map-subtitle">Sangrabiel Tournament</div>
+            </div>
+          </div>
+        </div>
+        <div class="story-map-menu">
+          <div class="story-stats-wrap">
+            <button type="button" class="story-stat-btn" id="btn-story-stats" title="Pulsa para ver el detalle">📅 Día 1 · 💶 15,00 € ▾</button>
+            <div class="story-stats-popover" id="story-stats"></div>
+          </div>
+          <button type="button" class="hud-btn" id="btn-free-mode" style="display: none; background: rgba(244, 197, 66, 0.22); border-color: rgba(244, 197, 66, 0.55);">🎨 Modo Libre</button>
+          <button type="button" class="hud-btn" id="btn-map-tutorial">🎓 Jugar tutorial</button>
+          <button type="button" class="hud-btn" id="btn-map-intro" title="Historia" aria-label="Historia" style="padding: 6px 10px;">❓</button>
+          <button type="button" class="hud-btn" id="btn-story-close" style="display: none;">🎮 Volver a la mesa</button>
+        </div>
       </div>
-      <div class="story-stats" id="story-stats"></div>
-      <div class="sg-map-wrap" id="sg-map-wrap">
+      <div class="story-map-body">
+        <div class="sg-map-frame">
+          <div class="sg-map-wrap" id="sg-map-wrap">
         <div id="sg-map-stage">
-          <img src="assets/sangabriel-map.svg" alt="Plano vectorial de San Gabriel, Alicante" class="sg-map-img" />
+          <img src="assets/san-gabriel-map.jpg" alt="Mapa ilustrado de San Gabriel, Alicante" class="sg-map-img" />
+          <svg class="sg-map-svg" viewBox="0 0 1000 750" preserveAspectRatio="none" aria-hidden="true">
+            <!-- El Palmeral southern zone highlight -->
+            <path d="M175 645 Q380 688 640 658 L625 745 L155 745 Z" fill="rgba(52, 185, 118, 0.14)" stroke="rgba(102, 214, 155, 0.55)" stroke-width="2.5" stroke-dasharray="10 6"/>
+
+            <!-- Train tracks: surface coastal & south curve -->
+            <path d="M960 105 Q845 335 760 465 Q690 570 590 748" fill="none" stroke="#1e2830" stroke-width="7" stroke-linecap="round"/>
+            <path d="M960 105 Q845 335 760 465 Q690 570 590 748" fill="none" stroke="#e9dec7" stroke-width="5.5" stroke-dasharray="2.5 6.5"/>
+            <path d="M960 105 Q845 335 760 465 Q690 570 590 748" fill="none" stroke="#4ea8de" stroke-width="2"/>
+
+            <path d="M665 600 Q610 632 490 645 Q365 630 275 578" fill="none" stroke="#1e2830" stroke-width="7" stroke-linecap="round"/>
+            <path d="M665 600 Q610 632 490 645 Q365 630 275 578" fill="none" stroke="#e9dec7" stroke-width="5.5" stroke-dasharray="2.5 6.5"/>
+            <path d="M665 600 Q610 632 490 645 Q365 630 275 578" fill="none" stroke="#4ea8de" stroke-width="2"/>
+
+            <!-- Train tracks: surface north (C/ Doce Puentes) -->
+            <path d="M155 398 Q140 280 124 115 L114 0" fill="none" stroke="#1e2830" stroke-width="7" stroke-linecap="round"/>
+            <path d="M155 398 Q140 280 124 115 L114 0" fill="none" stroke="#e9dec7" stroke-width="5.5" stroke-dasharray="2.5 6.5"/>
+            <path d="M155 398 Q140 280 124 115 L114 0" fill="none" stroke="#4ea8de" stroke-width="2"/>
+
+            <!-- Train tracks: underground tunnel (Unide -> C/ Doce Puentes) -->
+            <path d="M275 578 L155 398" fill="none" stroke="rgba(25, 16, 16, 0.75)" stroke-width="7" stroke-linecap="round"/>
+            <path d="M275 578 L155 398" fill="none" stroke="#ef5b4c" stroke-width="3.6" stroke-dasharray="9 6" stroke-linecap="round"/>
+            <circle cx="275" cy="578" r="6" fill="#ef5b4c" stroke="#fff" stroke-width="2"/>
+            <circle cx="155" cy="398" r="6" fill="#ef5b4c" stroke="#fff" stroke-width="2"/>
+
+            <!-- Landmark labels -->
+            <g class="sg-landmark-pill zone-water" transform="translate(682, 165) rotate(33)">
+              <rect x="-102" y="-12" width="204" height="24"/>
+              <text x="0" y="0">🌊 Barranco de las Ovejas</text>
+            </g>
+            <g class="sg-landmark-pill zone-water" transform="translate(888, 495)">
+              <rect x="-86" y="-12" width="172" height="24"/>
+              <text x="0" y="0">🏖️ Playa San Gabriel</text>
+            </g>
+            <g class="sg-landmark-pill" transform="translate(558, 132)">
+              <rect x="-74" y="-12" width="148" height="24"/>
+              <text x="0" y="0">🏫 CEIP El Palmeral</text>
+            </g>
+            <g class="sg-landmark-pill" transform="translate(395, 368)">
+              <rect x="-104" y="-12" width="208" height="24"/>
+              <text x="0" y="0">⛪ Iglesia · E. López Vidal</text>
+            </g>
+            <g class="sg-landmark-pill" transform="translate(675, 472)">
+              <rect x="-78" y="-12" width="156" height="24"/>
+              <text x="0" y="0">🌳 Pza. Paco Botella</text>
+            </g>
+            <g class="sg-landmark-pill" transform="translate(542, 560)">
+              <rect x="-66" y="-12" width="132" height="24"/>
+              <text x="0" y="0">🏠 Cooperativa</text>
+            </g>
+            <g class="sg-landmark-pill" transform="translate(262, 526)">
+              <rect x="-74" y="-12" width="148" height="24"/>
+              <text x="0" y="0">🛒 Maxcop (Unide)</text>
+            </g>
+            <g class="sg-landmark-pill zone-tunnel" transform="translate(178, 470)">
+              <rect x="-62" y="-11" width="124" height="22"/>
+              <text x="0" y="0">🚇 Vía subterránea</text>
+            </g>
+            <g class="sg-landmark-pill zone-palmeral" transform="translate(390, 712)">
+              <rect x="-68" y="-12" width="136" height="24"/>
+              <text x="0" y="0">🌴 El Palmeral</text>
+            </g>
+          </svg>
           <div id="sg-pins-layer"></div>
         </div>
-        <div class="sg-map-controls">
-          <button type="button" class="sg-map-ctrl-btn" id="btn-map-zoom-in" title="Acercar">+</button>
-          <button type="button" class="sg-map-ctrl-btn" id="btn-map-zoom-out" title="Alejar">−</button>
-          <button type="button" class="sg-map-ctrl-btn" id="btn-map-reset" title="Centrar mapa">⌖</button>
+            <div class="sg-map-controls">
+              <button type="button" class="sg-map-ctrl-btn" id="btn-map-zoom-in" title="Acercar">+</button>
+              <button type="button" class="sg-map-ctrl-btn" id="btn-map-zoom-out" title="Alejar">−</button>
+              <button type="button" class="sg-map-ctrl-btn" id="btn-map-reset" title="Centrar mapa">⌖</button>
+            </div>
+          </div>
+        </div>
+        <div class="story-map-sidebar">
+          <div class="sg-bar-detail" id="sg-bar-detail">
+            <div class="sg-bar-meta">Toca un icono en el mapa de San Gabriel para ver los detalles del bar.</div>
+          </div>
         </div>
       </div>
-      <div class="sg-bar-detail" id="sg-bar-detail">
-        <div class="sg-bar-meta">Toca un icono en el mapa de San Gabriel para ver los detalles del bar.</div>
+    </div>
+  </div>
+
+  <div id="map-tour-backdrop" aria-hidden="true"></div>
+  <div id="map-tour-card" role="dialog" aria-modal="true" aria-labelledby="map-tour-title">
+    <div class="map-tour-avatar" id="map-tour-avatar"></div>
+    <div class="map-tour-body">
+      <div class="map-tour-head">
+        <span id="map-tour-title">Curtis «El Cultureta»</span>
+        <span id="map-tour-step">1 / 4</span>
+      </div>
+      <div class="map-tour-text" id="map-tour-text"></div>
+      <div class="map-tour-actions" style="flex-wrap: wrap;">
+        <button type="button" class="hud-btn" id="btn-tour-skip">Saltar</button>
+        <button type="button" class="hud-btn" id="btn-tour-prev" style="display: none;">← Anterior</button>
+        <button type="button" class="hud-btn" id="btn-tour-nico" style="display: none; background: #2f7d5b;">🎓 Hablar con Nico</button>
+        <button type="button" class="hud-btn" id="btn-tour-next" style="background: var(--boliche);">Siguiente →</button>
       </div>
     </div>
   </div>
@@ -1057,6 +1534,47 @@
       </div>
       <div class="story-rival-box" id="carta-rival-info"></div>
       <div class="carta-list" id="carta-items"></div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="free-mode-modal" role="dialog" aria-modal="true" aria-labelledby="free-mode-title" style="z-index: 55;">
+    <div class="modal-box story-modal-box">
+      <div class="story-header">
+        <h2 id="free-mode-title">🎨 Modo Libre</h2>
+      </div>
+      <div style="display: flex; flex-direction: column; gap: 10px; margin-bottom: 14px; font-size: 0.86rem; color: #dde2ea;">
+        <label style="display: flex; flex-direction: column; gap: 4px;">
+          <span><strong>Rival</strong></span>
+          <select id="free-rival" class="hud-btn" style="text-align: left; padding: 7px 10px;">
+            <option value="girasol">🌻 Nico «Chicocalla»</option>
+            <option value="raco">🍺 Curtis «El Cultureta»</option>
+            <option value="noupinet">🐙 Sercongo</option>
+          </select>
+        </label>
+        <label style="display: flex; flex-direction: column; gap: 4px;">
+          <span><strong>Mesa</strong></span>
+          <select id="free-table" class="hud-btn" style="text-align: left; padding: 7px 10px;">
+            <option value="girasol">🌻 El Girasol (Verde clásica)</option>
+            <option value="raco">🍺 El Racó (Madera)</option>
+            <option value="noupinet">🐙 El Nou Pinet (Mosaico redonda)</option>
+            <option value="stone">🪨 Terraza Piedra</option>
+            <option value="metal">🪩 Aluminio de Bar</option>
+            <option value="wood">🪵 Madera Rústica</option>
+          </select>
+        </label>
+        <label style="display: flex; flex-direction: column; gap: 4px;">
+          <span><strong>Nivel de dificultad</strong></span>
+          <select id="free-difficulty" class="hud-btn" style="text-align: left; padding: 7px 10px;">
+            <option value="girasol">★☆☆ Principiante</option>
+            <option value="raco">★★☆ Intermedio</option>
+            <option value="noupinet">★★★ Experto</option>
+          </select>
+        </label>
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="hud-btn" id="btn-free-cancel">Cancelar</button>
+        <button type="button" class="hud-btn" id="btn-free-play" style="background: var(--boliche);">▶ Jugar partida</button>
+      </div>
     </div>
   </div>
 
@@ -1079,6 +1597,6 @@
       }
     }
   </script>
-  <script type="module" src="js/play3d.js?v=85"></script>
+  <script type="module" src="js/play3d.js?v=155"></script>
 </body>
 </html>
