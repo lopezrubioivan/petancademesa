@@ -5,11 +5,19 @@ const container = document.getElementById('scene-container');
 const elTurn = document.getElementById('hud-turn');
 const elScorePlayer = document.getElementById('score-player');
 const elScoreAI = document.getElementById('score-ai');
+const elLabelAI = document.getElementById('label-ai');
 const elPipsPlayer = document.getElementById('pips-player');
 const elPipsAI = document.getElementById('pips-ai');
-const elMsg = document.getElementById('hud-msg');
+const elMsg = {
+  get textContent() {
+    return rivalToastMsg ? rivalToastMsg.textContent : '';
+  },
+  set textContent(val) {
+    setRivalMessage(val);
+  },
+};
 const btnRestartMatch = document.getElementById('btn-restart-match');
-const btnObstacle = document.getElementById('btn-obstacle');
+const selectWinScore = document.getElementById('select-win-score');
 const elDrawChoice = document.getElementById('draw-choice');
 const btnChooseAI = document.getElementById('btn-choose-ai');
 const btnChoosePlayer = document.getElementById('btn-choose-player');
@@ -18,6 +26,409 @@ const barDropdown = document.getElementById('bar-dropdown');
 const confirmBarModal = document.getElementById('confirm-bar-modal');
 const btnBarCancel = document.getElementById('btn-bar-cancel');
 const btnBarConfirm = document.getElementById('btn-bar-confirm');
+const btnStoryMode = document.getElementById('btn-story-mode');
+const hudWallet = document.getElementById('hud-wallet');
+const storyMapModal = document.getElementById('story-map-modal');
+const btnStoryClose = document.getElementById('btn-story-close');
+const storyStatsEl = document.getElementById('story-stats');
+const sgBarDetailEl = document.getElementById('sg-bar-detail');
+const cartaModal = document.getElementById('carta-modal');
+const cartaTitle = document.getElementById('carta-title');
+const cartaRivalInfo = document.getElementById('carta-rival-info');
+const cartaItemsEl = document.getElementById('carta-items');
+const btnCartaBack = document.getElementById('btn-carta-back');
+const storyResultModal = document.getElementById('story-result-modal');
+const storyResultTitle = document.getElementById('story-result-title');
+const storyResultText = document.getElementById('story-result-text');
+const btnResultMap = document.getElementById('btn-result-map');
+const btnResultRematch = document.getElementById('btn-result-rematch');
+const introModal = document.getElementById('intro-modal');
+const btnOpenIntro = document.getElementById('btn-open-intro');
+const btnIntroTutorial = document.getElementById('btn-intro-tutorial');
+const btnIntroStory = document.getElementById('btn-intro-story');
+const introProgressBox = document.getElementById('intro-progress-box');
+const tutorialCard = document.getElementById('tutorial-card');
+const tutorialTopWrap = document.getElementById('tutorial-top-wrap');
+const tutorialBackdrop = document.getElementById('tutorial-backdrop');
+const tutorialAckRow = document.getElementById('tutorial-ack-row');
+const btnTutorialAck = document.getElementById('btn-tutorial-ack');
+const tutorialBadge = document.getElementById('tutorial-badge');
+const tutorialTitle = document.getElementById('tutorial-title');
+const tutorialText = document.getElementById('tutorial-text');
+const tutorialActions = document.getElementById('tutorial-actions');
+const btnTutorialExit = document.getElementById('btn-tutorial-exit');
+const btnTutorialStory = document.getElementById('btn-tutorial-story');
+const tutorialHand = document.getElementById('tutorial-hand');
+const rivalToast = document.getElementById('rival-toast');
+const rivalToastAvatar = document.getElementById('rival-toast-avatar');
+const rivalToastName = document.getElementById('rival-toast-name');
+const rivalToastMsg = document.getElementById('rival-toast-msg');
+const btnRivalToggle = document.getElementById('btn-rival-toggle');
+let tutorialStep = 0;
+let tutorialAwaitingAck = false;
+let tutorialOrbited = false;
+let tutorialZoomed = false;
+let tutorialHitRival = false;
+let tutorialWheelTimer = null;
+let tutorialStepTimer = null;
+let tutorialMovedDisc = false;
+
+const STORY_STORAGE_KEY = 'petanca3d_story_v1';
+const DAILY_INCOME = 3.0;
+const STORY_ORDER = ['girasol', 'raco'];
+const STORY_BARS = {
+  girasol: {
+    icon: '🌻',
+    name: 'Cafetería El Girasol',
+    address: 'Barrio de San Gabriel, Alicante',
+    lat: 38.3277736,
+    lng: -0.515436,
+    rival: 'Iván "Chicocalla"',
+    stars: '★☆☆',
+    quip: '«Tómate un café tranquilo, que aquí se viene a disfrutar.»',
+    desc: 'Mesa verde clásica de terraza con buen deslizamiento. Carta sencilla de mañana.',
+    ai: { spread: 0.72, knockChance: 0.25, knockThreshold: 0.65, speedJitter: 0.12 },
+    menu: [
+      { id: 'solo', label: '☕ Café solo', price: 1.4, liquid: 0x2c1a10, foam: 0x8f5b38 },
+      { id: 'cortado', label: '🥛 Cortado', price: 1.5, liquid: 0x8b5a36, foam: 0xe8d4b8 },
+    ],
+  },
+  raco: {
+    icon: '🍺',
+    name: 'Bar El Racó',
+    address: 'C/ San Gabriel, 21 · 03008 Alicante',
+    lat: 38.3272221,
+    lng: -0.5119933,
+    rival: 'Carlos "El cultureta"',
+    stars: '★★☆',
+    quip: '«En esta mesa pequeña el que se pasa de fuerza paga la ronda.»',
+    desc: 'Mesa compacta de madera desgastada. Carta más variada y rival más fino.',
+    ai: { spread: 0.4, knockChance: 0.58, knockThreshold: 0.88, speedJitter: 0.055 },
+    menu: [
+      { id: 'leche', label: '☕ Café con leche', price: 1.8, liquid: 0xb68150, foam: 0xe8d4b8 },
+      { id: 'hielo', label: '🧊 Café con hielo', price: 1.9, liquid: 0x3b2314, foam: 0xcfe7f0 },
+      { id: 'cana', label: '🍺 Caña fría', price: 2.2, liquid: 0xd99b26, foam: 0xf7f2e4 },
+    ],
+  },
+  alba: {
+    icon: '☕',
+    name: 'El Café del Alba',
+    address: 'C/ Armonía, 2 · 03008 Alicante',
+    lat: 38.3298438,
+    lng: -0.5155117,
+    comingSoon: true,
+    stars: '★★★',
+    desc: 'Próximamente en San Gabriel: nueva mesa y rival por descubrir.',
+  },
+  dandocana: {
+    icon: '🍻',
+    name: 'Dando Caña',
+    address: 'C/ de la Era, 11 · 03008 Alicante',
+    lat: 38.3303742,
+    lng: -0.5147849,
+    comingSoon: true,
+    stars: '★★★',
+    desc: 'Próximamente en San Gabriel: nueva mesa y rival por descubrir.',
+  },
+  bendito: {
+    icon: '🍷',
+    name: 'El Bendito',
+    address: 'C/ Ramón Gómez Sempere, 7 · 03008 Alicante',
+    lat: 38.3277235,
+    lng: -0.5172091,
+    comingSoon: true,
+    stars: '★★★',
+    desc: 'Próximamente en San Gabriel: nueva mesa y rival por descubrir.',
+  },
+};
+
+function loadStoryProgress() {
+  try {
+    const raw = JSON.parse(localStorage.getItem(STORY_STORAGE_KEY) || '{}');
+    const unlocked = Array.isArray(raw.unlockedBars) && raw.unlockedBars.length ? raw.unlockedBars : ['girasol'];
+    const beaten = Array.isArray(raw.beatenBars) ? raw.beatenBars : [];
+    const day = typeof raw.day === 'number' && raw.day >= 1 ? raw.day : 1;
+    const wallet = typeof raw.wallet === 'number' ? raw.wallet : 15.0;
+    const saved = typeof raw.tabSaved === 'number' ? raw.tabSaved : 0;
+    const paid = typeof raw.tabPaid === 'number' ? raw.tabPaid : 0;
+    return { unlockedBars: unlocked, beatenBars: beaten, day, wallet, tabSaved: saved, tabPaid: paid };
+  } catch {
+    return { unlockedBars: ['girasol'], beatenBars: [], day: 1, wallet: 15.0, tabSaved: 0, tabPaid: 0 };
+  }
+}
+
+let storyProgress = loadStoryProgress();
+let isStoryMode = false;
+let activeStoryStake = null; // { barId, item, rivalItem }
+let selectedMapBarId = 'girasol';
+let WIN_SCORE = Number(selectWinScore && selectWinScore.value) || 11;
+const SG_BOUNDS = { minLat: 38.3258, maxLat: 38.3318, minLng: -0.5190, maxLng: -0.5105 };
+
+function saveStoryProgress() {
+  try {
+    localStorage.setItem(STORY_STORAGE_KEY, JSON.stringify(storyProgress));
+  } catch {}
+}
+
+const RIVAL_QUIPS = {
+  girasol: {
+    ai_good: [
+      '¿Has visto? Qué bueno soy, es justo lo que quería hacer… Bueno, en realidad apuntaba al otro lado, pero la física a veces perdona.',
+      '¡Toma ya! Un tiro magistral. Es irónico, lo digo porque ha sido pura suerte.',
+    ],
+    round_win_ai: [
+      '¡He sumado! Perdón, no quería ponerme por delante, se me ha escapado la fuerza justa.',
+      'Oye, pues he puntuado… seguro que en la siguiente ronda me remontas diez puntos seguidos.',
+    ],
+    round_win_player: [
+      'Normal que sumes, ya estás mucho más preparado de lo que yo lo estaré nunca.',
+      'Qué bien tiras… yo es que ni calculando el rozamiento acierto así.',
+    ],
+    round_tie: [
+      'Empate a cero… o sea, que hemos tirado doce fichas para quedarnos exactamente igual. Técnicamente eficiente no es.',
+    ],
+    boliche_out: [
+      '¡Uy, el boliche fuera! Son 5 puntos directos por reglamento, perdón si suena muy técnico.',
+    ],
+  },
+  raco: {
+    ai_good: [
+      'Precisión cartesiana. En esta mesa pequeña cada milímetro cuenta.',
+      'Una parábola impecable, casi digna de la escuela marsellesa.',
+    ],
+    round_win_ai: [
+      'La geometría de El Racó dicta sentencia: esta ronda es mía.',
+      'Buen intento, pero la madera desgastada exige lectura fina.',
+    ],
+    round_win_player: [
+      'Touché. Has sabido leer las vetas mejor que yo en esta ronda.',
+      'Elegante arrime, te concedo la ronda sin objeciones.',
+    ],
+    round_tie: [
+      'Tablas absolutas. Ni Aristóteles habría desempatado esa distancia.',
+    ],
+    boliche_out: [
+      'Sacar el boliche de la línea de saque conlleva 5 puntos de penalización inmediata.',
+    ],
+  },
+};
+
+const RIVAL_CALLOUTS = {
+  girasol: {
+    turn_player_far: 'Tu ficha quedó más lejos… <strong>te toca tirar</strong> (perdón por recordarlo).',
+    turn_ai_far: 'Me toca a mí porque estoy más lejos… aunque me da un poco de apuro.',
+    draw_start: '<strong>Sorteo inicial:</strong> tira hacia el boliche a la vez que yo, sin presión.',
+    player_start: '<strong>Tu turno:</strong> arrastra hacia atrás para lanzar cuando quieras.',
+    ai_start: 'Voy yo primero… a ver si no la mando al suelo.',
+    tie: 'Empate de distancia… técnicamente es improbable, pero <strong>cambia el turno</strong>.',
+  },
+  raco: {
+    turn_player_far: 'La geometría es clara: tu ficha está más lejos, <strong>te toca lanzar</strong>.',
+    turn_ai_far: 'Mi mejor ficha queda más lejos; <strong>voy yo</strong>.',
+    draw_start: '<strong>Sorteo inicial:</strong> lancemos simultáneamente hacia el boliche.',
+    player_start: '<strong>Tu turno:</strong> mide bien la fuerza en esta mesa compacta.',
+    ai_start: 'Comienzo yo. Observa el ángulo.',
+    tie: 'Equidistancia perfecta: <strong>cambio de turno</strong>.',
+  },
+};
+
+function rivalCallout(key, fallback) {
+  const dict = RIVAL_CALLOUTS[currentBar];
+  return (dict && dict[key]) || fallback;
+}
+
+function ensureRivalAvatar() {
+  if (!rivalToastAvatar || rivalToastAvatar.querySelector('svg')) return;
+  const srcSvg = document.querySelector('#tutorial-speaker svg');
+  if (srcSvg) {
+    rivalToastAvatar.insertAdjacentHTML('beforeend', srcSvg.outerHTML);
+    const innerSvg = rivalToastAvatar.querySelector('svg');
+    if (innerSvg) {
+      innerSvg.setAttribute('width', '42');
+      innerSvg.setAttribute('height', '42');
+    }
+  }
+}
+
+function setRivalMessage(html, isImportant = false) {
+  if (!rivalToast || !rivalToastMsg || !rivalToastName) return;
+  ensureRivalAvatar();
+  rivalToastName.textContent = getRivalName();
+  rivalToastMsg.innerHTML = html || '';
+  if (tutorialStep || tutorialAwaitingAck) {
+    rivalToast.classList.remove('visible');
+    return;
+  }
+  rivalToast.classList.add('visible');
+  if (isImportant && rivalToast.classList.contains('minimized')) {
+    rivalToast.classList.add('has-unread');
+  }
+}
+
+function showRivalComment(eventKey) {
+  if (!isStoryMode || !rivalToast || !rivalToastMsg || !rivalToastName) return;
+  const barInfo = STORY_BARS[currentBar];
+  const pool = RIVAL_QUIPS[currentBar] && RIVAL_QUIPS[currentBar][eventKey];
+  if (!barInfo || !pool || !pool.length) return;
+  const text = pool[Math.floor(Math.random() * pool.length)];
+  setRivalMessage(text, true);
+}
+
+if (btnRivalToggle && rivalToast) {
+  btnRivalToggle.addEventListener('click', (e) => {
+    e.stopPropagation();
+    rivalToast.classList.add('minimized');
+    rivalToast.classList.remove('has-unread');
+  });
+}
+if (rivalToastAvatar && rivalToast) {
+  rivalToastAvatar.addEventListener('click', () => {
+    if (rivalToast.classList.contains('minimized')) {
+      rivalToast.classList.remove('minimized', 'has-unread');
+    } else {
+      rivalToast.classList.add('minimized');
+    }
+  });
+}
+
+function getRivalName() {
+  const bar = STORY_BARS[currentBar];
+  return bar && bar.rival ? bar.rival : 'el rival';
+}
+
+function getRivalShortName() {
+  const full = getRivalName();
+  return full.split(' ')[0] || full;
+}
+
+function formatEur(val) {
+  return `${val.toFixed(2).replace('.', ',')} €`;
+}
+
+function setObstacleDrinkAppearance(playerItem, rivalItem) {
+  if (!playerItem) {
+    obstacleEnabled = false;
+    coffeeGroup.visible = false;
+    playerCoffeeGroup.visible = false;
+    rivalObstacleR = OBSTACLE_R;
+    playerObstacleR = OBSTACLE_R;
+    return;
+  }
+  obstacleEnabled = true;
+  const rItem = rivalItem || playerItem;
+  rivalDrink.setStyle(rItem.id === 'solo', rItem.liquid, rItem.foam);
+  rivalObstacleR = rItem.id === 'solo' ? ESPRESSO_R : OBSTACLE_R;
+  playerDrink.setStyle(playerItem.id === 'solo', playerItem.liquid, playerItem.foam);
+  playerObstacleR = playerItem.id === 'solo' ? ESPRESSO_R : OBSTACLE_R;
+  coffeeGroup.visible = true;
+  playerCoffeeGroup.visible = true;
+}
+
+function refreshStoryUI() {
+  hudWallet.textContent = `📅 Día ${storyProgress.day} · 💶 ${formatEur(storyProgress.wallet)}`;
+  storyStatsEl.innerHTML = `
+    <span class="story-stat-chip">📅 Día <strong>${storyProgress.day}</strong> (+${formatEur(DAILY_INCOME)}/día)</span>
+    <span class="story-stat-chip">💶 Cartera: <strong>${formatEur(storyProgress.wallet)}</strong></span>
+    <span class="story-stat-chip">🍻 Invitado: <strong>${formatEur(storyProgress.tabSaved)}</strong></span>
+    <span class="story-stat-chip">🧾 Pagado: <strong>${formatEur(storyProgress.tabPaid)}</strong></span>
+  `;
+
+  document.querySelectorAll('[data-bar]').forEach((opt) => {
+    const id = opt.dataset.bar;
+    const unlocked = storyProgress.unlockedBars.includes(id);
+    const cfg = BAR_CONFIGS[id];
+    opt.disabled = !unlocked;
+    opt.classList.toggle('locked', !unlocked);
+    opt.innerHTML = unlocked
+      ? `<span>${cfg ? cfg.label : id}</span>`
+      : `<span>${cfg ? cfg.label : id}</span><span>🔒</span>`;
+    opt.title = unlocked ? '' : 'Gana en el bar anterior (Modo Historia) para desbloquear';
+  });
+
+  renderSanGabrielMarkers();
+  if (selectedMapBarId) selectMapBar(selectedMapBarId);
+}
+
+function renderSanGabrielMarkers() {
+  const layer = document.getElementById('sg-pins-layer');
+  if (!layer) return;
+  layer.innerHTML = '';
+
+  Object.entries(STORY_BARS).forEach(([id, bar]) => {
+    const unlocked = !bar.comingSoon && storyProgress.unlockedBars.includes(id);
+    const beaten = storyProgress.beatenBars.includes(id);
+    const isSel = selectedMapBarId === id;
+    const cls = [
+      'sg-icon-pin',
+      !unlocked ? 'locked' : '',
+      beaten ? 'beaten' : '',
+      isSel ? 'selected' : '',
+    ]
+      .filter(Boolean)
+      .join(' ');
+    const badge = !unlocked ? '<span class="sg-icon-badge">🔒</span>' : beaten ? '<span class="sg-icon-badge">✓</span>' : '';
+
+    const leftPct = ((bar.lng - SG_BOUNDS.minLng) / (SG_BOUNDS.maxLng - SG_BOUNDS.minLng)) * 100;
+    const topPct = (1 - (bar.lat - SG_BOUNDS.minLat) / (SG_BOUNDS.maxLat - SG_BOUNDS.minLat)) * 100;
+
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = cls;
+    btn.style.left = `${leftPct.toFixed(2)}%`;
+    btn.style.top = `${topPct.toFixed(2)}%`;
+    btn.title = bar.name;
+    btn.setAttribute('aria-label', bar.name);
+    btn.innerHTML = `${bar.icon}${badge}`;
+    btn.addEventListener('click', () => selectMapBar(id));
+    layer.appendChild(btn);
+  });
+}
+
+function selectMapBar(barId) {
+  selectedMapBarId = barId;
+  const bar = STORY_BARS[barId];
+  if (!bar) return;
+  renderSanGabrielMarkers();
+
+  const unlocked = !bar.comingSoon && storyProgress.unlockedBars.includes(barId);
+  const beaten = storyProgress.beatenBars.includes(barId);
+  const statusText = bar.comingSoon
+    ? '🔒 Próximamente'
+    : !unlocked
+      ? '🔒 Bloqueado'
+      : beaten
+        ? '✓ Superado'
+        : 'Abierto';
+  const pillCls = unlocked ? 'sg-status-pill' : 'sg-status-pill locked';
+
+  const rivalLine = bar.rival
+    ? `<div><strong>Rival:</strong> ${bar.rival} (${bar.stars})</div>`
+    : '';
+
+  sgBarDetailEl.innerHTML = `
+    <div class="sg-bar-detail-head">
+      <h3>${bar.icon} ${bar.name}</h3>
+      <span class="${pillCls}">${statusText}</span>
+    </div>
+    <div class="sg-bar-meta">
+      <div>📍 ${bar.address}</div>
+      ${rivalLine}
+      <div>${bar.desc}</div>
+    </div>
+    ${
+      unlocked
+        ? `<button type="button" class="hud-btn" id="btn-detail-play" style="background: var(--boliche);">📋 Ver carta y jugar</button>`
+        : `<button type="button" class="hud-btn" disabled style="opacity: 0.55; cursor: not-allowed;">${
+            bar.comingSoon ? '🚧 Próximamente en San Gabriel' : '🔒 Gana en El Girasol para desbloquear'
+          }</button>`
+    }
+  `;
+
+  const playBtn = document.getElementById('btn-detail-play');
+  if (playBtn) {
+    playBtn.addEventListener('click', () => openCartaForBar(barId));
+  }
+}
 
 /* =========================================================
    THREE.JS SCENE & LIGHTING
@@ -889,6 +1300,8 @@ function setBarStyle(style) {
   currentBar = style;
   const cfg = BAR_CONFIGS[style] || BAR_CONFIGS.girasol;
   btnBarMenu.textContent = `☰ ${cfg.label}`;
+  if (elLabelAI) elLabelAI.textContent = getRivalShortName();
+  if (btnChooseAI) btnChooseAI.textContent = `Ceder a ${getRivalShortName()} (habitual)`;
   isRoundTable = Boolean(cfg.round);
   TABLE_SIZE = cfg.size;
   HALF = TABLE_SIZE / 2;
@@ -1082,12 +1495,17 @@ function setBarStyle(style) {
     const r = HALF - OBSTACLE_R - 0.32;
     obstaclePos.x = -r * 0.707;
     obstaclePos.z = -r * 0.707;
+    playerObstaclePos.x = r * 0.707;
+    playerObstaclePos.z = r * 0.707;
   } else {
     const cornerMargin = HALF - OBSTACLE_R - 0.25;
     obstaclePos.x = -cornerMargin;
     obstaclePos.z = -cornerMargin;
+    playerObstaclePos.x = cornerMargin;
+    playerObstaclePos.z = cornerMargin;
   }
   coffeeGroup.position.set(obstaclePos.x, 0, obstaclePos.z);
+  playerCoffeeGroup.position.set(playerObstaclePos.x, 0, playerObstaclePos.z);
 }
 
 // Square table pedestal column + flat square base plate (for stone & wood tables)
@@ -1239,76 +1657,225 @@ closestRingMesh.position.y = 0.008;
 closestRingMesh.visible = false;
 scene.add(closestRingMesh);
 
-// 3D Coffee Glass + Saucer obstacle (bounce without penalty) in top-left corner
-const OBSTACLE_R = 1.05;
-let obstacleEnabled = true;
-const obstaclePos = { x: -(HALF - OBSTACLE_R - 0.25), z: -(HALF - OBSTACLE_R - 0.25) };
-
-const coffeeGroup = new THREE.Group();
-// White porcelain saucer (~4.2x disc diameter, matching real terrace café saucer)
-const saucerPts = [
-  new THREE.Vector2(0, 0),
-  new THREE.Vector2(0.54, 0),
-  new THREE.Vector2(0.95, 0.08),
-  new THREE.Vector2(OBSTACLE_R, 0.14),
-  new THREE.Vector2(OBSTACLE_R - 0.05, 0.15),
-  new THREE.Vector2(0.54, 0.05),
-  new THREE.Vector2(0, 0.05),
-];
-const saucerMat = new THREE.MeshPhysicalMaterial({
-  color: 0xf4f3ef,
-  roughness: 0.18,
-  clearcoat: 0.65,
-  clearcoatRoughness: 0.15,
+// Tutorial Step 3 placement target ring on the línea de saque
+const tutorialTargetGroup = new THREE.Group();
+const tutorialTargetRingGeo = new THREE.RingGeometry(DISC_R + 0.08, DISC_R + 0.16, 48);
+tutorialTargetRingGeo.rotateX(-Math.PI / 2);
+const tutorialTargetRingMat = new THREE.MeshBasicMaterial({
+  color: 0xf4c542,
+  transparent: true,
+  opacity: 0.9,
 });
-const saucerMesh = new THREE.Mesh(new THREE.LatheGeometry(saucerPts, 36), saucerMat);
-saucerMesh.castShadow = true;
-saucerMesh.receiveShadow = true;
-coffeeGroup.add(saucerMesh);
+const tutorialTargetRing = new THREE.Mesh(tutorialTargetRingGeo, tutorialTargetRingMat);
+tutorialTargetRing.position.y = 0.012;
+tutorialTargetGroup.add(tutorialTargetRing);
 
-// Café con leche liquid inside the glass
-const coffeeLiquid = new THREE.Mesh(
-  new THREE.CylinderGeometry(0.51, 0.37, 1.14, 24),
-  new THREE.MeshStandardMaterial({ color: 0xb68150, roughness: 0.35 })
-);
-coffeeLiquid.position.y = 0.63;
-coffeeGroup.add(coffeeLiquid);
+const tutorialTargetFillGeo = new THREE.CircleGeometry(DISC_R + 0.06, 36);
+tutorialTargetFillGeo.rotateX(-Math.PI / 2);
+const tutorialTargetFillMat = new THREE.MeshBasicMaterial({
+  color: 0xf4c542,
+  transparent: true,
+  opacity: 0.22,
+});
+const tutorialTargetFill = new THREE.Mesh(tutorialTargetFillGeo, tutorialTargetFillMat);
+tutorialTargetFill.position.y = 0.01;
+tutorialTargetGroup.add(tutorialTargetFill);
+tutorialTargetGroup.visible = false;
+scene.add(tutorialTargetGroup);
+let tutorialSlideTargetX = 2.2;
 
-// Milk foam top
-const foamTop = new THREE.Mesh(
-  new THREE.CylinderGeometry(0.512, 0.51, 0.06, 24),
-  new THREE.MeshStandardMaterial({ color: 0xe8d4b8, roughness: 0.5 })
-);
-foamTop.position.y = 1.22;
-coffeeGroup.add(foamTop);
+// Tutorial Step 4 shot landing target ring on the table
+const TUTORIAL_SHOT_TARGET = { x: 0, z: 0.85, r: 0.95 };
+const tutorialShotTargetGroup = new THREE.Group();
+const tutorialShotRingGeo = new THREE.RingGeometry(TUTORIAL_SHOT_TARGET.r - 0.07, TUTORIAL_SHOT_TARGET.r, 48);
+tutorialShotRingGeo.rotateX(-Math.PI / 2);
+const tutorialShotRingMat = new THREE.MeshBasicMaterial({
+  color: 0xf4c542,
+  transparent: true,
+  opacity: 0.85,
+});
+const tutorialShotRing = new THREE.Mesh(tutorialShotRingGeo, tutorialShotRingMat);
+tutorialShotRing.position.y = 0.012;
+tutorialShotTargetGroup.add(tutorialShotRing);
+const tutorialShotFillGeo = new THREE.CircleGeometry(TUTORIAL_SHOT_TARGET.r - 0.07, 48);
+tutorialShotFillGeo.rotateX(-Math.PI / 2);
+const tutorialShotFillMat = new THREE.MeshBasicMaterial({
+  color: 0xf4c542,
+  transparent: true,
+  opacity: 0.16,
+});
+const tutorialShotFill = new THREE.Mesh(tutorialShotFillGeo, tutorialShotFillMat);
+tutorialShotFill.position.y = 0.01;
+tutorialShotTargetGroup.add(tutorialShotFill);
+tutorialShotTargetGroup.position.set(TUTORIAL_SHOT_TARGET.x, 0, TUTORIAL_SHOT_TARGET.z);
+tutorialShotTargetGroup.visible = false;
+scene.add(tutorialShotTargetGroup);
 
-// Clear glass exterior
-const glassMesh = new THREE.Mesh(
-  new THREE.CylinderGeometry(0.57, 0.42, 1.5, 28, 1, true),
-  new THREE.MeshPhysicalMaterial({
-    color: 0xffffff,
-    transparent: true,
-    opacity: 0.34,
-    roughness: 0.08,
-    clearcoat: 1.0,
-    side: THREE.DoubleSide,
-  })
-);
-glassMesh.position.y = 0.8;
-glassMesh.castShadow = true;
-coffeeGroup.add(glassMesh);
+// 3D Coffee Glass / Espresso Cup + Saucer obstacles (bounce without penalty)
+const OBSTACLE_R = 1.05;
+const ESPRESSO_R = 0.76;
+let rivalObstacleR = OBSTACLE_R;
+let playerObstacleR = OBSTACLE_R;
+let obstacleEnabled = false;
+const obstaclePos = { x: -(HALF - OBSTACLE_R - 0.25), z: -(HALF - OBSTACLE_R - 0.25) };
+const playerObstaclePos = { x: HALF - OBSTACLE_R - 0.25, z: HALF - OBSTACLE_R - 0.25 };
 
-// Little metal spoon sticking out
-const spoonMesh = new THREE.Mesh(
-  new THREE.CylinderGeometry(0.025, 0.025, 1.6, 8),
-  new THREE.MeshStandardMaterial({ color: 0xd0d5dc, metalness: 0.9, roughness: 0.2 })
-);
-spoonMesh.position.set(-0.13, 1.06, 0);
-spoonMesh.rotation.z = 0.32;
-coffeeGroup.add(spoonMesh);
+function createDrinkObstacleGroup() {
+  const group = new THREE.Group();
+  const porcelainMat = new THREE.MeshPhysicalMaterial({
+    color: 0xf6f5f2,
+    roughness: 0.14,
+    clearcoat: 0.75,
+    clearcoatRoughness: 0.12,
+  });
 
+  // 1. Tall glass + saucer sub-group (cortado, café con leche, hielo, caña...)
+  const tallGroup = new THREE.Group();
+  const saucerPts = [
+    new THREE.Vector2(0, 0),
+    new THREE.Vector2(0.54, 0),
+    new THREE.Vector2(0.95, 0.08),
+    new THREE.Vector2(OBSTACLE_R, 0.14),
+    new THREE.Vector2(OBSTACLE_R - 0.05, 0.15),
+    new THREE.Vector2(0.54, 0.05),
+    new THREE.Vector2(0, 0.05),
+  ];
+  const saucerMesh = new THREE.Mesh(new THREE.LatheGeometry(saucerPts, 36), porcelainMat);
+  saucerMesh.castShadow = true;
+  saucerMesh.receiveShadow = true;
+  tallGroup.add(saucerMesh);
+
+  const liquid = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.51, 0.37, 1.14, 24),
+    new THREE.MeshStandardMaterial({ color: 0xb68150, roughness: 0.35 })
+  );
+  liquid.position.y = 0.63;
+  tallGroup.add(liquid);
+
+  const foam = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.512, 0.51, 0.06, 24),
+    new THREE.MeshStandardMaterial({ color: 0xe8d4b8, roughness: 0.5 })
+  );
+  foam.position.y = 1.22;
+  tallGroup.add(foam);
+
+  const glassMesh = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.57, 0.42, 1.5, 28, 1, true),
+    new THREE.MeshPhysicalMaterial({
+      color: 0xffffff,
+      transparent: true,
+      opacity: 0.34,
+      roughness: 0.08,
+      clearcoat: 1.0,
+      side: THREE.DoubleSide,
+    })
+  );
+  glassMesh.position.y = 0.8;
+  glassMesh.castShadow = true;
+  tallGroup.add(glassMesh);
+
+  const spoonMesh = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.025, 0.025, 1.6, 8),
+    new THREE.MeshStandardMaterial({ color: 0xd0d5dc, metalness: 0.9, roughness: 0.2 })
+  );
+  spoonMesh.position.set(-0.13, 1.06, 0);
+  spoonMesh.rotation.z = 0.32;
+  tallGroup.add(spoonMesh);
+  group.add(tallGroup);
+
+  // 2. Smaller white ceramic espresso cup with handle + small saucer (café solo)
+  const espressoGroup = new THREE.Group();
+  const espSaucerPts = [
+    new THREE.Vector2(0, 0),
+    new THREE.Vector2(0.38, 0),
+    new THREE.Vector2(0.68, 0.06),
+    new THREE.Vector2(ESPRESSO_R, 0.11),
+    new THREE.Vector2(ESPRESSO_R - 0.04, 0.12),
+    new THREE.Vector2(0.38, 0.04),
+    new THREE.Vector2(0, 0.04),
+  ];
+  const espSaucer = new THREE.Mesh(new THREE.LatheGeometry(espSaucerPts, 32), porcelainMat);
+  espSaucer.castShadow = true;
+  espSaucer.receiveShadow = true;
+  espressoGroup.add(espSaucer);
+
+  const cupPts = [
+    new THREE.Vector2(0, 0.04),
+    new THREE.Vector2(0.24, 0.04),
+    new THREE.Vector2(0.27, 0.14),
+    new THREE.Vector2(0.37, 0.46),
+    new THREE.Vector2(0.41, 0.68),
+    new THREE.Vector2(0.365, 0.68),
+    new THREE.Vector2(0.33, 0.46),
+    new THREE.Vector2(0.23, 0.14),
+    new THREE.Vector2(0, 0.12),
+  ];
+  const cupMesh = new THREE.Mesh(new THREE.LatheGeometry(cupPts, 32), porcelainMat);
+  cupMesh.castShadow = true;
+  cupMesh.receiveShadow = true;
+  espressoGroup.add(cupMesh);
+
+  // Ceramic handle (asa)
+  const handleCurve = new THREE.CatmullRomCurve3([
+    new THREE.Vector3(0.38, 0.56, 0),
+    new THREE.Vector3(0.56, 0.54, 0),
+    new THREE.Vector3(0.57, 0.34, 0),
+    new THREE.Vector3(0.31, 0.22, 0),
+  ]);
+  const handleMesh = new THREE.Mesh(new THREE.TubeGeometry(handleCurve, 18, 0.042, 10, false), porcelainMat);
+  handleMesh.castShadow = true;
+  espressoGroup.add(handleMesh);
+
+  // Dark espresso + golden-brown crema inside the cup
+  const espCoffee = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.34, 0.24, 0.36, 24),
+    new THREE.MeshStandardMaterial({ color: 0x1b0e07, roughness: 0.25 })
+  );
+  espCoffee.position.y = 0.36;
+  espressoGroup.add(espCoffee);
+
+  const espCrema = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.345, 0.34, 0.03, 24),
+    new THREE.MeshStandardMaterial({ color: 0x8f5629, roughness: 0.48 })
+  );
+  espCrema.position.y = 0.55;
+  espressoGroup.add(espCrema);
+
+  // Small espresso spoon resting on the saucer
+  const espSpoon = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.018, 0.018, 0.85, 8),
+    new THREE.MeshStandardMaterial({ color: 0xd0d5dc, metalness: 0.9, roughness: 0.2 })
+  );
+  espSpoon.position.set(-0.36, 0.1, 0.24);
+  espSpoon.rotation.z = Math.PI / 2 - 0.12;
+  espSpoon.rotation.y = 0.55;
+  espressoGroup.add(espSpoon);
+
+  espressoGroup.visible = false;
+  group.add(espressoGroup);
+
+  return {
+    group,
+    setStyle(isEspresso, liquidHex, foamHex) {
+      tallGroup.visible = !isEspresso;
+      espressoGroup.visible = isEspresso;
+      liquid.material.color.setHex(liquidHex);
+      foam.material.color.setHex(foamHex);
+    },
+  };
+}
+
+const rivalDrink = createDrinkObstacleGroup();
+const coffeeGroup = rivalDrink.group;
 coffeeGroup.position.set(obstaclePos.x, 0, obstaclePos.z);
+coffeeGroup.visible = false;
 scene.add(coffeeGroup);
+
+const playerDrink = createDrinkObstacleGroup();
+const playerCoffeeGroup = playerDrink.group;
+playerCoffeeGroup.position.set(playerObstaclePos.x, 0, playerObstaclePos.z);
+playerCoffeeGroup.visible = false;
+scene.add(playerCoffeeGroup);
 
 // Subtle flat dashed aim line that shifts color with power, fades toward the tip, and ends with a subtle flat arrowhead
 const aimGroup = new THREE.Group();
@@ -1530,7 +2097,12 @@ function startDraw() {
   });
 
   elTurn.textContent = 'Sorteo inicial';
-  updateHUD('Sorteo: lanza tu ficha hacia el boliche a la vez que la IA para decidir quién empieza.');
+  updateHUD(
+    rivalCallout(
+      'draw_start',
+      `Sorteo: lanza tu ficha hacia el boliche a la vez que ${getRivalShortName()} para decidir quién empieza.`
+    )
+  );
 }
 
 function startRound(openingTeam = 'player') {
@@ -1571,9 +2143,15 @@ function startRound(openingTeam = 'player') {
   spawnShooterDisc();
   updateHUD(
     turn === 'player'
-      ? 'Tu turno: arrastra hacia atrás para apuntar y soltar el golpe.'
-      : 'Turno de la IA...'
+      ? rivalCallout('player_start', 'Tu turno: arrastra hacia atrás para apuntar y soltar el golpe.')
+      : rivalCallout('ai_start', `Turno de ${getRivalShortName()}...`)
   );
+
+  if (tutorialStep === 5) {
+    setupTutorialStep6();
+    return;
+  }
+  updateTutorialHand();
 }
 
 function spawnShooterDisc() {
@@ -1633,13 +2211,13 @@ function determineNextTurn() {
   if (reserve.player === 0) {
     turn = 'ai';
     spawnShooterDisc();
-    updateHUD('Sin fichas: sigue lanzando la IA.');
+    updateHUD(`Sin fichas: sigue lanzando ${getRivalShortName()}.`);
     return;
   }
   if (reserve.ai === 0) {
     turn = 'player';
     spawnShooterDisc();
-    updateHUD('La IA se quedó sin fichas: tu turno.');
+    updateHUD(`${getRivalShortName()} se quedó sin fichas: tu turno.`);
     return;
   }
 
@@ -1653,15 +2231,15 @@ function determineNextTurn() {
   if (Math.abs(bestP - bestA) < 0.03) {
     turn = lastShooter === 'player' ? 'ai' : 'player';
     spawnShooterDisc();
-    updateHUD(`Empate de distancia: cambio de turno.`);
+    updateHUD(rivalCallout('tie', 'Empate de distancia: cambio de turno.'));
   } else if (bestP > bestA) {
     turn = 'player';
     spawnShooterDisc();
-    updateHUD('Tu mejor ficha está más lejos: te toca lanzar.');
+    updateHUD(rivalCallout('turn_player_far', 'Tu mejor ficha está más lejos: te toca lanzar.'));
   } else {
     turn = 'ai';
     spawnShooterDisc();
-    updateHUD('La IA está más lejos del boliche: lanza la IA.');
+    updateHUD(rivalCallout('turn_ai_far', `${getRivalShortName()} está más lejos del boliche: le toca lanzar.`));
   }
 }
 
@@ -1710,7 +2288,7 @@ function finishRoundByScoring() {
       revealQueue.push({
         disc: aItems[0].disc,
         color: 0xffd27d,
-        msg: 'Ficha más cercana de la IA (límite de puntuación).',
+        msg: `Ficha más cercana de ${getRivalShortName()} (límite de puntuación).`,
       });
     }
     matchScore.player += pts;
@@ -1724,7 +2302,7 @@ function finishRoundByScoring() {
       revealQueue.push({
         disc: item.disc,
         color: 0x64d98a,
-        msg: `${idx + 1}ª más cercana: IA (+1) — Parcial: ${idx + 1}`,
+        msg: `${idx + 1}ª más cercana: ${getRivalShortName()} (+1) — Parcial: ${idx + 1}`,
       });
     });
     if (pItems.length) {
@@ -1736,11 +2314,11 @@ function finishRoundByScoring() {
     }
     matchScore.ai += pts;
     nextStarter = 'ai';
-    finalMsg = `Fin de ronda: la IA anota ${pts} ${pts === 1 ? 'punto' : 'puntos'}.`;
+    finalMsg = `Fin de ronda: ${getRivalShortName()} anota ${pts} ${pts === 1 ? 'punto' : 'puntos'}.`;
   }
 
-  if (matchScore.player >= 11 || matchScore.ai >= 11) {
-    const winner = matchScore.player >= 11 ? '¡Has ganado la partida!' : 'La IA gana la partida.';
+  if (matchScore.player >= WIN_SCORE || matchScore.ai >= WIN_SCORE) {
+    const winner = matchScore.player >= WIN_SCORE ? '¡Has ganado la partida!' : `${getRivalShortName()} gana la partida.`;
     finalMsg += ` ${winner}`;
   }
 
@@ -1784,8 +2362,30 @@ function finishRoundByScoring() {
     } else {
       elTurn.textContent = 'Ronda terminada';
       updateHUD(finalMsg);
-      if (matchScore.player < 11 && matchScore.ai < 11) {
+      if (isStoryMode) {
+        if (pItems.length && (!aItems.length || pItems[0].dist < aItems[0].dist)) {
+          showRivalComment('round_win_player');
+        } else if (aItems.length && (!pItems.length || aItems[0].dist < pItems[0].dist)) {
+          showRivalComment('round_win_ai');
+        } else {
+          showRivalComment('round_tie');
+        }
+      }
+      if (tutorialStep === 10) {
+        tutorialStep = 0;
+        if (tutorialBadge && tutorialTitle && tutorialText && tutorialActions) {
+          tutorialBadge.textContent = '🎓 Chicocalla · Fin del tutorial';
+          tutorialTitle.textContent = '¡Ya me das mil vueltas!';
+          tutorialText.innerHTML =
+            '✅ Madre mía… <strong>ya estás mucho más preparado de lo que yo lo estaré nunca</strong>. Gana quien llegue a <strong>11 puntos</strong> (o <strong>5</strong> si el rival saca el boliche). Cuando quieras, nos vemos en <strong>El Girasol</strong>… aunque me vas a barrer.';
+          tutorialActions.style.display = 'flex';
+        }
+        return;
+      }
+      if (matchScore.player < WIN_SCORE && matchScore.ai < WIN_SCORE) {
         aiTimeout = setTimeout(() => startRound(nextStarter), 2400);
+      } else {
+        handleMatchEnd(matchScore.player >= WIN_SCORE ? 'player' : 'ai');
       }
     }
   }
@@ -1802,21 +2402,33 @@ function performAIShot() {
     ? pDiscs.reduce((best, d) => (distToBoliche(d, boliche) < distToBoliche(best, boliche) ? d : best))
     : null;
 
+  const aiCfg = (STORY_BARS[currentBar] && STORY_BARS[currentBar].ai) || {
+    spread: 0.55,
+    knockChance: 0.45,
+    knockThreshold: 0.7,
+    speedJitter: 0.08,
+  };
+
   const { x: startX, z: startZ } = getLaunchCoords('ai', (Math.random() - 0.5) * 1.2);
   activeDisc.x = startX;
   activeDisc.z = startZ;
   activeDisc.mesh.position.x = startX;
   activeDisc.mesh.position.z = startZ;
 
-  let targetX = boliche.x + (Math.random() - 0.5) * 0.55;
-  let targetZ = boliche.z + (Math.random() - 0.5) * 0.55;
-  let speedScale = 1.0;
+  let targetX = boliche.x + (Math.random() - 0.5) * aiCfg.spread;
+  let targetZ = boliche.z + (Math.random() - 0.5) * aiCfg.spread;
+  let speedScale = 1 + (Math.random() - 0.5) * aiCfg.speedJitter;
 
-  // If player has a disc very close, sometimes try a knock-out shot
-  if (closestPlayer && distToBoliche(closestPlayer, boliche) < 0.7 && Math.random() < 0.45) {
-    targetX = closestPlayer.x + (Math.random() - 0.5) * 0.28;
-    targetZ = closestPlayer.z + (Math.random() - 0.5) * 0.28;
-    speedScale = 1.18;
+  // Higher-level rivals evaluate knock-out / displacement shots more aggressively
+  if (
+    closestPlayer &&
+    distToBoliche(closestPlayer, boliche) < aiCfg.knockThreshold &&
+    Math.random() < aiCfg.knockChance
+  ) {
+    const knockErr = aiCfg.spread * 0.45;
+    targetX = closestPlayer.x + (Math.random() - 0.5) * knockErr;
+    targetZ = closestPlayer.z + (Math.random() - 0.5) * knockErr;
+    speedScale = 1.18 + (Math.random() - 0.5) * (aiCfg.speedJitter * 0.6);
   }
 
   const dx = targetX - activeDisc.x;
@@ -1832,7 +2444,7 @@ function performAIShot() {
   discs.push(activeDisc);
   activeDisc = null;
   isMoving = true;
-  updateHUD('La IA lanza...');
+  updateHUD(`${getRivalShortName()} lanza...`);
 }
 
 function resolveDraw() {
@@ -1847,6 +2459,9 @@ function resolveDraw() {
 
   if (Math.abs(pDist - aDist) < 0.04 || (pOut && aOut)) {
     updateHUD('Empate en el sorteo: ¡repetimos el lanzamiento!');
+    if (tutorialStep === 5 && tutorialText) {
+      tutorialText.innerHTML = '🤝 <strong>¡Empate en el sorteo!</strong> Repetimos el lanzamiento simultáneo hacia el boliche.';
+    }
     aiTimeout = setTimeout(startDraw, 1500);
     return;
   }
@@ -1856,21 +2471,187 @@ function resolveDraw() {
     elTurn.textContent = 'Ganaste el sorteo';
     elDrawChoice.style.display = 'flex';
     updateHUD('¡Quedaste más cerca! Elige quién realiza el primer lanzamiento (las fichas se recuperan).');
+    if (tutorialStep === 5 && tutorialText) {
+      tutorialText.innerHTML =
+        '🎯 <strong>¡Quedaste más cerca del boliche!</strong> Ahora decides quién realiza el primer lanzamiento (habitualmente se cede el turno al rival).';
+    }
   } else {
     // AI won the draw and habitually cedes the first throw to the opponent
     const aiCedes = Math.random() < 0.85;
     const starter = aiCedes ? 'player' : 'ai';
-    elTurn.textContent = 'Sorteo para la IA';
+    const rName = getRivalShortName();
+    elTurn.textContent = `Sorteo para ${rName}`;
     updateHUD(
       aiCedes
-        ? 'La IA quedó más cerca y te cede el primer lanzamiento. Recuperando fichas...'
-        : 'La IA quedó más cerca y decide empezar lanzando. Recuperando fichas...'
+        ? `${rName} quedó más cerca y te cede el primer lanzamiento. Recuperando fichas...`
+        : `${rName} quedó más cerca y decide empezar lanzando. Recuperando fichas...`
     );
+    if (tutorialStep === 5 && tutorialText) {
+      tutorialText.innerHTML = aiCedes
+        ? `${rName} quedó más cerca y, como es habitual, <strong>te cede el primer lanzamiento</strong>. Recuperando fichas para la ronda...`
+        : `${rName} quedó más cerca y decide <strong>empezar lanzando</strong>. Recuperando fichas para la ronda...`;
+    }
     aiTimeout = setTimeout(() => startRound(starter), 2000);
   }
 }
 
 function resolveOutOfBounds() {
+  if (tutorialStep === 4) {
+    shotFallenDiscs = [];
+    const kept = [];
+    for (const d of discs) {
+      if (d.type !== 'boliche' && isOutsideSaque(d)) {
+        spawnFallingDisc(d, false);
+      } else {
+        kept.push(d);
+      }
+    }
+    discs = kept;
+    const pDisc = discs.find((d) => d.type === 'player');
+    const landedInTarget =
+      pDisc &&
+      Math.hypot(pDisc.x - TUTORIAL_SHOT_TARGET.x, pDisc.z - TUTORIAL_SHOT_TARGET.z) <= TUTORIAL_SHOT_TARGET.r;
+
+    if (landedInTarget) {
+      tutorialShotTargetGroup.visible = false;
+      tutorialStep = 0; // Prevent duplicate triggers while waiting
+      completeAndAdvanceTutorial(5, 950, startDraw);
+    } else {
+      // Remove missed disc and let the player retry cleanly from center
+      if (pDisc) {
+        scene.remove(pDisc.mesh);
+        discs = discs.filter((d) => d !== pDisc);
+      }
+      reserve.player = 6;
+      turn = 'player';
+      discRatio = 0;
+      spawnShooterDisc();
+      updateHUD('¡Casi! Intenta dejar tu ficha dentro del círculo amarillo.');
+      setTimeout(updateTutorialHand, 60);
+    }
+    return;
+  }
+  if (tutorialStep === 6) {
+    shotFallenDiscs = [];
+    const boliche = discs.find((d) => d.type === 'boliche');
+    const kept = [];
+    for (const d of discs) {
+      if (d.type !== 'boliche' && isOutsideSaque(d)) {
+        spawnFallingDisc(d, false);
+      } else {
+        kept.push(d);
+      }
+    }
+    discs = kept;
+    const pDiscs = discs.filter((d) => d.type === 'player');
+    const aDiscs = discs.filter((d) => d.type === 'ai');
+    const bestP = pDiscs.length ? Math.min(...pDiscs.map((d) => distToBoliche(d, boliche))) : Infinity;
+    const bestA = aDiscs.length ? Math.min(...aDiscs.map((d) => distToBoliche(d, boliche))) : Infinity;
+
+    if (bestP < bestA) {
+      elTurn.textContent = `Turno para ${getRivalShortName()}`;
+      updateHUD(`¡Superaste a ${getRivalShortName()}! El turno pasa ahora al rival.`);
+      tutorialStep = 0;
+      completeAndAdvanceTutorial(7, 1100, () => setupTutorialStep7Knock(false));
+    } else if (reserve.player > 0) {
+      turn = 'player';
+      spawnShooterDisc();
+      updateHUD('Sigues más lejos del boliche: te vuelve a tocar.');
+      if (tutorialText) {
+        tutorialText.innerHTML =
+          'La ficha negra sigue más cerca del boliche, así que <strong>te vuelve a tocar a ti</strong>. 👇 <strong>Lanza otra ficha más cerca</strong>.';
+      }
+    } else {
+      updateHUD('Se acabaron las fichas: reiniciando escenario de turnos...');
+      aiTimeout = setTimeout(setupTutorialStep6, 1400);
+    }
+    return;
+  }
+  if (tutorialStep === 7) {
+    shotFallenDiscs = [];
+    const bolicheOnTable = discs.find((d) => d.type === 'boliche');
+    const bolicheFell = !bolicheOnTable || isOutsideSaque(bolicheOnTable);
+    const kept = [];
+    for (const d of discs) {
+      if (d.type !== 'boliche' && isOutsideSaque(d)) {
+        spawnFallingDisc(d, false);
+      } else {
+        kept.push(d);
+      }
+    }
+    discs = kept;
+
+    const pDiscs = discs.filter((d) => d.type === 'player');
+    const aDiscs = discs.filter((d) => d.type === 'ai');
+    const bestP = bolicheOnTable && pDiscs.length ? Math.min(...pDiscs.map((d) => distToBoliche(d, bolicheOnTable))) : Infinity;
+    const bestA = bolicheOnTable && aDiscs.length ? Math.min(...aDiscs.map((d) => distToBoliche(d, bolicheOnTable))) : Infinity;
+
+    if (!bolicheFell && tutorialHitRival && bestP < bestA) {
+      tutorialHitRival = false;
+      tutorialTargetGroup.visible = false;
+      tutorialStep = 0;
+      completeAndAdvanceTutorial(8, 1100, setupTutorialStep8SelfOut);
+    } else {
+      const reason = bolicheFell
+        ? '¡Sacaste el boliche! Aparta la ficha negra sin sacar el boliche.'
+        : !tutorialHitRival
+          ? '¡No golpeaste la ficha negra! Apunta hacia ella para desplazarla.'
+          : 'La golpeaste, pero tu ficha no quedó más cerca del boliche. ¡Repite!';
+      setupTutorialStep7Knock(true);
+      updateHUD(reason);
+    }
+    return;
+  }
+  if (tutorialStep === 8) {
+    const pFell = shotFallenDiscs.some((d) => d.type === 'player');
+    shotFallenDiscs = [];
+    let pCrossedSaque = pFell;
+    const kept = [];
+    for (const d of discs) {
+      if (d.type !== 'boliche' && isOutsideSaque(d)) {
+        if (d.type === 'player') pCrossedSaque = true;
+        spawnFallingDisc(d, false);
+      } else {
+        kept.push(d);
+      }
+    }
+    discs = kept;
+    if (pCrossedSaque) {
+      tutorialStep = 0;
+      updateHUD('¡Ficha eliminada por error propio! Mira el punto rojo arriba.');
+      completeAndAdvanceTutorial(9, 1200, setupTutorialStep9RivalOut);
+    } else {
+      setupTutorialStep8SelfOut(true);
+      updateHUD('¡Te quedaste corto! Tira con más fuerza para cruzar la línea de saque.');
+    }
+    return;
+  }
+  if (tutorialStep === 9) {
+    const aFell = shotFallenDiscs.some((d) => d.type === 'ai');
+    shotFallenDiscs = [];
+    let aCrossedSaque = aFell;
+    const kept = [];
+    for (const d of discs) {
+      if (d.type !== 'boliche' && isOutsideSaque(d)) {
+        if (d.type === 'ai') aCrossedSaque = true;
+        spawnFallingDisc(d, false);
+      } else {
+        kept.push(d);
+      }
+    }
+    discs = kept;
+    if (aCrossedSaque) {
+      reserve.ai += 1;
+      tutorialTargetGroup.visible = false;
+      tutorialStep = 0;
+      updateHUD('¡Expulsada por ataque rival! La ficha vuelve a su reserva.');
+      completeAndAdvanceTutorial(10, 1250, setupTutorialStep10);
+    } else {
+      setupTutorialStep9RivalOut(true);
+      updateHUD('¡Casi! Golpea la ficha negra con fuerza para sacarla de la mesa.');
+    }
+    return;
+  }
   if (isDrawPhase) {
     isDrawPhase = false;
     shotFallenDiscs = [];
@@ -1889,13 +2670,16 @@ function resolveOutOfBounds() {
     const winner = lastShooter === 'player' ? 'ai' : 'player';
     matchScore[winner] += 5;
     elTurn.textContent = 'Boliche fuera';
+    showRivalComment('boliche_out');
     updateHUD(
       winner === 'player'
-        ? '¡La IA sacó el boliche! Te anotas 5 puntos.'
-        : '¡Sacaste el boliche! La IA se anota 5 puntos.'
+        ? `¡${getRivalShortName()} sacó el boliche! Te anotas 5 puntos.`
+        : `¡Sacaste el boliche! ${getRivalShortName()} se anota 5 puntos.`
     );
-    if (matchScore.player < 11 && matchScore.ai < 11) {
+    if (matchScore.player < WIN_SCORE && matchScore.ai < WIN_SCORE) {
       aiTimeout = setTimeout(() => startRound(winner), 2800);
+    } else {
+      handleMatchEnd(winner);
     }
     return;
   }
@@ -1922,16 +2706,21 @@ function resolveOutOfBounds() {
       note =
         d.type === 'player'
           ? 'Tu ficha salió por impacto rival: ¡recuperada! '
-          : 'Ficha de la IA expulsada: la recupera. ';
+          : `Ficha de ${getRivalShortName()} expulsada: la recupera. `;
     } else {
       note =
         d.type === 'player'
           ? 'Tu ficha salió por error propio: eliminada. '
-          : 'La IA se pasó de fuerza: ficha eliminada. ';
+          : `${getRivalShortName()} se pasó de fuerza: ficha eliminada. `;
     }
   }
 
   determineNextTurn();
+  const boliche = discs.find((d) => d.type === 'boliche');
+  const aDisc = discs.find((d) => d.type === 'ai' && d.hitBy === 'ai');
+  if (lastShooter === 'ai' && boliche && aDisc && distToBoliche(aDisc, boliche) < 0.32 && Math.random() < 0.6) {
+    showRivalComment('ai_good');
+  }
   if (note && !roundOver) {
     elMsg.textContent = note + elMsg.textContent;
   }
@@ -2015,28 +2804,40 @@ function stepPhysics() {
             b.vz += impulse * a.mass * nz;
             a.hitBy = lastShooter;
             b.hitBy = lastShooter;
+            if (
+              tutorialStep === 7 &&
+              ((a.type === 'player' && b.type === 'ai') || (a.type === 'ai' && b.type === 'player'))
+            ) {
+              tutorialHitRival = true;
+            }
           }
         }
       }
     }
 
-    // Bounce off the coffee glass + saucer obstacle (without penalty)
+    // Bounce off active drink + saucer obstacles (without penalty)
     if (obstacleEnabled) {
-      for (const d of discs) {
-        const dx = d.x - obstaclePos.x;
-        const dz = d.z - obstaclePos.z;
-        const dist = Math.hypot(dx, dz);
-        const minDist = d.r + OBSTACLE_R;
-        if (dist > 0 && dist < minDist) {
-          const nx = dx / dist;
-          const nz = dz / dist;
-          d.x = obstaclePos.x + nx * minDist;
-          d.z = obstaclePos.z + nz * minDist;
-          const vn = d.vx * nx + d.vz * nz;
-          if (vn < 0) {
-            const restitution = 0.72;
-            d.vx -= (1 + restitution) * vn * nx;
-            d.vz -= (1 + restitution) * vn * nz;
+      const obsList = [
+        { x: obstaclePos.x, z: obstaclePos.z, r: rivalObstacleR },
+        ...(playerCoffeeGroup.visible ? [{ x: playerObstaclePos.x, z: playerObstaclePos.z, r: playerObstacleR }] : []),
+      ];
+      for (const obs of obsList) {
+        for (const d of discs) {
+          const dx = d.x - obs.x;
+          const dz = d.z - obs.z;
+          const dist = Math.hypot(dx, dz);
+          const minDist = d.r + obs.r;
+          if (dist > 0 && dist < minDist) {
+            const nx = dx / dist;
+            const nz = dz / dist;
+            d.x = obs.x + nx * minDist;
+            d.z = obs.z + nz * minDist;
+            const vn = d.vx * nx + d.vz * nz;
+            if (vn < 0) {
+              const restitution = 0.72;
+              d.vx -= (1 + restitution) * vn * nx;
+              d.vz -= (1 + restitution) * vn * nz;
+            }
           }
         }
       }
@@ -2098,7 +2899,7 @@ function updateHUD(msg) {
   renderDiscPips(elPipsPlayer, 'player');
   renderDiscPips(elPipsAI, 'ai');
   if (!roundOver && !isDrawPhase && !waitingDrawChoice) {
-    elTurn.textContent = turn === 'player' ? 'Tu turno (Claras)' : 'Turno: IA (Oscuras)';
+    elTurn.textContent = turn === 'player' ? 'Tu turno (Claras)' : `Turno: ${getRivalShortName()} (Oscuras)`;
   }
   if (msg) elMsg.textContent = msg;
 }
@@ -2189,6 +2990,7 @@ renderer.domElement.addEventListener('pointerdown', (e) => {
     return;
   }
 
+  if (tutorialAwaitingAck) return;
   const canPlay = !roundOver && !isMoving && !waitingDrawChoice && turn === 'player' && activeDisc;
 
   if (canPlay) {
@@ -2203,19 +3005,43 @@ renderer.domElement.addEventListener('pointerdown', (e) => {
     const hit = screenToTable(e.clientX, e.clientY);
     const discDist = hit ? Math.hypot(hit.x - activeDisc.x, hit.z - activeDisc.z) : Infinity;
     if (discHits.length > 0 || discDist <= DISC_R * 1.35) {
-      dragMode = 'disc-pending';
+      if (tutorialStep === 1) {
+        activePointers.delete(e.pointerId);
+        showTutorialReminder(
+          '¡Aún no puedes tocar ni lanzar la ficha! Primero <strong>mueve la cámara</strong> arrastrando sobre la mesa o el fondo.'
+        );
+        return;
+      }
+      if (tutorialStep === 2) {
+        activePointers.delete(e.pointerId);
+        showTutorialReminder(
+          '¡Aún no toca tocar la ficha! Primero prueba a <strong>hacer zoom</strong> con la rueda del ratón o pellizcando la pantalla.'
+        );
+        return;
+      }
+      if (tutorialHand) tutorialHand.style.display = 'none';
+      if (tutorialStep === 3) {
+        dragMode = 'slide';
+        dragStartPx = { x: e.clientX, y: e.clientY };
+        slideOffset = hit ? activeDisc.x - hit.x : 0;
+        elMsg.textContent = 'Modo mover ficha: desliza lateralmente y suelta.';
+        return;
+      }
+      dragMode = tutorialStep === 4 ? 'aim' : 'disc-pending';
       dragStartPx = { x: e.clientX, y: e.clientY };
       dragCurrPx = { x: e.clientX, y: e.clientY };
       slideOffset = hit ? activeDisc.x - hit.x : 0;
       lastAimVec = { dx: 0, dz: 0, power: 0 };
       if (holdTimer) clearTimeout(holdTimer);
-      holdTimer = setTimeout(() => {
-        holdTimer = null;
-        if (dragMode === 'disc-pending' && activeDisc) {
-          dragMode = 'slide';
-          elMsg.textContent = 'Modo mover ficha: desliza lateralmente y suelta.';
-        }
-      }, 950);
+      if (tutorialStep !== 4) {
+        holdTimer = setTimeout(() => {
+          holdTimer = null;
+          if (dragMode === 'disc-pending' && activeDisc) {
+            dragMode = 'slide';
+            elMsg.textContent = 'Modo mover ficha: desliza lateralmente y suelta.';
+          }
+        }, 380);
+      }
       return;
     }
   }
@@ -2224,6 +3050,7 @@ renderer.domElement.addEventListener('pointerdown', (e) => {
   camTravelTarget = null;
   dragMode = 'orbit';
   orbitStart = { x: e.clientX, y: e.clientY, yaw: camYaw, pitch: camPitch };
+  if (tutorialHand) tutorialHand.style.display = 'none';
 });
 
 renderer.domElement.addEventListener('pointermove', (e) => {
@@ -2234,7 +3061,11 @@ renderer.domElement.addEventListener('pointermove', (e) => {
     const pts = Array.from(activePointers.values());
     const dist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
     if (pinchStartDist > 10) {
-      camZoom = Math.max(0.55, Math.min(1.6, pinchStartZoom * (pinchStartDist / dist)));
+      const nextZoom = Math.max(0.55, Math.min(1.6, pinchStartZoom * (pinchStartDist / dist)));
+      if (tutorialStep === 2 && Math.abs(nextZoom - camZoom) > 0.01) {
+        tutorialZoomed = true;
+      }
+      camZoom = nextZoom;
     }
     return;
   }
@@ -2300,13 +3131,39 @@ renderer.domElement.addEventListener('pointermove', (e) => {
       aimGroup.visible = false;
     }
   } else if (dragMode === 'slide' && activeDisc) {
+    if (tutorialStep === 3 && dragStartPx) {
+      const dx = e.clientX - dragStartPx.x;
+      const dy = e.clientY - dragStartPx.y;
+      if (Math.abs(dy) > Math.abs(dx) * 1.5 && Math.hypot(dx, dy) > 22) {
+        dragMode = null;
+        activePointers.delete(e.pointerId);
+        tutorialMovedDisc = false;
+        setDiscLateralX(0);
+        showTutorialReminder(
+          '¡Todavía no toca lanzar! Primero <strong>desliza la ficha lateralmente</strong> por la línea de saque.'
+        );
+        return;
+      }
+    }
     const hit = screenToTable(e.clientX, e.clientY);
-    if (hit) setDiscLateralX(hit.x + slideOffset);
+    if (hit) {
+      setDiscLateralX(hit.x + slideOffset);
+      if (tutorialStep === 3 && activeDisc) {
+        const inside = Math.abs(activeDisc.x - tutorialSlideTargetX) <= DISC_R * 1.15;
+        tutorialMovedDisc = inside;
+        const col = inside ? 0x64d98a : 0xf4c542;
+        tutorialTargetRingMat.color.setHex(col);
+        tutorialTargetFillMat.color.setHex(col);
+      }
+    }
   } else if (dragMode === 'orbit' && orbitStart) {
     const dx = e.clientX - orbitStart.x;
     const dy = e.clientY - orbitStart.y;
     camYaw = Math.max(-0.95, Math.min(0.95, orbitStart.yaw - dx * 0.0065));
     camPitch = Math.max(0.26, Math.min(0.92, orbitStart.pitch + dy * 0.0055));
+    if (tutorialStep === 1 && Math.hypot(dx, dy) > 20) {
+      tutorialOrbited = true;
+    }
   }
 });
 
@@ -2349,9 +3206,31 @@ function endPointer(e) {
     }
   }
 
+  if (dragMode === 'orbit' && tutorialStep === 1 && tutorialOrbited) {
+    tutorialOrbited = false;
+    tutorialStep = 0;
+    completeAndAdvanceTutorial(2, 850);
+  }
+  if (dragMode === 'pinch' && tutorialStep === 2 && tutorialZoomed) {
+    tutorialZoomed = false;
+    tutorialStep = 0;
+    completeAndAdvanceTutorial(3, 850);
+  }
+  if (dragMode === 'slide' && tutorialStep === 3) {
+    if (tutorialMovedDisc) {
+      tutorialMovedDisc = false;
+      tutorialStep = 0;
+      tutorialTargetGroup.visible = false;
+      completeAndAdvanceTutorial(4, 850);
+    } else {
+      elMsg.textContent = '¡Casi! Coloca la ficha justo dentro del círculo amarillo objetivo.';
+    }
+  }
+
   if (activePointers.size === 0) {
     dragMode = null;
     orbitStart = null;
+    updateTutorialHand();
   }
 }
 
@@ -2362,7 +3241,18 @@ renderer.domElement.addEventListener(
   'wheel',
   (e) => {
     e.preventDefault();
+    if (tutorialAwaitingAck) return;
     camZoom = Math.max(0.55, Math.min(1.6, camZoom + e.deltaY * 0.0008));
+    if (tutorialStep === 2 && Math.abs(e.deltaY) > 0) {
+      if (tutorialWheelTimer) clearTimeout(tutorialWheelTimer);
+      tutorialWheelTimer = setTimeout(() => {
+        tutorialWheelTimer = null;
+        if (tutorialStep === 2) {
+          tutorialStep = 0;
+          completeAndAdvanceTutorial(3, 850);
+        }
+      }, 420);
+    }
   },
   { passive: false }
 );
@@ -2378,11 +3268,12 @@ window.addEventListener('keyup', (e) => {
 
 btnRestartMatch.addEventListener('click', startMatch);
 
-btnObstacle.addEventListener('click', () => {
-  obstacleEnabled = !obstacleEnabled;
-  coffeeGroup.visible = obstacleEnabled;
-  btnObstacle.textContent = obstacleEnabled ? '☕ Café: Sí' : '☕ Café: No';
-});
+if (selectWinScore) {
+  selectWinScore.addEventListener('change', () => {
+    WIN_SCORE = Number(selectWinScore.value) || 11;
+    elMsg.textContent = `Puntuación objetivo cambiada a ${WIN_SCORE} ${WIN_SCORE === 1 ? 'punto' : 'puntos'}.`;
+  });
+}
 
 btnBarMenu.addEventListener('click', (e) => {
   e.stopPropagation();
@@ -2403,6 +3294,7 @@ function isMatchInProgress() {
 }
 
 function applyBarSelection(style) {
+  if (!storyProgress.unlockedBars.includes(style)) return;
   document.querySelectorAll('[data-bar]').forEach((b) => {
     b.classList.toggle('active', b.dataset.bar === style);
   });
@@ -2410,9 +3302,250 @@ function applyBarSelection(style) {
   startMatch();
 }
 
+function handleMatchEnd(winner) {
+  if (!isStoryMode || !activeStoryStake) return;
+  const { barId, item, rivalItem } = activeStoryStake;
+  const barInfo = STORY_BARS[barId];
+  const totalRound = Number((item.price + rivalItem.price).toFixed(2));
+  let unlockedNext = null;
+
+  if (winner === 'player') {
+    storyProgress.tabSaved += totalRound;
+    if (!storyProgress.beatenBars.includes(barId)) {
+      storyProgress.beatenBars.push(barId);
+    }
+    const idx = STORY_ORDER.indexOf(barId);
+    if (idx >= 0 && idx + 1 < STORY_ORDER.length) {
+      const nextId = STORY_ORDER[idx + 1];
+      if (!storyProgress.unlockedBars.includes(nextId)) {
+        storyProgress.unlockedBars.push(nextId);
+        unlockedNext = nextId;
+      }
+    }
+    storyProgress.day += 1;
+    storyProgress.wallet = Number((storyProgress.wallet + DAILY_INCOME).toFixed(2));
+    storyResultTitle.textContent = `🏆 ¡Victoria en ${barInfo.name}!`;
+    const winQuote =
+      barId === 'girasol'
+        ? '«Madre mía… me has dado un repaso. Bueno, invito yo, que para una vez que pierdo… bueno, en realidad pierdo siempre.»'
+        : '«Magistral partida. Reconozco la derrota con deportividad; esta ronda corre de mi cuenta.»';
+    storyResultText.innerHTML =
+      `<em>${winQuote}</em><br><br>` +
+      `${barInfo.rival} paga la ronda completa: tú (<strong>${item.label}</strong>) + él (<strong>${rivalItem.label}</strong>) = <strong>${formatEur(totalRound)}</strong>.` +
+      `<br><br>📅 <strong>Día ${storyProgress.day}</strong>: recibes tus ingresos diarios (<strong>+${formatEur(DAILY_INCOME)}</strong>).` +
+      (unlockedNext ? `<br>🔓 <strong>¡Nuevo bar desbloqueado en San Gabriel: ${BAR_CONFIGS[unlockedNext].label}!</strong>` : '');
+  } else {
+    storyProgress.wallet = Math.max(0, Number((storyProgress.wallet - totalRound).toFixed(2)));
+    storyProgress.tabPaid += totalRound;
+    storyProgress.day += 1;
+    storyProgress.wallet = Number((storyProgress.wallet + DAILY_INCOME).toFixed(2));
+    storyResultTitle.textContent = `🧾 Derrota en ${barInfo.name}`;
+    const loseQuote =
+      barId === 'girasol'
+        ? '«¡He ganado?! Es decir… ¡claro que he ganado, todo calculado al milímetro! (Por favor no te enfades).»'
+        : '«La técnica siempre se impone a la impaciencia. Gracias por la invitación.»';
+    storyResultText.innerHTML =
+      `<em>${loseQuote}</em><br><br>` +
+      `Pagas la ronda completa: tú (<strong>${item.label}</strong>) + ${barInfo.rival} (<strong>${rivalItem.label}</strong>) = <strong>-${formatEur(totalRound)}</strong>.` +
+      `<br><br>📅 <strong>Día ${storyProgress.day}</strong>: cobras tus ingresos diarios (<strong>+${formatEur(DAILY_INCOME)}</strong>). Cartera: <strong>${formatEur(storyProgress.wallet)}</strong>.`;
+  }
+
+  saveStoryProgress();
+  refreshStoryUI();
+  setTimeout(() => {
+    storyResultModal.classList.add('open');
+  }, 1100);
+}
+
+function openStoryMap() {
+  refreshStoryUI();
+  storyMapModal.classList.add('open');
+  resetSgMapView();
+  selectMapBar(selectedMapBarId || 'girasol');
+}
+
+const sgMapWrap = document.getElementById('sg-map-wrap');
+const sgMapStage = document.getElementById('sg-map-stage');
+let sgMapZoom = 1.28;
+let sgMapPanX = 0;
+let sgMapPanY = 0;
+let sgDragStart = null;
+
+function applySgMapTransform() {
+  if (!sgMapWrap || !sgMapStage) return;
+  const w = sgMapWrap.clientWidth || 420;
+  const h = sgMapWrap.clientHeight || 260;
+  const minX = w * (1 - sgMapZoom);
+  const minY = h * (1 - sgMapZoom);
+  sgMapPanX = Math.max(minX, Math.min(0, sgMapPanX));
+  sgMapPanY = Math.max(minY, Math.min(0, sgMapPanY));
+  sgMapStage.style.transform = `translate(${sgMapPanX}px, ${sgMapPanY}px) scale(${sgMapZoom})`;
+  sgMapStage.style.setProperty('--pin-inv', (1 / sgMapZoom).toFixed(3));
+}
+
+function resetSgMapView() {
+  if (!sgMapWrap) return;
+  const w = sgMapWrap.clientWidth || 420;
+  const h = sgMapWrap.clientHeight || 260;
+  sgMapZoom = 1.32;
+  // Center on the 5 bars cluster (~48% X, ~52% Y)
+  sgMapPanX = w * 0.5 - w * 0.48 * sgMapZoom;
+  sgMapPanY = h * 0.5 - h * 0.52 * sgMapZoom;
+  applySgMapTransform();
+}
+
+function zoomSgMap(factor, anchorX, anchorY) {
+  if (!sgMapWrap) return;
+  const w = sgMapWrap.clientWidth || 420;
+  const h = sgMapWrap.clientHeight || 260;
+  const ax = anchorX ?? w * 0.5;
+  const ay = anchorY ?? h * 0.5;
+  const nextZoom = Math.max(1.0, Math.min(3.5, sgMapZoom * factor));
+  const ratio = nextZoom / sgMapZoom;
+  sgMapPanX = ax - (ax - sgMapPanX) * ratio;
+  sgMapPanY = ay - (ay - sgMapPanY) * ratio;
+  sgMapZoom = nextZoom;
+  applySgMapTransform();
+}
+
+if (sgMapWrap) {
+  sgMapWrap.addEventListener('pointerdown', (e) => {
+    if (e.target.closest('.sg-icon-pin') || e.target.closest('.sg-map-controls')) return;
+    sgDragStart = { x: e.clientX, y: e.clientY, px: sgMapPanX, py: sgMapPanY };
+    sgMapWrap.setPointerCapture(e.pointerId);
+  });
+  sgMapWrap.addEventListener('pointermove', (e) => {
+    if (!sgDragStart) return;
+    sgMapPanX = sgDragStart.px + (e.clientX - sgDragStart.x);
+    sgMapPanY = sgDragStart.py + (e.clientY - sgDragStart.y);
+    applySgMapTransform();
+  });
+  const endSgDrag = () => {
+    sgDragStart = null;
+  };
+  sgMapWrap.addEventListener('pointerup', endSgDrag);
+  sgMapWrap.addEventListener('pointercancel', endSgDrag);
+  sgMapWrap.addEventListener(
+    'wheel',
+    (e) => {
+      e.preventDefault();
+      const rect = sgMapWrap.getBoundingClientRect();
+      zoomSgMap(e.deltaY < 0 ? 1.2 : 0.84, e.clientX - rect.left, e.clientY - rect.top);
+    },
+    { passive: false }
+  );
+}
+
+const btnMapZoomIn = document.getElementById('btn-map-zoom-in');
+const btnMapZoomOut = document.getElementById('btn-map-zoom-out');
+const btnMapReset = document.getElementById('btn-map-reset');
+if (btnMapZoomIn) btnMapZoomIn.addEventListener('click', () => zoomSgMap(1.3));
+if (btnMapZoomOut) btnMapZoomOut.addEventListener('click', () => zoomSgMap(0.77));
+if (btnMapReset) btnMapReset.addEventListener('click', resetSgMapView);
+
+function openCartaForBar(barId) {
+  const barInfo = STORY_BARS[barId];
+  if (!barInfo) return;
+  const rivalItem = barInfo.menu[Math.floor(Math.random() * barInfo.menu.length)];
+  cartaTitle.textContent = `📋 Carta · ${barInfo.icon} ${barInfo.name}`;
+  cartaRivalInfo.innerHTML =
+    `<strong>Rival:</strong> ${barInfo.rival} (${barInfo.stars})<br>` +
+    `<strong>Hoy pide:</strong> ${rivalItem.label} (${formatEur(rivalItem.price)})<br>` +
+    `<em>${barInfo.quip}</em>`;
+  cartaItemsEl.innerHTML = '';
+
+  let anyAffordable = false;
+  barInfo.menu.forEach((item) => {
+    const totalRound = Number((item.price + rivalItem.price).toFixed(2));
+    const canAfford = storyProgress.wallet >= totalRound;
+    if (canAfford) anyAffordable = true;
+
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'carta-item';
+    btn.disabled = !canAfford;
+    if (!canAfford) btn.style.opacity = '0.45';
+    btn.innerHTML = `
+      <span>${item.label} <small style="color:#aeb7c2;">(${formatEur(item.price)})</small></span>
+      <span class="carta-item-price">Ronda: ${formatEur(totalRound)}</span>
+    `;
+    btn.addEventListener('click', () => {
+      if (!canAfford) return;
+      isStoryMode = true;
+      activeStoryStake = { barId, item, rivalItem };
+      setObstacleDrinkAppearance(item, rivalItem);
+      cartaModal.classList.remove('open');
+      storyMapModal.classList.remove('open');
+      applyBarSelection(barId);
+      updateHUD(
+        `Día ${storyProgress.day} · ${barInfo.name} · Ronda: ${item.label} + ${rivalItem.label} (${formatEur(totalRound)})`
+      );
+    });
+    cartaItemsEl.appendChild(btn);
+  });
+
+  const practiceBtn = document.createElement('button');
+  practiceBtn.type = 'button';
+  practiceBtn.className = 'carta-item';
+  practiceBtn.style.borderStyle = 'dashed';
+  practiceBtn.innerHTML = `<span>🎲 Modo práctica <small style="color:#aeb7c2;">(sin pedir nada · no avanza el día)</small></span><span class="carta-item-price">Gratis</span>`;
+  practiceBtn.addEventListener('click', () => {
+    isStoryMode = false;
+    activeStoryStake = null;
+    setObstacleDrinkAppearance(null);
+    cartaModal.classList.remove('open');
+    storyMapModal.classList.remove('open');
+    applyBarSelection(barId);
+    updateHUD(`Modo práctica · ${barInfo.name}`);
+  });
+  cartaItemsEl.appendChild(practiceBtn);
+
+  if (!anyAffordable) {
+    const restBtn = document.createElement('button');
+    restBtn.type = 'button';
+    restBtn.className = 'carta-item';
+    restBtn.style.background = 'rgba(74, 159, 184, 0.25)';
+    restBtn.innerHTML = `<span>☀️ Pasar al día siguiente para cobrar ingresos</span><span class="carta-item-price">+${formatEur(DAILY_INCOME)}</span>`;
+    restBtn.addEventListener('click', () => {
+      storyProgress.day += 1;
+      storyProgress.wallet = Number((storyProgress.wallet + DAILY_INCOME).toFixed(2));
+      saveStoryProgress();
+      refreshStoryUI();
+      openCartaForBar(barId);
+    });
+    cartaItemsEl.appendChild(restBtn);
+  }
+
+  storyMapModal.classList.remove('open');
+  cartaModal.classList.add('open');
+}
+
+btnStoryMode.addEventListener('click', openStoryMap);
+btnStoryClose.addEventListener('click', () => storyMapModal.classList.remove('open'));
+btnCartaBack.addEventListener('click', () => {
+  cartaModal.classList.remove('open');
+  openStoryMap();
+});
+btnResultMap.addEventListener('click', () => {
+  storyResultModal.classList.remove('open');
+  openStoryMap();
+});
+btnResultRematch.addEventListener('click', () => {
+  storyResultModal.classList.remove('open');
+  if (activeStoryStake) {
+    openCartaForBar(activeStoryStake.barId);
+  } else {
+    startMatch();
+  }
+});
+
 document.querySelectorAll('[data-bar]').forEach((opt) => {
   opt.addEventListener('click', () => {
     const nextStyle = opt.dataset.bar;
+    if (!storyProgress.unlockedBars.includes(nextStyle)) return;
+    isStoryMode = false;
+    activeStoryStake = null;
+    setObstacleDrinkAppearance(null);
     barDropdown.classList.remove('open');
     btnBarMenu.setAttribute('aria-expanded', 'false');
     if (nextStyle === currentBar) return;
@@ -2580,5 +3713,420 @@ function animate() {
   renderer.render(scene, camera);
 }
 
+refreshStoryUI();
 startMatch();
 animate();
+
+function renderIntroProgress() {
+  if (!introProgressBox) return;
+  const beatenCount = storyProgress.beatenBars.length;
+  const totalCount = STORY_ORDER.length;
+  const nextBarId = STORY_ORDER.find((id) => !storyProgress.beatenBars.includes(id));
+  const nextBarName = nextBarId ? `${STORY_BARS[nextBarId].icon} ${STORY_BARS[nextBarId].name}` : '🏆 ¡Barrio completado!';
+  introProgressBox.innerHTML =
+    `<strong>Tu progreso:</strong> 📅 Día ${storyProgress.day} · 💶 ${formatEur(storyProgress.wallet)} · Bares superados: <strong>${beatenCount}/${totalCount}</strong><br>` +
+    `<strong>Siguiente reto:</strong> ${nextBarName}`;
+  if (btnIntroStory) {
+    const hasProgress = storyProgress.day > 1 || beatenCount > 0;
+    btnIntroStory.textContent = hasProgress ? `🗺️ Continuar (Día ${storyProgress.day})` : '🗺️ Comenzar';
+  }
+}
+
+function openIntroModal() {
+  renderIntroProgress();
+  introModal.classList.add('open');
+}
+
+function closeIntroModal() {
+  introModal.classList.remove('open');
+}
+function updateTutorialHand() {
+  if (!tutorialHand) return;
+  if (!tutorialStep || tutorialAwaitingAck || dragMode || isMoving || waitingDrawChoice || roundOver) {
+    tutorialHand.style.display = 'none';
+    return;
+  }
+  tutorialHand.classList.remove('mode-orbit', 'mode-slide', 'mode-pull', 'mode-zoom');
+
+  if (tutorialStep === 1 || tutorialStep === 2) {
+    tutorialHand.style.left = `${Math.round(window.innerWidth * 0.65)}px`;
+    tutorialHand.style.top = `${Math.round(window.innerHeight * 0.48)}px`;
+    tutorialHand.classList.add(tutorialStep === 1 ? 'mode-orbit' : 'mode-zoom');
+    tutorialHand.style.display = 'block';
+    return;
+  }
+
+  if (activeDisc) {
+    const v = new THREE.Vector3(activeDisc.x, DISC_H * 0.8, activeDisc.z);
+    v.project(camera);
+    const sx = (v.x * 0.5 + 0.5) * window.innerWidth;
+    const sy = (-v.y * 0.5 + 0.5) * window.innerHeight;
+    tutorialHand.style.left = `${Math.round(sx)}px`;
+    tutorialHand.style.top = `${Math.round(sy)}px`;
+    tutorialHand.classList.add(tutorialStep === 3 ? 'mode-slide' : 'mode-pull');
+    tutorialHand.style.display = 'block';
+  } else {
+    tutorialHand.style.display = 'none';
+  }
+}
+
+function completeAndAdvanceTutorial(nextStep, totalDelayMs = 850, onBeforeShow = null) {
+  if (tutorialStepTimer) clearTimeout(tutorialStepTimer);
+  if (tutorialHand) tutorialHand.style.display = 'none';
+  if (tutorialCard && tutorialBadge) {
+    tutorialBadge.textContent = '✓ ¡Hecho!';
+    tutorialCard.classList.add('is-done');
+    setTimeout(() => {
+      if (tutorialCard) tutorialCard.classList.add('is-leaving');
+    }, Math.max(220, totalDelayMs - 320));
+  }
+  tutorialStepTimer = setTimeout(() => {
+    tutorialStepTimer = null;
+    if (tutorialCard) tutorialCard.classList.remove('is-done', 'is-leaving');
+    if (onBeforeShow) onBeforeShow();
+    setTutorialStep(nextStep);
+  }, totalDelayMs);
+}
+
+function showTutorialReminder(msg) {
+  if (!tutorialCard || !tutorialText || !tutorialBadge) return;
+  tutorialAwaitingAck = true;
+  if (tutorialHand) tutorialHand.style.display = 'none';
+  if (tutorialTopWrap) tutorialTopWrap.classList.add('is-centered');
+  if (tutorialBackdrop) tutorialBackdrop.classList.add('open');
+  if (tutorialAckRow) tutorialAckRow.style.display = 'flex';
+  if (tutorialActions) tutorialActions.style.display = 'none';
+  tutorialBadge.textContent = '😅 Chicocalla · Perdón…';
+  tutorialText.innerHTML = msg;
+  tutorialCard.style.display = 'flex';
+}
+
+function dockTutorialCard() {
+  tutorialAwaitingAck = false;
+  if (tutorialTopWrap) tutorialTopWrap.classList.remove('is-centered');
+  if (tutorialBackdrop) tutorialBackdrop.classList.remove('open');
+  if (tutorialAckRow) tutorialAckRow.style.display = 'none';
+  if (tutorialStep === 10) {
+    finishRoundByScoring();
+  } else {
+    if (tutorialStep) setTutorialStepCopy(tutorialStep);
+    setTimeout(updateTutorialHand, 40);
+  }
+}
+
+function setTutorialStepCopy(step) {
+  if (!tutorialBadge || !tutorialTitle || !tutorialText) return;
+  if (step === 1) {
+    tutorialBadge.textContent = '😅 Chicocalla · Paso 1 de 10';
+    tutorialTitle.textContent = 'Girar la cámara';
+    tutorialText.innerHTML =
+      'H-hola… soy Iván, bueno, «Chicocalla». No soy muy bueno explicando, pero… si arrastras fuera de la ficha puedes <strong>girar la cámara</strong>. Yo siempre me mareo un poco.<br><br>👇 <strong>Gira un poco la cámara</strong>, porfa.';
+  } else if (step === 2) {
+    tutorialZoomed = false;
+    tutorialBadge.textContent = '😅 Chicocalla · Paso 2 de 10';
+    tutorialTitle.textContent = 'Hacer zoom';
+    tutorialText.innerHTML =
+      'Perdón si molesto… con la <strong>rueda del ratón</strong> (o <strong>pellizcando con dos dedos</strong>) puedes acercar la mesa. Yo casi ni me atrevo a mirar tan de cerca.<br><br>👇 <strong>Haz un poco de zoom</strong> para seguir.';
+  } else if (step === 3) {
+    tutorialMovedDisc = false;
+    const { x: tx, z: tz } = getLaunchCoords('player', 0.55);
+    tutorialSlideTargetX = tx;
+    tutorialTargetGroup.position.set(tx, 0, tz);
+    tutorialTargetRingMat.color.setHex(0xf4c542);
+    tutorialTargetFillMat.color.setHex(0xf4c542);
+    tutorialTargetGroup.visible = true;
+    tutorialBadge.textContent = '😅 Chicocalla · Paso 3 de 10';
+    tutorialTitle.textContent = 'Colocar la ficha';
+    tutorialText.innerHTML =
+      'Manteniendo pulsada tu ficha (o deslizándola lateralmente) la mueves por la <strong>línea de saque</strong>. Seguro que tú la colocas mejor que yo.<br><br>👇 <strong>Llévala al círculo amarillo</strong> y suelta.';
+  } else if (step === 4) {
+    camTravelTarget = { yaw: 0, pitch: 0.62, zoom: 1.0 };
+    if (activeDisc) setDiscLateralX(0);
+    tutorialShotTargetGroup.visible = true;
+    tutorialBadge.textContent = '😅 Chicocalla · Paso 4 de 10';
+    tutorialTitle.textContent = 'Apuntar y tirar';
+    tutorialText.innerHTML =
+      'Ahora arrastra hacia atrás como un tirachinas: el color y el largo marcan la fuerza. Yo siempre me paso o me quedo corto…<br><br>👇 <strong>Deja tu ficha dentro del círculo amarillo</strong>.';
+  } else if (step === 5) {
+    tutorialBadge.textContent = '😅 Chicocalla · Paso 5 de 10';
+    tutorialTitle.textContent = 'Determinar quién empieza (El sorteo)';
+    tutorialText.innerHTML =
+      'Al principio lanzamos <strong>simultáneamente</strong> hacia el boliche. Quien quede más cerca decide quién empieza (yo siempre lo cedo, me da apuro) y luego se recuperan las fichas.<br><br>👇 <strong>Lanza para el sorteo</strong> (seguro que me ganas).';
+  } else if (step === 6) {
+    tutorialBadge.textContent = '😅 Chicocalla · Paso 6 de 10';
+    tutorialTitle.textContent = 'Orden de turnos';
+    tutorialText.innerHTML =
+      'Siempre tira quien tenga su mejor ficha <strong>más lejos del boliche</strong>, hasta superarlo. A mí me toca tirar diez veces seguidas…<br><br>👇 <strong>Acerca una ficha más que la negra</strong> para pasar el turno.';
+  } else if (step === 7) {
+    tutorialBadge.textContent = '😅 Chicocalla · Paso 7 de 10';
+    tutorialTitle.textContent = 'Golpear al contrario';
+    tutorialText.innerHTML =
+      'También puedes <strong>golpear la ficha del rival</strong> para apartarla y quedarte tú más cerca. A mí me da cosa chocarlas, pero funciona.<br><br>👇 <strong>Golpea la ficha negra</strong> y quédate más cerca del boliche.';
+  } else if (step === 8) {
+    tutorialBadge.textContent = '😅 Chicocalla · Paso 8 de 10';
+    tutorialTitle.textContent = 'Fuera de la mesa: Error propio';
+    tutorialText.innerHTML =
+      'Si una ficha toca o cruza la <strong>línea de saque</strong> cuenta como «fuera de la mesa». Si sale <strong>por error propio</strong>, queda <strong>eliminada</strong>… como casi todas las mías.<br><br>👇 <strong>Tira muy fuerte</strong> para sacarla por el borde contrario.';
+  } else if (step === 9) {
+    tutorialBadge.textContent = '😅 Chicocalla · Paso 9 de 10';
+    tutorialTitle.textContent = 'Fuera de la mesa: Ataque rival';
+    tutorialText.innerHTML =
+      'Si sacas una ficha <strong>por ataque rival</strong>, quien la sufre la <strong>recupera en su reserva</strong>. (Y cuidado con sacar el <strong>boliche</strong>: son <strong>5 puntos</strong> para el otro).<br><br>👇 <strong>Golpea la ficha negra</strong> para expulsarla.';
+  } else if (step === 10) {
+    tutorialBadge.textContent = '😅 Chicocalla · Paso 10 de 10';
+    tutorialTitle.textContent = 'Sistema de puntuación';
+    tutorialText.innerHTML =
+      'Al acabar la ronda, solo puntúa quien tenga la ficha más cercana: <strong>1 punto por cada ficha</strong> más cerca que la mejor del rival. Yo nunca paso de uno…<br><br>👀 Mira el recuento: aquí te llevas <strong>2 puntos</strong>.';
+  }
+}
+
+function setTutorialStep(step) {
+  if (rivalToast) rivalToast.classList.remove('visible');
+  tutorialStep = step;
+  if (!tutorialCard || !tutorialText || !tutorialActions) return;
+  tutorialCard.classList.remove('is-done', 'is-leaving');
+  tutorialActions.style.display = 'none';
+  tutorialCard.style.display = 'flex';
+  tutorialAwaitingAck = true;
+  if (tutorialTopWrap) tutorialTopWrap.classList.add('is-centered');
+  if (tutorialBackdrop) tutorialBackdrop.classList.add('open');
+  if (tutorialAckRow) tutorialAckRow.style.display = 'flex';
+  if (tutorialHand) tutorialHand.style.display = 'none';
+  setTutorialStepCopy(step);
+}
+
+function setupTutorialStep7Knock(isRetry = false) {
+  if (aiTimeout) {
+    clearTimeout(aiTimeout);
+    aiTimeout = null;
+  }
+  clearDiscs();
+  elDrawChoice.style.display = 'none';
+  isDrawPhase = false;
+  waitingDrawChoice = false;
+  roundOver = false;
+  isMoving = false;
+  tutorialHitRival = false;
+  reserve = { player: 6, ai: 5 };
+  turn = 'player';
+  discRatio = 0;
+  camTravelTarget = { yaw: 0, pitch: 0.62, zoom: 1.0 };
+
+  const bMesh = createDiscMesh('boliche');
+  discs.push({ x: 0, z: 0, vx: 0, vz: 0, r: BOLICHE_R, mass: 1.8, type: 'boliche', hitBy: null, mesh: bMesh });
+
+  const aMesh = createDiscMesh('ai');
+  const ax = 0.62;
+  const az = -0.14;
+  aMesh.position.set(ax, DISC_H / 2, az);
+  discs.push({ x: ax, z: az, vx: 0, vz: 0, r: DISC_R, mass: 1, type: 'ai', hitBy: 'ai', mesh: aMesh });
+
+  tutorialTargetGroup.position.set(ax, 0, az);
+  tutorialTargetRingMat.color.setHex(0xf4c542);
+  tutorialTargetFillMat.color.setHex(0xf4c542);
+  tutorialTargetGroup.visible = true;
+
+  spawnShooterDisc();
+  elTurn.textContent = 'Tu turno (Tutorial)';
+  if (!isRetry) {
+    updateHUD('Golpea la ficha negra para apartarla del boliche.');
+  } else {
+    setTimeout(updateTutorialHand, 60);
+  }
+}
+
+function setupTutorialStep8SelfOut(isRetry = false) {
+  if (aiTimeout) {
+    clearTimeout(aiTimeout);
+    aiTimeout = null;
+  }
+  clearDiscs();
+  elDrawChoice.style.display = 'none';
+  isDrawPhase = false;
+  waitingDrawChoice = false;
+  roundOver = false;
+  isMoving = false;
+  reserve = { player: 6, ai: 6 };
+  turn = 'player';
+  discRatio = 0;
+  camTravelTarget = { yaw: 0, pitch: 0.62, zoom: 1.0 };
+
+  const bMesh = createDiscMesh('boliche');
+  bMesh.position.set(-1.6, BOLICHE_H / 2, 0);
+  discs.push({ x: -1.6, z: 0, vx: 0, vz: 0, r: BOLICHE_R, mass: 1.8, type: 'boliche', hitBy: null, mesh: bMesh });
+
+  spawnShooterDisc();
+  elTurn.textContent = 'Tu turno (Tutorial)';
+  if (!isRetry) {
+    updateHUD('Lanza con mucha fuerza para cruzar la línea de saque contraria.');
+  } else {
+    setTimeout(updateTutorialHand, 60);
+  }
+}
+
+function setupTutorialStep9RivalOut(isRetry = false) {
+  if (aiTimeout) {
+    clearTimeout(aiTimeout);
+    aiTimeout = null;
+  }
+  clearDiscs();
+  elDrawChoice.style.display = 'none';
+  isDrawPhase = false;
+  waitingDrawChoice = false;
+  roundOver = false;
+  isMoving = false;
+  reserve = { player: 6, ai: 5 };
+  turn = 'player';
+  discRatio = 0;
+  camTravelTarget = { yaw: 0, pitch: 0.62, zoom: 1.0 };
+
+  const bMesh = createDiscMesh('boliche');
+  bMesh.position.set(-1.8, BOLICHE_H / 2, 0);
+  discs.push({ x: -1.8, z: 0, vx: 0, vz: 0, r: BOLICHE_R, mass: 1.8, type: 'boliche', hitBy: null, mesh: bMesh });
+
+  const aMesh = createDiscMesh('ai');
+  const ax = 0;
+  const az = -PLAY_HALF + 0.55;
+  aMesh.position.set(ax, DISC_H / 2, az);
+  discs.push({ x: ax, z: az, vx: 0, vz: 0, r: DISC_R, mass: 1, type: 'ai', hitBy: 'ai', mesh: aMesh });
+
+  tutorialTargetGroup.position.set(ax, 0, az);
+  tutorialTargetRingMat.color.setHex(0xf4c542);
+  tutorialTargetFillMat.color.setHex(0xf4c542);
+  tutorialTargetGroup.visible = true;
+
+  spawnShooterDisc();
+  elTurn.textContent = 'Tu turno (Tutorial)';
+  if (!isRetry) {
+    updateHUD('Golpea la ficha negra para expulsarla fuera de la mesa.');
+  } else {
+    setTimeout(updateTutorialHand, 60);
+  }
+}
+
+function setupTutorialStep10() {
+  if (aiTimeout) {
+    clearTimeout(aiTimeout);
+    aiTimeout = null;
+  }
+  clearDiscs();
+  elDrawChoice.style.display = 'none';
+  isDrawPhase = false;
+  waitingDrawChoice = false;
+  matchScore = { player: 0, ai: 0 };
+  reserve = { player: 0, ai: 0 };
+
+  const bMesh = createDiscMesh('boliche');
+  discs.push({ x: 0, z: 0, vx: 0, vz: 0, r: BOLICHE_R, mass: 1.8, type: 'boliche', hitBy: null, mesh: bMesh });
+
+  const preset = [
+    { type: 'player', x: 0.36, z: 0.52 },
+    { type: 'player', x: -0.64, z: 0.44 },
+    { type: 'ai', x: 0.96, z: -0.82 },
+    { type: 'player', x: -1.38, z: -1.12 },
+  ];
+  preset.forEach((p) => {
+    const m = createDiscMesh(p.type);
+    m.position.set(p.x, DISC_H / 2, p.z);
+    discs.push({ x: p.x, z: p.z, vx: 0, vz: 0, r: DISC_R, mass: 1, type: p.type, hitBy: p.type, mesh: m });
+  });
+
+  setTutorialStep(10);
+}
+
+function setupTutorialStep6() {
+  if (aiTimeout) {
+    clearTimeout(aiTimeout);
+    aiTimeout = null;
+  }
+  clearDiscs();
+  elDrawChoice.style.display = 'none';
+  isDrawPhase = false;
+  waitingDrawChoice = false;
+  roundOver = false;
+  isMoving = false;
+  reserve = { player: 5, ai: 5 };
+  turn = 'player';
+
+  const bMesh = createDiscMesh('boliche');
+  discs.push({ x: 0, z: 0, vx: 0, vz: 0, r: BOLICHE_R, mass: 1.8, type: 'boliche', hitBy: null, mesh: bMesh });
+
+  // Pre-place an AI disc close to the boliche so the rival is currently winning
+  const aMesh = createDiscMesh('ai');
+  const ax = 0.42;
+  const az = -0.62;
+  aMesh.position.set(ax, DISC_H / 2, az);
+  discs.push({ x: ax, z: az, vx: 0, vz: 0, r: DISC_R, mass: 1, type: 'ai', hitBy: 'ai', mesh: aMesh });
+
+  spawnShooterDisc();
+  elTurn.textContent = 'Tu turno (Tutorial)';
+  updateHUD(`${getRivalShortName()} va ganando: acerca una ficha más que la suya.`);
+  setTutorialStep(6);
+}
+
+function startTutorialStep1() {
+  closeIntroModal();
+  isStoryMode = false;
+  activeStoryStake = null;
+  setObstacleDrinkAppearance(null);
+  setBarStyle('girasol');
+  clearDiscs();
+  matchScore = { player: 0, ai: 0 };
+  reserve = { player: 6, ai: 6 };
+  turn = 'player';
+  roundOver = false;
+  isMoving = false;
+  isDrawPhase = false;
+  waitingDrawChoice = false;
+  const bMesh = createDiscMesh('boliche');
+  discs.push({ x: 0, z: 0, vx: 0, vz: 0, r: BOLICHE_R, mass: 1.8, type: 'boliche', hitBy: null, mesh: bMesh });
+  spawnShooterDisc();
+  updateHUD('Tutorial: sigue los pasos en la tarjeta inferior.');
+  setTutorialStep(1);
+}
+
+if (btnOpenIntro) {
+  btnOpenIntro.addEventListener('click', openIntroModal);
+}
+if (btnIntroTutorial) {
+  btnIntroTutorial.addEventListener('click', startTutorialStep1);
+}
+if (btnTutorialAck) {
+  btnTutorialAck.addEventListener('click', dockTutorialCard);
+}
+    if (btnTutorialExit) {
+  btnTutorialExit.addEventListener('click', () => {
+    tutorialStep = 0;
+    tutorialAwaitingAck = false;
+    tutorialTargetGroup.visible = false;
+    tutorialShotTargetGroup.visible = false;
+    if (tutorialTopWrap) tutorialTopWrap.classList.remove('is-centered');
+    if (tutorialBackdrop) tutorialBackdrop.classList.remove('open');
+    updateTutorialHand();
+    if (tutorialCard) tutorialCard.style.display = 'none';
+    openStoryMap();
+  });
+}
+if (btnTutorialStory) {
+  btnTutorialStory.addEventListener('click', () => {
+    tutorialStep = 0;
+    updateTutorialHand();
+    if (tutorialCard) tutorialCard.style.display = 'none';
+    openStoryMap();
+  });
+}
+if (btnIntroStory) {
+  btnIntroStory.addEventListener('click', () => {
+    tutorialStep = 0;
+    updateTutorialHand();
+    if (tutorialCard) tutorialCard.style.display = 'none';
+    closeIntroModal();
+    openStoryMap();
+  });
+}
+openIntroModal();
+try {
+  if (!localStorage.getItem(INTRO_SEEN_KEY)) {
+    introModal.classList.add('open');
+  }
+} catch {}

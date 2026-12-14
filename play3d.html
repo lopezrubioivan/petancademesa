@@ -165,6 +165,7 @@
       cursor: pointer;
     }
     .hud-btn:hover { background: rgba(255, 255, 255, 0.2); }
+    select.hud-btn option { background: #181a1e; color: #f0ede6; }
 
     .bar-menu-wrap {
       position: relative;
@@ -216,6 +217,269 @@
     .bar-opt.active {
       background: var(--boliche);
       color: #ffffff;
+    }
+
+    .bar-opt.locked {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .bar-opt.locked:hover {
+      background: transparent;
+    }
+
+    .wallet-pill {
+      font-size: 0.78rem;
+      font-weight: 700;
+      padding: 4px 9px;
+      border-radius: 999px;
+      background: rgba(244, 197, 66, 0.16);
+      border: 1px solid rgba(244, 197, 66, 0.35);
+      color: #f6d57a;
+      white-space: nowrap;
+    }
+
+    .story-modal-box {
+      max-width: 460px;
+      text-align: left;
+    }
+
+    .story-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+
+    .story-header h2 {
+      margin: 0;
+      font-size: 1.08rem;
+      color: #fff;
+    }
+
+    .story-stats {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      font-size: 0.78rem;
+      color: #cfd5de;
+      margin-bottom: 12px;
+    }
+
+    .story-stat-chip {
+      background: rgba(255, 255, 255, 0.08);
+      border-radius: 999px;
+      padding: 3px 9px;
+    }
+
+    .sg-map-wrap {
+      position: relative;
+      border-radius: 12px;
+      overflow: hidden;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      background: #18201d;
+      margin-bottom: 12px;
+      height: 260px;
+      touch-action: none;
+      cursor: grab;
+      user-select: none;
+    }
+
+    .sg-map-wrap:active {
+      cursor: grabbing;
+    }
+
+    #sg-map-stage {
+      position: absolute;
+      inset: 0;
+      transform-origin: 0 0;
+      will-change: transform;
+    }
+
+    .sg-map-controls {
+      position: absolute;
+      top: 8px;
+      left: 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      z-index: 5;
+    }
+
+    .sg-map-ctrl-btn {
+      width: 28px;
+      height: 28px;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      border-radius: 7px;
+      background: rgba(20, 22, 25, 0.88);
+      color: #f0ede6;
+      font-weight: 700;
+      font-size: 0.95rem;
+      line-height: 1;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .sg-map-ctrl-btn:hover {
+      background: rgba(74, 159, 184, 0.45);
+    }
+
+    .sg-map-img {
+      display: block;
+      width: 100%;
+      height: 100%;
+      object-fit: fill;
+      pointer-events: none;
+    }
+
+    #sg-pins-layer {
+      position: absolute;
+      inset: 0;
+    }
+
+    .sg-icon-pin {
+      position: absolute;
+      transform: translate(-50%, -50%) scale(var(--pin-inv, 1));
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      border: 2px solid #ffffff;
+      background: #2f7d5b;
+      color: #ffffff;
+      font-size: 0.95rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.55);
+      cursor: pointer;
+      position: relative;
+      transition: transform 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .sg-icon-pin.beaten {
+      background: #256348;
+      border-color: #7ee2a8;
+    }
+
+    .sg-icon-pin.locked {
+      background: rgba(34, 38, 44, 0.94);
+      border-color: rgba(255, 255, 255, 0.45);
+      opacity: 0.85;
+    }
+
+    .sg-icon-pin.selected {
+      transform: translate(-50%, -50%) scale(calc(var(--pin-inv, 1) * 1.18));
+      box-shadow: 0 0 0 4px rgba(74, 159, 184, 0.55), 0 6px 16px rgba(0, 0, 0, 0.65);
+    }
+
+    .sg-icon-badge {
+      position: absolute;
+      bottom: -4px;
+      right: -4px;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: #14171a;
+      border: 1px solid rgba(255, 255, 255, 0.35);
+      font-size: 0.62rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .sg-bar-detail {
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 12px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .sg-bar-detail-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .sg-bar-detail-head h3 {
+      margin: 0;
+      font-size: 0.98rem;
+      color: #ffffff;
+    }
+
+    .sg-status-pill {
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: rgba(126, 226, 168, 0.18);
+      color: #8ee8b5;
+      white-space: nowrap;
+    }
+
+    .sg-status-pill.locked {
+      background: rgba(255, 255, 255, 0.1);
+      color: #b4bcc8;
+    }
+
+    .sg-bar-meta {
+      font-size: 0.8rem;
+      color: #c5ccd6;
+      line-height: 1.4;
+    }
+
+    .sg-bar-detail .hud-btn {
+      align-self: flex-start;
+      margin-top: 4px;
+    }
+
+    .carta-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin: 12px 0 14px;
+    }
+
+    .carta-item {
+      appearance: none;
+      width: 100%;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: rgba(255, 255, 255, 0.06);
+      color: #f4f1ea;
+      font-family: inherit;
+      border-radius: 10px;
+      padding: 9px 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      cursor: pointer;
+      text-align: left;
+    }
+
+    .carta-item:hover {
+      background: rgba(74, 159, 184, 0.24);
+      border-color: var(--boliche);
+    }
+
+    .carta-item-price {
+      font-weight: 700;
+      color: #f6d57a;
+      font-size: 0.88rem;
+    }
+
+    .story-rival-box {
+      background: rgba(255, 255, 255, 0.06);
+      border-radius: 10px;
+      padding: 8px 11px;
+      font-size: 0.82rem;
+      color: #d6dce5;
+      margin-bottom: 10px;
     }
 
     .modal-backdrop {
@@ -287,6 +551,328 @@
       .hud-card { padding: 6px 10px; gap: 8px; }
       .score-pair { font-size: 0.82rem; gap: 8px; }
       .status-banner { font-size: 0.8rem; padding: 6px 12px; }
+      .tutorial-top-wrap { top: 96px; }
+    }
+
+    .tutorial-top-wrap {
+      position: fixed;
+      top: 68px;
+      left: 12px;
+      right: 12px;
+      display: flex;
+      justify-content: center;
+      pointer-events: none;
+      z-index: 12;
+      transition: top 0.22s ease;
+    }
+
+    .tutorial-top-wrap.is-centered {
+      top: 0;
+      bottom: 0;
+      align-items: center;
+      gap: 14px;
+      pointer-events: auto;
+      z-index: 26;
+    }
+
+    #tutorial-speaker {
+      display: none;
+      flex-shrink: 0;
+      width: 92px;
+      height: 92px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 30%, #2f433a, #171d1a);
+      border: 3px solid var(--light);
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.6);
+      overflow: hidden;
+      animation: speakerBob 0.75s ease-in-out infinite alternate;
+    }
+
+    .tutorial-top-wrap.is-centered #tutorial-speaker {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    #tutorial-speaker .speaker-mouth {
+      transform-origin: 50px 65px;
+      animation: speakerMouth 0.28s ease-in-out infinite alternate;
+    }
+
+    #tutorial-speaker .speaker-brows {
+      transform-origin: 50px 33px;
+      animation: speakerBrows 1.4s ease-in-out infinite alternate;
+    }
+
+    #tutorial-speaker .speaker-eyes {
+      transform-origin: 50px 43px;
+      animation: speakerBlink 4.4s ease-in-out infinite;
+    }
+
+    @keyframes speakerBob {
+      0% { transform: translateY(0px) rotate(-1.5deg); }
+      100% { transform: translateY(-4px) rotate(1.5deg); }
+    }
+
+    @keyframes speakerMouth {
+      0% { transform: scaleY(0.45); }
+      100% { transform: scaleY(1.2); }
+    }
+
+    @keyframes speakerBrows {
+      0%, 40% { transform: translateY(0px); }
+      100% { transform: translateY(-2.2px); }
+    }
+
+    @keyframes speakerBlink {
+      0%, 92%, 100% { transform: scaleY(1); }
+      95.5% { transform: scaleY(0.08); }
+    }
+
+    #rival-toast {
+      position: fixed;
+      top: 66px;
+      right: 14px;
+      max-width: 340px;
+      display: none;
+      align-items: center;
+      gap: 10px;
+      background: rgba(22, 25, 29, 0.92);
+      backdrop-filter: blur(8px);
+      border: 1.5px solid rgba(216, 169, 110, 0.48);
+      border-radius: 14px;
+      padding: 8px 10px;
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.52);
+      pointer-events: auto;
+      z-index: 15;
+    }
+
+    #rival-toast.visible {
+      display: flex;
+    }
+
+    #rival-toast.minimized {
+      padding: 4px;
+      border-radius: 999px;
+      gap: 0;
+      cursor: pointer;
+    }
+
+    #rival-toast.minimized .rival-toast-body,
+    #rival-toast.minimized #btn-rival-toggle {
+      display: none;
+    }
+
+    .rival-toast-avatar {
+      position: relative;
+      width: 42px;
+      height: 42px;
+      border-radius: 50%;
+      border: 2px solid var(--light);
+      background: radial-gradient(circle at 35% 30%, #2f433a, #171d1a);
+      flex-shrink: 0;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+
+    .rival-unread-dot {
+      position: absolute;
+      top: 1px;
+      right: 1px;
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: #64d98a;
+      border: 1.5px solid #16191d;
+      display: none;
+    }
+
+    #rival-toast.minimized.has-unread .rival-unread-dot {
+      display: block;
+    }
+
+    .rival-toast-body {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .rival-toast-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 2px;
+    }
+
+    .rival-toast-name {
+      font-size: 0.72rem;
+      font-weight: 700;
+      color: var(--light);
+    }
+
+    #btn-rival-toggle {
+      appearance: none;
+      border: none;
+      background: rgba(255, 255, 255, 0.1);
+      color: #d6dce5;
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      font-size: 0.8rem;
+      line-height: 1;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    #btn-rival-toggle:hover {
+      background: rgba(255, 255, 255, 0.22);
+    }
+
+    .rival-toast-msg {
+      font-size: 0.8rem;
+      line-height: 1.35;
+      color: #e6eaf0;
+    }
+
+    .tutorial-top-wrap.is-centered #tutorial-card {
+      position: relative;
+      background: rgba(24, 28, 32, 0.96);
+      box-shadow: 0 20px 48px rgba(0, 0, 0, 0.68);
+      border: 2px solid rgba(216, 169, 110, 0.55);
+      border-radius: 16px;
+    }
+
+    .tutorial-top-wrap.is-centered #tutorial-card::before {
+      content: '';
+      position: absolute;
+      left: -12px;
+      top: 50%;
+      transform: translateY(-50%);
+      border-top: 9px solid transparent;
+      border-bottom: 9px solid transparent;
+      border-right: 12px solid rgba(216, 169, 110, 0.55);
+    }
+
+    @media (max-width: 640px) {
+      .tutorial-top-wrap.is-centered {
+        flex-direction: column;
+        justify-content: center;
+        gap: 10px;
+      }
+      .tutorial-top-wrap.is-centered #tutorial-card::before {
+        left: 50%;
+        top: -12px;
+        transform: translateX(-50%);
+        border-left: 9px solid transparent;
+        border-right: 9px solid transparent;
+        border-top: none;
+        border-bottom: 12px solid rgba(216, 169, 110, 0.55);
+      }
+    }
+
+    #tutorial-card {
+      transition: opacity 0.28s ease, transform 0.28s ease, border-color 0.25s ease, box-shadow 0.25s ease;
+    }
+
+    #tutorial-card.is-done {
+      border-color: rgba(100, 217, 138, 0.75);
+      box-shadow: 0 0 0 3px rgba(100, 217, 138, 0.22), 0 12px 28px rgba(0, 0, 0, 0.45);
+    }
+
+    #tutorial-card.is-done #tutorial-badge {
+      background: rgba(45, 138, 86, 0.9);
+      color: #ffffff;
+    }
+
+    #tutorial-card.is-leaving {
+      opacity: 0;
+      transform: translateY(-14px) scale(0.96);
+    }
+
+    #tutorial-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(10, 12, 14, 0.48);
+      backdrop-filter: blur(2px);
+      display: none;
+      z-index: 25;
+    }
+
+    #tutorial-backdrop.open {
+      display: block;
+    }
+
+    #tutorial-hand {
+      position: fixed;
+      width: 58px;
+      height: 58px;
+      pointer-events: none;
+      z-index: 14;
+      display: none;
+      transform: translate(-50%, -50%);
+      filter: drop-shadow(0 6px 14px rgba(0, 0, 0, 0.65));
+    }
+
+    #tutorial-hand img {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    #tutorial-hand::after {
+      content: '';
+      position: absolute;
+      inset: 8px;
+      border-radius: 50%;
+      border: 2px solid rgba(252, 251, 248, 0.75);
+      animation: handPulse 1.5s ease-out infinite;
+    }
+
+    #tutorial-hand.mode-orbit {
+      animation: handDragOrbit 1.9s ease-in-out infinite;
+    }
+
+    #tutorial-hand.mode-slide {
+      animation: handDragSlide 1.8s ease-in-out infinite;
+    }
+
+    #tutorial-hand.mode-pull {
+      animation: handDragPull 1.8s ease-in-out infinite;
+    }
+
+    #tutorial-hand.mode-zoom {
+      animation: handZoomPulse 1.6s ease-in-out infinite;
+    }
+
+    @keyframes handZoomPulse {
+      0%, 100% { transform: translate(-50%, -50%) scale(0.88); opacity: 0.9; }
+      50% { transform: translate(-50%, -50%) scale(1.18); opacity: 1; }
+    }
+
+    @keyframes handPulse {
+      0% { transform: scale(0.8); opacity: 0.9; }
+      100% { transform: scale(1.65); opacity: 0; }
+    }
+
+    @keyframes handDragOrbit {
+      0%, 100% { transform: translate(-50%, -50%) translateX(-22px); opacity: 0.95; }
+      50% { transform: translate(-50%, -50%) translateX(26px); opacity: 1; }
+    }
+
+    @keyframes handDragSlide {
+      0%, 100% { transform: translate(-50%, -50%) translateX(-28px); opacity: 0.95; }
+      50% { transform: translate(-50%, -50%) translateX(28px); opacity: 1; }
+    }
+
+    @keyframes handDragPull {
+      0%, 100% { transform: translate(-50%, -50%) translateY(0px); opacity: 0.95; }
+      55% { transform: translate(-50%, -50%) translateY(52px); opacity: 1; }
     }
   </style>
 </head>
@@ -296,6 +882,7 @@
   <div class="hud-top">
     <div class="hud-card">
       <a href="instrucciones.html" class="back-link">← Instrucciones</a>
+      <button type="button" class="hud-btn" id="btn-open-intro" title="Ver introducción del juego" style="padding: 4px 8px;">❓</button>
       <span class="turn-badge" id="hud-turn">Tu turno (Claras)</span>
     </div>
 
@@ -306,22 +893,99 @@
           <div class="disc-pips" id="pips-player"></div>
         </div>
         <div class="team-score-box" title="Sólido: en reserva · Aro blanco: en mesa · Rojo: eliminada">
-          <span><span class="dot dot-dark"></span>IA: <strong id="score-ai">0</strong></span>
+          <span><span class="dot dot-dark"></span><span id="label-ai">Iván</span>: <strong id="score-ai">0</strong></span>
           <div class="disc-pips" id="pips-ai"></div>
         </div>
       </div>
-      <button type="button" class="hud-btn" id="btn-obstacle" title="Activar o quitar el vaso de café">☕ Café: Sí</button>
+      <button type="button" class="hud-btn" id="btn-story-mode" style="background: rgba(74, 159, 184, 0.35);">🗺️ Historia</button>
+      <span class="wallet-pill" id="hud-wallet" title="Día actual y cartera para pagar rondas (+3,00 €/día)">📅 Día 1 · 💶 15,00 €</span>
+      <select id="select-win-score" class="hud-btn" title="Puntos para ganar la partida (modo pruebas)" aria-label="Puntos para ganar">
+        <option value="11" selected>🏆 A 11 pts</option>
+        <option value="5">🏆 A 5 pts</option>
+        <option value="3">🏆 A 3 pts</option>
+        <option value="1">🏆 A 1 pt</option>
+      </select>
       <button type="button" class="hud-btn" id="btn-restart-match">Reiniciar partida</button>
       <div class="bar-menu-wrap">
-        <button type="button" class="hud-btn" id="btn-bar-menu" aria-expanded="false" aria-controls="bar-dropdown" title="Cambiar de bar">☰ 🌻 El Girasol</button>
+        <button type="button" class="hud-btn" id="btn-bar-menu" aria-expanded="false" aria-controls="bar-dropdown" title="Cambiar de bar (Partida libre)">☰ 🌻 El Girasol</button>
         <div class="bar-dropdown" id="bar-dropdown" role="menu">
           <button type="button" class="bar-opt active" data-bar="girasol" role="menuitem"><span>🌻 El Girasol</span></button>
-          <button type="button" class="bar-opt" data-bar="raco" role="menuitem"><span>🍺 El Racó</span></button>
-          <button type="button" class="bar-opt" data-bar="stone" role="menuitem"><span>🪨 Terraza Piedra</span></button>
-          <button type="button" class="bar-opt" data-bar="metal" role="menuitem"><span>🪩 Aluminio de Bar</span></button>
-          <button type="button" class="bar-opt" data-bar="wood" role="menuitem"><span>🪵 Madera Rústica</span></button>
-          <button type="button" class="bar-opt" data-bar="mosaic" role="menuitem"><span>🎨 Mosaico Redonda</span></button>
+          <button type="button" class="bar-opt locked" data-bar="raco" role="menuitem" disabled title="Gana en El Girasol (Modo Historia) para desbloquear"><span>🍺 El Racó</span><span>🔒</span></button>
         </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="tutorial-hand" aria-hidden="true">
+    <img src="assets/hand-emblem.svg" alt="" />
+  </div>
+
+  <div id="rival-toast" class="visible" aria-live="polite">
+    <div class="rival-toast-avatar" id="rival-toast-avatar" title="Mostrar / ocultar diálogo del rival">
+      <span class="rival-unread-dot" aria-hidden="true"></span>
+    </div>
+    <div class="rival-toast-body">
+      <div class="rival-toast-head">
+        <div class="rival-toast-name" id="rival-toast-name">Iván "Chicocalla"</div>
+        <button type="button" id="btn-rival-toggle" title="Minimizar diálogo" aria-label="Minimizar diálogo">−</button>
+      </div>
+      <div class="rival-toast-msg" id="rival-toast-msg"></div>
+    </div>
+  </div>
+
+  <div id="tutorial-backdrop" aria-hidden="true"></div>
+  <div class="tutorial-top-wrap" id="tutorial-top-wrap">
+    <div id="tutorial-speaker" aria-hidden="true">
+      <svg viewBox="0 0 100 100" width="92" height="92" xmlns="http://www.w3.org/2000/svg">
+        <!-- Shoulders -->
+        <path d="M18 98 Q24 76 50 76 Q76 76 82 98 Z" fill="#2d3237"/>
+        <!-- Ears -->
+        <ellipse cx="29" cy="50" rx="3.8" ry="6.6" fill="#dba47e"/>
+        <ellipse cx="71" cy="50" rx="3.8" ry="6.6" fill="#dba47e"/>
+        <ellipse cx="29.3" cy="50.5" rx="1.8" ry="3.4" fill="#c78c68"/>
+        <ellipse cx="70.7" cy="50.5" rx="1.8" ry="3.4" fill="#c78c68"/>
+        <!-- Face (narrower, flatter/less oval forehead) -->
+        <path d="M29.5 48 C29.5 28 33.5 21 50 21 C66.5 21 70.5 28 70.5 48 C70.5 67 62 77 50 77 C38 77 29.5 67 29.5 48 Z" fill="#e8bc96"/>
+        <!-- Tousled black hair -->
+        <path d="M29 40 C27.5 23 32 13 42 12 C49 8 58 10 64 13 C71 17 72.5 26 71 40 C69 27 64 22 50 22 C36 22 31 27 29 40 Z" fill="#1d1a19"/>
+        <path d="M36 15 Q48 7 63 14 Q55 12 45 14 Z" fill="#2b2725"/>
+        <!-- Unified convex / inverted-V thick eyebrows (animated) -->
+        <g class="speaker-brows">
+          <path d="M30 36 Q39 30 47 32" fill="none" stroke="#241e1a" stroke-width="3.8" stroke-linecap="round"/>
+          <path d="M53 32 Q61 30 70 36" fill="none" stroke="#241e1a" stroke-width="3.8" stroke-linecap="round"/>
+        </g>
+        <!-- Eyes with sporadic blink -->
+        <g class="speaker-eyes">
+          <ellipse cx="39.5" cy="43" rx="4.4" ry="3.8" fill="#ffffff"/>
+          <ellipse cx="60.5" cy="43" rx="4.4" ry="3.8" fill="#ffffff"/>
+          <circle cx="39.5" cy="43" r="2.2" fill="#1b1816"/>
+          <circle cx="60.5" cy="43" r="2.2" fill="#1b1816"/>
+        </g>
+        <!-- Black rectangular glasses -->
+        <rect x="32" y="38" width="15" height="10.5" rx="3" fill="none" stroke="#15171a" stroke-width="2.6"/>
+        <rect x="53" y="38" width="15" height="10.5" rx="3" fill="none" stroke="#15171a" stroke-width="2.6"/>
+        <line x1="47" y1="42.5" x2="53" y2="42.5" stroke="#15171a" stroke-width="2.4"/>
+        <!-- Salt-and-pepper beard -->
+        <path d="M29.5 51 Q31.5 78 50 80 Q68.5 78 70.5 51 Q62 60 50 60 Q38 60 29.5 51 Z" fill="#48423e"/>
+        <path d="M40 70 Q50 78 60 70 Q55 76 50 76 Q45 76 40 70 Z" fill="#8e8984" opacity="0.85"/>
+        <!-- Big triangular warmer-toned nose -->
+        <path d="M50 42 L56.5 55 Q50 57.5 43.5 55 Z" fill="#d68b6c" stroke="#c3795b" stroke-width="0.6" stroke-linejoin="round"/>
+        <!-- Animated talking mouth -->
+        <ellipse class="speaker-mouth" cx="50" cy="65" rx="6" ry="3.8" fill="#231815"/>
+      </svg>
+    </div>
+    <div class="hud-card" id="tutorial-card" style="display: none; max-width: 460px; flex-direction: column; align-items: stretch; gap: 6px; padding: 10px 14px;">
+      <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px;">
+        <span class="turn-badge" id="tutorial-badge">🎓 Tutorial · Paso 1</span>
+        <button type="button" class="hud-btn" id="btn-tutorial-exit" style="padding: 3px 9px; font-size: 0.75rem;">Salir</button>
+      </div>
+      <div id="tutorial-title" style="font-weight: 700; font-size: 0.94rem; color: #fff;">Determinar quién empieza</div>
+      <div id="tutorial-text" style="font-size: 0.82rem; line-height: 1.45; color: #dde2ea;"></div>
+      <div id="tutorial-ack-row" style="display: none; justify-content: flex-end; gap: 8px; margin-top: 4px;">
+        <button type="button" class="hud-btn" id="btn-tutorial-ack" style="background: var(--boliche);">¡Vamos!</button>
+      </div>
+      <div id="tutorial-actions" style="display: none; justify-content: flex-end; gap: 8px; margin-top: 2px;">
+        <button type="button" class="hud-btn" id="btn-tutorial-story" style="background: var(--boliche);">🗺️ Ir al Modo Historia</button>
       </div>
     </div>
   </div>
@@ -329,10 +993,26 @@
   <div class="hud-bottom">
     <div class="hud-card" id="draw-choice" style="display: none;">
       <span style="font-size: 0.85rem; font-weight: 600;">¡Quedaste más cerca! ¿Quién empieza?</span>
-      <button type="button" class="hud-btn" id="btn-choose-ai" style="background: var(--boliche);">Ceder a la IA (habitual)</button>
+      <button type="button" class="hud-btn" id="btn-choose-ai" style="background: var(--boliche);">Ceder al rival (habitual)</button>
       <button type="button" class="hud-btn" id="btn-choose-player">Empiezo yo</button>
     </div>
-    <div class="status-banner" id="hud-msg">Mantén pulsada la ficha (o deslízala lateralmente) para moverla · Arrastra hacia atrás para lanzar.</div>
+  </div>
+
+  <div class="modal-backdrop" id="intro-modal" role="dialog" aria-modal="true" aria-labelledby="intro-title">
+    <div class="modal-box story-modal-box">
+      <div class="story-header">
+        <h2 id="intro-title">🪵 San Gabriel · Ruta de Bares</h2>
+      </div>
+      <div style="font-size: 0.88rem; line-height: 1.55; color: #dde2ea; display: flex; flex-direction: column; gap: 9px; margin-bottom: 14px;">
+        <div>Acabas de llegar al barrio de <strong>San Gabriel</strong>, donde las partidas en las terrazas se deciden ficha a ficha y bajo una única regla: <strong>el que pierde paga la ronda</strong>.</div>
+        <div>Con tus <strong>3,00 € diarios</strong> en el bolsillo, tendrás que sentarte frente a los habituales de cada bar, pedir de la carta y ganarte el respeto del barrio para abrirte paso por el mapa.</div>
+        <div id="intro-progress-box" class="story-rival-box" style="margin: 2px 0 0;"></div>
+      </div>
+      <div class="modal-actions" style="flex-wrap: wrap;">
+        <button type="button" class="hud-btn" id="btn-intro-tutorial">🎓 Jugar tutorial</button>
+        <button type="button" class="hud-btn" id="btn-intro-story" style="background: var(--boliche);">🗺️ Continuar</button>
+      </div>
+    </div>
   </div>
 
   <div class="modal-backdrop" id="confirm-bar-modal" role="dialog" aria-modal="true" aria-labelledby="confirm-bar-text">
@@ -345,6 +1025,52 @@
     </div>
   </div>
 
+  <div class="modal-backdrop" id="story-map-modal" role="dialog" aria-modal="true" aria-labelledby="story-map-title">
+    <div class="modal-box story-modal-box">
+      <div class="story-header">
+        <h2 id="story-map-title">🗺️ Ruta de San Gabriel</h2>
+        <button type="button" class="hud-btn" id="btn-story-close">Cerrar</button>
+      </div>
+      <div class="story-stats" id="story-stats"></div>
+      <div class="sg-map-wrap" id="sg-map-wrap">
+        <div id="sg-map-stage">
+          <img src="assets/sangabriel-map.svg" alt="Plano vectorial de San Gabriel, Alicante" class="sg-map-img" />
+          <div id="sg-pins-layer"></div>
+        </div>
+        <div class="sg-map-controls">
+          <button type="button" class="sg-map-ctrl-btn" id="btn-map-zoom-in" title="Acercar">+</button>
+          <button type="button" class="sg-map-ctrl-btn" id="btn-map-zoom-out" title="Alejar">−</button>
+          <button type="button" class="sg-map-ctrl-btn" id="btn-map-reset" title="Centrar mapa">⌖</button>
+        </div>
+      </div>
+      <div class="sg-bar-detail" id="sg-bar-detail">
+        <div class="sg-bar-meta">Toca un icono en el mapa de San Gabriel para ver los detalles del bar.</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="carta-modal" role="dialog" aria-modal="true" aria-labelledby="carta-title">
+    <div class="modal-box story-modal-box">
+      <div class="story-header">
+        <h2 id="carta-title">📋 La Carta</h2>
+        <button type="button" class="hud-btn" id="btn-carta-back">← Mapa</button>
+      </div>
+      <div class="story-rival-box" id="carta-rival-info"></div>
+      <div class="carta-list" id="carta-items"></div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="story-result-modal" role="dialog" aria-modal="true" aria-labelledby="story-result-title">
+    <div class="modal-box">
+      <h2 id="story-result-title" style="margin: 0 0 8px; font-size: 1.08rem; color: #fff;">Fin de partida</h2>
+      <p id="story-result-text"></p>
+      <div class="modal-actions">
+        <button type="button" class="hud-btn" id="btn-result-map">Ver mapa</button>
+        <button type="button" class="hud-btn" id="btn-result-rematch" style="background: var(--boliche);">Jugar otra</button>
+      </div>
+    </div>
+  </div>
+
   <script type="importmap">
     {
       "imports": {
@@ -353,6 +1079,6 @@
       }
     }
   </script>
-  <script type="module" src="js/play3d.js?v=51"></script>
+  <script type="module" src="js/play3d.js?v=85"></script>
 </body>
 </html>
