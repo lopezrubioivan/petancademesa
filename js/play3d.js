@@ -56,12 +56,16 @@ const btnResultRematch = document.getElementById('btn-result-rematch');
 const introModal = document.getElementById('intro-modal');
 const btnOpenIntro = document.getElementById('btn-open-intro');
 const btnIntroTutorial = document.getElementById('btn-intro-tutorial');
+const btnIntroAdvanced = document.getElementById('btn-intro-advanced');
 const btnIntroStory = document.getElementById('btn-intro-story');
 const introProgressBox = document.getElementById('intro-progress-box');
 const tutorialCard = document.getElementById('tutorial-card');
 const tutorialTopWrap = document.getElementById('tutorial-top-wrap');
 const tutorialBackdrop = document.getElementById('tutorial-backdrop');
 const tutorialAckRow = document.getElementById('tutorial-ack-row');
+const btnTutorialSolve = document.getElementById('btn-tutorial-solve');
+const btnTutorialSolveTop = document.getElementById('btn-tutorial-solve-top');
+let isAdvDemoShot = false;
 const btnTutorialAck = document.getElementById('btn-tutorial-ack');
 const tutorialBadge = document.getElementById('tutorial-badge');
 const tutorialTitle = document.getElementById('tutorial-title');
@@ -471,7 +475,7 @@ function getRivalPortraitSVG(size = 92, barId = currentBar) {
 }
 
 function updateRivalPortraits() {
-  const rId = getRivalBarId();
+  const rId = tutorialStep >= 101 ? 'noupinet' : tutorialStep >= 1 ? 'girasol' : getRivalBarId();
   const speaker = document.getElementById('tutorial-speaker');
   if (speaker) speaker.innerHTML = getRivalPortraitSVG(92, rId);
   if (rivalToastAvatar) {
@@ -666,6 +670,7 @@ function renderSanGabrielMarkers() {
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.className = cls;
+    btn.dataset.barPin = id;
     btn.style.left = `${leftPct.toFixed(2)}%`;
     btn.style.top = `${topPct.toFixed(2)}%`;
     btn.title = bar.name;
@@ -749,20 +754,89 @@ function buildCartaButtons(container, barId, rivalItem, onAfterSelect) {
   });
   container.appendChild(practiceBtn);
 
+const DAY_QUIPS = [
+  {
+    barId: 'girasol',
+    text: '<strong>Nico:</strong> «Buenos días… he abierto la terraza un poco antes por si querías echar otra, pero sin presión, ¿eh?»',
+  },
+  {
+    barId: 'raco',
+    text: '<strong>Curtis:</strong> «Otro día en San Gabriel, colega. Huele a café recién molido y a guion de novela negra.»',
+  },
+  {
+    barId: 'noupinet',
+    text: '<strong>Sercongo:</strong> «¡Arriba ese ánimo, nuevo día en la mesa! Hoy toca remontar con estrategia pura, ¡Tocotó!»',
+  },
+  {
+    barId: 'girasol',
+    text: '<strong>Nico:</strong> «Hoy me he tomado dos cafés solos, así que igual acierto alguna… o me tiembla el pulso el doble.»',
+  },
+  {
+    barId: 'raco',
+    text: '<strong>Curtis:</strong> «Con tres euros en el bolsillo y buen pulso se conquista cualquier barra del barrio, tronco.»',
+  },
+  {
+    barId: 'noupinet',
+    text: '<strong>Sercongo:</strong> «He estado repasando ángulos toda la noche… ¡venga, a ver qué ronda nos echamos hoy!»',
+  },
+];
+
+let dayQuipIdx = 0;
+let dayTransitionActive = false;
+
+function passToNextDay(barId) {
+  if (dayTransitionActive) return;
+  dayTransitionActive = true;
+  const overlay = document.getElementById('day-transition-overlay');
+  const titleEl = document.getElementById('day-transition-title');
+  const subEl = document.getElementById('day-transition-sub');
+  const avatarEl = document.getElementById('day-transition-avatar');
+  const msgEl = document.getElementById('day-transition-msg');
+
+  storyProgress.day += 1;
+  storyProgress.wallet = Number((storyProgress.wallet + DAILY_INCOME).toFixed(2));
+  saveStoryProgress();
+
+  const quip = DAY_QUIPS[dayQuipIdx % DAY_QUIPS.length];
+  dayQuipIdx += 1;
+
+  if (!overlay) {
+    refreshStoryUI();
+    selectMapBar(barId);
+    if (cartaModal.classList.contains('open')) openCartaForBar(barId);
+    dayTransitionActive = false;
+    return;
+  }
+
+  if (titleEl) titleEl.textContent = `☀️ Día ${storyProgress.day} en San Gabriel`;
+  if (subEl) subEl.textContent = `+${formatEur(DAILY_INCOME)} en tu cartera (Saldo: ${formatEur(storyProgress.wallet)})`;
+  if (avatarEl) avatarEl.innerHTML = getRivalPortraitSVG(84, quip.barId);
+  if (msgEl) msgEl.innerHTML = quip.text;
+
+  overlay.classList.add('open');
+
+  const finish = () => {
+    overlay.removeEventListener('click', finish);
+    refreshStoryUI();
+    selectMapBar(barId);
+    if (cartaModal.classList.contains('open')) openCartaForBar(barId);
+    overlay.classList.remove('open');
+    setTimeout(() => {
+      dayTransitionActive = false;
+    }, 460);
+  };
+
+  overlay.addEventListener('click', finish);
+  setTimeout(finish, 2100);
+}
+
   if (!anyAffordable) {
     const restBtn = document.createElement('button');
     restBtn.type = 'button';
     restBtn.className = 'carta-item';
     restBtn.style.background = 'rgba(74, 159, 184, 0.25)';
     restBtn.innerHTML = `<span>☀️ Pasar al día siguiente para cobrar ingresos</span><span class="carta-item-price">+${formatEur(DAILY_INCOME)}</span>`;
-    restBtn.addEventListener('click', () => {
-      storyProgress.day += 1;
-      storyProgress.wallet = Number((storyProgress.wallet + DAILY_INCOME).toFixed(2));
-      saveStoryProgress();
-      refreshStoryUI();
-      selectMapBar(barId);
-      if (cartaModal.classList.contains('open')) openCartaForBar(barId);
-    });
+    restBtn.addEventListener('click', () => passToNextDay(barId));
     container.appendChild(restBtn);
   }
 }
@@ -2885,6 +2959,171 @@ function finishRoundByScoring() {
 
 let aiPrep = null;
 
+function simulateSercongoCandidate(endRatio, targetX, targetZ, speedScale) {
+  const start = getLaunchCoords('ai', endRatio);
+  const dx = targetX - start.x;
+  const dz = targetZ - start.z;
+  const dist = Math.hypot(dx, dz) || 1;
+  const v0 = dist * (1 - FRICTION) * speedScale;
+
+  const sim = discs.map((d) => ({
+    x: d.x,
+    z: d.z,
+    vx: 0,
+    vz: 0,
+    r: d.r,
+    mass: d.mass,
+    type: d.type,
+    alive: true,
+    isShooter: false,
+  }));
+  const shooter = {
+    x: start.x,
+    z: start.z,
+    vx: (dx / dist) * v0,
+    vz: (dz / dist) * v0,
+    r: DISC_R,
+    mass: 1,
+    type: 'ai',
+    alive: true,
+    isShooter: true,
+  };
+  sim.push(shooter);
+
+  const subFriction = Math.pow(FRICTION, 0.5);
+  for (let step = 0; step < 90; step++) {
+    let moving = false;
+    for (let s = 0; s < 2; s++) {
+      for (const d of sim) {
+        if (!d.alive) continue;
+        d.x += d.vx * 0.5;
+        d.z += d.vz * 0.5;
+        d.vx *= subFriction;
+        d.vz *= subFriction;
+        if (Math.hypot(d.vx, d.vz) > 0.008) moving = true;
+        const off = isRoundTable ? Math.hypot(d.x, d.z) > HALF : Math.abs(d.x) > HALF || Math.abs(d.z) > HALF;
+        if (off) {
+          d.alive = false;
+          d.vx = 0;
+          d.vz = 0;
+        }
+      }
+      for (let i = 0; i < sim.length; i++) {
+        const a = sim[i];
+        if (!a.alive) continue;
+        for (let j = i + 1; j < sim.length; j++) {
+          const b = sim[j];
+          if (!b.alive) continue;
+          const cdx = b.x - a.x;
+          const cdz = b.z - a.z;
+          const cdist = Math.hypot(cdx, cdz);
+          const minD = a.r + b.r;
+          if (cdist > 0 && cdist < minD) {
+            const nx = cdx / cdist;
+            const nz = cdz / cdist;
+            const ov = minD - cdist;
+            const tm = a.mass + b.mass;
+            a.x -= nx * ov * (b.mass / tm);
+            a.z -= nz * ov * (b.mass / tm);
+            b.x += nx * ov * (a.mass / tm);
+            b.z += nz * ov * (a.mass / tm);
+            const rvx = a.vx - b.vx;
+            const rvz = a.vz - b.vz;
+            const rv = rvx * nx + rvz * nz;
+            if (rv > 0) {
+              const imp = (1.68 * rv) / tm;
+              a.vx -= imp * b.mass * nx;
+              a.vz -= imp * b.mass * nz;
+              b.vx += imp * a.mass * nx;
+              b.vz += imp * a.mass * nz;
+            }
+          }
+        }
+      }
+    }
+    if (!moving) break;
+  }
+
+  const bol = sim.find((d) => d.type === 'boliche');
+  if (!bol || !bol.alive || isOutsideSaque(bol)) return -100;
+
+  const pAlive = sim.filter((d) => d.type === 'player' && d.alive && !isOutsideSaque(d));
+  const aAlive = sim.filter((d) => d.type === 'ai' && d.alive && !isOutsideSaque(d));
+  const bestP = pAlive.length ? Math.min(...pAlive.map((d) => Math.hypot(d.x - bol.x, d.z - bol.z))) : 5.0;
+  const bestA = aAlive.length ? Math.min(...aAlive.map((d) => Math.hypot(d.x - bol.x, d.z - bol.z))) : 5.0;
+  const shooterAlive = shooter.alive && !isOutsideSaque(shooter);
+
+  let score = (bestP - bestA) * 3.0;
+  if (bestA < bestP) score += 2.5;
+  if (!shooterAlive) score -= 2.2;
+  // Bonus for knocking player discs out or far away, and tucking behind boliche
+  score += (discs.filter((d) => d.type === 'player').length - pAlive.length) * 1.4;
+  if (shooterAlive && shooter.z < bol.z && Math.abs(shooter.x - bol.x) < 0.75) score += 0.65;
+  return score;
+}
+
+function chooseSercongoShot(boliche, pDiscs, closestPlayer, aiCfg) {
+  const candidateRatios = [-0.78, -0.4, 0, 0.4, 0.78];
+
+  // 1. Always evaluate displacing threatening rival discs + caroming into good position
+  if (pDiscs.length) {
+    const sortedP = [...pDiscs]
+      .sort((a, b) => distToBoliche(a, boliche) - distToBoliche(b, boliche))
+      .slice(0, 2);
+    const cutOffsets = [0, -0.35 * DISC_R, 0.35 * DISC_R, -0.6 * DISC_R, 0.6 * DISC_R];
+    const speeds = [1.35, 1.62];
+
+    let bestPlan = null;
+    for (const targetP of sortedP) {
+      if (distToBoliche(targetP, boliche) > 2.8) continue;
+      for (const ratio of candidateRatios) {
+        const launch = getLaunchCoords('ai', ratio);
+        const bdx = targetP.x - launch.x;
+        const bdz = targetP.z - launch.z;
+        const blen = Math.hypot(bdx, bdz) || 1;
+        const perpX = -bdz / blen;
+        const perpZ = bdx / blen;
+
+        for (const off of cutOffsets) {
+          const tx = targetP.x + perpX * off;
+          const tz = targetP.z + perpZ * off;
+          for (const spd of speeds) {
+            const sc = simulateSercongoCandidate(ratio, tx, tz, spd);
+            if (!bestPlan || sc > bestPlan.score) {
+              bestPlan = {
+                score: sc,
+                endRatio: ratio,
+                targetX: tx + (Math.random() - 0.5) * aiCfg.spread * 0.15,
+                targetZ: tz + (Math.random() - 0.5) * aiCfg.spread * 0.15,
+                speedScale: spd + (Math.random() - 0.5) * aiCfg.speedJitter,
+              };
+            }
+          }
+        }
+      }
+    }
+    if (bestPlan && bestPlan.score > 0.2) return bestPlan;
+  }
+
+  // 2. Fallback draw: tuck behind a rival disc or behind the boliche to complicate player's shot
+  let drawX = boliche.x + (Math.random() > 0.5 ? 0.36 : -0.36);
+  let drawZ = boliche.z - 0.54;
+  if (pDiscs.length) {
+    const shield = closestPlayer || pDiscs[0];
+    if (distToBoliche(shield, boliche) < 2.5) {
+      drawX = shield.x + (boliche.x - shield.x) * 0.25;
+      drawZ = shield.z - 0.6;
+    }
+  }
+  const endRatio = candidateRatios[Math.floor(Math.random() * candidateRatios.length)];
+  return {
+    endRatio,
+    targetX: drawX + (Math.random() - 0.5) * aiCfg.spread * 0.25,
+    targetZ: drawZ + (Math.random() - 0.5) * aiCfg.spread * 0.25,
+    speedScale: 1.0 + (Math.random() - 0.5) * aiCfg.speedJitter,
+  };
+}
+
 function beginAIPrep() {
   if (roundOver || turn !== 'ai' || !activeDisc) return;
 
@@ -2894,22 +3133,26 @@ function beginAIPrep() {
     ? pDiscs.reduce((best, d) => (distToBoliche(d, boliche) < distToBoliche(best, boliche) ? d : best))
     : null;
 
-  const aiCfg = (STORY_BARS[getDifficultyBarId()] && STORY_BARS[getDifficultyBarId()].ai) || {
+  const diffId = getDifficultyBarId();
+  const aiCfg = (STORY_BARS[diffId] && STORY_BARS[diffId].ai) || {
     spread: 0.55,
     knockChance: 0.45,
     knockThreshold: 0.7,
     speedJitter: 0.08,
   };
 
-  const endRatio = (Math.random() - 0.5) * 1.2;
-  const nudge = (Math.random() > 0.5 ? 1 : -1) * (0.25 + Math.random() * 0.25);
-  const midRatio = Math.max(-1.0, Math.min(1.0, endRatio + nudge));
-
+  let endRatio = (Math.random() - 0.5) * 1.2;
   let targetX = boliche.x + (Math.random() - 0.5) * aiCfg.spread;
   let targetZ = boliche.z + (Math.random() - 0.5) * aiCfg.spread;
   let speedScale = 1 + (Math.random() - 0.5) * aiCfg.speedJitter;
 
-  if (
+  if (diffId === 'noupinet') {
+    const plan = chooseSercongoShot(boliche, pDiscs, closestPlayer, aiCfg);
+    endRatio = plan.endRatio;
+    targetX = plan.targetX;
+    targetZ = plan.targetZ;
+    speedScale = plan.speedScale;
+  } else if (
     closestPlayer &&
     distToBoliche(closestPlayer, boliche) < aiCfg.knockThreshold &&
     Math.random() < aiCfg.knockChance
@@ -2919,6 +3162,9 @@ function beginAIPrep() {
     targetZ = closestPlayer.z + (Math.random() - 0.5) * knockErr;
     speedScale = 1.18 + (Math.random() - 0.5) * (aiCfg.speedJitter * 0.6);
   }
+
+  const nudge = (Math.random() > 0.5 ? 1 : -1) * (0.25 + Math.random() * 0.25);
+  const midRatio = Math.max(-1.0, Math.min(1.0, endRatio + nudge));
 
   const prepScale = aiCfg.prepScale || 1.0;
   const wobbleAmp = aiCfg.wobbleAmp || 0.12;
@@ -2938,13 +3184,14 @@ function beginAIPrep() {
 }
 
 function stepAIPrep() {
-  if (!aiPrep || roundOver || turn !== 'ai' || !activeDisc) return;
+  if (!aiPrep || roundOver || (!aiPrep.side && turn !== 'ai') || !activeDisc) return;
   const elapsed = (performance.now() - aiPrep.startTime) / 1000;
+  const prepSide = aiPrep.side || 'ai';
 
   if (elapsed < aiPrep.t1) {
     const t = elapsed / aiPrep.t1;
     const ease = 1 - Math.pow(1 - t, 2);
-    const { x, z } = getLaunchCoords('ai', aiPrep.midRatio * ease);
+    const { x, z } = getLaunchCoords(prepSide, aiPrep.midRatio * ease);
     activeDisc.x = x;
     activeDisc.z = z;
     activeDisc.mesh.position.x = x;
@@ -2957,7 +3204,7 @@ function stepAIPrep() {
     const t = (elapsed - aiPrep.t1) / (aiPrep.t2 - aiPrep.t1);
     const ease = t * t * (3 - 2 * t);
     const ratio = aiPrep.midRatio + (aiPrep.endRatio - aiPrep.midRatio) * ease;
-    const { x, z } = getLaunchCoords('ai', ratio);
+    const { x, z } = getLaunchCoords(prepSide, ratio);
     activeDisc.x = x;
     activeDisc.z = z;
     activeDisc.mesh.position.x = x;
@@ -3007,8 +3254,9 @@ function stepAIPrep() {
 }
 
 function launchPreparedAIShot(plan) {
-  if (roundOver || turn !== 'ai' || !activeDisc) return;
-  const { x: startX, z: startZ } = getLaunchCoords('ai', plan.endRatio);
+  if (roundOver || (!plan.side && turn !== 'ai') || !activeDisc) return;
+  const prepSide = plan.side || 'ai';
+  const { x: startX, z: startZ } = getLaunchCoords(prepSide, plan.endRatio);
   activeDisc.x = startX;
   activeDisc.z = startZ;
   activeDisc.mesh.position.set(startX, DISC_H / 2, startZ);
@@ -3020,8 +3268,13 @@ function launchPreparedAIShot(plan) {
 
   activeDisc.vx = (dx / dist) * v0;
   activeDisc.vz = (dz / dist) * v0;
-  reserve.ai -= 1;
-  lastShooter = 'ai';
+  if (prepSide === 'player') {
+    reserve.player = Math.max(0, reserve.player - 1);
+    lastShooter = 'player';
+  } else {
+    reserve.ai -= 1;
+    lastShooter = 'ai';
+  }
   discs.push(activeDisc);
   activeDisc = null;
   isMoving = true;
@@ -3260,6 +3513,80 @@ function resolveOutOfBounds() {
     } else {
       setupTutorialStep9RivalOut(true);
       updateHUD('¡Casi! Golpea la ficha negra con fuerza para sacarla de la mesa.');
+    }
+    return;
+  }
+  if (tutorialStep === 101) {
+    const b = discs.find((d) => d.type === 'boliche');
+    const bFell = shotFallenDiscs.find((d) => d.type === 'boliche');
+    const bAlive = b && !bFell && !isOutsideSaque(b);
+    const bMoved = b ? Math.hypot(b.x - 0, b.z - 0.4) : 0;
+    const pDists = b ? discs.filter((d) => d.type === 'player' && !isOutsideSaque(d)).map((d) => Math.hypot(d.x - b.x, d.z - b.z)) : [];
+    const aDists = b ? discs.filter((d) => d.type === 'ai' && !isOutsideSaque(d)).map((d) => Math.hypot(d.x - b.x, d.z - b.z)) : [];
+    const bestP = pDists.length ? Math.min(...pDists) : Infinity;
+    const bestA = aDists.length ? Math.min(...aDists) : Infinity;
+    if (bAlive && bMoved >= 1.0 && bestP < bestA) {
+      isAdvDemoShot = false;
+      tutorialStep = 0;
+      updateHUD('¡TOCOTÓ! ¡Vuelco total al marcador moviendo el boliche!');
+      completeAndAdvanceTutorial(102, 1200, () => setupAdvStep2(false));
+    } else {
+      isAdvDemoShot = false;
+      setupAdvStep1(true);
+      updateHUD('¡Casi! Golpea el boliche recto y fuerte hacia tus fichas del fondo.');
+    }
+    return;
+  }
+  if (tutorialStep === 102) {
+    const b = discs.find((d) => d.type === 'boliche');
+    const bFell = shotFallenDiscs.find((d) => d.type === 'boliche');
+    const bAlive = b && !bFell && !isOutsideSaque(b);
+    const bMoved = b ? Math.hypot(b.x - 0, b.z - 0.2) : 0;
+    const pDists = b ? discs.filter((d) => d.type === 'player' && !isOutsideSaque(d)).map((d) => Math.hypot(d.x - b.x, d.z - b.z)) : [];
+    const aDists = b ? discs.filter((d) => d.type === 'ai' && !isOutsideSaque(d)).map((d) => Math.hypot(d.x - b.x, d.z - b.z)) : [];
+    const bestP = pDists.length ? Math.min(...pDists) : Infinity;
+    const bestA = aDists.length ? Math.min(...aDists) : Infinity;
+    if (bAlive && bMoved >= 0.45 && bestP < bestA) {
+      isAdvDemoShot = false;
+      tutorialStep = 0;
+      updateHUD('¡TOCOTÓ! ¡Boliche alejado del rival y pegado a tu ficha!');
+      completeAndAdvanceTutorial(103, 1200, () => setupAdvStep3(false));
+    } else {
+      isAdvDemoShot = false;
+      setupAdvStep2(true);
+      updateHUD('Desvía el boliche para alejarlo de las fichas negras y dejar la blanca más próxima.');
+    }
+    return;
+  }
+  if (tutorialStep === 103) {
+    const b = discs.find((d) => d.type === 'boliche');
+    const bFell = shotFallenDiscs.find((d) => d.type === 'boliche');
+    const bAlive = b && !bFell && !isOutsideSaque(b);
+    const aAlive = b ? discs.filter((d) => d.type === 'ai' && !isOutsideSaque(d)) : [];
+    const targetAi = aAlive.find((d) => d.isAdvTarget);
+    const aMovedFar = !targetAi || Math.hypot(targetAi.x - -0.1, targetAi.z - -0.72) >= 0.5;
+    const pDists = b ? discs.filter((d) => d.type === 'player' && !isOutsideSaque(d)).map((d) => Math.hypot(d.x - b.x, d.z - b.z)) : [];
+    const aDists = b ? aAlive.map((d) => Math.hypot(d.x - b.x, d.z - b.z)) : [];
+    const bestP = pDists.length ? Math.min(...pDists) : Infinity;
+    const bestA = aDists.length ? Math.min(...aDists) : Infinity;
+    if (bAlive && aMovedFar && bestP < bestA) {
+      isAdvDemoShot = false;
+      if (btnTutorialSolveTop) btnTutorialSolveTop.style.display = 'none';
+      if (btnTutorialSolve) btnTutorialSolve.style.display = 'none';
+      tutorialStep = 0;
+      updateHUD('¡TOCOTÓ! ¡Carambola de libro!');
+      if (tutorialCard && tutorialBadge && tutorialTitle && tutorialText && tutorialActions) {
+        tutorialBadge.textContent = '🐙 Sercongo · ¡Tocotó!';
+        tutorialTitle.textContent = '¡Tutorial avanzado completado!';
+        tutorialText.innerHTML =
+          '¡Brutal! Ya dominas el vuelco de boliche, el desvío en ángulo y la carambola indirecta. ¡Pura estrategia de mesa!';
+        tutorialCard.classList.remove('is-done', 'is-leaving');
+        tutorialActions.style.display = 'flex';
+        tutorialCard.style.display = 'flex';
+      }
+    } else {
+      setupAdvStep3(true);
+      updateHUD(!bAlive ? '¡Ojo, sacaste el boliche! Haz carambola con tu ficha de la derecha.' : 'Golpea tu ficha de la derecha para empujar la ficha negra sin tocar el boliche.');
     }
     return;
   }
@@ -4016,8 +4343,6 @@ function handleMatchEnd(winner) {
         unlockedNext = nextId;
       }
     }
-    storyProgress.day += 1;
-    storyProgress.wallet = Number((storyProgress.wallet + DAILY_INCOME).toFixed(2));
     if (barId === 'noupinet') {
       rivalQuote =
         '¡TOCOTÓ! ¡Me has derrotado en mi propia mesa, qué partidaza! Si ya dominas el digital… <strong>el siguiente paso es conseguir el juego físico</strong> de Petanca de Mesa para echarlas en la terraza de verdad. ¡Y ojo, que pronto iremos abriendo el resto de bares del barrio!';
@@ -4035,14 +4360,12 @@ function handleMatchEnd(winner) {
       storyResultTitle.textContent = `🏆 ¡Victoria en ${barInfo.name}!`;
       storyResultText.innerHTML =
         `${barInfo.rival} paga la ronda completa: tú (<strong>${item.label}</strong>) + él (<strong>${rivalItem.label}</strong>) = <strong>${formatEur(totalRound)}</strong>.` +
-        `<br><br>📅 <strong>Día ${storyProgress.day}</strong>: recibes tus ingresos diarios (<strong>+${formatEur(DAILY_INCOME)}</strong>).` +
+        `<br><br>📅 <strong>Día ${storyProgress.day}</strong> · Cartera: <strong>${formatEur(storyProgress.wallet)}</strong>.` +
         (unlockedNext ? `<br>🔓 <strong>¡Nuevo bar desbloqueado en San Gabriel: ${BAR_CONFIGS[unlockedNext].label}!</strong>` : '');
     }
   } else {
     storyProgress.wallet = Math.max(0, Number((storyProgress.wallet - totalRound).toFixed(2)));
     storyProgress.tabPaid += totalRound;
-    storyProgress.day += 1;
-    storyProgress.wallet = Number((storyProgress.wallet + DAILY_INCOME).toFixed(2));
     rivalQuote =
       barId === 'girasol'
         ? '¡¿He ganado?! Es decir… ¡claro que he ganado, todo calculado al milímetro! (Por favor no te enfades).'
@@ -4050,7 +4373,8 @@ function handleMatchEnd(winner) {
     storyResultTitle.textContent = `🧾 Derrota en ${barInfo.name}`;
     storyResultText.innerHTML =
       `Pagas la ronda completa: tú (<strong>${item.label}</strong>) + ${barInfo.rival} (<strong>${rivalItem.label}</strong>) = <strong>-${formatEur(totalRound)}</strong>.` +
-      `<br><br>📅 <strong>Día ${storyProgress.day}</strong>: cobras tus ingresos diarios (<strong>+${formatEur(DAILY_INCOME)}</strong>). Cartera: <strong>${formatEur(storyProgress.wallet)}</strong>.`;
+      `<br><br>📅 <strong>Día ${storyProgress.day}</strong> · Cartera: <strong>${formatEur(storyProgress.wallet)}</strong>.` +
+      ` <span style="color:#aeb7c2;">(Si te quedas sin saldo para otra ronda, podrás pasar al día siguiente desde el mapa).</span>`;
   }
 
   saveStoryProgress();
@@ -4206,7 +4530,7 @@ if (devHudControls) {
   const isDev = new URLSearchParams(window.location.search).get('dev') === '1' || localStorage.getItem('petanca3d_dev') === '1';
   if (isDev) devHudControls.style.display = 'inline-flex';
 }
-btnStoryClose.addEventListener('click', closeStoryMap);
+if (btnStoryClose) btnStoryClose.addEventListener('click', closeStoryMap);
 if (btnMapTutorial) btnMapTutorial.addEventListener('click', startTutorialStep1);
 if (btnMapIntro) btnMapIntro.addEventListener('click', openIntroModal);
 if (btnStoryStats) {
@@ -4617,6 +4941,21 @@ function setTutorialStepCopy(step) {
     tutorialTitle.textContent = 'Sistema de puntuación';
     tutorialText.innerHTML =
       'Al acabar la ronda, solo puntúa quien tenga la ficha más cercana: <strong>1 punto por cada ficha</strong> más cerca que la mejor del rival. Yo nunca paso de uno…<br><br>👀 Mira el recuento: aquí te llevas <strong>2 puntos</strong>.';
+  } else if (step === 101) {
+    tutorialBadge.textContent = '🐙 Sercongo · Avanzado 1 de 3';
+    tutorialTitle.textContent = 'Mover el boliche (El vuelco)';
+    tutorialText.innerHTML =
+      '¡Ojo al tablero! Vas perdiendo 0–3 porque el rival rodea el boliche, pero tienes dos fichas tuyas esperando al fondo. En esta mesa deslizante, ¡golpea fuerte el <strong>boliche</strong> recto hacia el fondo para llevártelo a tus fichas y darle la vuelta al marcador!<br><br>👇 <strong>Empuja el boliche hacia tus fichas del fondo</strong> (sin sacarlo de la mesa).';
+  } else if (step === 102) {
+    tutorialBadge.textContent = '🐙 Sercongo · Avanzado 2 de 3';
+    tutorialTitle.textContent = 'Desviar el boliche en ángulo';
+    tutorialText.innerHTML =
+      'Aquí las 3 fichas negras están pegadas detrás del boliche, pero tienes una ficha tuya cercana en tu lado izquierdo. <strong>Coloca tu ficha a la derecha</strong> en la línea de saque y golpea el boliche en diagonal para <strong>alejar las 3 del rival</strong> y dejar la tuya más cerca.<br><br>👇 <strong>Desvía el boliche hacia la izquierda</strong>.';
+  } else if (step === 103) {
+    tutorialBadge.textContent = '🐙 Sercongo · Avanzado 3 de 3';
+    tutorialTitle.textContent = 'La carambola';
+    tutorialText.innerHTML =
+      'La ficha negra está pegada justo detrás del boliche: si tiras de frente, ¡sacas el boliche y regalas 5 puntos! La única salida es <strong>golpear tu propia ficha de la derecha</strong> para lanzarla en carambola contra la negra y alejarla.<br><br>👇 <strong>Haz carambola</strong> usando tu ficha para apartar la del rival.';
   }
 }
 
@@ -4624,6 +4963,7 @@ function setTutorialStep(step) {
   if (rivalToast) rivalToast.classList.remove('visible');
   if (rivalChoiceRow) rivalChoiceRow.style.display = 'none';
   tutorialStep = step;
+  updateRivalPortraits();
   if (!tutorialCard || !tutorialText || !tutorialActions) return;
   tutorialCard.classList.remove('is-done', 'is-leaving');
   tutorialActions.style.display = 'none';
@@ -4632,6 +4972,9 @@ function setTutorialStep(step) {
   if (tutorialTopWrap) tutorialTopWrap.classList.add('is-centered');
   if (tutorialBackdrop) tutorialBackdrop.classList.add('open');
   if (tutorialAckRow) tutorialAckRow.style.display = 'flex';
+  const isAdv = step >= 101;
+  if (btnTutorialSolve) btnTutorialSolve.style.display = isAdv ? '' : 'none';
+  if (btnTutorialSolveTop) btnTutorialSolveTop.style.display = isAdv ? '' : 'none';
   if (tutorialHand) tutorialHand.style.display = 'none';
   setTutorialStepCopy(step);
 }
@@ -4829,8 +5172,174 @@ function startTutorialStep1() {
   setTutorialStep(1);
 }
 
+function setupAdvStep1(isRetry = false) {
+  if (aiTimeout) {
+    clearTimeout(aiTimeout);
+    aiTimeout = null;
+  }
+  clearDiscs();
+  clearWetRings();
+  roundOver = false;
+  isMoving = false;
+  isDrawPhase = false;
+  waitingDrawChoice = false;
+  reserve = { player: 3, ai: 3 };
+  turn = 'player';
+
+  const bMesh = createDiscMesh('boliche');
+  discs.push({ x: 0, z: 0.4, vx: 0, vz: 0, r: BOLICHE_R, mass: 1.8, type: 'boliche', hitBy: null, mesh: bMesh });
+  bMesh.position.set(0, BOLICHE_H / 2, 0.4);
+
+  // 3 rival discs clustered near the boliche, leaving the straight -Z lane open
+  [[-0.78, 0.35], [0.78, 0.35], [-0.68, -0.25]].forEach(([ax, az]) => {
+    const aMesh = createDiscMesh('ai');
+    aMesh.position.set(ax, DISC_H / 2, az);
+    discs.push({ x: ax, z: az, vx: 0, vz: 0, r: DISC_R, mass: 1, type: 'ai', hitBy: 'ai', mesh: aMesh });
+  });
+
+  // 2 player discs waiting at the back on the opponent's side
+  [[0.0, -2.45], [0.55, -2.75]].forEach(([px, pz]) => {
+    const pMesh = createDiscMesh('player');
+    pMesh.position.set(px, DISC_H / 2, pz);
+    discs.push({ x: px, z: pz, vx: 0, vz: 0, r: DISC_R, mass: 1, type: 'player', hitBy: 'player', mesh: pMesh });
+  });
+
+  spawnShooterDisc();
+  if (!isRetry) setTutorialStep(101);
+  else tutorialStep = 101;
+}
+
+function setupAdvStep2(isRetry = false) {
+  if (aiTimeout) {
+    clearTimeout(aiTimeout);
+    aiTimeout = null;
+  }
+  clearDiscs();
+  clearWetRings();
+  roundOver = false;
+  isMoving = false;
+  reserve = { player: 3, ai: 3 };
+  turn = 'player';
+
+  const bMesh = createDiscMesh('boliche');
+  discs.push({ x: 0, z: 0.2, vx: 0, vz: 0, r: BOLICHE_R, mass: 1.8, type: 'boliche', hitBy: null, mesh: bMesh });
+  bMesh.position.set(0, BOLICHE_H / 2, 0.2);
+
+  // 3 rival discs tightly clustered behind the boliche on the opponent's side
+  [[0.52, -0.25], [0.12, -0.48], [-0.38, -0.36]].forEach(([ax, az]) => {
+    const aMesh = createDiscMesh('ai');
+    aMesh.position.set(ax, DISC_H / 2, az);
+    discs.push({ x: ax, z: az, vx: 0, vz: 0, r: DISC_R, mass: 1, type: 'ai', hitBy: 'ai', mesh: aMesh });
+  });
+
+  // 1 player disc on our left side so deflecting the boliche left puts it closest
+  const pMesh = createDiscMesh('player');
+  pMesh.position.set(-0.56, DISC_H / 2, 0.62);
+  discs.push({ x: -0.56, z: 0.62, vx: 0, vz: 0, r: DISC_R, mass: 1, type: 'player', hitBy: 'player', mesh: pMesh });
+
+  spawnShooterDisc();
+  if (!isRetry) setTutorialStep(102);
+  else tutorialStep = 102;
+}
+
+function setupAdvStep3(isRetry = false) {
+  if (aiTimeout) {
+    clearTimeout(aiTimeout);
+    aiTimeout = null;
+  }
+  clearDiscs();
+  clearWetRings();
+  roundOver = false;
+  isMoving = false;
+  reserve = { player: 3, ai: 3 };
+  turn = 'player';
+
+  const bMesh = createDiscMesh('boliche');
+  discs.push({ x: 0, z: 0, vx: 0, vz: 0, r: BOLICHE_R, mass: 1.8, type: 'boliche', hitBy: null, mesh: bMesh });
+  bMesh.position.set(0, BOLICHE_H / 2, 0);
+
+  // Target rival disc tucked right behind the boliche
+  const aMesh = createDiscMesh('ai');
+  aMesh.position.set(-0.1, DISC_H / 2, -0.72);
+  discs.push({ x: -0.1, z: -0.72, vx: 0, vz: 0, r: DISC_R, mass: 1, type: 'ai', hitBy: 'ai', isAdvTarget: true, mesh: aMesh });
+
+  // Blocking rival discs on the left to prevent a direct shot from the left side
+  [[-0.85, 0.28], [-1.45, 0.58], [-2.05, 0.88]].forEach(([ax, az]) => {
+    const bWall = createDiscMesh('ai');
+    bWall.position.set(ax, DISC_H / 2, az);
+    discs.push({ x: ax, z: az, vx: 0, vz: 0, r: DISC_R, mass: 1, type: 'ai', hitBy: 'ai', mesh: bWall });
+  });
+
+  // Player's relay disc on the right to carom cleanly behind the boliche into the target rival disc
+  const pMesh = createDiscMesh('player');
+  pMesh.position.set(0.92, DISC_H / 2, -0.15);
+  discs.push({ x: 0.92, z: -0.15, vx: 0, vz: 0, r: DISC_R, mass: 1, type: 'player', hitBy: 'player', mesh: pMesh });
+
+  spawnShooterDisc();
+  if (!isRetry) setTutorialStep(103);
+  else tutorialStep = 103;
+}
+
+function startAdvancedTutorial() {
+  closeIntroModal();
+  closeStoryMap();
+  hasEnteredGame = true;
+  isStoryMode = false;
+  customMatchConfig = { rivalId: 'noupinet', difficultyId: 'noupinet' };
+  activeStoryStake = null;
+  setObstacleDrinkAppearance(null);
+  setBarStyle('girasol');
+  matchScore = { player: 0, ai: 0 };
+  camTravelTarget = { yaw: 0, pitch: 0.62, zoom: 1.0 };
+  updateHUD('Tutorial avanzado con Sercongo.');
+  setupAdvStep1(false);
+}
+
+const ADV_SOLUTIONS = {
+  101: { endRatio: 0.0, midRatio: 0.2, targetX: 0.0, targetZ: 0.4, speedScale: 1.95 },
+  102: { endRatio: 0.5, midRatio: 0.2, targetX: 0.08, targetZ: 0.2, speedScale: 1.6 },
+  103: { endRatio: 0.85, midRatio: 0.4, targetX: 1.22, targetZ: -0.15, speedScale: 1.5 },
+};
+
+function playAdvDemoSolution() {
+  if (isMoving || isAdvDemoShot || tutorialStep < 101 || tutorialStep > 103) return;
+  const stepId = tutorialStep;
+  const sol = ADV_SOLUTIONS[stepId];
+  if (!sol) return;
+  if (tutorialAwaitingAck) dockTutorialCard();
+  if (stepId === 101) setupAdvStep1(true);
+  else if (stepId === 102) setupAdvStep2(true);
+  else if (stepId === 103) setupAdvStep3(true);
+
+  if (!activeDisc) return;
+  isAdvDemoShot = true;
+  camTravelTarget = { yaw: 0.14, pitch: 0.58, zoom: 1.0 };
+  updateHUD('🎬 Mira cómo resuelve Sercongo esta jugada…');
+  aiPrep = {
+    side: 'player',
+    startTime: performance.now(),
+    midRatio: sol.midRatio,
+    endRatio: sol.endRatio,
+    targetX: sol.targetX,
+    targetZ: sol.targetZ,
+    speedScale: sol.speedScale,
+    t1: 0.45,
+    t2: 0.9,
+    t3: 1.85,
+    wobbleAmp: 0.04,
+  };
+}
+
+if (btnTutorialSolve) btnTutorialSolve.addEventListener('click', playAdvDemoSolution);
+if (btnTutorialSolveTop) btnTutorialSolveTop.addEventListener('click', playAdvDemoSolution);
+
 if (btnOpenIntro) {
   btnOpenIntro.addEventListener('click', openIntroModal);
+}
+if (introModal) {
+  introModal.addEventListener('click', (e) => {
+    if (e.target === introModal) closeIntroModal();
+  });
 }
 const freeModeModal = document.getElementById('free-mode-modal');
 const btnFreeModeOpen = document.getElementById('btn-free-mode');
@@ -4863,6 +5372,9 @@ if (btnFreePlay && freeModeModal) {
 }
 if (btnIntroTutorial) {
   btnIntroTutorial.addEventListener('click', startTutorialStep1);
+}
+if (btnIntroAdvanced) {
+  btnIntroAdvanced.addEventListener('click', startAdvancedTutorial);
 }
 if (btnTutorialAck) {
   btnTutorialAck.addEventListener('click', dockTutorialCard);
@@ -4906,6 +5418,7 @@ if (btnIntroStory) {
 
 const WELCOME_TOUR_KEY = 'petanca3d_welcome_tour_v1';
 const mapTourBackdrop = document.getElementById('map-tour-backdrop');
+const mapTourSpotlight = document.getElementById('map-tour-spotlight');
 const mapTourCard = document.getElementById('map-tour-card');
 const mapTourAvatar = document.getElementById('map-tour-avatar');
 const mapTourStepEl = document.getElementById('map-tour-step');
@@ -4916,7 +5429,7 @@ const btnTourNico = document.getElementById('btn-tour-nico');
 const btnTourNext = document.getElementById('btn-tour-next');
 const btnIntroTour = document.getElementById('btn-intro-tour');
 let welcomeTourIdx = -1;
-let welcomeTourHighlighted = null;
+let welcomeTourSyncTimer = null;
 
 const WELCOME_TOUR_STEPS = [
   {
@@ -4924,38 +5437,61 @@ const WELCOME_TOUR_STEPS = [
     text: '¡Ey, bienvenido a <strong>San Gabriel</strong>, colega! Soy <strong>Curtis</strong>. Aquí las tardes se resuelven sobre las mesas de las terrazas: <strong>el que pierde, paga la ronda</strong>. Te enseño cómo va esto en un momento.',
   },
   {
-    target: '#sg-map-wrap',
+    target: '.sg-icon-pin[data-bar-pin="girasol"]',
+    pad: 18,
+    round: true,
     selectBar: 'girasol',
     text: 'Este es el mapa del barrio. Empieza en <strong>🌻 El Girasol</strong> frente a <strong>Nico</strong> —es un poco tímido y no para de disculparse cuando tira, ideal para cogerle el punto a la mesa—. Según vayas ganando, se irán desbloqueando sitios nuevos.',
   },
   {
     target: '.story-map-sidebar',
+    pad: 8,
     selectBar: 'girasol',
     text: 'Aquí ves al rival, lo que pide hoy y <strong>La Carta</strong>. Elige qué tomar para jugar en serio —recuerda que <strong>el que pierde paga</strong>—, o dale a <strong>🎲 Modo práctica</strong> gratis si eres un gallina y prefieres calentar sin jugarte los cuartos.',
   },
   {
     target: '#btn-story-stats',
-    text: 'Cada ronda competitiva hace pasar un día y cada mañana sumas <strong>+3,00 €</strong> en tu cartera. Si es tu primera vez, <strong>habla con Nico</strong> para que te explique cómo se juega en la mesa, o quédate en el mapa cuando quieras.',
+    pad: 8,
+    text: 'Aquí ves el día y tu saldo. Si pierdes y te quedas sin dinero para pedir una ronda, podrás pasar al día siguiente para cobrar <strong>+3,00 €</strong>. Si es tu primera vez, <strong>habla con Nico</strong> para que te explique cómo se juega en la mesa.',
   },
 ];
 
-function clearWelcomeTourHighlight() {
-  if (welcomeTourHighlighted) {
-    welcomeTourHighlighted.classList.remove('tour-highlight');
-    welcomeTourHighlighted = null;
+function positionTourSpotlight(step) {
+  if (!mapTourSpotlight || !mapTourBackdrop) return;
+  const el = step && step.target ? document.querySelector(step.target) : null;
+  if (!el) {
+    mapTourSpotlight.classList.remove('open');
+    mapTourBackdrop.classList.remove('has-spotlight');
+    return;
   }
+  const rect = el.getBoundingClientRect();
+  const pad = step.pad ?? 8;
+  mapTourSpotlight.style.left = `${Math.max(2, rect.left - pad)}px`;
+  mapTourSpotlight.style.top = `${Math.max(2, rect.top - pad)}px`;
+  mapTourSpotlight.style.width = `${rect.width + pad * 2}px`;
+  mapTourSpotlight.style.height = `${rect.height + pad * 2}px`;
+  mapTourSpotlight.style.borderRadius = step.round ? '50%' : '14px';
+  mapTourSpotlight.classList.add('open');
+  mapTourBackdrop.classList.add('has-spotlight');
 }
 
 function endWelcomeTour() {
   welcomeTourIdx = -1;
-  clearWelcomeTourHighlight();
-  if (mapTourBackdrop) mapTourBackdrop.classList.remove('open');
+  if (welcomeTourSyncTimer) {
+    clearTimeout(welcomeTourSyncTimer);
+    welcomeTourSyncTimer = null;
+  }
+  if (mapTourSpotlight) mapTourSpotlight.classList.remove('open');
+  if (mapTourBackdrop) mapTourBackdrop.classList.remove('open', 'has-spotlight');
   if (mapTourCard) mapTourCard.classList.remove('open');
   try { localStorage.setItem(WELCOME_TOUR_KEY, '1'); } catch {}
 }
 
 function showWelcomeTourStep(idx) {
-  clearWelcomeTourHighlight();
+  if (welcomeTourSyncTimer) {
+    clearTimeout(welcomeTourSyncTimer);
+    welcomeTourSyncTimer = null;
+  }
   if (idx < 0 || idx >= WELCOME_TOUR_STEPS.length) {
     endWelcomeTour();
     return;
@@ -4963,13 +5499,6 @@ function showWelcomeTourStep(idx) {
   welcomeTourIdx = idx;
   const step = WELCOME_TOUR_STEPS[idx];
   if (step.selectBar) selectMapBar(step.selectBar);
-  if (step.target) {
-    const el = document.querySelector(step.target);
-    if (el) {
-      el.classList.add('tour-highlight');
-      welcomeTourHighlighted = el;
-    }
-  }
   if (mapTourAvatar && !mapTourAvatar.querySelector('svg')) {
     mapTourAvatar.innerHTML = getRivalPortraitSVG(92, 'raco');
   }
@@ -4981,7 +5510,20 @@ function showWelcomeTourStep(idx) {
   if (btnTourNext) btnTourNext.textContent = isLast ? '¡Al lío!' : 'Siguiente →';
   if (mapTourBackdrop) mapTourBackdrop.classList.add('open');
   if (mapTourCard) mapTourCard.classList.add('open');
+
+  const el = step.target ? document.querySelector(step.target) : null;
+  if (el) {
+    el.scrollIntoView({ behavior: 'smooth', block: 'center', inline: 'nearest' });
+  }
+  positionTourSpotlight(step);
+  welcomeTourSyncTimer = setTimeout(() => positionTourSpotlight(step), 280);
 }
+
+window.addEventListener('resize', () => {
+  if (welcomeTourIdx >= 0 && WELCOME_TOUR_STEPS[welcomeTourIdx]) {
+    positionTourSpotlight(WELCOME_TOUR_STEPS[welcomeTourIdx]);
+  }
+});
 
 function startWelcomeTour() {
   closeIntroModal();

@@ -325,28 +325,112 @@
       margin-top: 2px;
     }
 
-    .tour-highlight {
-      position: relative !important;
-      z-index: 62 !important;
-      box-shadow: 0 0 0 3px #f4c542, 0 0 28px rgba(244, 197, 66, 0.55) !important;
-      border-radius: 12px;
-      animation: tourPulse 1.6s ease-in-out infinite;
+    #day-transition-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 80;
+      background: rgba(10, 12, 16, 0.96);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 16px;
+      padding: 20px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.45s ease;
     }
 
-    @keyframes tourPulse {
-      0%, 100% { box-shadow: 0 0 0 3px #f4c542, 0 0 22px rgba(244, 197, 66, 0.45); }
-      50% { box-shadow: 0 0 0 5px #f4c542, 0 0 32px rgba(244, 197, 66, 0.78); }
+    #day-transition-overlay.open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .day-transition-title {
+      font-size: 1.25rem;
+      font-weight: 800;
+      color: #f4c542;
+      text-align: center;
+      letter-spacing: 0.4px;
+    }
+
+    .day-transition-sub {
+      font-size: 0.9rem;
+      color: #b8c2ce;
+      text-align: center;
+    }
+
+    .day-transition-talk {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      max-width: 480px;
+      width: 94vw;
+    }
+
+    .day-transition-avatar {
+      width: 84px;
+      height: 84px;
+      flex-shrink: 0;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 30%, #2f433a, #171d1a);
+      border: 3px solid var(--light);
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      animation: speakerBob 0.75s ease-in-out infinite alternate;
+    }
+
+    .day-transition-avatar .speaker-mouth {
+      transform-origin: 50px 64px;
+      animation: speakerMouth 0.28s ease-in-out infinite alternate;
+    }
+
+    .day-transition-avatar .speaker-eyes {
+      transform-origin: 50px 43px;
+      animation: speakerBlink 4.4s ease-in-out infinite;
+    }
+
+    .day-transition-bubble {
+      flex: 1;
+      background: rgba(24, 28, 32, 0.96);
+      border: 2px solid rgba(216, 169, 110, 0.55);
+      border-radius: 14px;
+      padding: 12px 15px;
+      font-size: 0.88rem;
+      line-height: 1.45;
+      color: #edf1f7;
     }
 
     #map-tour-backdrop {
       position: fixed;
       inset: 0;
-      background: rgba(8, 10, 14, 0.62);
+      background: rgba(8, 10, 14, 0.72);
       z-index: 60;
       display: none;
     }
 
     #map-tour-backdrop.open {
+      display: block;
+    }
+
+    #map-tour-backdrop.has-spotlight {
+      background: transparent;
+    }
+
+    #map-tour-spotlight {
+      position: fixed;
+      z-index: 61;
+      pointer-events: none;
+      display: none;
+      border-radius: 14px;
+      border: 3px solid #f4c542;
+      box-shadow: 0 0 0 9999px rgba(8, 10, 14, 0.72), 0 0 28px rgba(244, 197, 66, 0.75);
+      transition: left 0.24s ease, top 0.24s ease, width 0.24s ease, height 0.24s ease, border-radius 0.24s ease;
+    }
+
+    #map-tour-spotlight.open {
       display: block;
     }
 
@@ -549,15 +633,30 @@
 
     @media (max-width: 820px) {
       .story-map-fullscreen {
-        padding: 10px 12px 12px;
+        height: 100dvh;
+        overflow-y: auto;
+        padding: 10px 12px 14px;
+        gap: 8px;
+      }
+      .story-map-topbar {
+        gap: 8px;
+        padding-bottom: 6px;
+      }
+      .story-map-menu {
+        gap: 6px;
       }
       .story-map-body {
+        flex: 0 0 auto;
         flex-direction: column;
         gap: 10px;
       }
+      .sg-map-frame {
+        flex: 0 0 auto;
+      }
       .story-map-sidebar {
         width: 100%;
-        max-height: 36vh;
+        max-height: none;
+        overflow: visible;
       }
     }
 
@@ -607,7 +706,7 @@
 
     @media (max-width: 820px) {
       .sg-map-wrap {
-        width: min(100%, calc((52vh) * 4 / 3));
+        width: min(100%, calc((46dvh) * 4 / 3));
       }
     }
 
@@ -1348,11 +1447,15 @@
     <div class="hud-card" id="tutorial-card" style="display: none; max-width: 460px; flex-direction: column; align-items: stretch; gap: 6px; padding: 10px 14px;">
       <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px;">
         <span class="turn-badge" id="tutorial-badge">🎓 Tutorial · Paso 1</span>
-        <button type="button" class="hud-btn" id="btn-tutorial-exit" style="padding: 3px 9px; font-size: 0.75rem;">Salir</button>
+        <div style="display: flex; gap: 6px; align-items: center;">
+          <button type="button" class="hud-btn" id="btn-tutorial-solve-top" style="display: none; padding: 3px 9px; font-size: 0.75rem; background: rgba(244, 197, 66, 0.22); border-color: rgba(244, 197, 66, 0.6);">🎬 Resolver</button>
+          <button type="button" class="hud-btn" id="btn-tutorial-exit" style="padding: 3px 9px; font-size: 0.75rem;">Salir</button>
+        </div>
       </div>
       <div id="tutorial-title" style="font-weight: 700; font-size: 0.94rem; color: #fff;">Determinar quién empieza</div>
       <div id="tutorial-text" style="font-size: 0.82rem; line-height: 1.45; color: #dde2ea;"></div>
-      <div id="tutorial-ack-row" style="display: none; justify-content: flex-end; gap: 8px; margin-top: 4px;">
+      <div id="tutorial-ack-row" style="display: none; justify-content: flex-end; gap: 8px; flex-wrap: wrap; margin-top: 4px;">
+        <button type="button" class="hud-btn" id="btn-tutorial-solve" style="display: none; background: rgba(244, 197, 66, 0.22); border-color: rgba(244, 197, 66, 0.65);">🎬 Resolver</button>
         <button type="button" class="hud-btn" id="btn-tutorial-ack" style="background: var(--boliche);">¡Vamos!</button>
       </div>
       <div id="tutorial-actions" style="display: none; justify-content: flex-end; gap: 8px; margin-top: 2px;">
@@ -1365,16 +1468,23 @@
   <div class="modal-backdrop" id="intro-modal" role="dialog" aria-modal="true" aria-labelledby="intro-title">
     <div class="modal-box story-modal-box">
       <div class="story-header">
-        <h2 id="intro-title">🪵 San Gabriel · Ruta de Bares</h2>
+        <div class="story-map-logo-wrap">
+          <img src="assets/logo.svg" alt="Petanca de Mesa" class="story-map-logo" />
+          <div>
+            <h2 id="intro-title" style="margin: 0; font-size: 1.12rem; color: #f6f0e2; line-height: 1.1;">Petanca de Mesa</h2>
+            <div class="story-map-subtitle">Sangrabiel Tournament</div>
+          </div>
+        </div>
       </div>
       <div style="font-size: 0.88rem; line-height: 1.55; color: #dde2ea; display: flex; flex-direction: column; gap: 9px; margin-bottom: 14px;">
         <div>Acabas de llegar al barrio de <strong>San Gabriel</strong>, donde las partidas en las terrazas se deciden ficha a ficha y bajo una única regla: <strong>el que pierde paga la ronda</strong>.</div>
-        <div>Con tus <strong>3,00 € diarios</strong> en el bolsillo, tendrás que sentarte frente a los habituales de cada bar, pedir de la carta y ganarte el respeto del barrio para abrirte paso por el mapa.</div>
+        <div>Cuando te quedes sin saldo para pagar una ronda, podrás pasar al día siguiente y cobrar tus <strong>3,00 € diarios</strong> para volver a intentarlo.</div>
         <div id="intro-progress-box" class="story-rival-box" style="margin: 2px 0 0;"></div>
       </div>
       <div class="modal-actions" style="flex-wrap: wrap;">
         <button type="button" class="hud-btn" id="btn-intro-tour">👋 Tour de Curtis</button>
-        <button type="button" class="hud-btn" id="btn-intro-tutorial">🎓 Jugar tutorial</button>
+        <button type="button" class="hud-btn" id="btn-intro-tutorial">🎓 Tutorial básico</button>
+        <button type="button" class="hud-btn" id="btn-intro-advanced">🧠 Tutorial avanzado</button>
         <button type="button" class="hud-btn" id="btn-intro-story" style="background: var(--boliche);">🗺️ Continuar</button>
       </div>
     </div>
@@ -1418,9 +1528,7 @@
             <div class="story-stats-popover" id="story-stats"></div>
           </div>
           <button type="button" class="hud-btn" id="btn-free-mode" style="display: none; background: rgba(244, 197, 66, 0.22); border-color: rgba(244, 197, 66, 0.55);">🎨 Modo Libre</button>
-          <button type="button" class="hud-btn" id="btn-map-tutorial">🎓 Jugar tutorial</button>
           <button type="button" class="hud-btn" id="btn-map-intro" title="Historia" aria-label="Historia" style="padding: 6px 10px;">❓</button>
-          <button type="button" class="hud-btn" id="btn-story-close" style="display: none;">🎮 Volver a la mesa</button>
         </div>
       </div>
       <div class="story-map-body">
@@ -1508,7 +1616,17 @@
     </div>
   </div>
 
+  <div id="day-transition-overlay" aria-live="polite">
+    <div class="day-transition-title" id="day-transition-title">☀️ Amanece un nuevo día</div>
+    <div class="day-transition-sub" id="day-transition-sub">+3,00 € en tu cartera</div>
+    <div class="day-transition-talk">
+      <div class="day-transition-avatar" id="day-transition-avatar"></div>
+      <div class="day-transition-bubble" id="day-transition-msg"></div>
+    </div>
+  </div>
+
   <div id="map-tour-backdrop" aria-hidden="true"></div>
+  <div id="map-tour-spotlight" aria-hidden="true"></div>
   <div id="map-tour-card" role="dialog" aria-modal="true" aria-labelledby="map-tour-title">
     <div class="map-tour-avatar" id="map-tour-avatar"></div>
     <div class="map-tour-body">
@@ -1597,6 +1715,6 @@
       }
     }
   </script>
-  <script type="module" src="js/play3d.js?v=155"></script>
+  <script type="module" src="js/play3d.js?v=177"></script>
 </body>
 </html>
