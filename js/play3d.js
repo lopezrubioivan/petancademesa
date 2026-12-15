@@ -72,6 +72,7 @@ let advTutorialSteps = cloneDefaultAdvSteps();
 let advSingleTestMode = false;
 let advEmbedMode = false;
 let lastRecordedPlayerShot = null;
+let editorStickyAim = null;
 const btnTutorialAck = document.getElementById('btn-tutorial-ack');
 const tutorialBadge = document.getElementById('tutorial-badge');
 const tutorialTitle = document.getElementById('tutorial-title');
@@ -2144,62 +2145,74 @@ const closestRingMat = new THREE.MeshBasicMaterial({
   color: 0x64d98a,
   transparent: true,
   opacity: 0.55,
+  depthWrite: false,
 });
 const closestRingMesh = new THREE.Mesh(closestRingGeo, closestRingMat);
 closestRingMesh.position.y = 0.008;
+closestRingMesh.renderOrder = 4;
 closestRingMesh.visible = false;
 scene.add(closestRingMesh);
 
 // Tutorial Step 3 placement target ring on the línea de saque
 const tutorialTargetGroup = new THREE.Group();
-const tutorialTargetRingGeo = new THREE.RingGeometry(DISC_R + 0.08, DISC_R + 0.16, 48);
+const tutorialTargetRingGeo = new THREE.RingGeometry(DISC_R + 0.08, DISC_R + 0.14, 48);
 tutorialTargetRingGeo.rotateX(-Math.PI / 2);
 const tutorialTargetRingMat = new THREE.MeshBasicMaterial({
-  color: 0xf4c542,
+  color: 0xf8e294,
   transparent: true,
-  opacity: 0.9,
+  opacity: 0.72,
+  depthWrite: false,
 });
 const tutorialTargetRing = new THREE.Mesh(tutorialTargetRingGeo, tutorialTargetRingMat);
 tutorialTargetRing.position.y = 0.012;
+tutorialTargetRing.renderOrder = 4;
 tutorialTargetGroup.add(tutorialTargetRing);
 
 const tutorialTargetFillGeo = new THREE.CircleGeometry(DISC_R + 0.06, 36);
 tutorialTargetFillGeo.rotateX(-Math.PI / 2);
 const tutorialTargetFillMat = new THREE.MeshBasicMaterial({
-  color: 0xf4c542,
+  color: 0xf8e294,
   transparent: true,
-  opacity: 0.22,
+  opacity: 0.07,
+  depthWrite: false,
 });
 const tutorialTargetFill = new THREE.Mesh(tutorialTargetFillGeo, tutorialTargetFillMat);
 tutorialTargetFill.position.y = 0.01;
+tutorialTargetFill.renderOrder = 4;
 tutorialTargetGroup.add(tutorialTargetFill);
 tutorialTargetGroup.visible = false;
 scene.add(tutorialTargetGroup);
 let tutorialSlideTargetX = 2.2;
 
-// Tutorial Step 4 shot landing target ring on the table
+// Shot landing target zone on the table (subtle dashed ring without dark inner fill)
 const TUTORIAL_SHOT_TARGET = { x: 0, z: 0.85, r: 0.95 };
 const tutorialShotTargetGroup = new THREE.Group();
-const tutorialShotRingGeo = new THREE.RingGeometry(TUTORIAL_SHOT_TARGET.r - 0.07, TUTORIAL_SHOT_TARGET.r, 48);
-tutorialShotRingGeo.rotateX(-Math.PI / 2);
 const tutorialShotRingMat = new THREE.MeshBasicMaterial({
-  color: 0xf4c542,
+  color: 0xf8e49c,
   transparent: true,
-  opacity: 0.85,
+  opacity: 0.54,
+  depthWrite: false,
 });
-const tutorialShotRing = new THREE.Mesh(tutorialShotRingGeo, tutorialShotRingMat);
-tutorialShotRing.position.y = 0.012;
-tutorialShotTargetGroup.add(tutorialShotRing);
-const tutorialShotFillGeo = new THREE.CircleGeometry(TUTORIAL_SHOT_TARGET.r - 0.07, 48);
-tutorialShotFillGeo.rotateX(-Math.PI / 2);
-const tutorialShotFillMat = new THREE.MeshBasicMaterial({
-  color: 0xf4c542,
-  transparent: true,
-  opacity: 0.16,
-});
-const tutorialShotFill = new THREE.Mesh(tutorialShotFillGeo, tutorialShotFillMat);
-tutorialShotFill.position.y = 0.01;
-tutorialShotTargetGroup.add(tutorialShotFill);
+{
+  const dashCount = 20;
+  const stepAngle = (Math.PI * 2) / dashCount;
+  const dashAngle = stepAngle * 0.56;
+  for (let i = 0; i < dashCount; i++) {
+    const segGeo = new THREE.RingGeometry(
+      TUTORIAL_SHOT_TARGET.r - 0.036,
+      TUTORIAL_SHOT_TARGET.r,
+      5,
+      1,
+      i * stepAngle,
+      dashAngle
+    );
+    segGeo.rotateX(-Math.PI / 2);
+    const segMesh = new THREE.Mesh(segGeo, tutorialShotRingMat);
+    segMesh.position.y = 0.012;
+    segMesh.renderOrder = 4;
+    tutorialShotTargetGroup.add(segMesh);
+  }
+}
 tutorialShotTargetGroup.position.set(TUTORIAL_SHOT_TARGET.x, 0, TUTORIAL_SHOT_TARGET.z);
 tutorialShotTargetGroup.visible = false;
 scene.add(tutorialShotTargetGroup);
@@ -4107,6 +4120,20 @@ function setDiscLateralX(worldX) {
   activeDisc.z = coords.z;
   activeDisc.mesh.position.x = coords.x;
   activeDisc.mesh.position.z = coords.z;
+  if (advEmbedMode) {
+    const pRatio = Math.round(discRatio * 100) / 100;
+    if (editorStickyAim) {
+      editorStickyAim.posRatio = pRatio;
+    } else {
+      editorStickyAim = { posRatio: pRatio, angleDeg: 0, powerPct: 65 };
+    }
+    if (aimGroup.visible) {
+      aimGroup.position.set(activeDisc.x, 0.02, activeDisc.z);
+    }
+    if (window.parent && window.parent !== window) {
+      window.parent.postMessage({ type: 'adv-editor-disc-slid', posRatio: pRatio }, '*');
+    }
+  }
 }
 
 renderer.domElement.addEventListener('pointerdown', (e) => {
@@ -5459,7 +5486,7 @@ function evaluateAdvStepOutcome(stepCfg) {
   return { passed: false, message: retryMsg };
 }
 
-function setupAdvStepByIndex(idx, isRetry = false, overrideStep = null) {
+function setupAdvStepByIndex(idx, isRetry = false, overrideStep = null, suppressStickyPreview = false) {
   if (aiTimeout) {
     clearTimeout(aiTimeout);
     aiTimeout = null;
@@ -5593,6 +5620,9 @@ function setupAdvStepByIndex(idx, isRetry = false, overrideStep = null) {
     if (btnTutorialSolve) btnTutorialSolve.style.display = hasSol ? '' : 'none';
     if (btnTutorialSolveTop) btnTutorialSolveTop.style.display = hasSol ? '' : 'none';
   }
+  if (advEmbedMode && editorStickyAim && !suppressStickyPreview) {
+    applyEditorAimPreview(editorStickyAim);
+  }
 }
 
 function startAdvancedTutorial(startIdx = 0, singleStepOnly = false) {
@@ -5620,7 +5650,7 @@ function playAdvDemoSolution() {
   const sol = stepCfg && stepCfg.solution && stepCfg.solution.enabled ? stepCfg.solution : null;
   if (!sol) return;
   if (tutorialAwaitingAck) dockTutorialCard();
-  setupAdvStepByIndex(idx, true);
+  setupAdvStepByIndex(idx, true, null, true);
 
   if (!activeDisc) return;
   isAdvDemoShot = true;
@@ -5869,12 +5899,113 @@ if (_initParams.get('embed') === '1') {
   advEmbedMode = true;
   document.body.classList.add('adv-embed-mode');
 }
+function applyEditorAimPreview(spec) {
+  if (!spec || !activeDisc || isMoving || isAdvDemoShot) return;
+  finishDiscSpawnAnim();
+  const wantedRatio = Math.max(-1, Math.min(1, Number(spec.posRatio) || 0));
+  discRatio = clampLaunchRatioStep('player', discRatio, wantedRatio);
+  const coords = getLaunchCoords('player', discRatio);
+  activeDisc.x = coords.x;
+  activeDisc.z = coords.z;
+  activeDisc.mesh.position.set(coords.x, DISC_H / 2, coords.z);
+
+  const rad = ((Number(spec.angleDeg) || 0) * Math.PI) / 180;
+  const dx = Math.sin(rad);
+  const dz = -Math.cos(rad);
+  const powerRatio = Math.max(0.04, Math.min(1.1, (Number(spec.powerPct) || 50) / 100));
+  const clampedVisual = Math.min(1, powerRatio);
+  const len = 0.65 + clampedVisual * 4.2;
+
+  aimGroup.visible = true;
+  aimGroup.position.set(activeDisc.x, 0.02, activeDisc.z);
+  aimGroup.rotation.y = Math.atan2(-dx, -dz);
+
+  const hue = 0.3 * (1 - clampedVisual);
+  const step = 0.38;
+  let lastVisibleDist = 0.45;
+  const visibleDashes = [];
+  aimDashes.forEach((item, i) => {
+    const dist = 0.45 + i * step;
+    const show = dist <= len;
+    item.mesh.visible = show;
+    if (show) {
+      item.mesh.position.set(0, 0, -dist);
+      item.mat.color.setHSL(hue, 0.82, 0.44);
+      visibleDashes.push(item);
+      lastVisibleDist = dist;
+    }
+  });
+  const count = visibleDashes.length;
+  visibleDashes.forEach((item, i) => {
+    const fade = count > 1 ? 1 - i / (count + 0.6) : 0.85;
+    item.mat.opacity = Math.max(0.16, fade * 0.88);
+  });
+  aimTip.position.set(0, 0, -(lastVisibleDist + 0.28));
+  aimTipMat.color.setHSL(hue, 0.82, 0.44);
+  aimTipMat.opacity = 0.28;
+}
+
+function fireEditorPrecisionShot(spec) {
+  if (tutorialStep < 101) return;
+  const idx = tutorialStep - 101;
+  editorStickyAim = {
+    posRatio: Math.max(-1, Math.min(1, Number(spec.posRatio) || 0)),
+    angleDeg: Number(spec.angleDeg) || 0,
+    powerPct: Math.max(5, Math.min(115, Number(spec.powerPct) || 50)),
+  };
+  if (isMoving || isAdvDemoShot || !activeDisc) {
+    isAdvDemoShot = false;
+    aimGroup.visible = false;
+    setupAdvStepByIndex(idx, true, null, true);
+  }
+  if (!activeDisc) return;
+
+  finishDiscSpawnAnim();
+  discRatio = clampLaunchRatioStep('player', discRatio, editorStickyAim.posRatio);
+  const coords = getLaunchCoords('player', discRatio);
+  activeDisc.x = coords.x;
+  activeDisc.z = coords.z;
+  activeDisc.mesh.position.set(coords.x, DISC_H / 2, coords.z);
+  aimGroup.visible = false;
+
+  const rad = (editorStickyAim.angleDeg * Math.PI) / 180;
+  const ux = Math.sin(rad);
+  const uz = -Math.cos(rad);
+  const MAX_POWER = 1.48;
+  const shotSpeed = Math.max(0.05, (editorStickyAim.powerPct / 100) * MAX_POWER);
+
+  activeDisc.vx = ux * shotSpeed;
+  activeDisc.vz = uz * shotSpeed;
+  const shotDist = 3.0;
+  lastRecordedPlayerShot = {
+    enabled: true,
+    endRatio: Math.round(discRatio * 100) / 100,
+    midRatio: Math.round(discRatio * 0.45 * 100) / 100,
+    targetX: Math.round((activeDisc.x + ux * shotDist) * 100) / 100,
+    targetZ: Math.round((activeDisc.z + uz * shotDist) * 100) / 100,
+    speedScale: Math.round((shotSpeed / (shotDist * (1 - FRICTION))) * 100) / 100,
+  };
+  lastShooter = 'player';
+  reserve.player = Math.max(0, reserve.player - 1);
+  discs.push(activeDisc);
+  activeDisc = null;
+  isMoving = true;
+  updateHUD('Lanzamiento de precisión...');
+}
+
 window.addEventListener('message', (ev) => {
   const data = ev && ev.data;
   if (!data || typeof data !== 'object') return;
   if (data.type === 'adv-editor-load-step') {
     const idx = Math.max(0, Number(data.stepIndex) || 0);
     advSingleTestMode = data.singleStep !== false;
+    if (data.stickyAim && typeof data.stickyAim === 'object') {
+      editorStickyAim = {
+        posRatio: Number(data.stickyAim.posRatio) || 0,
+        angleDeg: Number(data.stickyAim.angleDeg) || 0,
+        powerPct: Number(data.stickyAim.powerPct) || 50,
+      };
+    }
     closeIntroModal();
     closeStoryMap();
     hasEnteredGame = true;
@@ -5891,6 +6022,15 @@ window.addEventListener('message', (ev) => {
     }
     camTravelTarget = { yaw: 0, pitch: 0.62, zoom: 1.0 };
     setupAdvStepByIndex(idx, false, data.step || null);
+  } else if (data.type === 'adv-editor-preview-shot') {
+    editorStickyAim = {
+      posRatio: Number(data.posRatio) || 0,
+      angleDeg: Number(data.angleDeg) || 0,
+      powerPct: Number(data.powerPct) || 50,
+    };
+    applyEditorAimPreview(editorStickyAim);
+  } else if (data.type === 'adv-editor-fire-shot') {
+    fireEditorPrecisionShot(data);
   } else if (data.type === 'adv-editor-retry') {
     if (tutorialStep >= 101) {
       setupAdvStepByIndex(tutorialStep - 101, true);

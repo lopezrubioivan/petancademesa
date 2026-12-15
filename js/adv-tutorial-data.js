@@ -29,6 +29,38 @@ export const ADV_DRINK_CATALOG = {
 
 export const DEFAULT_ADV_STEPS = [
   {
+    id: 'bebida',
+    title: 'Jugar con lo que hay en la mesa',
+    html:
+      '¡Bienvenido al nivel de terraza de verdad! Hay un secreto que no viene en el folleto básico: en la Petanca de Mesa <strong>todo lo que haya sobre la mesa forma parte del terreno de juego</strong>. Tazas, vasos, platos o latas valen como banda y <strong>rebotar en ellos está totalmente permitido</strong> sin penalización.<br><br>Aquí el muro negro te cierra el paso directo, así que desliza tu ficha a la izquierda y 👇 <strong>rebota en el cortado del fondo</strong> para colarte en la zona marcada.',
+    table: 'girasol',
+    boliche: { x: -1.55, z: -2 },
+    playerDiscs: [
+      { x: -0.26, z: 0.55 },
+      { x: 0.68, z: -1.63 },
+    ],
+    aiDiscs: [
+      { x: -2.85, z: 0.15 },
+      { x: -2.07, z: -0.14 },
+      { x: -1.39, z: 0.24 },
+      { x: -3.26, z: 0.95 },
+      { x: -0.83, z: -0.34 },
+      { x: -0.25, z: -1.06 },
+    ],
+    drinks: [
+      { itemId: 'cortado', x: -3.91, z: -3.91 },
+      { itemId: 'cortado', x: 3.91, z: 3.91 },
+    ],
+    targetMarker: { enabled: true, x: -2.53, z: -1.35, r: 0.95 },
+    rule: {
+      type: 'bounce_drink_target',
+      minMove: 0.5,
+      successMsg: '¡TOCOTÓ! ¡Rebote de terraza impecable usando la consumición!',
+      retryMsg: 'Desliza tu ficha a la izquierda, rebota en el cortado del fondo y ajusta la fuerza para entrar en el círculo.',
+    },
+    solution: { enabled: true, endRatio: -0.95, midRatio: -0.43, targetX: -4.12, targetZ: 1.52, speedScale: 3.34 },
+  },
+  {
     id: 'vuelco',
     title: 'Mover el boliche (El vuelco)',
     html:
@@ -111,27 +143,36 @@ export const DEFAULT_ADV_STEPS = [
     solution: { enabled: true, endRatio: 0.76, midRatio: 0.35, targetX: 2.21, targetZ: 1.84, speedScale: 3.02 },
   },
   {
-    id: 'bebida',
-    title: 'Rebote en la bebida',
+    id: 'carambola-doble',
+    title: 'La carambola doble',
     html:
-      '¡Truco de barra! Las fichas negras tapan el tiro directo al círculo amarillo, pero recuerda que <strong>rebotar en las consumiciones no penaliza</strong>. Usa el cortado de la izquierda como banda para colarte por detrás.<br><br>👇 <strong>Rebota en la bebida</strong> y deja tu ficha en el círculo amarillo.',
+      '¡El examen final de geometría de bar! Una cortina de fichas negras te tapa por completo la entrada directa, pero fíjate en la reacción en cadena que hay dibujada por la derecha: si golpeas a la <strong>ficha negra del extremo derecho</strong>, la estamparás contra <strong>tu blanca</strong> de detrás, y esta saldrá disparada contra la <strong>negra más cercana al boliche</strong>, apartándola a la vez que deja la tuya ganando el punto.<br><br>👇 <strong>Desata la carambola doble</strong> por la banda derecha con tu última ficha.',
     table: 'girasol',
-    boliche: { x: 1.35, z: -1.05 },
-    playerDiscs: [],
-    aiDiscs: [
-      { x: 0.2, z: 0.95 },
-      { x: 0.85, z: 0.95 },
-      { x: 1.5, z: 0.95 },
+    boliche: { x: -0.45, z: 0.1 },
+    playerDiscs: [
+      { x: 0.88, z: -0.08 },
+      { x: -1.83, z: 2.2 },
+      { x: -0.21, z: 2.04 },
+      { x: -2.54, z: -0.74 },
+      { x: 0.7, z: 1.91 },
     ],
-    drinks: [{ itemId: 'cortado', x: -2.2, z: 0.4 }],
-    targetMarker: { enabled: true, x: 0.75, z: -0.45, r: 0.95 },
+    aiDiscs: [
+      { x: -0.1, z: -0.72, isTarget: true },
+      { x: -0.08, z: 1.01 },
+      { x: 0.73, z: 1.26 },
+      { x: 1.72, z: 0.85 },
+      { x: -0.92, z: 1.44 },
+      { x: -1.74, z: 0.83 },
+    ],
+    drinks: [],
+    targetMarker: { enabled: false, x: 0, z: -0.5, r: 0.95 },
     rule: {
-      type: 'bounce_drink_target',
+      type: 'displace_ai',
       minMove: 0.5,
-      successMsg: '¡TOCOTÓ! ¡Rebote perfecto en la bebida!',
-      retryMsg: 'Rebota primero en la bebida y ajusta la fuerza para quedarte dentro del círculo amarillo.',
+      successMsg: '¡TOCOTÓ SUPREMO! ¡Carambola doble a tres bandas para robar el punto!',
+      retryMsg: 'Apunta desde el extremo derecho a la ficha negra de la derecha para que empuje a tu blanca contra la negra del boliche.',
     },
-    solution: { enabled: true, endRatio: -0.34, midRatio: -0.15, targetX: -1.0, targetZ: 0.4, speedScale: 1.5 },
+    solution: { enabled: true, endRatio: 0.92, midRatio: 0.41, targetX: 2.58, targetZ: 2.07, speedScale: 3.08 },
   },
 ];
 
