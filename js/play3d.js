@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { Reflector } from 'three/addons/objects/Reflector.js';
 import { OBSTACLE_R, TALL_NOSAUCER_R, ESPRESSO_R, CAN_R, QUINTO_R, TERCIO_R, VERMUT_R, TORTILLA_R, createDrinkObstacleGroup } from './drinks3d.js';
+import { ADV_DRINK_CATALOG, cloneDefaultAdvSteps, normalizeAdvStep } from './adv-tutorial-data.js';
 
 const container = document.getElementById('scene-container');
 const _elTurnDom = document.getElementById('hud-turn');
@@ -66,6 +67,11 @@ const tutorialAckRow = document.getElementById('tutorial-ack-row');
 const btnTutorialSolve = document.getElementById('btn-tutorial-solve');
 const btnTutorialSolveTop = document.getElementById('btn-tutorial-solve-top');
 let isAdvDemoShot = false;
+let tutorialBouncedDrink = false;
+let advTutorialSteps = cloneDefaultAdvSteps();
+let advSingleTestMode = false;
+let advEmbedMode = false;
+let lastRecordedPlayerShot = null;
 const btnTutorialAck = document.getElementById('btn-tutorial-ack');
 const tutorialBadge = document.getElementById('tutorial-badge');
 const tutorialTitle = document.getElementById('tutorial-title');
@@ -2266,6 +2272,7 @@ let matchScore = { player: 0, ai: 0 };
 let turn = 'player';
 let lastShooter = 'player';
 let activeDisc = null;
+let discSpawnAnim = null;
 let isMoving = false;
 let roundOver = false;
 let isDrawPhase = false;
@@ -2546,6 +2553,7 @@ function stepWetRings() {
 
 function clearDiscs() {
   aiPrep = null;
+  discSpawnAnim = null;
   aimGroup.visible = false;
   clearReveal3D();
   for (const f of fallingDiscs) scene.remove(f.mesh);
@@ -2559,16 +2567,151 @@ function clearDiscs() {
   activeDisc = null;
 }
 
+const ROUND_LAUNCH_SPREAD = 1.42;
+
 function getLaunchCoords(team, ratio) {
   if (isRoundTable) {
-    const spread = 0.78;
-    const angle = ratio * spread;
+    const angle = ratio * ROUND_LAUNCH_SPREAD;
     const x = Math.sin(angle) * PLAY_HALF;
     const z = (team === 'player' ? 1 : -1) * Math.cos(angle) * PLAY_HALF;
     return { x, z };
   }
-  const limit = PLAY_HALF - DISC_R - 0.25;
+  const limit = HALF - DISC_R - 0.03;
   return { x: ratio * limit, z: team === 'player' ? PLAY_HALF : -PLAY_HALF };
+}
+
+function getActiveDrinkObstacles() {
+  if (!obstacleEnabled) return [];
+  const list = [];
+  if (coffeeGroup.visible) {
+    list.push({ x: obstaclePos.x, z: obstaclePos.z, r: rivalObstacleR });
+  }
+  if (playerCoffeeGroup.visible) {
+    list.push({ x: playerObstaclePos.x, z: playerObstaclePos.z, r: playerObstacleR });
+  }
+  return list;
+}
+
+function isLaunchPosBlockedByDrinks(x, z, extraClearance = 0.04) {
+  for (const obs of getActiveDrinkObstacles()) {
+    if (Math.hypot(x - obs.x, z - obs.z) < DISC_R + obs.r + extraClearance) {
+      return true;
+    }
+  }
+  return false;
+}
+
+function findSafeLaunchRatio(team, preferredRatio = 0) {
+  const pref = Math.max(-1, Math.min(1, preferredRatio));
+  const prefCoords = getLaunchCoords(team, pref);
+  if (!isLaunchPosBlockedByDrinks(prefCoords.x, prefCoords.z)) return pref;
+
+  for (let offset = 0.025; offset <= 2.0; offset += 0.025) {
+    for (const dir of [-1, 1]) {
+      const r = pref + dir * offset;
+      if (r < -1 || r > 1) continue;
+      const c = getLaunchCoords(team, r);
+      if (!isLaunchPosBlockedByDrinks(c.x, c.z)) return r;
+    }
+  }
+  return pref;
+}
+
+function clampLaunchRatioStep(team, fromRatio, toRatio) {
+  const clampedTarget = Math.max(-1, Math.min(1, toRatio));
+  const clampedStart = Math.max(-1, Math.min(1, fromRatio));
+  const drinks = getActiveDrinkObstacles();
+  if (!drinks.length) return clampedTarget;
+
+  const startCoords = getLaunchCoords(team, clampedStart);
+  if (isLaunchPosBlockedByDrinks(startCoords.x, startCoords.z)) {
+    return findSafeLaunchRatio(team, clampedTarget);
+  }
+
+  const diff = clampedTarget - clampedStart;
+  const steps = Math.max(1, Math.ceil(Math.abs(diff) * 80));
+  let lastFree = clampedStart;
+  for (let i = 1; i <= steps; i++) {
+    const r = clampedStart + (diff * i) / steps;
+    const c = getLaunchCoords(team, r);
+    if (isLaunchPosBlockedByDrinks(c.x, c.z)) {
+      return lastFree;
+    }
+    lastFree = r;
+  }
+  return clampedTarget;
+}
+
+function finishDiscSpawnAnim() {
+  if (!discSpawnAnim) return;
+  if (activeDisc && activeDisc.mesh) {
+    activeDisc.mesh.position.set(activeDisc.x, DISC_H / 2, activeDisc.z);
+    activeDisc.mesh.rotation.x = 0;
+    activeDisc.mesh.scale.setScalar(1);
+  }
+  discSpawnAnim = null;
+  if (aiPrep) {
+    aiPrep.startTime = performance.now();
+  }
+}
+
+function startDiscSpawnAnim(team, targetX, targetZ) {
+  if (!activeDisc || !activeDisc.mesh) return;
+  const startZ = team === 'player' ? PLAY_HALF + 2.1 : -(PLAY_HALF + 2.1);
+  const startX = targetX * 0.35;
+  const startY = DISC_H / 2 + 1.05;
+  const tiltStart = team === 'player' ? -0.34 : 0.34;
+  activeDisc.mesh.position.set(startX, startY, startZ);
+  activeDisc.mesh.rotation.x = tiltStart;
+  activeDisc.mesh.scale.setScalar(0.8);
+  discSpawnAnim = {
+    startTime: performance.now(),
+    duration: 420,
+    startX,
+    startY,
+    startZ,
+    endX: targetX,
+    endZ: targetZ,
+    tiltStart,
+  };
+}
+
+function animateReserveTake(team) {
+  requestAnimationFrame(() => {
+    if (document.body.classList.contains('map-screen-open')) return;
+    const container = team === 'player' ? elPipsPlayer : elPipsAI;
+    if (!container) return;
+    const barRect = container.getBoundingClientRect();
+    if (!barRect.width && !barRect.height) return;
+
+    const remainingPips = container.querySelectorAll('.pip:not(.pip-elim)');
+    const lastPip = remainingPips.length ? remainingPips[remainingPips.length - 1] : null;
+    const pipSize = window.innerWidth <= 640 ? 20 : 24;
+
+    let leftPx = barRect.left + barRect.width / 2 - pipSize / 2;
+    let topPx = barRect.top + barRect.height / 2 - pipSize / 2;
+    if (lastPip) {
+      const r = lastPip.getBoundingClientRect();
+      leftPx = r.right + 2;
+      topPx = r.top;
+    }
+
+    const ghost = document.createElement('span');
+    ghost.className = `pip ${team === 'player' ? 'pip-reserve-player' : 'pip-reserve-ai'} pip-leaving ${
+      team === 'player' ? 'pip-leaving-player' : 'pip-leaving-ai'
+    }`;
+    ghost.style.left = `${leftPx}px`;
+    ghost.style.top = `${topPx}px`;
+    ghost.style.width = `${pipSize}px`;
+    ghost.style.height = `${pipSize}px`;
+    document.body.appendChild(ghost);
+
+    const cleanup = () => {
+      if (ghost.parentNode) ghost.parentNode.removeChild(ghost);
+    };
+    ghost.addEventListener('animationend', cleanup, { once: true });
+    setTimeout(cleanup, 420);
+  });
 }
 
 function startMatch() {
@@ -2608,6 +2751,7 @@ function startDraw() {
   waitingDrawChoice = false;
 
   // Spawn player's draw disc AND AI's draw disc simultaneously on their líneas de saque
+  discRatio = findSafeLaunchRatio('player', discRatio);
   const { x: px, z: pz } = getLaunchCoords('player', discRatio);
   const pMesh = createDiscMesh('player');
   pMesh.position.set(px, DISC_H / 2, pz);
@@ -2622,8 +2766,10 @@ function startDraw() {
     hitBy: 'player',
     mesh: pMesh,
   };
+  startDiscSpawnAnim('player', px, pz);
 
-  const { x: aiStartX, z: aiStartZ } = getLaunchCoords('ai', (Math.random() - 0.5) * 1.1);
+  const aiDrawRatio = findSafeLaunchRatio('ai', (Math.random() - 0.5) * 1.1);
+  const { x: aiStartX, z: aiStartZ } = getLaunchCoords('ai', aiDrawRatio);
   const aMesh = createDiscMesh('ai');
   aMesh.position.set(aiStartX, DISC_H / 2, aiStartZ);
   discs.push({
@@ -2708,7 +2854,15 @@ function spawnShooterDisc() {
     turn = other;
   }
 
-  const { x, z } = turn === 'player' ? getLaunchCoords('player', discRatio) : getLaunchCoords('ai', 0);
+  let launchRatio = 0;
+  if (turn === 'player') {
+    discRatio = findSafeLaunchRatio('player', discRatio);
+    launchRatio = discRatio;
+  } else {
+    launchRatio = findSafeLaunchRatio('ai', 0);
+  }
+
+  const { x, z } = getLaunchCoords(turn, launchRatio);
   const mesh = createDiscMesh(turn);
   mesh.position.set(x, DISC_H / 2, z);
 
@@ -2724,8 +2878,13 @@ function spawnShooterDisc() {
     mesh,
   };
 
+  startDiscSpawnAnim(turn, x, z);
+  renderDiscPips(elPipsPlayer, 'player');
+  renderDiscPips(elPipsAI, 'ai');
+  animateReserveTake(turn);
+
   if (turn === 'ai') {
-    beginAIPrep();
+    beginAIPrep(launchRatio);
   }
 }
 
@@ -3063,7 +3222,12 @@ function simulateSercongoCandidate(endRatio, targetX, targetZ, speedScale) {
 }
 
 function chooseSercongoShot(boliche, pDiscs, closestPlayer, aiCfg) {
-  const candidateRatios = [-0.78, -0.4, 0, 0.4, 0.78];
+  const safeOrigin = findSafeLaunchRatio('ai', 0);
+  const rawRatios = [-0.78, -0.4, 0, 0.4, 0.78];
+  const candidateRatios = rawRatios.filter(
+    (r) => Math.abs(clampLaunchRatioStep('ai', safeOrigin, r) - r) <= 0.05
+  );
+  if (!candidateRatios.length) candidateRatios.push(safeOrigin);
 
   // 1. Always evaluate displacing threatening rival discs + caroming into good position
   if (pDiscs.length) {
@@ -3124,7 +3288,7 @@ function chooseSercongoShot(boliche, pDiscs, closestPlayer, aiCfg) {
   };
 }
 
-function beginAIPrep() {
+function beginAIPrep(startRatio = findSafeLaunchRatio('ai', 0)) {
   if (roundOver || turn !== 'ai' || !activeDisc) return;
 
   const boliche = discs.find((d) => d.type === 'boliche');
@@ -3163,14 +3327,17 @@ function beginAIPrep() {
     speedScale = 1.18 + (Math.random() - 0.5) * (aiCfg.speedJitter * 0.6);
   }
 
+  endRatio = clampLaunchRatioStep('ai', startRatio, endRatio);
   const nudge = (Math.random() > 0.5 ? 1 : -1) * (0.25 + Math.random() * 0.25);
-  const midRatio = Math.max(-1.0, Math.min(1.0, endRatio + nudge));
+  const midRatio = clampLaunchRatioStep('ai', startRatio, Math.max(-1.0, Math.min(1.0, endRatio + nudge)));
+  endRatio = clampLaunchRatioStep('ai', midRatio, endRatio);
 
   const prepScale = aiCfg.prepScale || 1.0;
   const wobbleAmp = aiCfg.wobbleAmp || 0.12;
 
   aiPrep = {
-    startTime: performance.now(),
+    startTime: performance.now() + (discSpawnAnim ? discSpawnAnim.duration + 20 : 0),
+    startRatio,
     midRatio,
     endRatio,
     targetX,
@@ -3186,12 +3353,14 @@ function beginAIPrep() {
 function stepAIPrep() {
   if (!aiPrep || roundOver || (!aiPrep.side && turn !== 'ai') || !activeDisc) return;
   const elapsed = (performance.now() - aiPrep.startTime) / 1000;
+  if (elapsed < 0) return;
   const prepSide = aiPrep.side || 'ai';
 
   if (elapsed < aiPrep.t1) {
     const t = elapsed / aiPrep.t1;
     const ease = 1 - Math.pow(1 - t, 2);
-    const { x, z } = getLaunchCoords(prepSide, aiPrep.midRatio * ease);
+    const r0 = aiPrep.startRatio ?? 0;
+    const { x, z } = getLaunchCoords(prepSide, r0 + (aiPrep.midRatio - r0) * ease);
     activeDisc.x = x;
     activeDisc.z = z;
     activeDisc.mesh.position.x = x;
@@ -3516,77 +3685,75 @@ function resolveOutOfBounds() {
     }
     return;
   }
-  if (tutorialStep === 101) {
-    const b = discs.find((d) => d.type === 'boliche');
-    const bFell = shotFallenDiscs.find((d) => d.type === 'boliche');
-    const bAlive = b && !bFell && !isOutsideSaque(b);
-    const bMoved = b ? Math.hypot(b.x - 0, b.z - 0.4) : 0;
-    const pDists = b ? discs.filter((d) => d.type === 'player' && !isOutsideSaque(d)).map((d) => Math.hypot(d.x - b.x, d.z - b.z)) : [];
-    const aDists = b ? discs.filter((d) => d.type === 'ai' && !isOutsideSaque(d)).map((d) => Math.hypot(d.x - b.x, d.z - b.z)) : [];
-    const bestP = pDists.length ? Math.min(...pDists) : Infinity;
-    const bestA = aDists.length ? Math.min(...aDists) : Infinity;
-    if (bAlive && bMoved >= 1.0 && bestP < bestA) {
-      isAdvDemoShot = false;
-      tutorialStep = 0;
-      updateHUD('¡TOCOTÓ! ¡Vuelco total al marcador moviendo el boliche!');
-      completeAndAdvanceTutorial(102, 1200, () => setupAdvStep2(false));
-    } else {
-      isAdvDemoShot = false;
-      setupAdvStep1(true);
-      updateHUD('¡Casi! Golpea el boliche recto y fuerte hacia tus fichas del fondo.');
-    }
+  if (isAdvDemoShot && tutorialStep >= 101) {
+    const demoStep = tutorialStep;
+    const idx = demoStep - 101;
+    isAdvDemoShot = false;
+    updateHUD('🎬 ¡Así lo resuelve Sercongo! Ahora inténtalo tú.');
+    aiTimeout = setTimeout(() => {
+      aiTimeout = null;
+      if (tutorialStep !== demoStep) return;
+      setupAdvStepByIndex(idx, true);
+    }, 1800);
     return;
   }
-  if (tutorialStep === 102) {
-    const b = discs.find((d) => d.type === 'boliche');
-    const bFell = shotFallenDiscs.find((d) => d.type === 'boliche');
-    const bAlive = b && !bFell && !isOutsideSaque(b);
-    const bMoved = b ? Math.hypot(b.x - 0, b.z - 0.2) : 0;
-    const pDists = b ? discs.filter((d) => d.type === 'player' && !isOutsideSaque(d)).map((d) => Math.hypot(d.x - b.x, d.z - b.z)) : [];
-    const aDists = b ? discs.filter((d) => d.type === 'ai' && !isOutsideSaque(d)).map((d) => Math.hypot(d.x - b.x, d.z - b.z)) : [];
-    const bestP = pDists.length ? Math.min(...pDists) : Infinity;
-    const bestA = aDists.length ? Math.min(...aDists) : Infinity;
-    if (bAlive && bMoved >= 0.45 && bestP < bestA) {
-      isAdvDemoShot = false;
-      tutorialStep = 0;
-      updateHUD('¡TOCOTÓ! ¡Boliche alejado del rival y pegado a tu ficha!');
-      completeAndAdvanceTutorial(103, 1200, () => setupAdvStep3(false));
-    } else {
-      isAdvDemoShot = false;
-      setupAdvStep2(true);
-      updateHUD('Desvía el boliche para alejarlo de las fichas negras y dejar la blanca más próxima.');
+  if (tutorialStep >= 101) {
+    const idx = tutorialStep - 101;
+    const stepCfg = advTutorialSteps[idx];
+    if (!stepCfg) return;
+    const outcome = evaluateAdvStepOutcome(stepCfg);
+    isAdvDemoShot = false;
+
+    if (advEmbedMode && window.parent && window.parent !== window) {
+      window.parent.postMessage(
+        {
+          type: 'adv-editor-shot-result',
+          stepIndex: idx,
+          passed: outcome.passed,
+          message: outcome.message,
+          shot: lastRecordedPlayerShot,
+        },
+        '*'
+      );
     }
-    return;
-  }
-  if (tutorialStep === 103) {
-    const b = discs.find((d) => d.type === 'boliche');
-    const bFell = shotFallenDiscs.find((d) => d.type === 'boliche');
-    const bAlive = b && !bFell && !isOutsideSaque(b);
-    const aAlive = b ? discs.filter((d) => d.type === 'ai' && !isOutsideSaque(d)) : [];
-    const targetAi = aAlive.find((d) => d.isAdvTarget);
-    const aMovedFar = !targetAi || Math.hypot(targetAi.x - -0.1, targetAi.z - -0.72) >= 0.5;
-    const pDists = b ? discs.filter((d) => d.type === 'player' && !isOutsideSaque(d)).map((d) => Math.hypot(d.x - b.x, d.z - b.z)) : [];
-    const aDists = b ? aAlive.map((d) => Math.hypot(d.x - b.x, d.z - b.z)) : [];
-    const bestP = pDists.length ? Math.min(...pDists) : Infinity;
-    const bestA = aDists.length ? Math.min(...aDists) : Infinity;
-    if (bAlive && aMovedFar && bestP < bestA) {
-      isAdvDemoShot = false;
-      if (btnTutorialSolveTop) btnTutorialSolveTop.style.display = 'none';
-      if (btnTutorialSolve) btnTutorialSolve.style.display = 'none';
+
+    if (advSingleTestMode) {
+      updateHUD(
+        outcome.passed
+          ? `✅ ${outcome.message} (Modo prueba: preparando nuevo intento…)`
+          : `❌ ${outcome.message}`
+      );
+      aiTimeout = setTimeout(() => {
+        aiTimeout = null;
+        if (tutorialStep === 101 + idx) setupAdvStepByIndex(idx, true);
+      }, 1500);
+      return;
+    }
+
+    if (outcome.passed) {
       tutorialStep = 0;
-      updateHUD('¡TOCOTÓ! ¡Carambola de libro!');
-      if (tutorialCard && tutorialBadge && tutorialTitle && tutorialText && tutorialActions) {
-        tutorialBadge.textContent = '🐙 Sercongo · ¡Tocotó!';
-        tutorialTitle.textContent = '¡Tutorial avanzado completado!';
-        tutorialText.innerHTML =
-          '¡Brutal! Ya dominas el vuelco de boliche, el desvío en ángulo y la carambola indirecta. ¡Pura estrategia de mesa!';
-        tutorialCard.classList.remove('is-done', 'is-leaving');
-        tutorialActions.style.display = 'flex';
-        tutorialCard.style.display = 'flex';
+      updateHUD(outcome.message);
+      const nextIdx = idx + 1;
+      if (nextIdx < advTutorialSteps.length) {
+        completeAndAdvanceTutorial(101 + nextIdx, 1200, () => setupAdvStepByIndex(nextIdx, false));
+      } else {
+        tutorialShotTargetGroup.visible = false;
+        setObstacleDrinkAppearance(null);
+        if (btnTutorialSolveTop) btnTutorialSolveTop.style.display = 'none';
+        if (btnTutorialSolve) btnTutorialSolve.style.display = 'none';
+        if (tutorialCard && tutorialBadge && tutorialTitle && tutorialText && tutorialActions) {
+          tutorialBadge.textContent = '🐙 Sercongo · ¡Tocotó!';
+          tutorialTitle.textContent = '¡Tutorial avanzado completado!';
+          tutorialText.innerHTML =
+            '¡Brutal! Ya dominas todas las técnicas avanzadas del repertorio de Sercongo. ¡Pura estrategia de mesa!';
+          tutorialCard.classList.remove('is-done', 'is-leaving');
+          tutorialActions.style.display = 'flex';
+          tutorialCard.style.display = 'flex';
+        }
       }
     } else {
-      setupAdvStep3(true);
-      updateHUD(!bAlive ? '¡Ojo, sacaste el boliche! Haz carambola con tu ficha de la derecha.' : 'Golpea tu ficha de la derecha para empujar la ficha negra sin tocar el boliche.');
+      setupAdvStepByIndex(idx, true);
+      updateHUD(outcome.message);
     }
     return;
   }
@@ -3790,6 +3957,7 @@ function stepPhysics() {
             d.z = obs.z + nz * minDist;
             const vn = d.vx * nx + d.vz * nz;
             if (vn < 0) {
+              if (tutorialStep >= 101 && d.type === 'player') tutorialBouncedDrink = true;
               const restitution = 0.72;
               d.vx -= (1 + restitution) * vn * nx;
               d.vz -= (1 + restitution) * vn * nz;
@@ -3836,16 +4004,15 @@ function updateClosestIndicator() {
 }
 
 function renderDiscPips(container, team) {
-  const left = reserve[team];
   const activeCount = activeDisc && activeDisc.type === team && !isDrawPhase ? 1 : 0;
+  const left = Math.max(0, reserve[team] - activeCount);
   const onTable = isDrawPhase ? 0 : discs.filter((d) => d.type === team).length + activeCount;
   const eliminated = isDrawPhase ? 0 : Math.max(0, 6 - left - onTable);
 
   const reserveCls = team === 'player' ? 'pip-reserve-player' : 'pip-reserve-ai';
   let html = '';
   for (let i = 0; i < left; i++) html += `<span class="pip ${reserveCls}" title="En reserva"></span>`;
-  for (let i = 0; i < onTable; i++) html += '<span class="pip pip-table" title="En mesa"></span>';
-  for (let i = 0; i < eliminated; i++) html += '<span class="pip pip-elim" title="Eliminada"></span>';
+  for (let i = 0; i < eliminated; i++) html += `<span class="pip ${reserveCls} pip-elim" title="Eliminada"></span>`;
   container.innerHTML = html;
 }
 
@@ -3923,9 +4090,18 @@ function computeAimFromScreenDrag() {
 
 function setDiscLateralX(worldX) {
   if (!activeDisc) return;
-  const limit = isRoundTable ? Math.sin(0.78) * PLAY_HALF : PLAY_HALF - DISC_R - 0.25;
-  const clamped = Math.max(-limit, Math.min(limit, worldX));
-  discRatio = clamped / limit;
+  finishDiscSpawnAnim();
+  let targetRatio = 0;
+  if (isRoundTable) {
+    const limit = Math.sin(ROUND_LAUNCH_SPREAD) * PLAY_HALF;
+    const clamped = Math.max(-limit, Math.min(limit, worldX));
+    targetRatio = Math.asin(Math.max(-1, Math.min(1, clamped / PLAY_HALF))) / ROUND_LAUNCH_SPREAD;
+  } else {
+    const limit = HALF - DISC_R - 0.03;
+    const clamped = Math.max(-limit, Math.min(limit, worldX));
+    targetRatio = clamped / limit;
+  }
+  discRatio = clampLaunchRatioStep('player', discRatio, targetRatio);
   const coords = getLaunchCoords('player', discRatio);
   activeDisc.x = coords.x;
   activeDisc.z = coords.z;
@@ -3980,6 +4156,7 @@ renderer.domElement.addEventListener('pointerdown', (e) => {
         return;
       }
       if (tutorialHand) tutorialHand.style.display = 'none';
+      finishDiscSpawnAnim();
       if (tutorialStep === 3) {
         dragMode = 'slide';
         dragStartPx = { x: e.clientX, y: e.clientY };
@@ -4191,6 +4368,16 @@ function endPointer(e) {
     if (lastAimVec.power > 0.05) {
       activeDisc.vx = lastAimVec.dx * lastAimVec.power;
       activeDisc.vz = lastAimVec.dz * lastAimVec.power;
+      const shotSpeed = Math.hypot(activeDisc.vx, activeDisc.vz) || 0.001;
+      const shotDist = 3.0;
+      lastRecordedPlayerShot = {
+        enabled: true,
+        endRatio: Math.round(discRatio * 100) / 100,
+        midRatio: Math.round(discRatio * 0.45 * 100) / 100,
+        targetX: Math.round((activeDisc.x + (activeDisc.vx / shotSpeed) * shotDist) * 100) / 100,
+        targetZ: Math.round((activeDisc.z + (activeDisc.vz / shotSpeed) * shotDist) * 100) / 100,
+        speedScale: Math.round((shotSpeed / (shotDist * (1 - FRICTION))) * 100) / 100,
+      };
       lastShooter = 'player';
       discs.push(activeDisc);
       activeDisc = null;
@@ -4516,6 +4703,8 @@ if (btnExitConfirm && confirmExitModal) {
     if (tutorialStep) {
       tutorialStep = 0;
       tutorialAwaitingAck = false;
+      isAdvDemoShot = false;
+      setObstacleDrinkAppearance(null);
       tutorialTargetGroup.visible = false;
       tutorialShotTargetGroup.visible = false;
       if (tutorialTopWrap) tutorialTopWrap.classList.remove('is-centered');
@@ -4639,8 +4828,23 @@ function animate() {
     }
   }
 
-  // Smoothly lift activeDisc while sliding laterally, and drop it back down when released
-  if (aiPrep) {
+  // Smoothly animate reserve-to-table disc spawn, AI prep, or lateral sliding lift
+  if (discSpawnAnim && activeDisc && !isMoving) {
+    const elapsed = performance.now() - discSpawnAnim.startTime;
+    const t = Math.min(1, Math.max(0, elapsed / discSpawnAnim.duration));
+    const ease = 1 - Math.pow(1 - t, 3);
+    const arc = Math.sin(t * Math.PI) * 0.42;
+    const settle = t > 0.82 ? Math.sin(((t - 0.82) / 0.18) * Math.PI) * 0.045 : 0;
+    activeDisc.mesh.position.x = discSpawnAnim.startX + (discSpawnAnim.endX - discSpawnAnim.startX) * ease;
+    activeDisc.mesh.position.z = discSpawnAnim.startZ + (discSpawnAnim.endZ - discSpawnAnim.startZ) * ease;
+    activeDisc.mesh.position.y =
+      DISC_H / 2 + (discSpawnAnim.startY - DISC_H / 2) * (1 - ease) + arc + settle;
+    activeDisc.mesh.rotation.x = discSpawnAnim.tiltStart * (1 - ease);
+    activeDisc.mesh.scale.setScalar(0.8 + 0.2 * ease);
+    if (t >= 1) {
+      finishDiscSpawnAnim();
+    }
+  } else if (aiPrep) {
     stepAIPrep();
   } else if (activeDisc && !isMoving) {
     const targetY = dragMode === 'slide' ? DISC_H / 2 + 0.18 : DISC_H / 2;
@@ -4906,6 +5110,8 @@ function setTutorialStepCopy(step) {
   } else if (step === 4) {
     camTravelTarget = { yaw: 0, pitch: 0.62, zoom: 1.0 };
     if (activeDisc) setDiscLateralX(0);
+    tutorialShotTargetGroup.position.set(TUTORIAL_SHOT_TARGET.x, 0, TUTORIAL_SHOT_TARGET.z);
+    tutorialShotTargetGroup.scale.set(1, 1, 1);
     tutorialShotTargetGroup.visible = true;
     tutorialBadge.textContent = '😅 Chicocalla · Paso 4 de 10';
     tutorialTitle.textContent = 'Apuntar y tirar';
@@ -4941,21 +5147,14 @@ function setTutorialStepCopy(step) {
     tutorialTitle.textContent = 'Sistema de puntuación';
     tutorialText.innerHTML =
       'Al acabar la ronda, solo puntúa quien tenga la ficha más cercana: <strong>1 punto por cada ficha</strong> más cerca que la mejor del rival. Yo nunca paso de uno…<br><br>👀 Mira el recuento: aquí te llevas <strong>2 puntos</strong>.';
-  } else if (step === 101) {
-    tutorialBadge.textContent = '🐙 Sercongo · Avanzado 1 de 3';
-    tutorialTitle.textContent = 'Mover el boliche (El vuelco)';
-    tutorialText.innerHTML =
-      '¡Ojo al tablero! Vas perdiendo 0–3 porque el rival rodea el boliche, pero tienes dos fichas tuyas esperando al fondo. En esta mesa deslizante, ¡golpea fuerte el <strong>boliche</strong> recto hacia el fondo para llevártelo a tus fichas y darle la vuelta al marcador!<br><br>👇 <strong>Empuja el boliche hacia tus fichas del fondo</strong> (sin sacarlo de la mesa).';
-  } else if (step === 102) {
-    tutorialBadge.textContent = '🐙 Sercongo · Avanzado 2 de 3';
-    tutorialTitle.textContent = 'Desviar el boliche en ángulo';
-    tutorialText.innerHTML =
-      'Aquí las 3 fichas negras están pegadas detrás del boliche, pero tienes una ficha tuya cercana en tu lado izquierdo. <strong>Coloca tu ficha a la derecha</strong> en la línea de saque y golpea el boliche en diagonal para <strong>alejar las 3 del rival</strong> y dejar la tuya más cerca.<br><br>👇 <strong>Desvía el boliche hacia la izquierda</strong>.';
-  } else if (step === 103) {
-    tutorialBadge.textContent = '🐙 Sercongo · Avanzado 3 de 3';
-    tutorialTitle.textContent = 'La carambola';
-    tutorialText.innerHTML =
-      'La ficha negra está pegada justo detrás del boliche: si tiras de frente, ¡sacas el boliche y regalas 5 puntos! La única salida es <strong>golpear tu propia ficha de la derecha</strong> para lanzarla en carambola contra la negra y alejarla.<br><br>👇 <strong>Haz carambola</strong> usando tu ficha para apartar la del rival.';
+  } else if (step >= 101) {
+    const idx = step - 101;
+    const stepCfg = advTutorialSteps[idx];
+    if (stepCfg) {
+      tutorialBadge.textContent = `🐙 Sercongo · Avanzado ${idx + 1} de ${advTutorialSteps.length}`;
+      tutorialTitle.textContent = stepCfg.title;
+      tutorialText.innerHTML = stepCfg.html;
+    }
   }
 }
 
@@ -4973,8 +5172,10 @@ function setTutorialStep(step) {
   if (tutorialBackdrop) tutorialBackdrop.classList.add('open');
   if (tutorialAckRow) tutorialAckRow.style.display = 'flex';
   const isAdv = step >= 101;
-  if (btnTutorialSolve) btnTutorialSolve.style.display = isAdv ? '' : 'none';
-  if (btnTutorialSolveTop) btnTutorialSolveTop.style.display = isAdv ? '' : 'none';
+  const advCfg = isAdv ? advTutorialSteps[step - 101] : null;
+  const hasSol = Boolean(isAdv && advCfg && advCfg.solution && advCfg.solution.enabled);
+  if (btnTutorialSolve) btnTutorialSolve.style.display = hasSol ? '' : 'none';
+  if (btnTutorialSolveTop) btnTutorialSolveTop.style.display = hasSol ? '' : 'none';
   if (tutorialHand) tutorialHand.style.display = 'none';
   setTutorialStepCopy(step);
 }
@@ -5129,7 +5330,7 @@ function setupTutorialStep6() {
   waitingDrawChoice = false;
   roundOver = false;
   isMoving = false;
-  reserve = { player: 5, ai: 5 };
+  reserve = { player: 6, ai: 5 };
   turn = 'player';
 
   const bMesh = createDiscMesh('boliche');
@@ -5172,115 +5373,232 @@ function startTutorialStep1() {
   setTutorialStep(1);
 }
 
-function setupAdvStep1(isRetry = false) {
+function evaluateAdvStepOutcome(stepCfg) {
+  const b = discs.find((d) => d.type === 'boliche');
+  const bFell = shotFallenDiscs.find((d) => d.type === 'boliche');
+  const bAlive = Boolean(b && !bFell && !isOutsideSaque(b));
+  const pAlive = discs.filter((d) => d.type === 'player' && !isOutsideSaque(d));
+  const aAlive = discs.filter((d) => d.type === 'ai' && !isOutsideSaque(d));
+  const thrownP = pAlive.filter((d) => !d.isPresetPlayer);
+  const bestP = b && pAlive.length ? Math.min(...pAlive.map((d) => Math.hypot(d.x - b.x, d.z - b.z))) : Infinity;
+  const bestA = b && aAlive.length ? Math.min(...aAlive.map((d) => Math.hypot(d.x - b.x, d.z - b.z))) : Infinity;
+
+  const tm = stepCfg.targetMarker || { enabled: false, x: 0, z: 0, r: 0.95 };
+  const hitRadius = Math.max(0.25, (tm.r || 0.95) - 0.14);
+  const candidateDiscs = thrownP.length ? thrownP : pAlive;
+  const landedInMarker = tm.enabled
+    ? candidateDiscs.some((d) => Math.hypot(d.x - tm.x, d.z - tm.z) <= hitRadius)
+    : true;
+
+  if (!bAlive) {
+    return { passed: false, message: '¡Ojo, sacaste el boliche! Mantén el boliche dentro de la mesa.' };
+  }
+
+  const rule = stepCfg.rule || { type: 'closest', minMove: 0.5 };
+  const minMove = Number(rule.minMove) || 0.5;
+  const successMsg = rule.successMsg || '¡TOCOTÓ! ¡Jugada superada!';
+  const retryMsg = rule.retryMsg || '¡Casi! Ajusta el ángulo o la fuerza y vuelve a intentarlo.';
+
+  if (rule.type === 'move_boliche') {
+    const bMoved = Math.hypot(b.x - stepCfg.boliche.x, b.z - stepCfg.boliche.z);
+    if (bMoved >= minMove && bestP < bestA && landedInMarker) {
+      return { passed: true, message: successMsg };
+    }
+    if (tm.enabled && !landedInMarker) {
+      return { passed: false, message: 'Debes terminar también dentro del marcador amarillo.' };
+    }
+    return { passed: false, message: retryMsg };
+  }
+
+  if (rule.type === 'displace_ai') {
+    const hasExplicitTargets = stepCfg.aiDiscs.some((d) => d.isTarget);
+    let displaced = false;
+    if (hasExplicitTargets) {
+      const remainingTargets = aAlive.filter((d) => d.isAdvTarget);
+      displaced = remainingTargets.every((d) => Math.hypot(d.x - d.initX, d.z - d.initZ) >= minMove);
+    } else {
+      displaced =
+        aAlive.length < stepCfg.aiDiscs.length ||
+        aAlive.some((d) => Math.hypot(d.x - d.initX, d.z - d.initZ) >= minMove);
+    }
+    if (displaced && bestP < bestA && landedInMarker) {
+      return { passed: true, message: successMsg };
+    }
+    return { passed: false, message: retryMsg };
+  }
+
+  if (rule.type === 'target_marker') {
+    if (tm.enabled ? landedInMarker : bestP < bestA) {
+      return { passed: true, message: successMsg };
+    }
+    return { passed: false, message: retryMsg };
+  }
+
+  if (rule.type === 'bounce_drink_target') {
+    if (!tutorialBouncedDrink) {
+      return { passed: false, message: 'Tienes que rebotar primero en la bebida.' };
+    }
+    if (tm.enabled ? landedInMarker : bestP < bestA) {
+      return { passed: true, message: successMsg };
+    }
+    return {
+      passed: false,
+      message: tm.enabled
+        ? '¡Casi! Rebotaste bien, ajusta la fuerza para quedarte dentro del círculo amarillo.'
+        : retryMsg,
+    };
+  }
+
+  // Default: 'closest'
+  if (bestP < bestA && landedInMarker) {
+    return { passed: true, message: successMsg };
+  }
+  if (tm.enabled && !landedInMarker) {
+    return { passed: false, message: 'Debes dejar tu ficha dentro del círculo amarillo.' };
+  }
+  return { passed: false, message: retryMsg };
+}
+
+function setupAdvStepByIndex(idx, isRetry = false, overrideStep = null) {
   if (aiTimeout) {
     clearTimeout(aiTimeout);
     aiTimeout = null;
   }
+  if (overrideStep) {
+    advTutorialSteps[idx] = normalizeAdvStep(overrideStep, idx);
+  }
+  const stepCfg = advTutorialSteps[idx];
+  if (!stepCfg) return;
+
+  if (currentBar !== stepCfg.table) {
+    setBarStyle(stepCfg.table);
+  }
+
   clearDiscs();
   clearWetRings();
+  closeRivalDialog();
   roundOver = false;
   isMoving = false;
   isDrawPhase = false;
   waitingDrawChoice = false;
-  reserve = { player: 3, ai: 3 };
+  tutorialBouncedDrink = false;
+  reserve = {
+    player: Math.max(1, 6 - stepCfg.playerDiscs.length),
+    ai: Math.max(0, 6 - stepCfg.aiDiscs.length),
+  };
   turn = 'player';
+  tutorialTargetGroup.visible = false;
 
+  // Configure 0, 1, or 2 drinks on the table
+  if (stepCfg.drinks && stepCfg.drinks.length > 0) {
+    const d0 = ADV_DRINK_CATALOG[stepCfg.drinks[0].itemId] || ADV_DRINK_CATALOG.cortado;
+    const d1 = stepCfg.drinks[1] ? ADV_DRINK_CATALOG[stepCfg.drinks[1].itemId] : null;
+    setObstacleDrinkAppearance(d1 || d0, d0);
+    clearWetRings();
+    obstaclePos.x = stepCfg.drinks[0].x;
+    obstaclePos.z = stepCfg.drinks[0].z;
+    coffeeGroup.position.set(obstaclePos.x, 0, obstaclePos.z);
+    coffeeGroup.visible = true;
+    if (isColdDrink(d0)) {
+      spawnWetRing(obstaclePos.x, obstaclePos.z, rivalObstacleR, 1.0, 'growing', isCoffeeRingDrink(d0) ? 'coffee' : 'water');
+    }
+    if (d1) {
+      playerObstaclePos.x = stepCfg.drinks[1].x;
+      playerObstaclePos.z = stepCfg.drinks[1].z;
+      playerCoffeeGroup.position.set(playerObstaclePos.x, 0, playerObstaclePos.z);
+      playerCoffeeGroup.visible = true;
+      if (isColdDrink(d1)) {
+        spawnWetRing(playerObstaclePos.x, playerObstaclePos.z, playerObstacleR, 1.0, 'growing', isCoffeeRingDrink(d1) ? 'coffee' : 'water');
+      }
+    } else {
+      playerCoffeeGroup.visible = false;
+    }
+  } else {
+    setObstacleDrinkAppearance(null);
+  }
+
+  // Boliche
   const bMesh = createDiscMesh('boliche');
-  discs.push({ x: 0, z: 0.4, vx: 0, vz: 0, r: BOLICHE_R, mass: 1.8, type: 'boliche', hitBy: null, mesh: bMesh });
-  bMesh.position.set(0, BOLICHE_H / 2, 0.4);
-
-  // 3 rival discs clustered near the boliche, leaving the straight -Z lane open
-  [[-0.78, 0.35], [0.78, 0.35], [-0.68, -0.25]].forEach(([ax, az]) => {
-    const aMesh = createDiscMesh('ai');
-    aMesh.position.set(ax, DISC_H / 2, az);
-    discs.push({ x: ax, z: az, vx: 0, vz: 0, r: DISC_R, mass: 1, type: 'ai', hitBy: 'ai', mesh: aMesh });
+  bMesh.position.set(stepCfg.boliche.x, BOLICHE_H / 2, stepCfg.boliche.z);
+  discs.push({
+    x: stepCfg.boliche.x,
+    z: stepCfg.boliche.z,
+    vx: 0,
+    vz: 0,
+    r: BOLICHE_R,
+    mass: 1.8,
+    type: 'boliche',
+    hitBy: null,
+    mesh: bMesh,
   });
 
-  // 2 player discs waiting at the back on the opponent's side
-  [[0.0, -2.45], [0.55, -2.75]].forEach(([px, pz]) => {
+  // Rival discs
+  stepCfg.aiDiscs.forEach((ad) => {
+    const aMesh = createDiscMesh('ai');
+    aMesh.position.set(ad.x, DISC_H / 2, ad.z);
+    discs.push({
+      x: ad.x,
+      z: ad.z,
+      initX: ad.x,
+      initZ: ad.z,
+      vx: 0,
+      vz: 0,
+      r: DISC_R,
+      mass: 1,
+      type: 'ai',
+      hitBy: 'ai',
+      isAdvTarget: Boolean(ad.isTarget),
+      mesh: aMesh,
+    });
+  });
+
+  // Preset player discs
+  stepCfg.playerDiscs.forEach((pd) => {
     const pMesh = createDiscMesh('player');
-    pMesh.position.set(px, DISC_H / 2, pz);
-    discs.push({ x: px, z: pz, vx: 0, vz: 0, r: DISC_R, mass: 1, type: 'player', hitBy: 'player', mesh: pMesh });
+    pMesh.position.set(pd.x, DISC_H / 2, pd.z);
+    discs.push({
+      x: pd.x,
+      z: pd.z,
+      vx: 0,
+      vz: 0,
+      r: DISC_R,
+      mass: 1,
+      type: 'player',
+      hitBy: 'player',
+      isPresetPlayer: true,
+      mesh: pMesh,
+    });
   });
 
-  spawnShooterDisc();
-  if (!isRetry) setTutorialStep(101);
-  else tutorialStep = 101;
-}
-
-function setupAdvStep2(isRetry = false) {
-  if (aiTimeout) {
-    clearTimeout(aiTimeout);
-    aiTimeout = null;
+  // Target marker
+  if (stepCfg.targetMarker && stepCfg.targetMarker.enabled) {
+    const scale = (stepCfg.targetMarker.r || 0.95) / TUTORIAL_SHOT_TARGET.r;
+    tutorialShotTargetGroup.position.set(stepCfg.targetMarker.x, 0, stepCfg.targetMarker.z);
+    tutorialShotTargetGroup.scale.set(scale, 1, scale);
+    tutorialShotTargetGroup.visible = true;
+  } else {
+    tutorialShotTargetGroup.visible = false;
   }
-  clearDiscs();
-  clearWetRings();
-  roundOver = false;
-  isMoving = false;
-  reserve = { player: 3, ai: 3 };
-  turn = 'player';
-
-  const bMesh = createDiscMesh('boliche');
-  discs.push({ x: 0, z: 0.2, vx: 0, vz: 0, r: BOLICHE_R, mass: 1.8, type: 'boliche', hitBy: null, mesh: bMesh });
-  bMesh.position.set(0, BOLICHE_H / 2, 0.2);
-
-  // 3 rival discs tightly clustered behind the boliche on the opponent's side
-  [[0.52, -0.25], [0.12, -0.48], [-0.38, -0.36]].forEach(([ax, az]) => {
-    const aMesh = createDiscMesh('ai');
-    aMesh.position.set(ax, DISC_H / 2, az);
-    discs.push({ x: ax, z: az, vx: 0, vz: 0, r: DISC_R, mass: 1, type: 'ai', hitBy: 'ai', mesh: aMesh });
-  });
-
-  // 1 player disc on our left side so deflecting the boliche left puts it closest
-  const pMesh = createDiscMesh('player');
-  pMesh.position.set(-0.56, DISC_H / 2, 0.62);
-  discs.push({ x: -0.56, z: 0.62, vx: 0, vz: 0, r: DISC_R, mass: 1, type: 'player', hitBy: 'player', mesh: pMesh });
 
   spawnShooterDisc();
-  if (!isRetry) setTutorialStep(102);
-  else tutorialStep = 102;
-}
-
-function setupAdvStep3(isRetry = false) {
-  if (aiTimeout) {
-    clearTimeout(aiTimeout);
-    aiTimeout = null;
+  const stepCode = 101 + idx;
+  if (!isRetry) {
+    setTutorialStep(stepCode);
+    if (advEmbedMode) {
+      dockTutorialCard();
+    }
+  } else {
+    tutorialStep = stepCode;
+    const hasSol = Boolean(stepCfg.solution && stepCfg.solution.enabled);
+    if (btnTutorialSolve) btnTutorialSolve.style.display = hasSol ? '' : 'none';
+    if (btnTutorialSolveTop) btnTutorialSolveTop.style.display = hasSol ? '' : 'none';
   }
-  clearDiscs();
-  clearWetRings();
-  roundOver = false;
-  isMoving = false;
-  reserve = { player: 3, ai: 3 };
-  turn = 'player';
-
-  const bMesh = createDiscMesh('boliche');
-  discs.push({ x: 0, z: 0, vx: 0, vz: 0, r: BOLICHE_R, mass: 1.8, type: 'boliche', hitBy: null, mesh: bMesh });
-  bMesh.position.set(0, BOLICHE_H / 2, 0);
-
-  // Target rival disc tucked right behind the boliche
-  const aMesh = createDiscMesh('ai');
-  aMesh.position.set(-0.1, DISC_H / 2, -0.72);
-  discs.push({ x: -0.1, z: -0.72, vx: 0, vz: 0, r: DISC_R, mass: 1, type: 'ai', hitBy: 'ai', isAdvTarget: true, mesh: aMesh });
-
-  // Blocking rival discs on the left to prevent a direct shot from the left side
-  [[-0.85, 0.28], [-1.45, 0.58], [-2.05, 0.88]].forEach(([ax, az]) => {
-    const bWall = createDiscMesh('ai');
-    bWall.position.set(ax, DISC_H / 2, az);
-    discs.push({ x: ax, z: az, vx: 0, vz: 0, r: DISC_R, mass: 1, type: 'ai', hitBy: 'ai', mesh: bWall });
-  });
-
-  // Player's relay disc on the right to carom cleanly behind the boliche into the target rival disc
-  const pMesh = createDiscMesh('player');
-  pMesh.position.set(0.92, DISC_H / 2, -0.15);
-  discs.push({ x: 0.92, z: -0.15, vx: 0, vz: 0, r: DISC_R, mass: 1, type: 'player', hitBy: 'player', mesh: pMesh });
-
-  spawnShooterDisc();
-  if (!isRetry) setTutorialStep(103);
-  else tutorialStep = 103;
 }
 
-function startAdvancedTutorial() {
+function startAdvancedTutorial(startIdx = 0, singleStepOnly = false) {
+  advTutorialSteps = cloneDefaultAdvSteps();
+  advSingleTestMode = Boolean(singleStepOnly);
+  const safeIdx = Math.max(0, Math.min(advTutorialSteps.length - 1, Number(startIdx) || 0));
   closeIntroModal();
   closeStoryMap();
   hasEnteredGame = true;
@@ -5288,28 +5606,21 @@ function startAdvancedTutorial() {
   customMatchConfig = { rivalId: 'noupinet', difficultyId: 'noupinet' };
   activeStoryStake = null;
   setObstacleDrinkAppearance(null);
-  setBarStyle('girasol');
+  setBarStyle(advTutorialSteps[safeIdx].table || 'girasol');
   matchScore = { player: 0, ai: 0 };
   camTravelTarget = { yaw: 0, pitch: 0.62, zoom: 1.0 };
   updateHUD('Tutorial avanzado con Sercongo.');
-  setupAdvStep1(false);
+  setupAdvStepByIndex(safeIdx, false);
 }
 
-const ADV_SOLUTIONS = {
-  101: { endRatio: 0.0, midRatio: 0.2, targetX: 0.0, targetZ: 0.4, speedScale: 1.95 },
-  102: { endRatio: 0.5, midRatio: 0.2, targetX: 0.08, targetZ: 0.2, speedScale: 1.6 },
-  103: { endRatio: 0.85, midRatio: 0.4, targetX: 1.22, targetZ: -0.15, speedScale: 1.5 },
-};
-
 function playAdvDemoSolution() {
-  if (isMoving || isAdvDemoShot || tutorialStep < 101 || tutorialStep > 103) return;
-  const stepId = tutorialStep;
-  const sol = ADV_SOLUTIONS[stepId];
+  if (isMoving || isAdvDemoShot || tutorialStep < 101) return;
+  const idx = tutorialStep - 101;
+  const stepCfg = advTutorialSteps[idx];
+  const sol = stepCfg && stepCfg.solution && stepCfg.solution.enabled ? stepCfg.solution : null;
   if (!sol) return;
   if (tutorialAwaitingAck) dockTutorialCard();
-  if (stepId === 101) setupAdvStep1(true);
-  else if (stepId === 102) setupAdvStep2(true);
-  else if (stepId === 103) setupAdvStep3(true);
+  setupAdvStepByIndex(idx, true);
 
   if (!activeDisc) return;
   isAdvDemoShot = true;
@@ -5317,7 +5628,8 @@ function playAdvDemoSolution() {
   updateHUD('🎬 Mira cómo resuelve Sercongo esta jugada…');
   aiPrep = {
     side: 'player',
-    startTime: performance.now(),
+    startTime: performance.now() + (discSpawnAnim ? discSpawnAnim.duration + 20 : 0),
+    startRatio: discRatio,
     midRatio: sol.midRatio,
     endRatio: sol.endRatio,
     targetX: sol.targetX,
@@ -5374,7 +5686,7 @@ if (btnIntroTutorial) {
   btnIntroTutorial.addEventListener('click', startTutorialStep1);
 }
 if (btnIntroAdvanced) {
-  btnIntroAdvanced.addEventListener('click', startAdvancedTutorial);
+  btnIntroAdvanced.addEventListener('click', () => startAdvancedTutorial(0, false));
 }
 if (btnTutorialAck) {
   btnTutorialAck.addEventListener('click', dockTutorialCard);
@@ -5383,6 +5695,8 @@ if (btnTutorialAck) {
   btnTutorialExit.addEventListener('click', () => {
     tutorialStep = 0;
     tutorialAwaitingAck = false;
+    isAdvDemoShot = false;
+    setObstacleDrinkAppearance(null);
     tutorialTargetGroup.visible = false;
     tutorialShotTargetGroup.visible = false;
     if (tutorialTopWrap) tutorialTopWrap.classList.remove('is-centered');
@@ -5550,9 +5864,55 @@ if (btnIntroTour) {
   btnIntroTour.addEventListener('click', startWelcomeTour);
 }
 
-openStoryMap();
-try {
-  if (!localStorage.getItem(WELCOME_TOUR_KEY)) {
-    startWelcomeTour();
+const _initParams = new URLSearchParams(window.location.search);
+if (_initParams.get('embed') === '1') {
+  advEmbedMode = true;
+  document.body.classList.add('adv-embed-mode');
+}
+window.addEventListener('message', (ev) => {
+  const data = ev && ev.data;
+  if (!data || typeof data !== 'object') return;
+  if (data.type === 'adv-editor-load-step') {
+    const idx = Math.max(0, Number(data.stepIndex) || 0);
+    advSingleTestMode = data.singleStep !== false;
+    closeIntroModal();
+    closeStoryMap();
+    hasEnteredGame = true;
+    isStoryMode = false;
+    customMatchConfig = { rivalId: 'noupinet', difficultyId: 'noupinet' };
+    activeStoryStake = null;
+    if (Array.isArray(data.allSteps) && data.allSteps.length) {
+      advTutorialSteps = data.allSteps.map((s, i) => normalizeAdvStep(s, i));
+    } else {
+      advTutorialSteps = cloneDefaultAdvSteps();
+    }
+    if (data.step) {
+      advTutorialSteps[idx] = normalizeAdvStep(data.step, idx);
+    }
+    camTravelTarget = { yaw: 0, pitch: 0.62, zoom: 1.0 };
+    setupAdvStepByIndex(idx, false, data.step || null);
+  } else if (data.type === 'adv-editor-retry') {
+    if (tutorialStep >= 101) {
+      setupAdvStepByIndex(tutorialStep - 101, true);
+    }
+  } else if (data.type === 'adv-editor-solve') {
+    playAdvDemoSolution();
+  } else if (data.type === 'adv-editor-show-dialog') {
+    if (tutorialStep >= 101) {
+      setTutorialStep(tutorialStep);
+    }
   }
-} catch {}
+});
+
+if (_initParams.has('testAdv')) {
+  const testIdx = Math.max(0, parseInt(_initParams.get('testAdv'), 10) || 0);
+  const fullRun = _initParams.get('full') === '1';
+  startAdvancedTutorial(testIdx, !fullRun);
+} else {
+  openStoryMap();
+  try {
+    if (!localStorage.getItem(WELCOME_TOUR_KEY)) {
+      startWelcomeTour();
+    }
+  } catch {}
+}

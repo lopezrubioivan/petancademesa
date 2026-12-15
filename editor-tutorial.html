@@ -1,0 +1,1862 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Editor de Tutorial Avanzado · Petanca de Mesa</title>
+  <style>
+    :root {
+      --bg: #13171b;
+      --panel: #1c2228;
+      --panel-2: #242c34;
+      --border: rgba(255, 255, 255, 0.13);
+      --gold: #f4c542;
+      --red: #c93b4b;
+      --green: #38b87c;
+      --text: #f1eee7;
+      --muted: #a6b0bc;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 12px 18px;
+      background: #171c21;
+      border-bottom: 1px solid var(--border);
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .brand h1 {
+      margin: 0;
+      font-size: 1.08rem;
+      font-weight: 800;
+    }
+    .badge-status {
+      font-size: 0.76rem;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: rgba(56, 184, 124, 0.16);
+      border: 1px solid rgba(56, 184, 124, 0.45);
+      color: #8ef0be;
+      font-weight: 700;
+    }
+    .badge-status.dirty {
+      background: rgba(244, 197, 66, 0.16);
+      border-color: rgba(244, 197, 66, 0.55);
+      color: #ffe083;
+    }
+    .top-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+    button, select, input, textarea {
+      font: inherit;
+    }
+    .btn {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: var(--panel-2);
+      color: var(--text);
+      padding: 7px 12px;
+      border-radius: 9px;
+      font-size: 0.84rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      text-decoration: none;
+      transition: background 0.15s, border-color 0.15s, transform 0.08s;
+    }
+    .btn:hover:not(:disabled) {
+      background: #2e3843;
+      border-color: rgba(255, 255, 255, 0.28);
+    }
+    .btn:active:not(:disabled) {
+      transform: translateY(1px);
+    }
+    .btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+    .btn-primary {
+      background: #2b7a57;
+      border-color: #46a87c;
+      color: #fff;
+    }
+    .btn-primary:hover:not(:disabled) {
+      background: #338f66;
+    }
+    .btn-accent {
+      background: #a93240;
+      border-color: #d95362;
+      color: #fff;
+    }
+    .btn-accent:hover:not(:disabled) {
+      background: #c23b4b;
+    }
+    .btn-gold {
+      background: rgba(244, 197, 66, 0.18);
+      border-color: rgba(244, 197, 66, 0.6);
+      color: #ffe38f;
+    }
+    .btn-gold:hover:not(:disabled) {
+      background: rgba(244, 197, 66, 0.28);
+    }
+    .btn-sm {
+      padding: 4px 8px;
+      font-size: 0.76rem;
+      border-radius: 7px;
+    }
+
+    .workspace {
+      flex: 1;
+      display: grid;
+      grid-template-columns: 280px minmax(380px, 1fr) 370px;
+      gap: 14px;
+      padding: 14px 18px 18px;
+      align-items: start;
+    }
+    @media (max-width: 1180px) {
+      .workspace {
+        grid-template-columns: 250px 1fr;
+      }
+      .right-col {
+        grid-column: 1 / -1;
+      }
+    }
+    @media (max-width: 780px) {
+      .workspace {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 13px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .card-title {
+      margin: 0;
+      font-size: 0.9rem;
+      font-weight: 800;
+      color: #e6ebf0;
+    }
+
+    /* Step list */
+    .step-list {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+    .step-item {
+      background: var(--panel-2);
+      border: 1.5px solid transparent;
+      border-radius: 10px;
+      padding: 8px 9px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      user-select: none;
+      transition: border-color 0.15s, background 0.15s;
+    }
+    .step-item:hover {
+      background: #2b343e;
+    }
+    .step-item.active {
+      border-color: var(--gold);
+      background: rgba(244, 197, 66, 0.1);
+    }
+    .step-item.drag-over {
+      border-color: #5bc0ff;
+      background: rgba(91, 192, 255, 0.14);
+    }
+    .step-info {
+      min-width: 0;
+      flex: 1;
+    }
+    .step-num {
+      font-size: 0.71rem;
+      font-weight: 800;
+      color: var(--gold);
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+    }
+    .step-name {
+      font-size: 0.85rem;
+      font-weight: 700;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      margin: 1px 0 3px;
+    }
+    .step-meta {
+      font-size: 0.72rem;
+      color: var(--muted);
+    }
+    .step-order-btns {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+    .icon-btn {
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: rgba(0, 0, 0, 0.25);
+      color: #dce2ea;
+      width: 24px;
+      height: 21px;
+      border-radius: 5px;
+      font-size: 0.72rem;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0;
+    }
+    .icon-btn:hover:not(:disabled) {
+      background: rgba(255, 255, 255, 0.16);
+    }
+    .icon-btn:disabled {
+      opacity: 0.3;
+      cursor: default;
+    }
+
+    /* Center board & 3D tester */
+    .board-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .tool-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
+    }
+    .canvas-wrap {
+      position: relative;
+      width: 100%;
+      max-width: 580px;
+      margin: 0 auto;
+      aspect-ratio: 1 / 1;
+      background: #101418;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      overflow: hidden;
+      touch-action: none;
+    }
+    #board-canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+      cursor: grab;
+    }
+    #board-canvas:active {
+      cursor: grabbing;
+    }
+    .live-score-pill {
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      background: rgba(16, 20, 24, 0.86);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 999px;
+      padding: 4px 10px;
+      font-size: 0.76rem;
+      font-weight: 700;
+      pointer-events: none;
+    }
+    .coords-readout {
+      position: absolute;
+      bottom: 10px;
+      right: 10px;
+      background: rgba(16, 20, 24, 0.86);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 7px;
+      padding: 3px 8px;
+      font-family: ui-monospace, Consolas, monospace;
+      font-size: 0.74rem;
+      color: #cfd7e0;
+      pointer-events: none;
+    }
+
+    .inspector-bar {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 9px 11px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 0.82rem;
+    }
+    .inspector-fields {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+    .inspector-fields label {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      color: var(--muted);
+      font-weight: 600;
+    }
+    .num-in {
+      width: 68px;
+      padding: 4px 6px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: #14191e;
+      color: var(--text);
+      font-family: ui-monospace, Consolas, monospace;
+      font-size: 0.8rem;
+    }
+
+    /* 3D Test panel */
+    .test-stage {
+      display: none;
+      flex-direction: column;
+      gap: 9px;
+    }
+    .test-stage.open {
+      display: flex;
+    }
+    .test-iframe-box {
+      width: 100%;
+      aspect-ratio: 4 / 3;
+      min-height: 460px;
+      border-radius: 12px;
+      overflow: hidden;
+      border: 1.5px solid rgba(244, 197, 66, 0.5);
+      background: #0e1114;
+    }
+    .test-iframe-box iframe {
+      width: 100%;
+      height: 100%;
+      border: 0;
+      display: block;
+    }
+    .test-result-banner {
+      font-size: 0.82rem;
+      padding: 7px 11px;
+      border-radius: 8px;
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      color: #dde3ec;
+    }
+
+    /* Form fields */
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .field label {
+      font-size: 0.77rem;
+      font-weight: 700;
+      color: var(--muted);
+    }
+    .field input[type="text"],
+    .field input[type="number"],
+    .field select,
+    .field textarea {
+      width: 100%;
+      padding: 7px 9px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: #14191e;
+      color: var(--text);
+      font-size: 0.84rem;
+    }
+    .field textarea {
+      min-height: 86px;
+      resize: vertical;
+      line-height: 1.4;
+    }
+    .row-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+    .json-area {
+      width: 100%;
+      min-height: 120px;
+      max-height: 220px;
+      padding: 8px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: #101418;
+      color: #9be8b8;
+      font-family: ui-monospace, Consolas, monospace;
+      font-size: 0.74rem;
+      resize: vertical;
+    }
+    .hint {
+      font-size: 0.75rem;
+      color: var(--muted);
+      margin: 0;
+      line-height: 1.4;
+    }
+    .toast {
+      position: fixed;
+      bottom: 18px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #212932;
+      border: 1px solid rgba(244, 197, 66, 0.55);
+      color: #fff;
+      padding: 8px 16px;
+      border-radius: 999px;
+      font-size: 0.84rem;
+      font-weight: 700;
+      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.5);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s;
+      z-index: 100;
+    }
+    .toast.show {
+      opacity: 1;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <span style="font-size: 1.35rem;">🐙</span>
+      <div>
+        <h1>Editor de Tutorial Avanzado</h1>
+        <div style="font-size: 0.76rem; color: var(--muted);">Arrastra fichas, bebidas y marcador objetivo · Prueba en 3D y copia el JSON</div>
+      </div>
+    </div>
+    <div class="top-actions">
+      <button type="button" class="btn btn-gold" id="btn-toggle-test">▶ Probar paso en 3D</button>
+      <button type="button" class="btn btn-primary" id="btn-copy-top">📋 Copiar JSON</button>
+      <a href="play3d.html" class="btn">← Volver al juego</a>
+    </div>
+  </header>
+
+  <main class="workspace">
+    <!-- Left Column: Steps selector, add, reorder -->
+    <section class="card">
+      <div class="card-head">
+        <h2 class="card-title">Pasos (<span id="step-count">0</span>)</h2>
+        <button type="button" class="btn btn-primary btn-sm" id="btn-add-step">+ Añadir paso</button>
+      </div>
+      <p class="hint">Elige un paso para editarlo. Arrastra o usa ↑ / ↓ para reordenar.</p>
+      <div class="step-list" id="step-list"></div>
+      <div style="display: flex; gap: 6px; padding-top: 4px; border-top: 1px solid var(--border);">
+        <button type="button" class="btn btn-sm" id="btn-dup-step" style="flex: 1; justify-content: center;">📋 Duplicar</button>
+        <button type="button" class="btn btn-sm" id="btn-del-step" style="flex: 1; justify-content: center; color: #ff8e99;">🗑️ Eliminar</button>
+      </div>
+    </section>
+
+    <!-- Center Column: 2D Drag Tabletop OR Live 3D Test Stage -->
+    <section class="card">
+      <div id="editor-stage" style="display: flex; flex-direction: column; gap: 10px;">
+        <div class="board-toolbar">
+          <div class="tool-group">
+            <button type="button" class="btn btn-sm" id="btn-add-player">+ ⚪ Ficha mía</button>
+            <button type="button" class="btn btn-sm" id="btn-add-ai">+ ⚫ Ficha rival</button>
+            <button type="button" class="btn btn-sm" id="btn-toggle-marker">🎯 Marcador objetivo</button>
+            <button type="button" class="btn btn-sm" id="btn-add-drink">+ ☕ Bebida</button>
+          </div>
+          <button type="button" class="btn btn-sm" id="btn-clear-discs" title="Quitar todas las fichas salvo el boliche">Limpiar fichas</button>
+        </div>
+
+        <div class="canvas-wrap">
+          <canvas id="board-canvas" width="620" height="620"></canvas>
+          <div class="live-score-pill" id="live-score-pill">En mesa: Empate 0–0</div>
+          <div class="coords-readout" id="coords-readout">x: 0.00, z: 0.00</div>
+        </div>
+
+        <div class="inspector-bar" id="inspector-bar">
+          <span style="color: var(--muted);">Haz clic o arrastra cualquier ficha, bebida, boliche o marcador para ajustar su posición.</span>
+        </div>
+      </div>
+
+      <!-- Live 3D Test Stage -->
+      <div id="test-stage" class="test-stage">
+        <div class="board-toolbar">
+          <div class="tool-group">
+            <button type="button" class="btn btn-sm" id="btn-back-edit">← Volver a arrastrar fichas</button>
+            <button type="button" class="btn btn-sm" id="btn-test-retry">↻ Reintentar tiro</button>
+            <button type="button" class="btn btn-sm" id="btn-test-solve">🎬 Probar «Resolver»</button>
+          </div>
+          <button type="button" class="btn btn-gold btn-sm" id="btn-capture-sol" disabled title="Haz un tiro en el visor 3D para poder guardarlo como solución de Sercongo">
+            🎯 Guardar mi último tiro como «Resolver»
+          </button>
+        </div>
+        <div class="test-result-banner" id="test-result-banner">
+          Lanza la ficha en el tablero 3D para comprobar las físicas reales y la condición de victoria de este paso.
+        </div>
+        <div class="test-iframe-box">
+          <iframe id="test-iframe" title="Prueba 3D del paso actual"></iframe>
+        </div>
+      </div>
+    </section>
+
+    <!-- Right Column: Step properties & Save/Export JSON -->
+    <section class="right-col" style="display: flex; flex-direction: column; gap: 14px;">
+      <div class="card">
+        <h2 class="card-title">Configuración del paso</h2>
+        <div class="row-2">
+          <div class="field">
+            <label for="inp-table">Mesa del bar</label>
+            <select id="inp-table">
+              <option value="girasol">🌻 El Girasol (Cuadrada)</option>
+              <option value="raco">🍺 El Racó (Cuadrada)</option>
+              <option value="noupinet">🐙 Nou Pinet (Redonda mosaico)</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="inp-id">Identificador</label>
+            <input type="text" id="inp-id" placeholder="ej. carambola" />
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="inp-title">Título del paso</label>
+          <input type="text" id="inp-title" placeholder="Título de la técnica" />
+        </div>
+
+        <div class="field">
+          <label for="inp-html">Texto del bocadillo de Sercongo (admite &lt;strong&gt; y &lt;br&gt;)</label>
+          <textarea id="inp-html"></textarea>
+        </div>
+
+        <div class="row-2">
+          <div class="field">
+            <label for="inp-rule-type">Condición para superar</label>
+            <select id="inp-rule-type">
+              <option value="closest">Quedar más cerca del boliche</option>
+              <option value="move_boliche">Mover el boliche + ganar punto</option>
+              <option value="displace_ai">Apartar ficha negra + ganar punto</option>
+              <option value="target_marker">Caer dentro del marcador objetivo</option>
+              <option value="bounce_drink_target">Rebotar en bebida + marcador/punto</option>
+            </select>
+          </div>
+          <div class="field" id="wrap-min-move">
+            <label for="inp-min-move">Desplazamiento mín. (m)</label>
+            <input type="number" id="inp-min-move" step="0.05" min="0.1" max="5" />
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="inp-success-msg">Mensaje al lograrlo</label>
+          <input type="text" id="inp-success-msg" />
+        </div>
+        <div class="field">
+          <label for="inp-retry-msg">Mensaje de pista si falla</label>
+          <input type="text" id="inp-retry-msg" />
+        </div>
+
+        <div style="border-top: 1px solid var(--border); padding-top: 8px; display: flex; flex-direction: column; gap: 6px;">
+          <label style="display: flex; align-items: center; gap: 7px; font-size: 0.82rem; font-weight: 700; cursor: pointer;">
+            <input type="checkbox" id="chk-sol-enabled" />
+            Habilitar demostración «🎬 Resolver» de Sercongo
+          </label>
+          <div id="sol-summary" class="hint"></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <h2 class="card-title">Datos JSON</h2>
+          <div style="display: flex; gap: 6px;">
+            <button type="button" class="btn btn-sm" id="btn-copy-json">📋 Copiar</button>
+            <button type="button" class="btn btn-sm" id="btn-download-json">⬇️ .json</button>
+          </div>
+        </div>
+        <textarea id="json-output" class="json-area" spellcheck="false"></textarea>
+        <div style="display: flex; justify-content: space-between; gap: 6px;">
+          <button type="button" class="btn btn-sm" id="btn-apply-json">📥 Cargar JSON pegado</button>
+          <button type="button" class="btn btn-sm" id="btn-reset-defaults" style="color: #ffb3ba;">↺ Restaurar originales</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div id="toast" class="toast"></div>
+
+  <script type="module">
+    import {
+      ADV_STEPS_STORAGE_KEY,
+      ADV_TABLES,
+      ADV_DRINK_CATALOG,
+      cloneDefaultAdvSteps,
+      normalizeAdvStep,
+    } from './js/adv-tutorial-data.js';
+
+    try { localStorage.removeItem(ADV_STEPS_STORAGE_KEY); } catch {}
+
+    const DISC_R = 0.25;
+    const BOLICHE_R = 0.36;
+    const SAQUE = DISC_R * 2; // 0.50
+
+    let steps = cloneDefaultAdvSteps();
+    let currentIdx = 0;
+    let selectedItem = { kind: 'boliche' }; // 'boliche' | 'player' | 'ai' | 'drink' | 'marker'
+    let dragState = null;
+    let isTesting = false;
+    let iframeLoaded = false;
+    let lastTestShot = null;
+    let dragStepFromIdx = null;
+
+    // Preload wood textures for realistic 2D canvas discs
+    const imgLight = new Image();
+    imgLight.src = 'assets/disc-light.jpg';
+    const imgDark = new Image();
+    imgDark.src = 'assets/disc-dark.jpg';
+    imgLight.onload = () => drawBoard();
+    imgDark.onload = () => drawBoard();
+
+    // DOM refs
+    const stepListEl = document.getElementById('step-list');
+    const stepCountEl = document.getElementById('step-count');
+    const canvas = document.getElementById('board-canvas');
+    const ctx = canvas.getContext('2d');
+    const liveScorePill = document.getElementById('live-score-pill');
+    const coordsReadout = document.getElementById('coords-readout');
+    const inspectorBar = document.getElementById('inspector-bar');
+
+    const editorStage = document.getElementById('editor-stage');
+    const testStage = document.getElementById('test-stage');
+    const testIframe = document.getElementById('test-iframe');
+    const testResultBanner = document.getElementById('test-result-banner');
+    const btnToggleTest = document.getElementById('btn-toggle-test');
+    const btnCaptureSol = document.getElementById('btn-capture-sol');
+
+    const inpTable = document.getElementById('inp-table');
+    const inpId = document.getElementById('inp-id');
+    const inpTitle = document.getElementById('inp-title');
+    const inpHtml = document.getElementById('inp-html');
+    const inpRuleType = document.getElementById('inp-rule-type');
+    const inpMinMove = document.getElementById('inp-min-move');
+    const wrapMinMove = document.getElementById('wrap-min-move');
+    const inpSuccessMsg = document.getElementById('inp-success-msg');
+    const inpRetryMsg = document.getElementById('inp-retry-msg');
+    const chkSolEnabled = document.getElementById('chk-sol-enabled');
+    const solSummary = document.getElementById('sol-summary');
+    const jsonOutput = document.getElementById('json-output');
+    const toastEl = document.getElementById('toast');
+
+    let toastTimer = null;
+    function showToast(msg) {
+      toastEl.textContent = msg;
+      toastEl.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toastEl.classList.remove('show'), 2200);
+    }
+
+    function markDirty() {
+      refreshJsonBox();
+    }
+
+    function curStep() {
+      return steps[currentIdx];
+    }
+
+    function getTableMetrics() {
+      const cfg = ADV_TABLES[curStep().table] || ADV_TABLES.girasol;
+      const half = cfg.size / 2;
+      const playHalf = half - SAQUE;
+      const pad = 38;
+      const pxPerMeter = (canvas.width - pad * 2) / cfg.size;
+      return { cfg, half, playHalf, cx: canvas.width / 2, cy: canvas.height / 2, pxPerMeter };
+    }
+
+    function worldToCanvas(x, z) {
+      const { cx, cy, pxPerMeter } = getTableMetrics();
+      return { px: cx + x * pxPerMeter, py: cy + z * pxPerMeter };
+    }
+
+    function canvasToWorld(px, py) {
+      const { cx, cy, pxPerMeter } = getTableMetrics();
+      return {
+        x: Math.round(((px - cx) / pxPerMeter) * 100) / 100,
+        z: Math.round(((py - cy) / pxPerMeter) * 100) / 100,
+      };
+    }
+
+    function round2(v) {
+      return Math.round(v * 100) / 100;
+    }
+
+    function clampRawToTable(x, z, r = DISC_R) {
+      const { cfg, half } = getTableMetrics();
+      const maxLim = half - r - 0.04;
+      if (cfg.round) {
+        const d = Math.hypot(x, z);
+        if (d > maxLim && d > 0) {
+          return { x: (x / d) * maxLim, z: (z / d) * maxLim };
+        }
+        return { x, z };
+      }
+      return {
+        x: Math.max(-maxLim, Math.min(maxLim, x)),
+        z: Math.max(-maxLim, Math.min(maxLim, z)),
+      };
+    }
+
+    function clampToTable(x, z, r = DISC_R) {
+      const c = clampRawToTable(x, z, r);
+      return { x: round2(c.x), z: round2(c.z) };
+    }
+
+    function getItemRadius(kind, obj) {
+      if (kind === 'boliche') return BOLICHE_R;
+      if (kind === 'drink') return (ADV_DRINK_CATALOG[obj && obj.itemId] || ADV_DRINK_CATALOG.cortado).radius;
+      if (kind === 'marker') return 0.2;
+      return DISC_R;
+    }
+
+    function getOtherColliders(excludeItem) {
+      const s = curStep();
+      const list = [];
+      if (!excludeItem || excludeItem.kind !== 'boliche') {
+        list.push({ x: s.boliche.x, z: s.boliche.z, r: BOLICHE_R });
+      }
+      s.playerDiscs.forEach((d, idx) => {
+        if (excludeItem && excludeItem.kind === 'player' && excludeItem.index === idx) return;
+        list.push({ x: d.x, z: d.z, r: DISC_R });
+      });
+      s.aiDiscs.forEach((d, idx) => {
+        if (excludeItem && excludeItem.kind === 'ai' && excludeItem.index === idx) return;
+        list.push({ x: d.x, z: d.z, r: DISC_R });
+      });
+      s.drinks.forEach((dr, idx) => {
+        if (excludeItem && excludeItem.kind === 'drink' && excludeItem.index === idx) return;
+        const r = (ADV_DRINK_CATALOG[dr.itemId] || ADV_DRINK_CATALOG.cortado).radius;
+        list.push({ x: dr.x, z: dr.z, r });
+      });
+      return list;
+    }
+
+    function isPlacementValid(x, z, myR, colliders) {
+      const { cfg, half } = getTableMetrics();
+      const maxLim = half - myR - 0.035;
+      if (cfg.round) {
+        if (Math.hypot(x, z) > maxLim + 0.005) return false;
+      } else if (Math.abs(x) > maxLim + 0.005 || Math.abs(z) > maxLim + 0.005) {
+        return false;
+      }
+      return colliders.every((c) => Math.hypot(x - c.x, z - c.z) >= myR + c.r - 0.002);
+    }
+
+    function resolveNonOverlappingPos(itemSpec, obj, targetX, targetZ) {
+      if (!itemSpec || itemSpec.kind === 'marker') {
+        return clampToTable(targetX, targetZ, 0.2);
+      }
+      const myR = getItemRadius(itemSpec.kind, obj);
+      const colliders = getOtherColliders(itemSpec);
+      const GAP = 0.015;
+
+      let { x: px, z: pz } = clampRawToTable(targetX, targetZ, myR);
+      for (let pass = 0; pass < 10; pass++) {
+        let moved = false;
+        for (const c of colliders) {
+          let dx = px - c.x;
+          let dz = pz - c.z;
+          let dist = Math.hypot(dx, dz);
+          const minDist = myR + c.r + GAP;
+          if (dist < minDist) {
+            moved = true;
+            if (dist < 1e-4) {
+              const fdx = (obj ? obj.x : 0) - c.x;
+              const fdz = (obj ? obj.z : 0) - c.z;
+              const flen = Math.hypot(fdx, fdz);
+              dx = flen > 1e-4 ? fdx / flen : 1;
+              dz = flen > 1e-4 ? fdz / flen : 0;
+              dist = 1;
+            }
+            px = c.x + (dx / dist) * minDist;
+            pz = c.z + (dz / dist) * minDist;
+            const cl = clampRawToTable(px, pz, myR);
+            px = cl.x;
+            pz = cl.z;
+          }
+        }
+        if (!moved) break;
+      }
+
+      const rx = round2(px);
+      const rz = round2(pz);
+      if (isPlacementValid(rx, rz, myR, colliders)) {
+        return { x: rx, z: rz };
+      }
+
+      // Ring search around desired target if wedged between multiple colliders
+      for (let rad = 0.06; rad <= 5.0; rad += 0.08) {
+        let best = null;
+        let bestDist = Infinity;
+        const samples = 28;
+        for (let i = 0; i < samples; i++) {
+          const ang = (i / samples) * Math.PI * 2;
+          const cl = clampToTable(targetX + Math.cos(ang) * rad, targetZ + Math.sin(ang) * rad, myR);
+          if (isPlacementValid(cl.x, cl.z, myR, colliders)) {
+            const d = Math.hypot(cl.x - targetX, cl.z - targetZ);
+            if (d < bestDist) {
+              bestDist = d;
+              best = cl;
+            }
+          }
+        }
+        if (best) return best;
+      }
+
+      return obj ? { x: obj.x, z: obj.z } : { x: rx, z: rz };
+    }
+
+    function renderStepList() {
+      stepCountEl.textContent = steps.length;
+      stepListEl.innerHTML = '';
+      steps.forEach((st, idx) => {
+        const div = document.createElement('div');
+        div.className = `step-item${idx === currentIdx ? ' active' : ''}`;
+        div.draggable = true;
+
+        const tIcon = st.table === 'noupinet' ? '🐙' : st.table === 'raco' ? '🍺' : '🌻';
+        const tags = [
+          `${tIcon}`,
+          `⚪${st.playerDiscs.length}`,
+          `⚫${st.aiDiscs.length}`,
+          ...(st.drinks.length ? [`☕${st.drinks.length}`] : []),
+          ...(st.targetMarker.enabled ? ['🎯'] : []),
+        ].join(' · ');
+
+        div.innerHTML = `
+          <div class="step-info">
+            <div class="step-num">Paso ${idx + 1}</div>
+            <div class="step-name"></div>
+            <div class="step-meta">${tags}</div>
+          </div>
+          <div class="step-order-btns">
+            <button type="button" class="icon-btn btn-up" title="Subir" ${idx === 0 ? 'disabled' : ''}>↑</button>
+            <button type="button" class="icon-btn btn-down" title="Bajar" ${idx === steps.length - 1 ? 'disabled' : ''}>↓</button>
+          </div>
+        `;
+        div.querySelector('.step-name').textContent = st.title;
+
+        div.addEventListener('click', (e) => {
+          if (e.target.closest('.icon-btn')) return;
+          selectStep(idx);
+        });
+        div.querySelector('.btn-up').addEventListener('click', (e) => {
+          e.stopPropagation();
+          moveStep(idx, idx - 1);
+        });
+        div.querySelector('.btn-down').addEventListener('click', (e) => {
+          e.stopPropagation();
+          moveStep(idx, idx + 1);
+        });
+
+        // HTML5 drag reorder
+        div.addEventListener('dragstart', () => {
+          dragStepFromIdx = idx;
+        });
+        div.addEventListener('dragover', (e) => {
+          e.preventDefault();
+          div.classList.add('drag-over');
+        });
+        div.addEventListener('dragleave', () => div.classList.remove('drag-over'));
+        div.addEventListener('drop', (e) => {
+          e.preventDefault();
+          div.classList.remove('drag-over');
+          if (dragStepFromIdx !== null && dragStepFromIdx !== idx) {
+            moveStep(dragStepFromIdx, idx);
+          }
+          dragStepFromIdx = null;
+        });
+
+        stepListEl.appendChild(div);
+      });
+    }
+
+    function moveStep(from, to) {
+      if (to < 0 || to >= steps.length || from === to) return;
+      const [moved] = steps.splice(from, 1);
+      steps.splice(to, 0, moved);
+      currentIdx = to;
+      markDirty(true);
+      renderStepList();
+      syncFormFromStep();
+      if (isTesting) pushStepToTestIframe();
+    }
+
+    function selectStep(idx) {
+      currentIdx = Math.max(0, Math.min(steps.length - 1, idx));
+      selectedItem = { kind: 'boliche' };
+      lastTestShot = null;
+      btnCaptureSol.disabled = true;
+      renderStepList();
+      syncFormFromStep();
+      drawBoard();
+      renderInspector();
+      if (isTesting) pushStepToTestIframe();
+    }
+
+    function syncFormFromStep() {
+      const s = curStep();
+      inpTable.value = s.table;
+      inpId.value = s.id;
+      inpTitle.value = s.title;
+      inpHtml.value = s.html;
+      inpRuleType.value = s.rule.type;
+      inpMinMove.value = s.rule.minMove;
+      wrapMinMove.style.display = s.rule.type === 'move_boliche' || s.rule.type === 'displace_ai' ? '' : 'none';
+      inpSuccessMsg.value = s.rule.successMsg;
+      inpRetryMsg.value = s.rule.retryMsg;
+      chkSolEnabled.checked = Boolean(s.solution && s.solution.enabled);
+      updateSolSummary();
+      document.getElementById('btn-toggle-marker').classList.toggle('btn-gold', Boolean(s.targetMarker.enabled));
+      refreshJsonBox();
+    }
+
+    function updateSolSummary() {
+      const sol = curStep().solution;
+      if (!sol || !sol.enabled) {
+        solSummary.textContent = 'Sin demostración activa (el botón «Resolver» se ocultará en este paso).';
+      } else {
+        solSummary.textContent = `Saque: ${sol.endRatio} · Apunta a (${sol.targetX}, ${sol.targetZ}) · Fuerza: ×${sol.speedScale}`;
+      }
+    }
+
+    function refreshJsonBox() {
+      jsonOutput.value = JSON.stringify(steps, null, 2);
+    }
+
+    function computeTableStanding() {
+      const s = curStep();
+      const b = s.boliche;
+      const pD = s.playerDiscs.map((d) => Math.hypot(d.x - b.x, d.z - b.z) - DISC_R - BOLICHE_R);
+      const aD = s.aiDiscs.map((d) => Math.hypot(d.x - b.x, d.z - b.z) - DISC_R - BOLICHE_R);
+      if (!pD.length && !aD.length) return { text: 'En mesa: Sin fichas jugadas', closest: null };
+      const bestP = pD.length ? Math.min(...pD) : Infinity;
+      const bestA = aD.length ? Math.min(...aD) : Infinity;
+      if (bestP < bestA) {
+        const pts = pD.filter((d) => d < bestA).length;
+        const idx = pD.indexOf(bestP);
+        return { text: `En mesa: Vas ganando ${pts}–0`, closest: { kind: 'player', index: idx } };
+      } else {
+        const pts = aD.filter((d) => d < bestP).length;
+        const idx = aD.indexOf(bestA);
+        return { text: `En mesa: Rival gana 0–${pts}`, closest: { kind: 'ai', index: idx } };
+      }
+    }
+
+    function drawDiscCircle(px, py, rPx, fillStyle, img, isSelected, extraBadge = '') {
+      ctx.save();
+      ctx.shadowColor = 'rgba(0,0,0,0.55)';
+      ctx.shadowBlur = 8;
+      ctx.shadowOffsetY = 3;
+      ctx.beginPath();
+      ctx.arc(px, py, rPx, 0, Math.PI * 2);
+      ctx.fillStyle = fillStyle;
+      ctx.fill();
+      ctx.restore();
+
+      if (img && img.complete && img.naturalWidth > 0) {
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(px, py, rPx, 0, Math.PI * 2);
+        ctx.clip();
+        ctx.drawImage(img, px - rPx, py - rPx, rPx * 2, rPx * 2);
+        ctx.restore();
+      }
+
+      ctx.beginPath();
+      ctx.arc(px, py, rPx, 0, Math.PI * 2);
+      ctx.lineWidth = isSelected ? 3 : 1.5;
+      ctx.strokeStyle = isSelected ? '#5bc0ff' : 'rgba(255,255,255,0.45)';
+      ctx.stroke();
+
+      if (extraBadge) {
+        ctx.font = '700 11px system-ui, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillStyle = '#ffe066';
+        ctx.fillText(extraBadge, px, py);
+      }
+    }
+
+    function drawBoard() {
+      const s = curStep();
+      const { cfg, half, playHalf, cx, cy, pxPerMeter } = getTableMetrics();
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      // Background floor
+      ctx.fillStyle = '#0f1317';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      // Table surface
+      const halfPx = half * pxPerMeter;
+      const playHalfPx = playHalf * pxPerMeter;
+      ctx.save();
+      ctx.beginPath();
+      if (cfg.round) {
+        ctx.arc(cx, cy, halfPx, 0, Math.PI * 2);
+      } else {
+        ctx.roundRect(cx - halfPx, cy - halfPx, halfPx * 2, halfPx * 2, 16);
+      }
+      ctx.fillStyle = s.table === 'girasol' ? '#1f4437' : s.table === 'raco' ? '#493728' : '#333940';
+      ctx.fill();
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = 'rgba(255,255,255,0.22)';
+      ctx.stroke();
+      ctx.clip();
+
+      // Subtle 1m coordinate grid
+      ctx.strokeStyle = 'rgba(255,255,255,0.06)';
+      ctx.lineWidth = 1;
+      for (let m = -Math.floor(half); m <= Math.floor(half); m++) {
+        const gx = cx + m * pxPerMeter;
+        const gy = cy + m * pxPerMeter;
+        ctx.beginPath();
+        ctx.moveTo(gx, cy - halfPx);
+        ctx.lineTo(gx, cy + halfPx);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(cx - halfPx, gy);
+        ctx.lineTo(cx + halfPx, gy);
+        ctx.stroke();
+      }
+      ctx.restore();
+
+      // Línea de saque
+      ctx.save();
+      ctx.setLineDash([7, 6]);
+      ctx.strokeStyle = 'rgba(255, 238, 190, 0.52)';
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      if (cfg.round) {
+        ctx.arc(cx, cy, playHalfPx, 0, Math.PI * 2);
+      } else {
+        ctx.rect(cx - playHalfPx, cy - playHalfPx, playHalfPx * 2, playHalfPx * 2);
+      }
+      ctx.stroke();
+      ctx.restore();
+
+      // Orientation labels
+      ctx.font = '700 11px system-ui, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillStyle = 'rgba(255,255,255,0.42)';
+      ctx.fillText('LADO DEL RIVAL (−Z)', cx, cy - playHalfPx + 15);
+      ctx.fillStyle = 'rgba(244, 197, 66, 0.78)';
+      ctx.fillText('TU LÍNEA DE SAQUE (+Z)', cx, cy + playHalfPx - 8);
+
+      // Ghost shooter disc on player's baseline (showing solution endRatio or 0)
+      const ghostRatio = s.solution && s.solution.enabled ? s.solution.endRatio : 0;
+      let gx = 0;
+      let gz = playHalf;
+      if (cfg.round) {
+        const ang = ghostRatio * 1.42;
+        gx = Math.sin(ang) * playHalf;
+        gz = Math.cos(ang) * playHalf;
+      } else {
+        gx = ghostRatio * (half - DISC_R - 0.03);
+      }
+      const gp = worldToCanvas(gx, gz);
+      ctx.save();
+      ctx.setLineDash([3, 3]);
+      ctx.beginPath();
+      ctx.arc(gp.px, gp.py, DISC_R * pxPerMeter, 0, Math.PI * 2);
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.45)';
+      ctx.fillStyle = 'rgba(240, 224, 192, 0.18)';
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+
+      // Target marker (yellow circle + resize handle)
+      if (s.targetMarker && s.targetMarker.enabled) {
+        const tm = s.targetMarker;
+        const tp = worldToCanvas(tm.x, tm.z);
+        const tr = tm.r * pxPerMeter;
+        const isSel = selectedItem && selectedItem.kind === 'marker';
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(tp.px, tp.py, tr, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(244, 197, 66, 0.18)';
+        ctx.fill();
+        ctx.lineWidth = isSel ? 3.5 : 2.5;
+        ctx.strokeStyle = isSel ? '#5bc0ff' : '#f4c542';
+        ctx.stroke();
+
+        // Resize handle on the right rim
+        ctx.beginPath();
+        ctx.arc(tp.px + tr, tp.py, 6, 0, Math.PI * 2);
+        ctx.fillStyle = '#f4c542';
+        ctx.fill();
+        ctx.lineWidth = 1.5;
+        ctx.strokeStyle = '#111';
+        ctx.stroke();
+
+        ctx.font = '700 11px system-ui, sans-serif';
+        ctx.fillStyle = '#ffe27a';
+        ctx.textAlign = 'center';
+        ctx.fillText('🎯 OBJETIVO', tp.px, tp.py + 4);
+        ctx.restore();
+      }
+
+      // Drinks on table
+      s.drinks.forEach((dr, idx) => {
+        const info = ADV_DRINK_CATALOG[dr.itemId] || ADV_DRINK_CATALOG.cortado;
+        const dp = worldToCanvas(dr.x, dr.z);
+        const drPx = info.radius * pxPerMeter;
+        const isSel = selectedItem && selectedItem.kind === 'drink' && selectedItem.index === idx;
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(dp.px, dp.py, drPx, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(235, 226, 212, 0.85)';
+        ctx.fill();
+        ctx.lineWidth = isSel ? 3.5 : 2;
+        ctx.strokeStyle = isSel ? '#5bc0ff' : '#8b5a36';
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.arc(dp.px, dp.py, drPx * 0.56, 0, Math.PI * 2);
+        ctx.fillStyle = `#${info.liquid.toString(16).padStart(6, '0')}`;
+        ctx.fill();
+
+        ctx.font = '700 11px system-ui, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillStyle = '#fff';
+        ctx.fillText(info.label.split(' ')[0], dp.px, dp.py + 4);
+        ctx.restore();
+      });
+
+      const standing = computeTableStanding();
+      liveScorePill.textContent = standing.text;
+
+      // Distance radar rings around boliche
+      const bp = worldToCanvas(s.boliche.x, s.boliche.z);
+      ctx.save();
+      ctx.strokeStyle = 'rgba(255,255,255,0.08)';
+      ctx.setLineDash([3, 4]);
+      [1, 2].forEach((radM) => {
+        ctx.beginPath();
+        ctx.arc(bp.px, bp.py, radM * pxPerMeter, 0, Math.PI * 2);
+        ctx.stroke();
+      });
+      ctx.restore();
+
+      // Closest disc golden highlight ring
+      if (standing.closest) {
+        const arr = standing.closest.kind === 'player' ? s.playerDiscs : s.aiDiscs;
+        const cd = arr[standing.closest.index];
+        if (cd) {
+          const cp = worldToCanvas(cd.x, cd.z);
+          ctx.beginPath();
+          ctx.arc(cp.px, cp.py, DISC_R * pxPerMeter + 5, 0, Math.PI * 2);
+          ctx.strokeStyle = '#f4c542';
+          ctx.lineWidth = 2;
+          ctx.stroke();
+        }
+      }
+
+      // Boliche
+      drawDiscCircle(
+        bp.px,
+        bp.py,
+        BOLICHE_R * pxPerMeter,
+        '#c93242',
+        null,
+        selectedItem && selectedItem.kind === 'boliche'
+      );
+
+      // Player discs
+      s.playerDiscs.forEach((d, idx) => {
+        const p = worldToCanvas(d.x, d.z);
+        const isSel = selectedItem && selectedItem.kind === 'player' && selectedItem.index === idx;
+        drawDiscCircle(p.px, p.py, DISC_R * pxPerMeter, '#e7cca0', imgLight, isSel);
+      });
+
+      // Rival discs
+      s.aiDiscs.forEach((d, idx) => {
+        const p = worldToCanvas(d.x, d.z);
+        const isSel = selectedItem && selectedItem.kind === 'ai' && selectedItem.index === idx;
+        drawDiscCircle(p.px, p.py, DISC_R * pxPerMeter, '#2c2f35', imgDark, isSel, d.isTarget ? '★' : '');
+      });
+    }
+
+    function hitTestCanvas(px, py) {
+      const s = curStep();
+      const { pxPerMeter } = getTableMetrics();
+
+      // Check marker resize handle first
+      if (s.targetMarker && s.targetMarker.enabled) {
+        const tp = worldToCanvas(s.targetMarker.x, s.targetMarker.z);
+        const tr = s.targetMarker.r * pxPerMeter;
+        if (Math.hypot(px - (tp.px + tr), py - tp.py) <= 11) {
+          return { kind: 'marker-resize' };
+        }
+      }
+
+      // AI discs (topmost)
+      for (let i = s.aiDiscs.length - 1; i >= 0; i--) {
+        const p = worldToCanvas(s.aiDiscs[i].x, s.aiDiscs[i].z);
+        if (Math.hypot(px - p.px, py - p.py) <= Math.max(14, DISC_R * pxPerMeter + 3)) {
+          return { kind: 'ai', index: i };
+        }
+      }
+
+      // Player discs
+      for (let i = s.playerDiscs.length - 1; i >= 0; i--) {
+        const p = worldToCanvas(s.playerDiscs[i].x, s.playerDiscs[i].z);
+        if (Math.hypot(px - p.px, py - p.py) <= Math.max(14, DISC_R * pxPerMeter + 3)) {
+          return { kind: 'player', index: i };
+        }
+      }
+
+      // Boliche
+      const bp = worldToCanvas(s.boliche.x, s.boliche.z);
+      if (Math.hypot(px - bp.px, py - bp.py) <= Math.max(16, BOLICHE_R * pxPerMeter + 3)) {
+        return { kind: 'boliche' };
+      }
+
+      // Drinks
+      for (let i = s.drinks.length - 1; i >= 0; i--) {
+        const info = ADV_DRINK_CATALOG[s.drinks[i].itemId] || ADV_DRINK_CATALOG.cortado;
+        const dp = worldToCanvas(s.drinks[i].x, s.drinks[i].z);
+        if (Math.hypot(px - dp.px, py - dp.py) <= info.radius * pxPerMeter + 3) {
+          return { kind: 'drink', index: i };
+        }
+      }
+
+      // Target marker body
+      if (s.targetMarker && s.targetMarker.enabled) {
+        const tp = worldToCanvas(s.targetMarker.x, s.targetMarker.z);
+        if (Math.hypot(px - tp.px, py - tp.py) <= s.targetMarker.r * pxPerMeter) {
+          return { kind: 'marker' };
+        }
+      }
+
+      return null;
+    }
+
+    function getCanvasCoords(e) {
+      const rect = canvas.getBoundingClientRect();
+      return {
+        px: ((e.clientX - rect.left) / rect.width) * canvas.width,
+        py: ((e.clientY - rect.top) / rect.height) * canvas.height,
+      };
+    }
+
+    canvas.addEventListener('pointerdown', (e) => {
+      const { px, py } = getCanvasCoords(e);
+      const hit = hitTestCanvas(px, py);
+      if (!hit) {
+        selectedItem = null;
+        drawBoard();
+        renderInspector();
+        return;
+      }
+      canvas.setPointerCapture(e.pointerId);
+      if (hit.kind === 'marker-resize') {
+        selectedItem = { kind: 'marker' };
+        dragState = { mode: 'marker-resize', pointerId: e.pointerId };
+      } else {
+        selectedItem = hit;
+        const obj = getSelectedObject();
+        const w = canvasToWorld(px, py);
+        dragState = {
+          mode: 'move',
+          pointerId: e.pointerId,
+          offsetX: obj ? obj.x - w.x : 0,
+          offsetZ: obj ? obj.z - w.z : 0,
+        };
+      }
+      drawBoard();
+      renderInspector();
+    });
+
+    canvas.addEventListener('pointermove', (e) => {
+      const { px, py } = getCanvasCoords(e);
+      const w = canvasToWorld(px, py);
+      coordsReadout.textContent = `x: ${w.x.toFixed(2)}, z: ${w.z.toFixed(2)}`;
+
+      if (!dragState || dragState.pointerId !== e.pointerId) return;
+      const s = curStep();
+      if (dragState.mode === 'marker-resize') {
+        const dist = Math.hypot(w.x - s.targetMarker.x, w.z - s.targetMarker.z);
+        s.targetMarker.r = Math.round(Math.max(0.35, Math.min(2.4, dist)) * 100) / 100;
+        markDirty(true);
+        drawBoard();
+        renderInspector();
+        return;
+      }
+
+      const obj = getSelectedObject();
+      if (!obj) return;
+      const safe = resolveNonOverlappingPos(
+        selectedItem,
+        obj,
+        w.x + dragState.offsetX,
+        w.z + dragState.offsetZ
+      );
+      obj.x = safe.x;
+      obj.z = safe.z;
+      markDirty(true);
+      drawBoard();
+      renderInspector();
+    });
+
+    function endCanvasDrag(e) {
+      if (dragState && dragState.pointerId === e.pointerId) {
+        dragState = null;
+      }
+    }
+    canvas.addEventListener('pointerup', endCanvasDrag);
+    canvas.addEventListener('pointercancel', endCanvasDrag);
+
+    function getSelectedObject() {
+      if (!selectedItem) return null;
+      const s = curStep();
+      if (selectedItem.kind === 'boliche') return s.boliche;
+      if (selectedItem.kind === 'player') return s.playerDiscs[selectedItem.index] || null;
+      if (selectedItem.kind === 'ai') return s.aiDiscs[selectedItem.index] || null;
+      if (selectedItem.kind === 'drink') return s.drinks[selectedItem.index] || null;
+      if (selectedItem.kind === 'marker') return s.targetMarker;
+      return null;
+    }
+
+    function renderInspector() {
+      const obj = getSelectedObject();
+      if (!selectedItem || !obj) {
+        inspectorBar.innerHTML =
+          '<span style="color: var(--muted);">Selecciona o arrastra una ficha, bebida, boliche o marcador de objetivo.</span>';
+        return;
+      }
+
+      const kindLabels = {
+        boliche: '🔴 Boliche',
+        player: `⚪ Ficha mía #${(selectedItem.index || 0) + 1}`,
+        ai: `⚫ Ficha rival #${(selectedItem.index || 0) + 1}`,
+        drink: `☕ Bebida #${(selectedItem.index || 0) + 1}`,
+        marker: '🎯 Marcador de objetivo',
+      };
+
+      let extraHtml = '';
+      if (selectedItem.kind === 'ai') {
+        extraHtml = `
+          <label style="cursor: pointer; color: #ffe083;">
+            <input type="checkbox" id="insp-ai-target" ${obj.isTarget ? 'checked' : ''} />
+            ★ Ficha a apartar
+          </label>
+        `;
+      } else if (selectedItem.kind === 'marker') {
+        extraHtml = `
+          <label>Radio <input type="number" class="num-in" id="insp-r" step="0.05" min="0.35" max="2.4" value="${obj.r}" /></label>
+        `;
+      } else if (selectedItem.kind === 'drink') {
+        const opts = Object.values(ADV_DRINK_CATALOG)
+          .map((d) => `<option value="${d.id}" ${d.id === obj.itemId ? 'selected' : ''}>${d.label}</option>`)
+          .join('');
+        extraHtml = `<select id="insp-drink-id" class="num-in" style="width: auto;">${opts}</select>`;
+      }
+
+      const delBtn =
+        selectedItem.kind === 'boliche'
+          ? '<button type="button" class="btn btn-sm" id="insp-center">Centrar (0, 0)</button>'
+          : '<button type="button" class="btn btn-sm" id="insp-delete" style="color:#ff8e99;">🗑️ Quitar</button>';
+
+      inspectorBar.innerHTML = `
+        <div class="inspector-fields">
+          <strong>${kindLabels[selectedItem.kind]}</strong>
+          <label>X <input type="number" class="num-in" id="insp-x" step="0.05" value="${obj.x}" /></label>
+          <label>Z <input type="number" class="num-in" id="insp-z" step="0.05" value="${obj.z}" /></label>
+          ${extraHtml}
+        </div>
+        <div>${delBtn}</div>
+      `;
+
+      const elInX = document.getElementById('insp-x');
+      const elInZ = document.getElementById('insp-z');
+      const applyInspectorCoords = (syncInputs) => {
+        const rawX = parseFloat(elInX.value);
+        const rawZ = parseFloat(elInZ.value);
+        if (!Number.isFinite(rawX) || !Number.isFinite(rawZ)) return;
+        const safe = resolveNonOverlappingPos(selectedItem, obj, rawX, rawZ);
+        obj.x = safe.x;
+        obj.z = safe.z;
+        if (syncInputs) {
+          elInX.value = obj.x;
+          elInZ.value = obj.z;
+        }
+        markDirty(true);
+        drawBoard();
+      };
+      elInX.addEventListener('input', () => applyInspectorCoords(false));
+      elInZ.addEventListener('input', () => applyInspectorCoords(false));
+      elInX.addEventListener('change', () => applyInspectorCoords(true));
+      elInZ.addEventListener('change', () => applyInspectorCoords(true));
+
+      const elAiTarget = document.getElementById('insp-ai-target');
+      if (elAiTarget) {
+        elAiTarget.addEventListener('change', (e) => {
+          if (e.target.checked) obj.isTarget = true;
+          else delete obj.isTarget;
+          markDirty(true);
+          drawBoard();
+        });
+      }
+
+      const elR = document.getElementById('insp-r');
+      if (elR) {
+        elR.addEventListener('input', (e) => {
+          obj.r = Math.max(0.35, Math.min(2.4, Math.round((parseFloat(e.target.value) || 0.95) * 100) / 100));
+          markDirty(true);
+          drawBoard();
+        });
+      }
+
+      const elDrink = document.getElementById('insp-drink-id');
+      if (elDrink) {
+        elDrink.addEventListener('change', (e) => {
+          obj.itemId = e.target.value;
+          const safe = resolveNonOverlappingPos(selectedItem, obj, obj.x, obj.z);
+          obj.x = safe.x;
+          obj.z = safe.z;
+          markDirty(true);
+          drawBoard();
+          renderInspector();
+        });
+      }
+
+      const elCenter = document.getElementById('insp-center');
+      if (elCenter) {
+        elCenter.addEventListener('click', () => {
+          const safe = resolveNonOverlappingPos(selectedItem, obj, 0, 0);
+          obj.x = safe.x;
+          obj.z = safe.z;
+          markDirty(true);
+          drawBoard();
+          renderInspector();
+        });
+      }
+
+      const elDel = document.getElementById('insp-delete');
+      if (elDel) {
+        elDel.addEventListener('click', deleteSelectedItem);
+      }
+    }
+
+    function deleteSelectedItem() {
+      if (!selectedItem) return;
+      const s = curStep();
+      if (selectedItem.kind === 'player') {
+        s.playerDiscs.splice(selectedItem.index, 1);
+      } else if (selectedItem.kind === 'ai') {
+        s.aiDiscs.splice(selectedItem.index, 1);
+      } else if (selectedItem.kind === 'drink') {
+        s.drinks.splice(selectedItem.index, 1);
+      } else if (selectedItem.kind === 'marker') {
+        s.targetMarker.enabled = false;
+        document.getElementById('btn-toggle-marker').classList.remove('btn-gold');
+      } else {
+        return;
+      }
+      selectedItem = null;
+      markDirty(true);
+      renderStepList();
+      drawBoard();
+      renderInspector();
+    }
+
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'Delete' || e.key === 'Backspace') {
+        const tag = document.activeElement && document.activeElement.tagName;
+        if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+        if (selectedItem && selectedItem.kind !== 'boliche') {
+          e.preventDefault();
+          deleteSelectedItem();
+        }
+      }
+    });
+
+    // Toolbar buttons
+    document.getElementById('btn-add-player').addEventListener('click', () => {
+      const s = curStep();
+      if (s.playerDiscs.length >= 5) {
+        showToast('Máximo 5 fichas tuyas en mesa (la 6ª es la que lanzas).');
+        return;
+      }
+      const offset = (s.playerDiscs.length - 2) * 0.6;
+      const newDisc = { x: 0, z: 1.1 };
+      s.playerDiscs.push(newDisc);
+      const spec = { kind: 'player', index: s.playerDiscs.length - 1 };
+      const safe = resolveNonOverlappingPos(spec, newDisc, offset, 1.1);
+      newDisc.x = safe.x;
+      newDisc.z = safe.z;
+      selectedItem = spec;
+      markDirty(true);
+      renderStepList();
+      drawBoard();
+      renderInspector();
+    });
+
+    document.getElementById('btn-add-ai').addEventListener('click', () => {
+      const s = curStep();
+      if (s.aiDiscs.length >= 6) {
+        showToast('Máximo 6 fichas del rival en mesa.');
+        return;
+      }
+      const offset = (s.aiDiscs.length - 2) * 0.6;
+      const newDisc = { x: 0, z: -0.75 };
+      s.aiDiscs.push(newDisc);
+      const spec = { kind: 'ai', index: s.aiDiscs.length - 1 };
+      const safe = resolveNonOverlappingPos(spec, newDisc, offset, -0.75);
+      newDisc.x = safe.x;
+      newDisc.z = safe.z;
+      selectedItem = spec;
+      markDirty(true);
+      renderStepList();
+      drawBoard();
+      renderInspector();
+    });
+
+    document.getElementById('btn-toggle-marker').addEventListener('click', () => {
+      const s = curStep();
+      s.targetMarker.enabled = !s.targetMarker.enabled;
+      document.getElementById('btn-toggle-marker').classList.toggle('btn-gold', s.targetMarker.enabled);
+      if (s.targetMarker.enabled) {
+        selectedItem = { kind: 'marker' };
+      } else if (selectedItem && selectedItem.kind === 'marker') {
+        selectedItem = null;
+      }
+      markDirty(true);
+      renderStepList();
+      drawBoard();
+      renderInspector();
+    });
+
+    document.getElementById('btn-add-drink').addEventListener('click', () => {
+      const s = curStep();
+      if (s.drinks.length >= 2) {
+        showToast('Puedes colocar hasta 2 bebidas por paso.');
+        return;
+      }
+      const desiredX = s.drinks.length === 0 ? -2.1 : 2.1;
+      const newDrink = { itemId: 'cortado', x: desiredX, z: 0.3 };
+      s.drinks.push(newDrink);
+      const spec = { kind: 'drink', index: s.drinks.length - 1 };
+      const safe = resolveNonOverlappingPos(spec, newDrink, desiredX, 0.3);
+      newDrink.x = safe.x;
+      newDrink.z = safe.z;
+      selectedItem = spec;
+      markDirty(true);
+      renderStepList();
+      drawBoard();
+      renderInspector();
+    });
+
+    document.getElementById('btn-clear-discs').addEventListener('click', () => {
+      const s = curStep();
+      s.playerDiscs = [];
+      s.aiDiscs = [];
+      selectedItem = { kind: 'boliche' };
+      markDirty(true);
+      renderStepList();
+      drawBoard();
+      renderInspector();
+    });
+
+    // Step CRUD
+    document.getElementById('btn-add-step').addEventListener('click', () => {
+      const n = steps.length + 1;
+      const fresh = normalizeAdvStep(
+        {
+          id: `paso-${n}`,
+          title: `Nueva técnica ${n}`,
+          html:
+            'Explica aquí la situación en la mesa y qué golpe debe buscar el jugador.<br><br>👇 <strong>Ejecuta el tiro</strong>.',
+          table: curStep().table || 'girasol',
+          boliche: { x: 0, z: 0 },
+          playerDiscs: [],
+          aiDiscs: [{ x: 0, z: -0.65 }],
+          drinks: [],
+          targetMarker: { enabled: false, x: 0, z: -0.4, r: 0.95 },
+          rule: {
+            type: 'closest',
+            minMove: 0.5,
+            successMsg: '¡TOCOTÓ! ¡Jugada clavada!',
+            retryMsg: '¡Casi! Ajusta la fuerza o el ángulo y prueba otra vez.',
+          },
+          solution: { enabled: false, endRatio: 0, midRatio: 0, targetX: 0, targetZ: 0, speedScale: 1.3 },
+        },
+        steps.length
+      );
+      steps.push(fresh);
+      markDirty(true);
+      selectStep(steps.length - 1);
+      showToast(`Añadido Paso ${steps.length}`);
+    });
+
+    document.getElementById('btn-dup-step').addEventListener('click', () => {
+      const copy = JSON.parse(JSON.stringify(curStep()));
+      copy.id = `${copy.id}-copia`;
+      copy.title = `${copy.title} (copia)`;
+      steps.splice(currentIdx + 1, 0, normalizeAdvStep(copy, currentIdx + 1));
+      markDirty(true);
+      selectStep(currentIdx + 1);
+      showToast('Paso duplicado');
+    });
+
+    document.getElementById('btn-del-step').addEventListener('click', () => {
+      if (steps.length <= 1) {
+        showToast('Debe quedar al menos 1 paso en el tutorial avanzado.');
+        return;
+      }
+      if (!confirm(`¿Eliminar el paso "${curStep().title}"?`)) return;
+      steps.splice(currentIdx, 1);
+      currentIdx = Math.min(currentIdx, steps.length - 1);
+      markDirty(true);
+      selectStep(currentIdx);
+    });
+
+    // Form listeners
+    inpTable.addEventListener('change', () => {
+      const s = curStep();
+      s.table = inpTable.value;
+      const bSafe = resolveNonOverlappingPos({ kind: 'boliche' }, s.boliche, s.boliche.x, s.boliche.z);
+      s.boliche.x = bSafe.x;
+      s.boliche.z = bSafe.z;
+      s.drinks.forEach((dr, i) => {
+        const safe = resolveNonOverlappingPos({ kind: 'drink', index: i }, dr, dr.x, dr.z);
+        dr.x = safe.x;
+        dr.z = safe.z;
+      });
+      s.playerDiscs.forEach((d, i) => {
+        const safe = resolveNonOverlappingPos({ kind: 'player', index: i }, d, d.x, d.z);
+        d.x = safe.x;
+        d.z = safe.z;
+      });
+      s.aiDiscs.forEach((d, i) => {
+        const safe = resolveNonOverlappingPos({ kind: 'ai', index: i }, d, d.x, d.z);
+        d.x = safe.x;
+        d.z = safe.z;
+      });
+      markDirty(true);
+      renderStepList();
+      drawBoard();
+      renderInspector();
+      if (isTesting) pushStepToTestIframe();
+    });
+    inpId.addEventListener('input', () => {
+      curStep().id = inpId.value.trim() || `paso-${currentIdx + 1}`;
+      markDirty(true);
+    });
+    inpTitle.addEventListener('input', () => {
+      curStep().title = inpTitle.value;
+      markDirty(true);
+      renderStepList();
+    });
+    inpHtml.addEventListener('input', () => {
+      curStep().html = inpHtml.value;
+      markDirty(true);
+    });
+    inpRuleType.addEventListener('change', () => {
+      curStep().rule.type = inpRuleType.value;
+      wrapMinMove.style.display =
+        inpRuleType.value === 'move_boliche' || inpRuleType.value === 'displace_ai' ? '' : 'none';
+      markDirty(true);
+      if (isTesting) pushStepToTestIframe();
+    });
+    inpMinMove.addEventListener('input', () => {
+      curStep().rule.minMove = Math.max(0.1, parseFloat(inpMinMove.value) || 0.5);
+      markDirty(true);
+    });
+    inpSuccessMsg.addEventListener('input', () => {
+      curStep().rule.successMsg = inpSuccessMsg.value;
+      markDirty(true);
+    });
+    inpRetryMsg.addEventListener('input', () => {
+      curStep().rule.retryMsg = inpRetryMsg.value;
+      markDirty(true);
+    });
+    chkSolEnabled.addEventListener('change', () => {
+      curStep().solution.enabled = chkSolEnabled.checked;
+      updateSolSummary();
+      drawBoard();
+      markDirty(true);
+      if (isTesting) pushStepToTestIframe();
+    });
+
+    // Copy / Export / Import / Reset
+    async function copyJsonToClipboard() {
+      refreshJsonBox();
+      try {
+        await navigator.clipboard.writeText(jsonOutput.value);
+        showToast('📋 JSON copiado al portapapeles');
+      } catch {
+        jsonOutput.select();
+        document.execCommand('copy');
+        showToast('📋 JSON copiado');
+      }
+    }
+
+    document.getElementById('btn-copy-top').addEventListener('click', copyJsonToClipboard);
+    document.getElementById('btn-copy-json').addEventListener('click', copyJsonToClipboard);
+
+    document.getElementById('btn-download-json').addEventListener('click', () => {
+      refreshJsonBox();
+      const blob = new Blob([jsonOutput.value], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'tutorial-avanzado-pasos.json';
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+
+    document.getElementById('btn-apply-json').addEventListener('click', () => {
+      try {
+        const parsed = JSON.parse(jsonOutput.value);
+        if (!Array.isArray(parsed) || !parsed.length) {
+          alert('El JSON debe ser un array con al menos un paso.');
+          return;
+        }
+        steps = parsed.map((s, i) => normalizeAdvStep(s, i));
+        currentIdx = 0;
+        selectStep(0);
+        showToast('📥 JSON cargado en el editor');
+      } catch (err) {
+        alert('JSON no válido: ' + err.message);
+      }
+    });
+
+    document.getElementById('btn-reset-defaults').addEventListener('click', () => {
+      if (!confirm('¿Volver a cargar los pasos originales del código? Se descartarán los cambios actuales del editor.')) return;
+      steps = cloneDefaultAdvSteps();
+      currentIdx = 0;
+      selectStep(0);
+      showToast('↺ Pasos del código restaurados');
+    });
+
+    // Live 3D Test Mode (pure in-memory via postMessage)
+    function pushStepToTestIframe() {
+      if (!iframeLoaded || !testIframe.contentWindow) return;
+      testIframe.contentWindow.postMessage(
+        {
+          type: 'adv-editor-load-step',
+          stepIndex: currentIdx,
+          allSteps: steps,
+          step: curStep(),
+          singleStep: true,
+        },
+        '*'
+      );
+    }
+
+    function setTestingMode(on) {
+      isTesting = on;
+      editorStage.style.display = on ? 'none' : 'flex';
+      testStage.classList.toggle('open', on);
+      btnToggleTest.textContent = on ? '✏️ Editar tablero 2D' : '▶ Probar paso en 3D';
+      if (on) {
+        testResultBanner.textContent = 'Lanza la ficha en el tablero 3D para probar este paso en tiempo real.';
+        if (!testIframe.src) {
+          testIframe.src = 'play3d.html?testAdv=0&embed=1';
+        } else {
+          pushStepToTestIframe();
+        }
+      } else {
+        drawBoard();
+      }
+    }
+
+    testIframe.addEventListener('load', () => {
+      iframeLoaded = true;
+      if (isTesting) pushStepToTestIframe();
+    });
+
+    btnToggleTest.addEventListener('click', () => setTestingMode(!isTesting));
+    document.getElementById('btn-back-edit').addEventListener('click', () => setTestingMode(false));
+    document.getElementById('btn-test-retry').addEventListener('click', () => pushStepToTestIframe());
+    document.getElementById('btn-test-solve').addEventListener('click', () => {
+      if (!curStep().solution || !curStep().solution.enabled) {
+        showToast('Este paso aún no tiene una solución «Resolver» guardada.');
+        return;
+      }
+      if (testIframe.contentWindow) testIframe.contentWindow.postMessage({ type: 'adv-editor-solve' }, '*');
+    });
+
+    function captureLastShotAsSolution() {
+      if (!lastTestShot) return;
+      curStep().solution = { ...lastTestShot, enabled: true };
+      chkSolEnabled.checked = true;
+      updateSolSummary();
+      markDirty(true);
+      if (isTesting) pushStepToTestIframe();
+      showToast('🎯 ¡Tiro guardado en el JSON como demostración «Resolver»!');
+    }
+
+    window.addEventListener('message', (ev) => {
+      const data = ev && ev.data;
+      if (!data || data.type !== 'adv-editor-shot-result') return;
+      if (data.shot) {
+        lastTestShot = data.shot;
+        btnCaptureSol.disabled = false;
+      }
+      testResultBanner.innerHTML = '';
+      const span = document.createElement('span');
+      span.textContent = data.passed
+        ? `✅ ¡Superado! ${data.message} `
+        : `❌ No superado: ${data.message} `;
+      testResultBanner.appendChild(span);
+      if (data.shot) {
+        const inlineBtn = document.createElement('button');
+        inlineBtn.type = 'button';
+        inlineBtn.className = 'btn btn-gold btn-sm';
+        inlineBtn.style.marginLeft = '8px';
+        inlineBtn.textContent = '🎯 Usar este tiro para «Resolver»';
+        inlineBtn.addEventListener('click', captureLastShotAsSolution);
+        testResultBanner.appendChild(inlineBtn);
+      }
+    });
+
+    btnCaptureSol.addEventListener('click', captureLastShotAsSolution);
+
+    // Init
+    renderStepList();
+    syncFormFromStep();
+    drawBoard();
+    renderInspector();
+  </script>
+</body>
+</html>
