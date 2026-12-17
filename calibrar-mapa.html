@@ -1,0 +1,302 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Calibrar Mapa de San Gabriel (Temporal)</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 20px;
+      font-family: system-ui, -apple-system, sans-serif;
+      background: #14181c;
+      color: #f0ede6;
+    }
+    h1 {
+      margin: 0 0 6px;
+      font-size: 1.25rem;
+    }
+    p {
+      margin: 0 0 16px;
+      color: #b7c2cc;
+      font-size: 0.92rem;
+    }
+    .layout {
+      display: flex;
+      gap: 20px;
+      align-items: flex-start;
+      flex-wrap: wrap;
+    }
+    .map-box {
+      position: relative;
+      width: min(920px, 100%);
+      aspect-ratio: 4 / 3;
+      border: 2px solid rgba(255, 255, 255, 0.2);
+      border-radius: 12px;
+      overflow: hidden;
+      background: #18201d;
+      user-select: none;
+      touch-action: none;
+    }
+    .map-box img {
+      display: block;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      pointer-events: none;
+    }
+    .map-svg {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+    }
+    .sg-landmark-pill rect {
+      fill: rgba(18, 22, 26, 0.84);
+      stroke: rgba(244, 197, 66, 0.65);
+      stroke-width: 1.4;
+      rx: 6;
+      ry: 6;
+    }
+    .sg-landmark-pill.zone-palmeral rect {
+      fill: rgba(20, 62, 46, 0.88);
+      stroke: rgba(102, 214, 155, 0.85);
+    }
+    .sg-landmark-pill.zone-water rect {
+      fill: rgba(16, 48, 70, 0.88);
+      stroke: rgba(102, 194, 240, 0.85);
+    }
+    .sg-landmark-pill.zone-tunnel rect {
+      fill: rgba(68, 24, 22, 0.88);
+      stroke: rgba(242, 114, 96, 0.9);
+    }
+    .sg-landmark-pill text {
+      fill: #f6f2e8;
+      font-size: 13.5px;
+      font-weight: 700;
+      dominant-baseline: central;
+      text-anchor: middle;
+    }
+    .drag-pin {
+      position: absolute;
+      transform: translate(-50%, -50%);
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      border: 2.5px solid #fff;
+      background: #2f7d5b;
+      color: #fff;
+      font-size: 1.15rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.6);
+      cursor: grab;
+      z-index: 10;
+    }
+    .drag-pin:active {
+      cursor: grabbing;
+      transform: translate(-50%, -50%) scale(1.12);
+      border-color: #f4c542;
+    }
+    .drag-pin .pin-tag {
+      position: absolute;
+      top: 42px;
+      left: 50%;
+      transform: translateX(-50%);
+      white-space: nowrap;
+      background: rgba(14, 18, 22, 0.9);
+      color: #f6f2e8;
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      border-radius: 6px;
+      padding: 2px 7px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      pointer-events: none;
+    }
+    .panel {
+      width: 320px;
+      background: #1d2329;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 12px;
+      padding: 16px;
+    }
+    .panel h2 {
+      margin: 0 0 10px;
+      font-size: 1rem;
+    }
+    pre {
+      background: #111519;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 8px;
+      padding: 10px;
+      font-size: 0.82rem;
+      color: #a8e6cf;
+      overflow-x: auto;
+      margin: 0 0 12px;
+    }
+    button {
+      width: 100%;
+      padding: 10px 14px;
+      border: 0;
+      border-radius: 8px;
+      background: #f4c542;
+      color: #14181c;
+      font-weight: 800;
+      font-size: 0.92rem;
+      cursor: pointer;
+    }
+    button:hover {
+      filter: brightness(1.06);
+    }
+    .copied {
+      margin-top: 8px;
+      font-size: 0.82rem;
+      color: #66d69b;
+      min-height: 1.1em;
+    }
+  </style>
+</head>
+<body>
+  <div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 6px;">
+    <h1 style="margin: 0;">📍 Calibrar posición de los bares en San Gabriel</h1>
+    <div style="display: flex; flex-wrap: wrap; gap: 8px;">
+      <a href="editor-tutorial.html" style="color: #e6ebf0; text-decoration: none; background: #242c34; border: 1px solid rgba(255,255,255,0.16); padding: 6px 11px; border-radius: 8px; font-size: 0.82rem; font-weight: 700;">🧠 Editor Tutorial</a>
+      <a href="preview-bebidas.html" style="color: #e6ebf0; text-decoration: none; background: #242c34; border: 1px solid rgba(255,255,255,0.16); padding: 6px 11px; border-radius: 8px; font-size: 0.82rem; font-weight: 700;">🍹 Bebidas 3D</a>
+      <a href="preview-personajes.html" style="color: #e6ebf0; text-decoration: none; background: #242c34; border: 1px solid rgba(255,255,255,0.16); padding: 6px 11px; border-radius: 8px; font-size: 0.82rem; font-weight: 700;">🧑‍🎨 Personajes</a>
+      <a href="play3d.html" style="color: #fff; text-decoration: none; background: #2b7a57; border: 1px solid #46a87c; padding: 6px 12px; border-radius: 8px; font-size: 0.82rem; font-weight: 700;">← Volver al juego</a>
+    </div>
+  </div>
+  <p>Arrastra cada icono a su ubicación exacta sobre el mapa y pulsa <strong>Copiar coordenadas</strong> para pasármelas.</p>
+
+  <div class="layout">
+    <div class="map-box" id="map-box">
+      <img src="assets/san-gabriel-map.jpg" alt="Mapa de San Gabriel" />
+      <svg class="map-svg" viewBox="0 0 1000 750" preserveAspectRatio="none" aria-hidden="true">
+        <path d="M175 645 Q380 688 640 658 L625 745 L155 745 Z" fill="rgba(52, 185, 118, 0.14)" stroke="rgba(102, 214, 155, 0.55)" stroke-width="2.5" stroke-dasharray="10 6"/>
+        <path d="M960 105 Q845 335 760 465 Q690 570 590 748" fill="none" stroke="#1e2830" stroke-width="7" stroke-linecap="round"/>
+        <path d="M960 105 Q845 335 760 465 Q690 570 590 748" fill="none" stroke="#e9dec7" stroke-width="5.5" stroke-dasharray="2.5 6.5"/>
+        <path d="M960 105 Q845 335 760 465 Q690 570 590 748" fill="none" stroke="#4ea8de" stroke-width="2"/>
+        <path d="M665 600 Q610 632 490 645 Q365 630 275 578" fill="none" stroke="#1e2830" stroke-width="7" stroke-linecap="round"/>
+        <path d="M665 600 Q610 632 490 645 Q365 630 275 578" fill="none" stroke="#e9dec7" stroke-width="5.5" stroke-dasharray="2.5 6.5"/>
+        <path d="M665 600 Q610 632 490 645 Q365 630 275 578" fill="none" stroke="#4ea8de" stroke-width="2"/>
+        <path d="M155 398 Q140 280 124 115 L114 0" fill="none" stroke="#1e2830" stroke-width="7" stroke-linecap="round"/>
+        <path d="M155 398 Q140 280 124 115 L114 0" fill="none" stroke="#e9dec7" stroke-width="5.5" stroke-dasharray="2.5 6.5"/>
+        <path d="M155 398 Q140 280 124 115 L114 0" fill="none" stroke="#4ea8de" stroke-width="2"/>
+        <path d="M275 578 L155 398" fill="none" stroke="rgba(25, 16, 16, 0.75)" stroke-width="7" stroke-linecap="round"/>
+        <path d="M275 578 L155 398" fill="none" stroke="#ef5b4c" stroke-width="3.6" stroke-dasharray="9 6" stroke-linecap="round"/>
+        <circle cx="275" cy="578" r="6" fill="#ef5b4c" stroke="#fff" stroke-width="2"/>
+        <circle cx="155" cy="398" r="6" fill="#ef5b4c" stroke="#fff" stroke-width="2"/>
+        <g class="sg-landmark-pill zone-water" transform="translate(682, 165) rotate(33)">
+          <rect x="-102" y="-12" width="204" height="24"/>
+          <text x="0" y="0">🌊 Barranco de las Ovejas</text>
+        </g>
+        <g class="sg-landmark-pill zone-water" transform="translate(888, 495)">
+          <rect x="-86" y="-12" width="172" height="24"/>
+          <text x="0" y="0">🏖️ Playa San Gabriel</text>
+        </g>
+        <g class="sg-landmark-pill" transform="translate(558, 132)">
+          <rect x="-74" y="-12" width="148" height="24"/>
+          <text x="0" y="0">🏫 CEIP El Palmeral</text>
+        </g>
+        <g class="sg-landmark-pill" transform="translate(395, 368)">
+          <rect x="-104" y="-12" width="208" height="24"/>
+          <text x="0" y="0">⛪ Iglesia · E. López Vidal</text>
+        </g>
+        <g class="sg-landmark-pill" transform="translate(675, 472)">
+          <rect x="-78" y="-12" width="156" height="24"/>
+          <text x="0" y="0">🌳 Pza. Paco Botella</text>
+        </g>
+        <g class="sg-landmark-pill" transform="translate(542, 560)">
+          <rect x="-66" y="-12" width="132" height="24"/>
+          <text x="0" y="0">🏠 Cooperativa</text>
+        </g>
+        <g class="sg-landmark-pill" transform="translate(262, 526)">
+          <rect x="-74" y="-12" width="148" height="24"/>
+          <text x="0" y="0">🛒 Maxcop (Unide)</text>
+        </g>
+        <g class="sg-landmark-pill zone-tunnel" transform="translate(178, 470)">
+          <rect x="-62" y="-11" width="124" height="22"/>
+          <text x="0" y="0">🚇 Vía subterránea</text>
+        </g>
+        <g class="sg-landmark-pill zone-palmeral" transform="translate(390, 712)">
+          <rect x="-68" y="-12" width="136" height="24"/>
+          <text x="0" y="0">🌴 El Palmeral</text>
+        </g>
+      </svg>
+    </div>
+
+    <div class="panel">
+      <h2>Coordenadas actuales (%)</h2>
+      <pre id="json-out"></pre>
+      <button type="button" id="btn-copy">Copiar coordenadas</button>
+      <div class="copied" id="copy-msg"></div>
+    </div>
+  </div>
+
+  <script>
+    const bars = [
+      { id: 'girasol', label: 'El Girasol', icon: '🌻', mapX: 25.7, mapY: 68.6 },
+      { id: 'raco', label: 'El Racó', icon: '🍺', mapX: 60.9, mapY: 64.5 },
+      { id: 'bendito', label: 'El Bendito', icon: '🍷', mapX: 37.9, mapY: 24.7 },
+      { id: 'alba', label: 'El Café del Alba', icon: '☕', mapX: 26.0, mapY: 39.7 },
+      { id: 'dandocana', label: 'Dando Caña', icon: '🍻', mapX: 29.5, mapY: 30.3 },
+      { id: 'petanca', label: 'El Petanca', icon: '🎯', mapX: 50.0, mapY: 50.0 },
+      { id: 'noupinet', label: 'El Nou Pinet', icon: '🐙', mapX: 55.0, mapY: 45.0 },
+    ];
+
+    const mapBox = document.getElementById('map-box');
+    const jsonOut = document.getElementById('json-out');
+    const copyMsg = document.getElementById('copy-msg');
+
+    function updateJson() {
+      const obj = {};
+      bars.forEach((b) => {
+        obj[b.id] = { mapX: Number(b.mapX.toFixed(1)), mapY: Number(b.mapY.toFixed(1)) };
+      });
+      jsonOut.textContent = JSON.stringify(obj, null, 2);
+    }
+
+    bars.forEach((bar) => {
+      const el = document.createElement('div');
+      el.className = 'drag-pin';
+      el.style.left = `${bar.mapX}%`;
+      el.style.top = `${bar.mapY}%`;
+      el.innerHTML = `${bar.icon}<span class="pin-tag">${bar.label}</span>`;
+
+      let dragging = false;
+      el.addEventListener('pointerdown', (e) => {
+        dragging = true;
+        el.setPointerCapture(e.pointerId);
+      });
+      el.addEventListener('pointermove', (e) => {
+        if (!dragging) return;
+        const r = mapBox.getBoundingClientRect();
+        bar.mapX = Math.max(2, Math.min(98, ((e.clientX - r.left) / r.width) * 100));
+        bar.mapY = Math.max(2, Math.min(98, ((e.clientY - r.top) / r.height) * 100));
+        el.style.left = `${bar.mapX}%`;
+        el.style.top = `${bar.mapY}%`;
+        updateJson();
+      });
+      const stop = () => { dragging = false; };
+      el.addEventListener('pointerup', stop);
+      el.addEventListener('pointercancel', stop);
+
+      mapBox.appendChild(el);
+    });
+
+    updateJson();
+
+    document.getElementById('btn-copy').addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(jsonOut.textContent);
+        copyMsg.textContent = '✓ Copiado al portapapeles';
+      } catch {
+        copyMsg.textContent = 'Selecciona y copia el JSON de arriba';
+      }
+    });
+  </script>
+</body>
+</html>

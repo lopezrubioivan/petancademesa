@@ -66,8 +66,13 @@ const tutorialBackdrop = document.getElementById('tutorial-backdrop');
 const tutorialAckRow = document.getElementById('tutorial-ack-row');
 const btnTutorialSolve = document.getElementById('btn-tutorial-solve');
 const btnTutorialSolveTop = document.getElementById('btn-tutorial-solve-top');
+const btnTutorialInfoTop = document.getElementById('btn-tutorial-info-top');
+const btnTutorialRepeatAdv = document.getElementById('btn-tutorial-repeat-adv');
+const tutorialSpeakerEl = document.getElementById('tutorial-speaker');
 let isAdvDemoShot = false;
 let tutorialBouncedDrink = false;
+let inAdvancedTutorial = false;
+let advSpeakTimer = null;
 let advTutorialSteps = cloneDefaultAdvSteps();
 let advSingleTestMode = false;
 let advEmbedMode = false;
@@ -97,8 +102,48 @@ let tutorialStepTimer = null;
 let tutorialMovedDisc = false;
 
 const STORY_STORAGE_KEY = 'petanca3d_story_v1';
+const DEV_STORAGE_KEY = 'petanca3d_dev';
+const DEV_KEY_HASHES = [0x88fe6d23, 0x04ff3057, 0x399461c1]; // 'tocoto', 'tocotó', 'sercongo'
+
+function fnv1a32(str) {
+  let h = 0x811c9dc5;
+  const clean = String(str || '').trim().toLowerCase();
+  for (let i = 0; i < clean.length; i++) {
+    h ^= clean.charCodeAt(i);
+    h = Math.imul(h, 0x01000193) >>> 0;
+  }
+  return h;
+}
+
+function isLocalDevHost() {
+  const host = window.location.hostname;
+  return host === 'localhost' || host === '127.0.0.1' || window.location.protocol === 'file:';
+}
+
+function isValidDevPass(str) {
+  return DEV_KEY_HASHES.includes(fnv1a32(str));
+}
+
+// Bootstrap URL ?dev=... parameter if provided
+{
+  const devParam = new URLSearchParams(window.location.search).get('dev');
+  if (devParam === '0') {
+    try { localStorage.setItem(DEV_STORAGE_KEY, '0'); } catch {}
+  } else if (devParam && ((devParam === '1' && isLocalDevHost()) || isValidDevPass(devParam))) {
+    try { localStorage.setItem(DEV_STORAGE_KEY, '1'); } catch {}
+  }
+}
+
+function isDevMode() {
+  try {
+    const saved = localStorage.getItem(DEV_STORAGE_KEY);
+    if (saved === '1') return true;
+    if (saved === '0') return false;
+  } catch {}
+  return isLocalDevHost();
+}
 const DAILY_INCOME = 3.0;
-const STORY_ORDER = ['girasol', 'raco', 'noupinet'];
+const STORY_ORDER = ['girasol', 'raco', 'bendito', 'noupinet'];
 const STORY_BARS = {
   girasol: {
     icon: '🌻',
@@ -201,9 +246,18 @@ const STORY_BARS = {
     lng: -0.5172091,
     mapX: 37.9,
     mapY: 24.7,
-    comingSoon: true,
-    stars: '★★★',
-    desc: 'Próximamente en San Gabriel: nueva mesa y rival por descubrir.',
+    rival: 'Valeria "La Marquesa"',
+    rivalOrder: 'vermut',
+    stars: '★★☆',
+    quip: '«Querido, en esta mesa la fuerza bruta es una vulgaridad; aquí todo es cuestión de tacto y elegancia.»',
+    desc: 'Mesa fenólica fina de canto negro sobre césped artificial: la más deslizante de todo San Gabriel.',
+    ai: { spread: 0.31, knockChance: 0.68, knockThreshold: 0.94, speedJitter: 0.04, prepScale: 0.75, wobbleAmp: 0.07 },
+    menu: [
+      { id: 'solo', label: '☕ Café solo', price: 1.4, liquid: 0x2c1a10, foam: 0x8f5b38 },
+      { id: 'cortado', label: '🥛 Cortado', price: 1.5, liquid: 0x8b5a36, foam: 0xe8d4b8 },
+      { id: 'quinto', label: '🍺 Quinto', price: 1.8, liquid: 0xd99b26, foam: 0xf7f2e4 },
+      { id: 'vermut', label: '🍷 Vermut', price: 2.8, liquid: 0x7d2318, foam: 0xb8523b },
+    ],
   },
 };
 
@@ -281,6 +335,26 @@ const RIVAL_QUIPS = {
       'Sacar el boliche de la línea de saque son 5 puntos directos. Ley marcial de terraza.',
     ],
   },
+  bendito: {
+    ai_good: [
+      'Sutileza pura, querido. En una superficie tan rápida basta con una caricia de seda.',
+      '¿Lo ves? Sin esfuerzo ni estridencias. La clase también se nota deslizando madera.',
+    ],
+    round_win_ai: [
+      'Una ronda impecable. En El Bendito siempre triunfa quien sabe contener el impulso.',
+      'Delicado, preciso y definitivo. Brindemos por la geometría bien entendida.',
+    ],
+    round_win_player: [
+      'Mmm… admito que ese toque ha tenido cierto encanto. Muy bien medido.',
+      'Qué grata sorpresa. Pocos visitantes entienden tan pronto la delicadeza de esta mesa.',
+    ],
+    round_tie: [
+      'Equilibrio absoluto. Una simetría casi estética, ¿no te parece?',
+    ],
+    boliche_out: [
+      'El boliche al césped… qué falta de mesura. Son 5 puntos directos por reglamento.',
+    ],
+  },
   noupinet: {
     ai_good: [
       '¡TOCOTÓ! Toma ya, pura optimización matemática digna de Reiner Knizia.',
@@ -341,6 +415,25 @@ const RIVAL_CALLOUTS = {
     ai_out_self: 'Mala lectura mía, se fue fuera: <strong>ficha eliminada</strong>. ',
     boliche_ai_out: '¡Desastre! Saqué el boliche de la línea de saque: <strong>5 puntos para ti</strong>.',
     boliche_player_out: 'Sacaste el boliche, colega: ley de terraza, <strong>me anoto 5 puntos</strong>.',
+  },
+  bendito: {
+    turn_player_far: 'Tu ficha ha quedado más retirada: <strong>es tu turno</strong>, procura hacerlo con estilo.',
+    turn_ai_far: 'Me encuentro más lejos del boliche; <strong>permíteme este tiro</strong>.',
+    draw_start: '<strong>Sorteo inicial:</strong> lancemos a la vez con suavidad; esta mesa no perdona las brusquedades.',
+    player_start: '<strong>Tu turno:</strong> desliza con delicadeza, querido, que este tablero vuela.',
+    ai_start: 'Abro yo la ronda. Un gesto leve bastará.',
+    tie: 'Distancia idéntica al milímetro: <strong>alternamos el turno</strong>.',
+    player_empty: 'Te has quedado sin fichas… <strong>permíteme clausurar la ronda</strong>.',
+    ai_empty: 'He agotado mis fichas… <strong>la mesa es toda tuya</strong>, veamos tu compostura.',
+    ai_throw: 'Con suavidad y temple… allá va.',
+    ai_draw_cedes: 'He quedado más cerca, pero la cortesía obliga: <strong>te cedo el primer lanzamiento</strong>.',
+    ai_draw_starts: 'Mi ficha ha quedado más próxima; <strong>tendré el placer de abrir la ronda</strong>.',
+    player_out_rival: 'Oh, te he desplazado al césped… por fortuna para ti, <strong>recuperas la ficha en tu reserva</strong>. ',
+    ai_out_rival: 'Un despeje audaz, sí… aunque por reglamento <strong>la ficha regresa a mi reserva</strong>. ',
+    player_out_self: 'Demasiado ímpetu para una mesa tan fina: <strong>ficha eliminada</strong>. ',
+    ai_out_self: 'Imperdonable… calculé una pizca de más y aquí nada frena: <strong>ficha eliminada</strong>. ',
+    boliche_ai_out: 'Qué desliz tan poco elegante por mi parte… saqué el boliche: <strong>5 puntos para ti</strong>.',
+    boliche_player_out: 'Has enviado el boliche al césped, querido: <strong>5 puntos directos a mi favor</strong>.',
   },
   noupinet: {
     turn_player_far: '¡Venga, <strong>te toca tirar</strong>! Estás más lejos, ¡dale caña!',
@@ -407,6 +500,60 @@ function getRivalPortraitSVG(size = 92, barId = currentBar) {
       <path d="M50 43.5 L55.5 56 Q50 58.5 44.5 56 Z" fill="#d48d6d" stroke-linejoin="round"/>
       <!-- Animated mouth inside goatee circle -->
       <ellipse class="speaker-mouth" cx="50" cy="68.5" rx="5.5" ry="3.0" fill="#221714"/>
+    </svg>`;
+  }
+  if (barId === 'bendito') {
+    // Valeria "La Marquesa": sleek dark-chestnut asymmetrical bob, pearl-and-gold earrings, tailored blazer over burgundy silk V-neck, winged eyeliner, crimson lips
+    return `<svg viewBox="0 0 100 100" width="${size}" height="${size}" xmlns="http://www.w3.org/2000/svg">
+      <!-- Sleek bob hair back volume -->
+      <path d="M23 36 C21 16 33 8 50 8 C68 8 79 17 78 39 C78 57 75 71 68 77 L31 77 C25 71 23 55 23 36 Z" fill="#231613"/>
+      <!-- Graceful neck & silk blouse + tailored blazer lapels -->
+      <path d="M43.5 69 L56.5 69 L58 84 L42 84 Z" fill="#e5b694"/>
+      <path d="M14 98 Q22 78 43 77 L50 91 L57 77 Q78 78 86 98 Z" fill="#18151a"/>
+      <path d="M42.5 77 L50 92 L57.5 77 Q50 80 42.5 77 Z" fill="#6e1b2e"/>
+      <path d="M36 78 L47 94 L42.5 77 Z" fill="#28232b"/>
+      <path d="M64 78 L53 94 L57.5 77 Z" fill="#28232b"/>
+      <!-- Delicate gold pendant necklace -->
+      <path d="M43.5 77.5 Q50 84.5 56.5 77.5" fill="none" stroke="#e5c16c" stroke-width="1.1"/>
+      <circle cx="50" cy="83.2" r="1.5" fill="#f3d689"/>
+      <!-- Ears & pearl-gold drop earrings -->
+      <ellipse cx="29" cy="48.5" rx="3.2" ry="5.4" fill="#e2ae8a"/>
+      <ellipse cx="71" cy="48.5" rx="3.2" ry="5.4" fill="#e2ae8a"/>
+      <circle cx="28.6" cy="53.6" r="1.3" fill="#e5c16c"/>
+      <circle cx="28.6" cy="57.2" r="2.2" fill="#f6f0e4"/>
+      <circle cx="71.4" cy="53.6" r="1.3" fill="#e5c16c"/>
+      <circle cx="71.4" cy="57.2" r="2.2" fill="#f6f0e4"/>
+      <!-- Sculpted feminine oval face with tapered chin -->
+      <path d="M30 42 C30 23 36 18 50 18 C64 18 70 23 70 42 C70 57.5 61 71.5 50 73.5 C39 71.5 30 57.5 30 42 Z" fill="#ecc09d"/>
+      <!-- Subtle cheekbone blush -->
+      <ellipse cx="36.5" cy="52.5" rx="4.6" ry="2.5" fill="#d98774" opacity="0.32"/>
+      <ellipse cx="63.5" cy="52.5" rx="4.6" ry="2.5" fill="#d98774" opacity="0.32"/>
+      <!-- Side-parted glossy sweeping bob hair -->
+      <path d="M26.5 44 C25.5 20 35 10 52 10 C67 10 75.5 19 74 43 C71.5 28 65.5 21.5 57.5 19.5 C47.5 26 35.5 30.5 26.5 44 Z" fill="#2b1b17"/>
+      <path d="M68 24 C73.5 36 74 55 68.5 72 C73.5 67 76.5 55 76 39 Z" fill="#1d120f"/>
+      <path d="M35 18 Q48 11.5 61 16.5" fill="none" stroke="#593930" stroke-width="2.2" stroke-linecap="round"/>
+      <!-- Poised finely arched eyebrows -->
+      <g class="speaker-brows">
+        <path d="M33 35.5 Q39.5 31.5 46 34.5" fill="none" stroke="#261714" stroke-width="2.2" stroke-linecap="round"/>
+        <path d="M54 34.5 Q60.5 31.5 67 35.5" fill="none" stroke="#261714" stroke-width="2.2" stroke-linecap="round"/>
+      </g>
+      <!-- Almond eyes with winged cat-eye liner -->
+      <g class="speaker-eyes">
+        <ellipse cx="39.5" cy="42.5" rx="4.4" ry="3.2" fill="#ffffff"/>
+        <ellipse cx="60.5" cy="42.5" rx="4.4" ry="3.2" fill="#ffffff"/>
+        <circle cx="39.8" cy="42.5" r="2.1" fill="#2c1d16"/>
+        <circle cx="60.2" cy="42.5" r="2.1" fill="#2c1d16"/>
+        <circle cx="40.6" cy="41.7" r="0.7" fill="#ffffff"/>
+        <circle cx="61.0" cy="41.7" r="0.7" fill="#ffffff"/>
+        <path d="M33.2 41.2 Q39.5 37.8 44.5 41.8" fill="none" stroke="#16100e" stroke-width="1.9" stroke-linecap="round"/>
+        <path d="M55.5 41.8 Q60.5 37.8 66.8 41.2" fill="none" stroke="#16100e" stroke-width="1.9" stroke-linecap="round"/>
+      </g>
+      <!-- Refined slender nose -->
+      <path d="M50 42.5 L53 53.8 Q50 55.4 47 53.8 Z" fill="#daa07f" stroke-linejoin="round"/>
+      <!-- Beauty mark & crimson-berry lipstick framing animated mouth -->
+      <circle cx="60.5" cy="58.5" r="0.85" fill="#3a231d"/>
+      <path d="M43.8 62.6 Q47 60.2 50 61.6 Q53 60.2 56.2 62.6 Q53 66.4 50 66.4 Q47 66.4 43.8 62.6 Z" fill="#982235"/>
+      <ellipse class="speaker-mouth" cx="50" cy="63.1" rx="3.9" ry="1.6" fill="#2b0f15"/>
     </svg>`;
   }
   if (barId === 'raco') {
@@ -481,8 +628,47 @@ function getRivalPortraitSVG(size = 92, barId = currentBar) {
   </svg>`;
 }
 
+function exitAdvancedTutorialState() {
+  inAdvancedTutorial = false;
+  isAdvDemoShot = false;
+  if (advSpeakTimer) {
+    clearTimeout(advSpeakTimer);
+    advSpeakTimer = null;
+  }
+  if (tutorialTopWrap) tutorialTopWrap.classList.remove('is-adv-docked', 'is-speaking');
+  if (btnTutorialInfoTop) btnTutorialInfoTop.style.display = 'none';
+  if (btnTutorialRepeatAdv) btnTutorialRepeatAdv.style.display = 'none';
+}
+
+function getAdvShortPrompt(stepCfg) {
+  if (!stepCfg || !stepCfg.html) return '👇 Ejecuta el tiro.';
+  const idxHand = stepCfg.html.indexOf('👇');
+  if (idxHand !== -1) {
+    const rest = stepCfg.html
+      .slice(idxHand)
+      .replace(/^👇\s*/, '')
+      .replace(/^((?:<[^>]+>)*)([a-záéíóúñ])/, (_, tags, ch) => tags + ch.toUpperCase());
+    return `👇 ${rest}`;
+  }
+  const parts = stepCfg.html.split(/<br\s*\/?>\s*<br\s*\/?>/i);
+  return parts[parts.length - 1].trim();
+}
+
+function setAdvDockedBubbleText(html) {
+  if (!tutorialText) return;
+  tutorialText.innerHTML = html;
+  if (tutorialTopWrap && tutorialTopWrap.classList.contains('is-adv-docked')) {
+    tutorialTopWrap.classList.add('is-speaking');
+    if (advSpeakTimer) clearTimeout(advSpeakTimer);
+    advSpeakTimer = setTimeout(() => {
+      advSpeakTimer = null;
+      if (tutorialTopWrap) tutorialTopWrap.classList.remove('is-speaking');
+    }, 1850);
+  }
+}
+
 function updateRivalPortraits() {
-  const rId = tutorialStep >= 101 ? 'noupinet' : tutorialStep >= 1 ? 'girasol' : getRivalBarId();
+  const rId = inAdvancedTutorial || tutorialStep >= 101 ? 'noupinet' : tutorialStep >= 1 ? 'girasol' : getRivalBarId();
   const speaker = document.getElementById('tutorial-speaker');
   if (speaker) speaker.innerHTML = getRivalPortraitSVG(92, rId);
   if (rivalToastAvatar) {
@@ -499,6 +685,21 @@ function ensureRivalAvatar() {
 
 function setRivalMessage(html, isImportant = false) {
   if (!rivalToast || !rivalToastMsg || !rivalToastName) return;
+  if (inAdvancedTutorial) {
+    rivalToast.classList.remove('visible');
+    if (
+      html &&
+      !advEmbedMode &&
+      tutorialTopWrap &&
+      tutorialTopWrap.classList.contains('is-adv-docked') &&
+      html !== 'Lanzamiento...' &&
+      html !== 'Lanzamiento de precisión...' &&
+      html !== 'Tutorial avanzado con Sercongo.'
+    ) {
+      setAdvDockedBubbleText(html);
+    }
+    return;
+  }
   ensureRivalAvatar();
   rivalToastName.textContent = getRivalName();
   rivalToastMsg.innerHTML = html || '';
@@ -621,8 +822,15 @@ function refreshStoryUI() {
   if (hudWallet) hudWallet.textContent = summaryText;
   const btnFreeMode = document.getElementById('btn-free-mode');
   if (btnFreeMode) {
-    const freeUnlocked = storyProgress.beatenBars.includes('noupinet') || new URLSearchParams(window.location.search).get('dev') === '1';
+    const freeUnlocked = storyProgress.beatenBars.includes('noupinet') || isDevMode();
     btnFreeMode.style.display = freeUnlocked ? '' : 'none';
+  }
+  const devMenuWrap = document.getElementById('dev-menu-wrap');
+  if (devMenuWrap) {
+    devMenuWrap.style.display = isDevMode() ? 'inline-flex' : 'none';
+  }
+  if (devHudControls) {
+    devHudControls.style.display = isDevMode() ? 'inline-flex' : 'none';
   }
   if (btnStoryStats) btnStoryStats.textContent = `${summaryText} ▾`;
   storyStatsEl.innerHTML = `
@@ -634,7 +842,7 @@ function refreshStoryUI() {
 
   document.querySelectorAll('[data-bar]').forEach((opt) => {
     const id = opt.dataset.bar;
-    const unlocked = storyProgress.unlockedBars.includes(id);
+    const unlocked = storyProgress.unlockedBars.includes(id) || isDevMode();
     const cfg = BAR_CONFIGS[id];
     opt.disabled = !unlocked;
     opt.classList.toggle('locked', !unlocked);
@@ -769,6 +977,10 @@ const DAY_QUIPS = [
   {
     barId: 'raco',
     text: '<strong>Curtis:</strong> «Otro día en San Gabriel, colega. Huele a café recién molido y a guion de novela negra.»',
+  },
+  {
+    barId: 'bendito',
+    text: '<strong>Valeria:</strong> «Un nuevo día en la terraza, querido. El vermut ya está frío y la mesa recién pulida.»',
   },
   {
     barId: 'noupinet',
@@ -932,14 +1144,16 @@ scene.add(ambient);
 const sun = new THREE.DirectionalLight(0xfff3dc, 2.1);
 sun.position.set(5, 10, 8);
 sun.castShadow = true;
-sun.shadow.mapSize.set(2048, 2048);
-sun.shadow.bias = -0.0004;
+const maxShadowSize = Math.min(4096, renderer.capabilities.maxTextureSize || 2048);
+sun.shadow.mapSize.set(maxShadowSize, maxShadowSize);
+sun.shadow.bias = -0.0005;
+sun.shadow.normalBias = 0.015;
 sun.shadow.camera.near = 2;
-sun.shadow.camera.far = 26;
-sun.shadow.camera.left = -6.5;
-sun.shadow.camera.right = 6.5;
-sun.shadow.camera.top = 6.5;
-sun.shadow.camera.bottom = -6.5;
+sun.shadow.camera.far = 36;
+sun.shadow.camera.left = -8.5;
+sun.shadow.camera.right = 8.5;
+sun.shadow.camera.top = 7.5;
+sun.shadow.camera.bottom = -13.5;
 scene.add(sun);
 
 // Subtle cool shadow-side fill
@@ -1277,6 +1491,53 @@ function makeRacoTableTextures() {
   return { map, bumpMap };
 }
 
+function makeBenditoTableTextures() {
+  const size = 1024;
+  const c = document.createElement('canvas');
+  c.width = size;
+  c.height = size;
+  const ctx = c.getContext('2d');
+
+  // Warm light-oak / bleached ash HPL fallback before texture image loads
+  ctx.fillStyle = '#bf9e7f';
+  ctx.fillRect(0, 0, size, size);
+
+  const map = new THREE.CanvasTexture(c);
+  map.anisotropy = 8;
+  map.colorSpace = THREE.SRGBColorSpace;
+
+  const bumpMap = new THREE.Texture();
+  bumpMap.anisotropy = 4;
+
+  const img = new Image();
+  img.onload = () => {
+    ctx.drawImage(img, 0, 0, size, size);
+    map.needsUpdate = true;
+    bumpMap.image = img;
+    bumpMap.needsUpdate = true;
+  };
+  img.src = 'assets/table3d-bendito.jpg';
+
+  return { map, bumpMap };
+}
+
+function makeTurfFloorTextures() {
+  const map = texLoader.load('assets/floor-turf.jpg');
+  map.wrapS = THREE.RepeatWrapping;
+  map.wrapT = THREE.RepeatWrapping;
+  map.repeat.set(9, 9);
+  map.anisotropy = 8;
+  map.colorSpace = THREE.SRGBColorSpace;
+
+  const bumpMap = texLoader.load('assets/floor-turf.jpg');
+  bumpMap.wrapS = THREE.RepeatWrapping;
+  bumpMap.wrapT = THREE.RepeatWrapping;
+  bumpMap.repeat.set(9, 9);
+  bumpMap.anisotropy = 4;
+
+  return { map, bumpMap };
+}
+
 function makeStoneTableTextures() {
   const size = 1024;
   const c = document.createElement('canvas');
@@ -1405,6 +1666,7 @@ function makeWoodTexture(baseColor, grainColor, alpha = 0.24) {
 const BAR_CONFIGS = {
   girasol: { size: 10.0, friction: 0.904, round: false, label: '🌻 El Girasol' },
   raco: { size: 9.2, friction: 0.895, round: false, label: '🍺 El Racó' },
+  bendito: { size: 9.75, friction: 0.922, round: false, label: '🍷 El Bendito' },
   noupinet: { size: 10.6, friction: 0.858, round: true, label: '🐙 El Nou Pinet' },
   stone: { size: 10.8, friction: 0.896, round: false, label: '🪨 Terraza Piedra' },
   metal: { size: 9.2, friction: 0.914, round: false, label: '🪩 Aluminio de Bar' },
@@ -1611,6 +1873,8 @@ function createRoundTableGeometry(diameter, thickness = 0.34, bevel = 0.055) {
 }
 
 let racoTex = null;
+let benditoTex = null;
+let turfFloorTex = null;
 let mosaicTex = null;
 let metalTex = null;
 let woodTableTex = null;
@@ -1628,6 +1892,7 @@ const tableTopMat = new THREE.MeshPhysicalMaterial({
   opacity: 0.85,
 });
 const tableMesh = new THREE.Mesh(tableGeo, [tableTopMat, tableSideMat, tableBevelMat]);
+tableMesh.castShadow = true;
 tableMesh.receiveShadow = true;
 scene.add(tableMesh);
 
@@ -1778,6 +2043,59 @@ function rebuildRacoLegs(tableSize) {
   }
 }
 
+function rebuildBenditoLegs(tableSize) {
+  while (benditoLegsGroup.children.length > 0) {
+    const child = benditoLegsGroup.children.pop();
+    if (child.geometry) child.geometry.dispose();
+  }
+  // Thin phenolic board sits from y = 0 down to y = -0.12.
+  // Underneath: recessed matte-black square-tube steel perimeter apron frame + 4 square-section corner legs.
+  const slabBottomY = -0.12;
+  const railW = 0.22;
+  const railH = 0.30;
+  const frameOuterHalf = tableSize / 2 - 0.22;
+  const railCenterOffset = frameOuterHalf - railW / 2;
+  const railSpanLong = frameOuterHalf * 2;
+  const railSpanInner = Math.max(0.5, railSpanLong - railW * 2);
+  const railY = slabBottomY - railH / 2;
+
+  for (const sz of [-1, 1]) {
+    const railX = new THREE.Mesh(new THREE.BoxGeometry(railSpanLong, railH, railW), benditoLegMat);
+    railX.position.set(0, railY, sz * railCenterOffset);
+    railX.castShadow = true;
+    benditoLegsGroup.add(railX);
+  }
+  for (const sx of [-1, 1]) {
+    const railZ = new THREE.Mesh(new THREE.BoxGeometry(railW, railH, railSpanInner), benditoLegMat);
+    railZ.position.set(sx * railCenterOffset, railY, 0);
+    railZ.castShadow = true;
+    benditoLegsGroup.add(railZ);
+  }
+
+  const legW = 0.25;
+  const topOff = railCenterOffset;
+  const botOff = tableSize / 2 - 0.14;
+  const upAxis = new THREE.Vector3(0, 1, 0);
+
+  for (const [sx, sz] of corners) {
+    const pTop = new THREE.Vector3(sx * topOff, slabBottomY - 0.04, sz * topOff);
+    const pBot = new THREE.Vector3(sx * botOff, FLOOR_Y + 0.06, sz * botOff);
+    const dir = new THREE.Vector3().subVectors(pTop, pBot);
+    const len = dir.length();
+    const mid = new THREE.Vector3().addVectors(pTop, pBot).multiplyScalar(0.5);
+
+    const leg = new THREE.Mesh(new THREE.BoxGeometry(legW, len, legW), benditoLegMat);
+    leg.position.copy(mid);
+    leg.quaternion.setFromUnitVectors(upAxis, dir.normalize());
+    leg.castShadow = true;
+    benditoLegsGroup.add(leg);
+
+    const cap = new THREE.Mesh(new THREE.BoxGeometry(legW + 0.02, 0.08, legW + 0.02), rubberFootMat);
+    cap.position.set(sx * botOff, FLOOR_Y + 0.04, sz * botOff);
+    benditoLegsGroup.add(cap);
+  }
+}
+
 function setBarStyle(style) {
   currentBar = style;
   const cfg = BAR_CONFIGS[style] || BAR_CONFIGS.girasol;
@@ -1795,17 +2113,19 @@ function setBarStyle(style) {
     ? createRoundTableGeometry(TABLE_SIZE, 0.34, 0.055)
     : createBeveledTableGeometry(
         TABLE_SIZE,
-        style === 'girasol' || style === 'raco' ? 0.16 : style === 'metal' ? 0.18 : 0.34,
-        style === 'girasol' ? 0.1 : style === 'raco' ? 0.34 : 0.22,
-        style === 'girasol' ? 0.032 : style === 'raco' ? 0.042 : 0.055,
-        style === 'girasol' ? 1 : style === 'raco' ? 3 : 5
+        style === 'bendito' ? 0.12 : style === 'girasol' || style === 'raco' ? 0.16 : style === 'metal' ? 0.18 : 0.34,
+        style === 'bendito' ? 0.055 : style === 'girasol' ? 0.1 : style === 'raco' ? 0.34 : 0.22,
+        style === 'bendito' ? 0.016 : style === 'girasol' ? 0.032 : style === 'raco' ? 0.042 : 0.055,
+        style === 'girasol' ? 1 : style === 'bendito' ? 2 : style === 'raco' ? 3 : 5
       );
   tableReflector.geometry.dispose();
-  tableReflector.geometry = createRoundedPlaneGeometry(TABLE_SIZE - 0.1, style === 'girasol' ? 0.1 : 0.22);
+  tableReflector.geometry = createRoundedPlaneGeometry(TABLE_SIZE - 0.1, style === 'girasol' ? 0.1 : style === 'bendito' ? 0.055 : 0.22);
   rebuildMetalLegs(TABLE_SIZE);
   rebuildGirasolLegs(TABLE_SIZE);
   rebuildMosaicLegs(TABLE_SIZE);
   rebuildRacoLegs(TABLE_SIZE);
+  rebuildBenditoLegs(TABLE_SIZE);
+  benditoLegsGroup.visible = style === 'bendito';
 
   if (style === 'girasol') {
     tableTopMat.map = girasolTex.map;
@@ -1862,6 +2182,35 @@ function setBarStyle(style) {
     girasolLegsGroup.visible = false;
     mosaicLegsGroup.visible = false;
     racoLegsGroup.visible = true;
+  } else if (style === 'bendito') {
+    if (!benditoTex) benditoTex = makeBenditoTableTextures();
+    tableTopMat.map = benditoTex.map;
+    tableTopMat.bumpMap = benditoTex.bumpMap;
+    tableTopMat.bumpScale = 0.003;
+    tableTopMat.roughness = 0.24;
+    tableTopMat.metalness = 0.04;
+    tableTopMat.clearcoat = 0.44;
+    tableTopMat.clearcoatRoughness = 0.18;
+    tableTopMat.envMapIntensity = 0.34;
+    tableTopMat.transparent = false;
+    tableTopMat.opacity = 1.0;
+    tableReflector.visible = false;
+    // Solid matte-black compact phenolic core edge matching reference photos
+    tableSideMat.map = null;
+    tableSideMat.color.setHex(0x16181b);
+    tableSideMat.metalness = 0.08;
+    tableSideMat.roughness = 0.62;
+    tableSideMat.envMapIntensity = 0.14;
+    tableBevelMat.map = null;
+    tableBevelMat.color.setHex(0x1e2024);
+    tableBevelMat.metalness = 0.08;
+    tableBevelMat.roughness = 0.52;
+    tableBevelMat.envMapIntensity = 0.18;
+    legGroup.visible = false;
+    metalLegsGroup.visible = false;
+    girasolLegsGroup.visible = false;
+    mosaicLegsGroup.visible = false;
+    racoLegsGroup.visible = false;
   } else if (style === 'mosaic' || style === 'noupinet') {
     if (!mosaicTex) mosaicTex = makeMosaicTableTextures();
     tableTopMat.map = mosaicTex.map;
@@ -1973,6 +2322,22 @@ function setBarStyle(style) {
   tableSideMat.needsUpdate = true;
   tableBevelMat.needsUpdate = true;
 
+  // Switch ground floor between El Bendito's artificial grass terrace and default dark bar floor
+  if (style === 'bendito') {
+    if (!turfFloorTex) turfFloorTex = makeTurfFloorTextures();
+    floorMesh.material.map = turfFloorTex.map;
+    floorMesh.material.bumpMap = turfFloorTex.bumpMap;
+    floorMesh.material.bumpScale = 0.05;
+    floorMesh.material.color.setHex(0xffffff);
+    floorMesh.material.roughness = 0.9;
+  } else {
+    floorMesh.material.map = null;
+    floorMesh.material.bumpMap = null;
+    floorMesh.material.color.setHex(0x1c1f24);
+    floorMesh.material.roughness = 0.95;
+  }
+  floorMesh.material.needsUpdate = true;
+
   positionDrinkObstacles();
   clearWetRings();
   if (obstacleEnabled && activeStoryStake) {
@@ -2065,17 +2430,24 @@ rebuildRacoLegs(TABLE_SIZE);
 racoLegsGroup.visible = false;
 scene.add(racoLegsGroup);
 
-// Subtle ground floor
+// Subtle ground floor (switches to artificial grass in El Bendito)
 const floorMesh = new THREE.Mesh(
   new THREE.CircleGeometry(24, 48),
   new THREE.MeshStandardMaterial({ color: 0x1c1f24, roughness: 0.95 })
 );
 floorMesh.rotation.x = -Math.PI / 2;
 floorMesh.position.y = FLOOR_Y;
+floorMesh.receiveShadow = true;
 scene.add(floorMesh);
 
 // Realistic wood textures for discs (Nano Banana based on original photos)
 const texLoader = new THREE.TextureLoader();
+
+const benditoLegsGroup = new THREE.Group();
+const benditoLegMat = new THREE.MeshStandardMaterial({ color: 0x181a1d, roughness: 0.52, metalness: 0.32 });
+rebuildBenditoLegs(TABLE_SIZE);
+benditoLegsGroup.visible = false;
+scene.add(benditoLegsGroup);
 function loadDiscTexture(path) {
   const tex = texLoader.load(path);
   tex.colorSpace = THREE.SRGBColorSpace;
@@ -2728,6 +3100,7 @@ function animateReserveTake(team) {
 }
 
 function startMatch() {
+  exitAdvancedTutorialState();
   matchScore = { player: 0, ai: 0 };
   startDraw();
 }
@@ -3744,29 +4117,50 @@ function resolveOutOfBounds() {
     }
 
     if (outcome.passed) {
-      tutorialStep = 0;
-      updateHUD(outcome.message);
+      updateHUD();
+      setAdvDockedBubbleText(outcome.message);
       const nextIdx = idx + 1;
       if (nextIdx < advTutorialSteps.length) {
-        completeAndAdvanceTutorial(101 + nextIdx, 1200, () => setupAdvStepByIndex(nextIdx, false));
+        tutorialStep = 0;
+        completeAndAdvanceTutorial(101 + nextIdx, 1250, () => setupAdvStepByIndex(nextIdx, false));
       } else {
-        tutorialShotTargetGroup.visible = false;
-        setObstacleDrinkAppearance(null);
-        if (btnTutorialSolveTop) btnTutorialSolveTop.style.display = 'none';
-        if (btnTutorialSolve) btnTutorialSolve.style.display = 'none';
-        if (tutorialCard && tutorialBadge && tutorialTitle && tutorialText && tutorialActions) {
-          tutorialBadge.textContent = '🐙 Sercongo · ¡Tocotó!';
-          tutorialTitle.textContent = '¡Tutorial avanzado completado!';
-          tutorialText.innerHTML =
-            '¡Brutal! Ya dominas todas las técnicas avanzadas del repertorio de Sercongo. ¡Pura estrategia de mesa!';
-          tutorialCard.classList.remove('is-done', 'is-leaving');
-          tutorialActions.style.display = 'flex';
-          tutorialCard.style.display = 'flex';
+        tutorialStep = 0;
+        if (tutorialCard && tutorialBadge) {
+          tutorialBadge.textContent = '✓ ¡Tocotó!';
+          tutorialCard.classList.add('is-done');
         }
+        if (tutorialStepTimer) clearTimeout(tutorialStepTimer);
+        tutorialStepTimer = setTimeout(() => {
+          tutorialStepTimer = null;
+          tutorialShotTargetGroup.visible = false;
+          setObstacleDrinkAppearance(null);
+          if (btnTutorialSolveTop) btnTutorialSolveTop.style.display = 'none';
+          if (btnTutorialInfoTop) btnTutorialInfoTop.style.display = 'none';
+          if (btnTutorialSolve) btnTutorialSolve.style.display = 'none';
+          if (rivalToast) rivalToast.classList.remove('visible');
+          updateRivalPortraits();
+          if (tutorialCard && tutorialBadge && tutorialTitle && tutorialText && tutorialActions) {
+            tutorialAwaitingAck = true;
+            if (tutorialTopWrap) {
+              tutorialTopWrap.classList.remove('is-adv-docked', 'is-speaking');
+              tutorialTopWrap.classList.add('is-centered');
+            }
+            if (tutorialBackdrop) tutorialBackdrop.classList.add('open');
+            if (tutorialAckRow) tutorialAckRow.style.display = 'none';
+            tutorialBadge.textContent = '🐙 Sercongo · ¡Tocotó!';
+            tutorialTitle.textContent = '¡Tutorial avanzado completado!';
+            tutorialText.innerHTML =
+              '¡Brutal! Ya dominas todas las técnicas avanzadas del repertorio de Sercongo: jugar con los elementos de la mesa, mover el boliche, romper el cerco y encadenar carambolas. ¡Pura estrategia de terraza!';
+            tutorialCard.classList.remove('is-done', 'is-leaving');
+            if (btnTutorialRepeatAdv) btnTutorialRepeatAdv.style.display = '';
+            tutorialActions.style.display = 'flex';
+            tutorialCard.style.display = 'flex';
+          }
+        }, 1150);
       }
     } else {
       setupAdvStepByIndex(idx, true);
-      updateHUD(outcome.message);
+      setAdvDockedBubbleText(outcome.message);
     }
     return;
   }
@@ -4528,7 +4922,7 @@ function isMatchInProgress() {
 }
 
 function applyBarSelection(style) {
-  if (!storyProgress.unlockedBars.includes(style)) return;
+  if (!storyProgress.unlockedBars.includes(style) && !isDevMode()) return;
   document.querySelectorAll('[data-bar]').forEach((b) => {
     b.classList.toggle('active', b.dataset.bar === style);
   });
@@ -4564,13 +4958,15 @@ function handleMatchEnd(winner) {
       storyResultText.innerHTML =
         `¡Has derrotado a <strong>Sercongo</strong> en ${barInfo.name}! (${barInfo.rival} paga la ronda: <strong>${formatEur(totalRound)}</strong>).` +
         `<br><br>🪵 <strong>¿El siguiente paso?</strong> Hazte con el <strong>juego físico de Petanca de Mesa</strong> para jugar sobre mesas reales.` +
-        `<br>🏗️ <strong>Próximamente:</strong> se irán creando el resto de bares de San Gabriel (El Café del Alba, Dando Caña, El Petanca y El Bendito).` +
+        `<br>🏗️ <strong>Próximamente:</strong> se irán creando el resto de bares de San Gabriel (El Café del Alba, Dando Caña y El Petanca).` +
         `<br>🎨 <strong>¡Nuevo modo desbloqueado!</strong> Ya tienes disponible el <strong>Modo Libre</strong> en el mapa para elegir rival, mesa y dificultad.`;
     } else {
       rivalQuote =
         barId === 'girasol'
           ? 'Madre mía… me has dado un repaso. Bueno, invito yo, que para una vez que pierdo… bueno, en realidad pierdo siempre.'
-          : 'Me has dejado tieso, tronco. Eso merece aparecer en un fanzine madrileño de ciencia ficción. Invito yo esta ronda.';
+          : barId === 'bendito'
+            ? 'Bravo, querido… has domado la mesa más rápida del barrio con una delicadeza exquisita. Es un placer invitarte a esta ronda.'
+            : 'Me has dejado tieso, tronco. Eso merece aparecer en un fanzine madrileño de ciencia ficción. Invito yo esta ronda.';
       storyResultTitle.textContent = `🏆 ¡Victoria en ${barInfo.name}!`;
       storyResultText.innerHTML =
         `${barInfo.rival} paga la ronda completa: tú (<strong>${item.label}</strong>) + él (<strong>${rivalItem.label}</strong>) = <strong>${formatEur(totalRound)}</strong>.` +
@@ -4583,7 +4979,9 @@ function handleMatchEnd(winner) {
     rivalQuote =
       barId === 'girasol'
         ? '¡¿He ganado?! Es decir… ¡claro que he ganado, todo calculado al milímetro! (Por favor no te enfades).'
-        : 'Victoria pura de manual pulp, chaval. Como en un relato olvidado de los años cincuenta. Gracias por la ronda.';
+        : barId === 'bendito'
+          ? 'La sutileza siempre se impone sobre el césped de El Bendito, querido. Acepto tu invitación con mucho gusto.'
+          : 'Victoria pura de manual pulp, chaval. Como en un relato olvidado de los años cincuenta. Gracias por la ronda.';
     storyResultTitle.textContent = `🧾 Derrota en ${barInfo.name}`;
     storyResultText.innerHTML =
       `Pagas la ronda completa: tú (<strong>${item.label}</strong>) + ${barInfo.rival} (<strong>${rivalItem.label}</strong>) = <strong>-${formatEur(totalRound)}</strong>.` +
@@ -4610,6 +5008,7 @@ function handleMatchEnd(winner) {
 }
 
 function openStoryMap() {
+  exitAdvancedTutorialState();
   refreshStoryUI();
   document.body.classList.add('map-screen-open');
   if (btnStoryClose) btnStoryClose.style.display = hasEnteredGame ? '' : 'none';
@@ -4727,14 +5126,14 @@ if (btnExitCancel && confirmExitModal) {
 if (btnExitConfirm && confirmExitModal) {
   btnExitConfirm.addEventListener('click', () => {
     confirmExitModal.classList.remove('open');
-    if (tutorialStep) {
+    if (tutorialStep || inAdvancedTutorial) {
       tutorialStep = 0;
       tutorialAwaitingAck = false;
       isAdvDemoShot = false;
       setObstacleDrinkAppearance(null);
       tutorialTargetGroup.visible = false;
       tutorialShotTargetGroup.visible = false;
-      if (tutorialTopWrap) tutorialTopWrap.classList.remove('is-centered');
+      if (tutorialTopWrap) tutorialTopWrap.classList.remove('is-centered', 'is-adv-docked', 'is-speaking');
       if (tutorialBackdrop) tutorialBackdrop.classList.remove('open');
       updateTutorialHand();
       if (tutorialCard) tutorialCard.style.display = 'none';
@@ -4743,8 +5142,92 @@ if (btnExitConfirm && confirmExitModal) {
   });
 }
 if (devHudControls) {
-  const isDev = new URLSearchParams(window.location.search).get('dev') === '1' || localStorage.getItem('petanca3d_dev') === '1';
-  if (isDev) devHudControls.style.display = 'inline-flex';
+  devHudControls.style.display = isDevMode() ? 'inline-flex' : 'none';
+}
+
+// Developer menu dropdown + secret 5-tap logo activation
+const btnDevMenu = document.getElementById('btn-dev-menu');
+const devMenuPopover = document.getElementById('dev-menu-popover');
+if (btnDevMenu && devMenuPopover) {
+  btnDevMenu.addEventListener('click', (e) => {
+    e.stopPropagation();
+    devMenuPopover.classList.toggle('open');
+  });
+  document.addEventListener('click', (e) => {
+    if (!e.target.closest('#dev-menu-wrap')) {
+      devMenuPopover.classList.remove('open');
+    }
+  });
+}
+const btnDevAddCash = document.getElementById('btn-dev-add-cash');
+if (btnDevAddCash) {
+  btnDevAddCash.addEventListener('click', () => {
+    storyProgress.wallet = Number((storyProgress.wallet + 10).toFixed(2));
+    saveStoryProgress();
+    refreshStoryUI();
+  });
+}
+const btnDevUnlockAll = document.getElementById('btn-dev-unlock-all');
+if (btnDevUnlockAll) {
+  btnDevUnlockAll.addEventListener('click', () => {
+    storyProgress.unlockedBars = [...STORY_ORDER];
+    storyProgress.beatenBars = [...STORY_ORDER];
+    saveStoryProgress();
+    refreshStoryUI();
+    if (devMenuPopover) devMenuPopover.classList.remove('open');
+  });
+}
+const btnDevResetSave = document.getElementById('btn-dev-reset-save');
+if (btnDevResetSave) {
+  btnDevResetSave.addEventListener('click', () => {
+    if (!confirm('¿Reiniciar saldo, bares desbloqueados y el tour inicial de Curtis?')) return;
+    try {
+      localStorage.removeItem(STORY_STORAGE_KEY);
+      localStorage.removeItem('petanca3d_welcome_tour_v1');
+      localStorage.removeItem('petanca3d_intro_seen_v1');
+    } catch {}
+    window.location.reload();
+  });
+}
+const btnDevHide = document.getElementById('btn-dev-hide');
+if (btnDevHide) {
+  btnDevHide.addEventListener('click', () => {
+    try { localStorage.setItem(DEV_STORAGE_KEY, '0'); } catch {}
+    if (devMenuPopover) devMenuPopover.classList.remove('open');
+    refreshStoryUI();
+  });
+}
+
+{
+  let logoTapCount = 0;
+  let logoTapTimer = null;
+  document.querySelectorAll('.story-map-logo').forEach((logoEl) => {
+    logoEl.addEventListener('click', () => {
+      logoTapCount += 1;
+      clearTimeout(logoTapTimer);
+      logoTapTimer = setTimeout(() => {
+        logoTapCount = 0;
+      }, 2200);
+      if (logoTapCount < 5) return;
+      logoTapCount = 0;
+
+      if (isDevMode()) {
+        try { localStorage.setItem(DEV_STORAGE_KEY, '0'); } catch {}
+        refreshStoryUI();
+        return;
+      }
+      if (isLocalDevHost()) {
+        try { localStorage.removeItem(DEV_STORAGE_KEY); } catch {}
+        refreshStoryUI();
+        return;
+      }
+      const key = window.prompt('🛠️ Modo desarrollador — Introduce la clave:');
+      if (key && isValidDevPass(key)) {
+        try { localStorage.setItem(DEV_STORAGE_KEY, '1'); } catch {}
+        refreshStoryUI();
+      }
+    });
+  });
 }
 if (btnStoryClose) btnStoryClose.addEventListener('click', closeStoryMap);
 if (btnMapTutorial) btnMapTutorial.addEventListener('click', startTutorialStep1);
@@ -4780,7 +5263,7 @@ btnResultRematch.addEventListener('click', () => {
 document.querySelectorAll('[data-bar]').forEach((opt) => {
   opt.addEventListener('click', () => {
     const nextStyle = opt.dataset.bar;
-    if (!storyProgress.unlockedBars.includes(nextStyle)) return;
+    if (!storyProgress.unlockedBars.includes(nextStyle) && !isDevMode()) return;
     isStoryMode = false;
     customMatchConfig = null;
     activeStoryStake = null;
@@ -5103,6 +5586,15 @@ function dockTutorialCard() {
   if (tutorialAckRow) tutorialAckRow.style.display = 'none';
   if (tutorialStep === 10) {
     finishRoundByScoring();
+  } else if (tutorialStep >= 101) {
+    const idx = tutorialStep - 101;
+    const stepCfg = advTutorialSteps[idx];
+    const hasSol = Boolean(stepCfg && stepCfg.solution && stepCfg.solution.enabled);
+    if (tutorialTopWrap) tutorialTopWrap.classList.add('is-adv-docked');
+    if (btnTutorialSolveTop) btnTutorialSolveTop.style.display = hasSol ? '' : 'none';
+    if (btnTutorialInfoTop) btnTutorialInfoTop.style.display = '';
+    if (tutorialBadge) tutorialBadge.textContent = `🐙 Avanzado ${idx + 1} / ${advTutorialSteps.length}`;
+    if (stepCfg) setAdvDockedBubbleText(getAdvShortPrompt(stepCfg));
   } else {
     if (tutorialStep) setTutorialStepCopy(tutorialStep);
     setTimeout(updateTutorialHand, 40);
@@ -5193,16 +5685,21 @@ function setTutorialStep(step) {
   if (!tutorialCard || !tutorialText || !tutorialActions) return;
   tutorialCard.classList.remove('is-done', 'is-leaving');
   tutorialActions.style.display = 'none';
+  if (btnTutorialRepeatAdv) btnTutorialRepeatAdv.style.display = 'none';
   tutorialCard.style.display = 'flex';
   tutorialAwaitingAck = true;
-  if (tutorialTopWrap) tutorialTopWrap.classList.add('is-centered');
+  if (tutorialTopWrap) {
+    tutorialTopWrap.classList.remove('is-adv-docked', 'is-speaking');
+    tutorialTopWrap.classList.add('is-centered');
+  }
   if (tutorialBackdrop) tutorialBackdrop.classList.add('open');
   if (tutorialAckRow) tutorialAckRow.style.display = 'flex';
   const isAdv = step >= 101;
   const advCfg = isAdv ? advTutorialSteps[step - 101] : null;
   const hasSol = Boolean(isAdv && advCfg && advCfg.solution && advCfg.solution.enabled);
   if (btnTutorialSolve) btnTutorialSolve.style.display = hasSol ? '' : 'none';
-  if (btnTutorialSolveTop) btnTutorialSolveTop.style.display = hasSol ? '' : 'none';
+  if (btnTutorialSolveTop) btnTutorialSolveTop.style.display = 'none';
+  if (btnTutorialInfoTop) btnTutorialInfoTop.style.display = 'none';
   if (tutorialHand) tutorialHand.style.display = 'none';
   setTutorialStepCopy(step);
 }
@@ -5377,6 +5874,7 @@ function setupTutorialStep6() {
 }
 
 function startTutorialStep1() {
+  exitAdvancedTutorialState();
   closeIntroModal();
   closeStoryMap();
   hasEnteredGame = true;
@@ -5616,9 +6114,10 @@ function setupAdvStepByIndex(idx, isRetry = false, overrideStep = null, suppress
     }
   } else {
     tutorialStep = stepCode;
+    const isDocked = Boolean(tutorialTopWrap && tutorialTopWrap.classList.contains('is-adv-docked'));
     const hasSol = Boolean(stepCfg.solution && stepCfg.solution.enabled);
-    if (btnTutorialSolve) btnTutorialSolve.style.display = hasSol ? '' : 'none';
-    if (btnTutorialSolveTop) btnTutorialSolveTop.style.display = hasSol ? '' : 'none';
+    if (btnTutorialSolve) btnTutorialSolve.style.display = !isDocked && hasSol ? '' : 'none';
+    if (btnTutorialSolveTop) btnTutorialSolveTop.style.display = isDocked && hasSol ? '' : 'none';
   }
   if (advEmbedMode && editorStickyAim && !suppressStickyPreview) {
     applyEditorAimPreview(editorStickyAim);
@@ -5626,6 +6125,8 @@ function setupAdvStepByIndex(idx, isRetry = false, overrideStep = null, suppress
 }
 
 function startAdvancedTutorial(startIdx = 0, singleStepOnly = false) {
+  inAdvancedTutorial = true;
+  if (rivalToast) rivalToast.classList.remove('visible');
   advTutorialSteps = cloneDefaultAdvSteps();
   advSingleTestMode = Boolean(singleStepOnly);
   const safeIdx = Math.max(0, Math.min(advTutorialSteps.length - 1, Number(startIdx) || 0));
@@ -5639,7 +6140,7 @@ function startAdvancedTutorial(startIdx = 0, singleStepOnly = false) {
   setBarStyle(advTutorialSteps[safeIdx].table || 'girasol');
   matchScore = { player: 0, ai: 0 };
   camTravelTarget = { yaw: 0, pitch: 0.62, zoom: 1.0 };
-  updateHUD('Tutorial avanzado con Sercongo.');
+  updateHUD();
   setupAdvStepByIndex(safeIdx, false);
 }
 
@@ -5674,6 +6175,29 @@ function playAdvDemoSolution() {
 
 if (btnTutorialSolve) btnTutorialSolve.addEventListener('click', playAdvDemoSolution);
 if (btnTutorialSolveTop) btnTutorialSolveTop.addEventListener('click', playAdvDemoSolution);
+if (btnTutorialInfoTop) {
+  btnTutorialInfoTop.addEventListener('click', () => {
+    if (!isMoving && !isAdvDemoShot && tutorialStep >= 101) {
+      setTutorialStep(tutorialStep);
+    }
+  });
+}
+if (tutorialSpeakerEl) {
+  tutorialSpeakerEl.addEventListener('click', () => {
+    if (
+      !isMoving &&
+      !isAdvDemoShot &&
+      tutorialStep >= 101 &&
+      tutorialTopWrap &&
+      tutorialTopWrap.classList.contains('is-adv-docked')
+    ) {
+      setTutorialStep(tutorialStep);
+    }
+  });
+}
+if (btnTutorialRepeatAdv) {
+  btnTutorialRepeatAdv.addEventListener('click', () => startAdvancedTutorial(0, false));
+}
 
 if (btnOpenIntro) {
   btnOpenIntro.addEventListener('click', openIntroModal);
@@ -5739,6 +6263,12 @@ if (btnTutorialAck) {
 if (btnTutorialStory) {
   btnTutorialStory.addEventListener('click', () => {
     tutorialStep = 0;
+    tutorialAwaitingAck = false;
+    setObstacleDrinkAppearance(null);
+    tutorialTargetGroup.visible = false;
+    tutorialShotTargetGroup.visible = false;
+    if (tutorialTopWrap) tutorialTopWrap.classList.remove('is-centered', 'is-adv-docked', 'is-speaking');
+    if (tutorialBackdrop) tutorialBackdrop.classList.remove('open');
     updateTutorialHand();
     if (tutorialCard) tutorialCard.style.display = 'none';
     openStoryMap();
@@ -5997,6 +6527,7 @@ window.addEventListener('message', (ev) => {
   const data = ev && ev.data;
   if (!data || typeof data !== 'object') return;
   if (data.type === 'adv-editor-load-step') {
+    inAdvancedTutorial = true;
     const idx = Math.max(0, Number(data.stepIndex) || 0);
     advSingleTestMode = data.singleStep !== false;
     if (data.stickyAim && typeof data.stickyAim === 'object') {

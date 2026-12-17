@@ -689,6 +689,53 @@
       display: block;
     }
 
+    .dev-menu-popover {
+      left: auto;
+      right: 0;
+      min-width: 238px;
+      padding: 8px;
+    }
+
+    .dev-menu-section {
+      font-size: 0.68rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: #9aa5b4;
+      padding: 4px 8px 3px;
+    }
+
+    .dev-menu-link,
+    .dev-menu-action {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      width: 100%;
+      padding: 6px 9px;
+      border-radius: 7px;
+      border: 0;
+      background: transparent;
+      color: #eef1f6;
+      text-decoration: none;
+      font-family: inherit;
+      font-size: 0.81rem;
+      font-weight: 600;
+      text-align: left;
+      cursor: pointer;
+    }
+
+    .dev-menu-link:hover,
+    .dev-menu-action:hover {
+      background: rgba(244, 197, 66, 0.16);
+      color: #ffe699;
+    }
+
+    .dev-menu-sep {
+      height: 1px;
+      background: rgba(255, 255, 255, 0.11);
+      margin: 5px 4px;
+    }
+
     .story-map-menu {
       display: flex;
       flex-wrap: wrap;
@@ -1333,6 +1380,70 @@
       border-right: 12px solid rgba(216, 169, 110, 0.55);
     }
 
+    .tutorial-top-wrap.is-adv-docked {
+      top: 64px;
+      left: auto;
+      right: 14px;
+      justify-content: flex-end;
+      align-items: center;
+      gap: 10px;
+      pointer-events: none;
+      z-index: 15;
+    }
+
+    .tutorial-top-wrap.is-adv-docked #tutorial-speaker {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 56px;
+      height: 56px;
+      border-width: 2.5px;
+      pointer-events: auto;
+      cursor: pointer;
+      animation: none;
+    }
+
+    .tutorial-top-wrap.is-adv-docked #tutorial-speaker svg {
+      width: 56px;
+      height: 56px;
+    }
+
+    .tutorial-top-wrap.is-adv-docked:not(.is-speaking) #tutorial-speaker .speaker-mouth {
+      animation: none;
+    }
+
+    .tutorial-top-wrap.is-adv-docked.is-speaking #tutorial-speaker {
+      animation: speakerBob 0.75s ease-in-out infinite alternate;
+    }
+
+    .tutorial-top-wrap.is-adv-docked #tutorial-card {
+      position: relative;
+      max-width: 320px !important;
+      padding: 8px 12px !important;
+      gap: 4px !important;
+      background: rgba(24, 28, 32, 0.95);
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.55);
+      border: 1.5px solid rgba(216, 169, 110, 0.55);
+      border-radius: 14px;
+      pointer-events: auto;
+    }
+
+    .tutorial-top-wrap.is-adv-docked #tutorial-card::before {
+      content: '';
+      position: absolute;
+      left: -10px;
+      top: 50%;
+      transform: translateY(-50%);
+      border-top: 7px solid transparent;
+      border-bottom: 7px solid transparent;
+      border-right: 10px solid rgba(216, 169, 110, 0.55);
+    }
+
+    .tutorial-top-wrap.is-adv-docked #tutorial-title,
+    .tutorial-top-wrap.is-adv-docked #btn-tutorial-exit {
+      display: none !important;
+    }
+
     @media (max-width: 640px) {
       .tutorial-top-wrap.is-centered {
         flex-direction: column;
@@ -1347,6 +1458,23 @@
         border-right: 9px solid transparent;
         border-top: none;
         border-bottom: 12px solid rgba(216, 169, 110, 0.55);
+      }
+      .tutorial-top-wrap.is-adv-docked {
+        top: 82px;
+        left: 10px;
+        right: 10px;
+        justify-content: center;
+      }
+      .tutorial-top-wrap.is-adv-docked #tutorial-speaker {
+        width: 46px;
+        height: 46px;
+      }
+      .tutorial-top-wrap.is-adv-docked #tutorial-speaker svg {
+        width: 46px;
+        height: 46px;
+      }
+      .tutorial-top-wrap.is-adv-docked #tutorial-card {
+        max-width: calc(100vw - 76px) !important;
       }
     }
 
@@ -1491,7 +1619,8 @@
           <div class="bar-dropdown" id="bar-dropdown" role="menu">
             <button type="button" class="bar-opt active" data-bar="girasol" role="menuitem"><span>🌻 El Girasol</span></button>
             <button type="button" class="bar-opt locked" data-bar="raco" role="menuitem" disabled title="Gana en El Girasol (Modo Historia) para desbloquear"><span>🍺 El Racó</span><span>🔒</span></button>
-            <button type="button" class="bar-opt locked" data-bar="noupinet" role="menuitem" disabled title="Gana en El Racó (Modo Historia) para desbloquear"><span>🐙 El Nou Pinet</span><span>🔒</span></button>
+            <button type="button" class="bar-opt locked" data-bar="bendito" role="menuitem" disabled title="Gana en El Racó (Modo Historia) para desbloquear"><span>🍷 El Bendito</span><span>🔒</span></button>
+            <button type="button" class="bar-opt locked" data-bar="noupinet" role="menuitem" disabled title="Gana en El Bendito (Modo Historia) para desbloquear"><span>🐙 El Nou Pinet</span><span>🔒</span></button>
           </div>
         </div>
       </span>
@@ -1567,6 +1696,7 @@
       <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px;">
         <span class="turn-badge" id="tutorial-badge">🎓 Tutorial · Paso 1</span>
         <div style="display: flex; gap: 6px; align-items: center;">
+          <button type="button" class="hud-btn" id="btn-tutorial-info-top" title="Ver explicación completa del paso" style="display: none; padding: 3px 8px; font-size: 0.75rem;">📖</button>
           <button type="button" class="hud-btn" id="btn-tutorial-solve-top" style="display: none; padding: 3px 9px; font-size: 0.75rem; background: rgba(244, 197, 66, 0.22); border-color: rgba(244, 197, 66, 0.6);">🎬 Resolver</button>
           <button type="button" class="hud-btn" id="btn-tutorial-exit" style="padding: 3px 9px; font-size: 0.75rem;">Salir</button>
         </div>
@@ -1577,8 +1707,9 @@
         <button type="button" class="hud-btn" id="btn-tutorial-solve" style="display: none; background: rgba(244, 197, 66, 0.22); border-color: rgba(244, 197, 66, 0.65);">🎬 Resolver</button>
         <button type="button" class="hud-btn" id="btn-tutorial-ack" style="background: var(--boliche);">¡Vamos!</button>
       </div>
-      <div id="tutorial-actions" style="display: none; justify-content: flex-end; gap: 8px; margin-top: 2px;">
-        <button type="button" class="hud-btn" id="btn-tutorial-story" style="background: var(--boliche);">🗺️ Ir al Modo Historia</button>
+      <div id="tutorial-actions" style="display: none; justify-content: flex-end; gap: 8px; flex-wrap: wrap; margin-top: 4px;">
+        <button type="button" class="hud-btn" id="btn-tutorial-repeat-adv" style="display: none;">↻ Repetir tutorial</button>
+        <button type="button" class="hud-btn" id="btn-tutorial-story" style="background: var(--boliche);">🗺️ Volver al mapa</button>
       </div>
       <div id="rival-choice-row" style="display: none; justify-content: flex-end; gap: 8px; flex-wrap: wrap; margin-top: 4px;"></div>
     </div>
@@ -1647,6 +1778,24 @@
             <div class="story-stats-popover" id="story-stats"></div>
           </div>
           <button type="button" class="hud-btn" id="btn-free-mode" style="display: none; background: rgba(244, 197, 66, 0.22); border-color: rgba(244, 197, 66, 0.55);">🎨 Modo Libre</button>
+          <div class="story-stats-wrap" id="dev-menu-wrap" style="display: none;">
+            <button type="button" class="hud-btn" id="btn-dev-menu" style="background: rgba(91, 192, 255, 0.16); border-color: rgba(91, 192, 255, 0.5); color: #bfe8ff;">🛠️ Dev ▾</button>
+            <div class="story-stats-popover dev-menu-popover" id="dev-menu-popover">
+              <div class="dev-menu-section">Páginas especiales</div>
+              <a href="editor-tutorial.html" class="dev-menu-link">🧠 Editor Tutorial Avanzado</a>
+              <a href="preview-bebidas.html" class="dev-menu-link">🍹 Listado 3D de Bebidas</a>
+              <a href="preview-personajes.html" class="dev-menu-link">🧑‍🎨 Galería de Personajes</a>
+              <a href="calibrar-mapa.html" class="dev-menu-link">🗺️ Calibrar Mapa San Gabriel</a>
+              <a href="instrucciones.html" class="dev-menu-link">📖 Instrucciones y Mesa 2D</a>
+              <a href="index.html" class="dev-menu-link">🏠 Portada Principal</a>
+              <div class="dev-menu-sep"></div>
+              <div class="dev-menu-section">Utilidades rápidas</div>
+              <button type="button" class="dev-menu-action" id="btn-dev-add-cash">💶 +10,00 € de saldo</button>
+              <button type="button" class="dev-menu-action" id="btn-dev-unlock-all">🔓 Desbloquear todos los bares</button>
+              <button type="button" class="dev-menu-action" id="btn-dev-reset-save">🔄 Reiniciar progreso y tour</button>
+              <button type="button" class="dev-menu-action" id="btn-dev-hide" style="color: #ffb3ba;">👁️ Ocultar modo Dev</button>
+            </div>
+          </div>
           <button type="button" class="hud-btn" id="btn-map-intro" title="Historia" aria-label="Historia" style="padding: 6px 10px;">❓</button>
         </div>
       </div>
@@ -1785,6 +1934,7 @@
           <select id="free-rival" class="hud-btn" style="text-align: left; padding: 7px 10px;">
             <option value="girasol">🌻 Nico «Chicocalla»</option>
             <option value="raco">🍺 Curtis «El Cultureta»</option>
+            <option value="bendito">🍷 Valeria «La Marquesa»</option>
             <option value="noupinet">🐙 Sercongo</option>
           </select>
         </label>
@@ -1793,6 +1943,7 @@
           <select id="free-table" class="hud-btn" style="text-align: left; padding: 7px 10px;">
             <option value="girasol">🌻 El Girasol (Verde clásica)</option>
             <option value="raco">🍺 El Racó (Madera)</option>
+            <option value="bendito">🍷 El Bendito (Fenólica ultra-deslizante)</option>
             <option value="noupinet">🐙 El Nou Pinet (Mosaico redonda)</option>
             <option value="stone">🪨 Terraza Piedra</option>
             <option value="metal">🪩 Aluminio de Bar</option>
@@ -1834,6 +1985,6 @@
       }
     }
   </script>
-  <script type="module" src="js/play3d.js?v=192"></script>
+  <script type="module" src="js/play3d.js?v=197"></script>
 </body>
 </html>

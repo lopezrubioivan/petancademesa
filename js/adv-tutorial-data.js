@@ -12,6 +12,7 @@ export const ADV_STEPS_STORAGE_KEY = 'petanca3d_adv_tutorial_steps_v1';
 export const ADV_TABLES = {
   girasol: { id: 'girasol', size: 10.0, friction: 0.904, round: false, label: '🌻 El Girasol (10m · cuadrada)' },
   raco: { id: 'raco', size: 9.2, friction: 0.895, round: false, label: '🍺 El Racó (9.2m · cuadrada)' },
+  bendito: { id: 'bendito', size: 9.75, friction: 0.922, round: false, label: '🍷 El Bendito (9.75m · muy deslizante)' },
   noupinet: { id: 'noupinet', size: 10.6, friction: 0.858, round: true, label: '🐙 El Nou Pinet (10.6m · redonda mosaico)' },
 };
 

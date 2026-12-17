@@ -1,0 +1,312 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Vista previa 3D de bebidas (solo local)</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        padding: 20px;
+        font-family:
+          system-ui,
+          -apple-system,
+          sans-serif;
+        background: #14181c;
+        color: #f0ede6;
+      }
+      h1 {
+        margin: 0 0 6px;
+        font-size: 1.25rem;
+      }
+      p {
+        margin: 0 0 18px;
+        color: #aeb7c2;
+        font-size: 0.9rem;
+      }
+      #gl-canvas {
+        position: fixed;
+        inset: 0;
+        width: 100vw;
+        height: 100vh;
+        pointer-events: none;
+        z-index: 1;
+      }
+      .grid {
+        position: relative;
+        z-index: 2;
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+        gap: 18px;
+      }
+      .card {
+        background: rgba(27, 32, 38, 0.72);
+        border: 1px solid rgba(255, 255, 255, 0.14);
+        border-radius: 14px;
+        padding: 12px;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+      }
+      .viewport {
+        width: 100%;
+        height: 230px;
+        border-radius: 10px;
+        overflow: hidden;
+        cursor: grab;
+        touch-action: none;
+      }
+      .viewport:active {
+        cursor: grabbing;
+      }
+      .meta {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        gap: 8px;
+      }
+      .meta h2 {
+        margin: 0;
+        font-size: 0.98rem;
+        color: #fff;
+      }
+      .tag {
+        font-size: 0.72rem;
+        font-weight: 700;
+        color: #f4c542;
+        background: rgba(244, 197, 66, 0.14);
+        border-radius: 999px;
+        padding: 2px 8px;
+        white-space: nowrap;
+      }
+      .sub {
+        font-size: 0.78rem;
+        color: #9aa5b1;
+      }
+    </style>
+  </head>
+  <body>
+    <div style="position: relative; z-index: 2; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px;">
+      <h1 style="margin: 0;">🍹 Vista previa 3D de bebidas</h1>
+      <div style="display: flex; flex-wrap: wrap; gap: 8px;">
+        <a href="editor-tutorial.html" style="color: #e6ebf0; text-decoration: none; background: #242c34; border: 1px solid rgba(255,255,255,0.16); padding: 6px 11px; border-radius: 8px; font-size: 0.82rem; font-weight: 700;">🧠 Editor Tutorial</a>
+        <a href="preview-personajes.html" style="color: #e6ebf0; text-decoration: none; background: #242c34; border: 1px solid rgba(255,255,255,0.16); padding: 6px 11px; border-radius: 8px; font-size: 0.82rem; font-weight: 700;">🧑‍🎨 Personajes</a>
+        <a href="calibrar-mapa.html" style="color: #e6ebf0; text-decoration: none; background: #242c34; border: 1px solid rgba(255,255,255,0.16); padding: 6px 11px; border-radius: 8px; font-size: 0.82rem; font-weight: 700;">🗺️ Calibrar Mapa</a>
+        <a href="play3d.html" style="color: #fff; text-decoration: none; background: #2b7a57; border: 1px solid #46a87c; padding: 6px 12px; border-radius: 8px; font-size: 0.82rem; font-weight: 700;">← Volver al juego</a>
+      </div>
+    </div>
+    <p>
+      Arrastra en cada recuadro para girar la cámara y usa la rueda del ratón
+      para hacer zoom.
+    </p>
+
+    <canvas id="gl-canvas"></canvas>
+    <div class="grid" id="grid"></div>
+
+    <script type="importmap">
+      {
+        "imports": {
+          "three": "https://unpkg.com/three@0.169.0/build/three.module.js",
+          "three/addons/": "https://unpkg.com/three@0.169.0/examples/jsm/"
+        }
+      }
+    </script>
+    <script type="module">
+      import * as THREE from "three";
+      import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+      import { createDrinkObstacleGroup } from "./js/drinks3d.js";
+
+      const ITEMS = [
+        {
+          id: "solo",
+          name: "☕ Café solo",
+          level: "Nivel 1 · El Girasol",
+          style: "espresso",
+          liquid: 0x0e0602,
+          foam: 0x3b1c0b,
+          note: "Taza pequeña blanca + cucharilla",
+        },
+        {
+          id: "cortado",
+          name: "🥛 Cortado",
+          level: "Nivel 1 · El Girasol",
+          style: "tall",
+          liquid: 0x8b5a36,
+          foam: 0xe8d4b8,
+          note: "Vaso alto + cucharilla",
+        },
+        {
+          id: "tiempo",
+          name: "🧊 Café del tiempo",
+          level: "Nivel 1 · El Girasol",
+          style: "tall",
+          liquid: 0x3b2314,
+          foam: 0xcfe7f0,
+          note: "Vaso alto frío (deja cerco)",
+        },
+        {
+          id: "leche",
+          name: "☕ Café con leche",
+          level: "Nivel 2 · El Racó",
+          style: "tall",
+          liquid: 0xb68150,
+          foam: 0xe8d4b8,
+          note: "Vaso alto + cucharilla",
+        },
+        {
+          id: "lata",
+          name: "🥫 Lata de cerveza",
+          level: "Nivel 2 · El Racó",
+          style: "can",
+          liquid: 0xd99b26,
+          foam: 0xf7f2e4,
+          note: "Lata Sangrabiel 33cl (deja cerco)",
+        },
+        {
+          id: "quinto",
+          name: "🍺 Quinto",
+          level: "Nivel 3 · El Nou Pinet",
+          style: "bottle",
+          liquid: 0xd99b26,
+          foam: 0xf7f2e4,
+          note: "Botellín 20cl Sangrabiel (deja cerco)",
+        },
+        {
+          id: "tercio",
+          name: "🍺 Tercio",
+          level: "Nivel 3 · El Nou Pinet",
+          style: "bottle",
+          liquid: 0xd99b26,
+          foam: 0xf7f2e4,
+          note: "Botellín 33cl Sangrabiel (deja cerco)",
+        },
+        {
+          id: "vermut",
+          name: "🍷 Vermut",
+          level: "Nivel 3 · El Nou Pinet",
+          style: "vermut",
+          liquid: 0x7d2318,
+          foam: 0xb8523b,
+          note: "Vaso bajo ancho + hielo + naranja + aceituna",
+        },
+        {
+          id: "tortilla",
+          name: "🥚 Pincho de tortilla",
+          level: "Nivel 3 · El Nou Pinet",
+          style: "tortilla",
+          liquid: 0xe2b84b,
+          foam: 0xf4dc8d,
+          note: "Tortilla jugosa + pan + piparra",
+        },
+      ];
+
+      const canvas = document.getElementById("gl-canvas");
+      const renderer = new THREE.WebGLRenderer({
+        canvas,
+        antialias: true,
+        alpha: true,
+      });
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      renderer.shadowMap.enabled = true;
+      renderer.toneMapping = THREE.ACESFilmicToneMapping;
+      renderer.toneMappingExposure = 1.05;
+
+      const texLoader = new THREE.TextureLoader();
+      const grid = document.getElementById("grid");
+      const views = [];
+
+      ITEMS.forEach((item) => {
+        const card = document.createElement("div");
+        card.className = "card";
+        card.innerHTML = `
+        <div class="viewport"></div>
+        <div class="meta">
+          <h2>${item.name}</h2>
+          <span class="tag">${item.level}</span>
+        </div>
+        <div class="sub">${item.note}</div>
+      `;
+        grid.appendChild(card);
+
+        const vp = card.querySelector(".viewport");
+        const scene = new THREE.Scene();
+        scene.background = new THREE.Color(0x1b2026);
+
+        const camera = new THREE.PerspectiveCamera(38, 1, 0.1, 30);
+        camera.position.set(1.8, 1.85, 2.35);
+
+        const controls = new OrbitControls(camera, vp);
+        controls.enableDamping = true;
+        controls.target.set(0, 0.65, 0);
+        controls.minDistance = 1.2;
+        controls.maxDistance = 5.5;
+
+        scene.add(new THREE.AmbientLight(0xffffff, 0.68));
+        const key = new THREE.DirectionalLight(0xfff4e0, 1.8);
+        key.position.set(3, 5, 3);
+        key.castShadow = true;
+        scene.add(key);
+        const fill = new THREE.DirectionalLight(0xaad4ff, 0.55);
+        fill.position.set(-3, 2, -2);
+        scene.add(fill);
+
+        const disc = new THREE.Mesh(
+          new THREE.CylinderGeometry(1.35, 1.35, 0.08, 40),
+          new THREE.MeshStandardMaterial({ color: 0x3b4842, roughness: 0.55 }),
+        );
+        disc.position.y = -0.04;
+        disc.receiveShadow = true;
+        scene.add(disc);
+
+        const drink = createDrinkObstacleGroup(texLoader);
+        drink.setStyle(item.style, item.liquid, item.foam, item.id);
+        scene.add(drink.group);
+
+        views.push({ vp, scene, camera, controls });
+      });
+
+      function animate() {
+        requestAnimationFrame(animate);
+        const w = window.innerWidth;
+        const h = window.innerHeight;
+        if (
+          canvas.width !== w * renderer.getPixelRatio() ||
+          canvas.height !== h * renderer.getPixelRatio()
+        ) {
+          renderer.setSize(w, h, false);
+        }
+
+        renderer.setScissorTest(false);
+        renderer.clear();
+        renderer.setScissorTest(true);
+
+        for (const v of views) {
+          const rect = v.vp.getBoundingClientRect();
+          if (
+            rect.bottom < 0 ||
+            rect.top > h ||
+            rect.right < 0 ||
+            rect.left > w
+          )
+            continue;
+          const width = rect.width;
+          const height = rect.height;
+          const left = rect.left;
+          const bottom = h - rect.bottom;
+
+          v.camera.aspect = width / height;
+          v.camera.updateProjectionMatrix();
+          v.controls.update();
+
+          renderer.setViewport(left, bottom, width, height);
+          renderer.setScissor(left, bottom, width, height);
+          renderer.render(v.scene, v.camera);
+        }
+      }
+      animate();
+    </script>
+  </body>
+</html>

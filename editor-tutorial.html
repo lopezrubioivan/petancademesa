@@ -604,6 +604,7 @@
             <select id="inp-table">
               <option value="girasol">🌻 El Girasol (Cuadrada)</option>
               <option value="raco">🍺 El Racó (Cuadrada)</option>
+              <option value="bendito">🍷 El Bendito (Muy deslizante)</option>
               <option value="noupinet">🐙 Nou Pinet (Redonda mosaico)</option>
             </select>
           </div>
@@ -914,7 +915,7 @@
         div.className = `step-item${idx === currentIdx ? ' active' : ''}`;
         div.draggable = true;
 
-        const tIcon = st.table === 'noupinet' ? '🐙' : st.table === 'raco' ? '🍺' : '🌻';
+        const tIcon = st.table === 'noupinet' ? '🐙' : st.table === 'bendito' ? '🍷' : st.table === 'raco' ? '🍺' : '🌻';
         const tags = [
           `${tIcon}`,
           `⚪${st.playerDiscs.length}`,
@@ -1097,7 +1098,7 @@
       } else {
         ctx.roundRect(cx - halfPx, cy - halfPx, halfPx * 2, halfPx * 2, 16);
       }
-      ctx.fillStyle = s.table === 'girasol' ? '#1f4437' : s.table === 'raco' ? '#493728' : '#333940';
+      ctx.fillStyle = s.table === 'girasol' ? '#1f4437' : s.table === 'raco' ? '#493728' : s.table === 'bendito' ? '#6e5742' : '#333940';
       ctx.fill();
       ctx.lineWidth = 3;
       ctx.strokeStyle = 'rgba(255,255,255,0.22)';
