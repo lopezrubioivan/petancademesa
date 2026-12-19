@@ -1121,8 +1121,8 @@ sun.position.set(5, 10, 8);
 sun.castShadow = true;
 const maxShadowSize = Math.min(4096, renderer.capabilities.maxTextureSize || 2048);
 sun.shadow.mapSize.set(maxShadowSize, maxShadowSize);
-sun.shadow.bias = -0.0005;
-sun.shadow.normalBias = 0.015;
+sun.shadow.bias = -0.0002;
+sun.shadow.normalBias = 0.003;
 sun.shadow.camera.near = 2;
 sun.shadow.camera.far = 36;
 sun.shadow.camera.left = -8.5;
@@ -2992,8 +2992,27 @@ let savedPlayerCam = null;
 let discRatio = 0;    // -1..1
 const keys = { left: false, right: false };
 
+let discContactShadowTex = null;
+function getDiscContactShadowTexture() {
+  if (discContactShadowTex) return discContactShadowTex;
+  const c = document.createElement('canvas');
+  c.width = 64;
+  c.height = 64;
+  const ctx = c.getContext('2d');
+  const g = ctx.createRadialGradient(32, 32, 6, 32, 32, 31);
+  g.addColorStop(0, 'rgba(0, 0, 0, 0.42)');
+  g.addColorStop(0.62, 'rgba(0, 0, 0, 0.24)');
+  g.addColorStop(1, 'rgba(0, 0, 0, 0)');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, 64, 64);
+  discContactShadowTex = new THREE.CanvasTexture(c);
+  discContactShadowTex.colorSpace = THREE.SRGBColorSpace;
+  return discContactShadowTex;
+}
+
 function createDiscMesh(type) {
   const h = type === 'boliche' ? BOLICHE_H : DISC_H;
+  const r = type === 'boliche' ? BOLICHE_R : DISC_R;
   const mat = type === 'boliche' ? matBoliche : type === 'player' ? matLight : matDark;
   const geo = type === 'boliche' ? geoBolicheDisc : geoPlayerDisc;
   const mesh = new THREE.Mesh(geo, mat);
@@ -3001,6 +3020,20 @@ function createDiscMesh(type) {
   mesh.receiveShadow = true;
   mesh.position.y = h / 2;
   mesh.rotation.y = Math.random() * Math.PI * 2;
+
+  const contactGeo = new THREE.PlaneGeometry(r * 2.45, r * 2.45);
+  contactGeo.rotateX(-Math.PI / 2);
+  const contactMat = new THREE.MeshBasicMaterial({
+    map: getDiscContactShadowTexture(),
+    transparent: true,
+    opacity: 0.9,
+    depthWrite: false,
+  });
+  const contactShadow = new THREE.Mesh(contactGeo, contactMat);
+  contactShadow.position.y = -h / 2 + 0.003;
+  contactShadow.renderOrder = 1;
+  mesh.add(contactShadow);
+
   scene.add(mesh);
   return mesh;
 }

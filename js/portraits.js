@@ -1,4 +1,54 @@
 // Shared animated rival portraits (used by play3d.js and preview-personajes.html)
+function mouthSVG(cx, cy, { rx = 5.4, ry = 3.0, fill = '#231815', halo = '', lip = '' } = {}) {
+  const w = rx * 1.15;
+  const haloAttr = halo ? `stroke="${halo}" stroke-width="3.2" paint-order="stroke"` : '';
+  const talkContent = lip
+    ? `<g class="speaker-mouth">
+         <path d="M${cx - w * 1.05} ${cy - 0.3} Q${cx - w * 0.45} ${cy - 2.6} ${cx} ${cy - 1.3} Q${cx + w * 0.45} ${cy - 2.6} ${cx + w * 1.05} ${cy - 0.3} Q${cx + w * 0.45} ${cy + 3.2} ${cx} ${cy + 3.2} Q${cx - w * 0.45} ${cy + 3.2} ${cx - w * 1.05} ${cy - 0.3} Z" fill="${lip}"/>
+         <ellipse cx="${cx}" cy="${cy + 0.2}" rx="${rx}" ry="${ry}" fill="${fill}"/>
+       </g>`
+    : `<ellipse class="speaker-mouth" cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" fill="${fill}" ${haloAttr}/>`;
+
+  const lipStroke = (d, extraWidth = 0) =>
+    lip ? `<path d="${d}" fill="none" stroke="${lip}" stroke-width="${4.2 + extraWidth}" stroke-linecap="round" stroke-linejoin="round"/>` : '';
+  const haloStroke = (d) =>
+    halo ? `<path d="${d}" fill="none" stroke="${halo}" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round"/>` : '';
+
+  const smilePath = `M${cx - w} ${cy - 0.6} Q${cx} ${cy + 5.0} ${cx + w} ${cy - 0.6}`;
+  const frownPath = `M${cx - w * 0.9} ${cy + 2.2} Q${cx} ${cy - 2.8} ${cx + w * 0.9} ${cy + 2.2}`;
+  const smirkPath = `M${cx - w * 0.85} ${cy + 0.8} Q${cx + 0.8} ${cy + 1.8} ${cx + w} ${cy - 2.0}`;
+  const tensePath = `M${cx - w} ${cy} Q${cx - w * 0.5} ${cy - 1.4} ${cx} ${cy} Q${cx + w * 0.5} ${cy + 1.4} ${cx + w} ${cy}`;
+
+  return `<g class="speaker-mouth-wrap">
+    <g class="mouth-shape mouth-talk">${talkContent}</g>
+    <g class="mouth-shape mouth-smile">
+      ${haloStroke(smilePath)}
+      ${lipStroke(smilePath)}
+      <path d="${smilePath}" fill="none" stroke="${fill}" stroke-width="2.1" stroke-linecap="round"/>
+    </g>
+    <g class="mouth-shape mouth-frown">
+      ${haloStroke(frownPath)}
+      ${lipStroke(frownPath)}
+      <path d="${frownPath}" fill="none" stroke="${fill}" stroke-width="2.0" stroke-linecap="round"/>
+    </g>
+    <g class="mouth-shape mouth-smirk">
+      ${haloStroke(smirkPath)}
+      ${lipStroke(smirkPath)}
+      <path d="${smirkPath}" fill="none" stroke="${fill}" stroke-width="2.0" stroke-linecap="round"/>
+    </g>
+    <g class="mouth-shape mouth-o">
+      ${halo ? `<ellipse cx="${cx}" cy="${cy + 0.3}" rx="3.3" ry="4.1" fill="${halo}"/>` : ''}
+      ${lip ? `<ellipse cx="${cx}" cy="${cy + 0.3}" rx="4.2" ry="4.8" fill="${lip}"/>` : ''}
+      <ellipse cx="${cx}" cy="${cy + 0.3}" rx="2.6" ry="3.4" fill="${fill}"/>
+    </g>
+    <g class="mouth-shape mouth-tense">
+      ${haloStroke(tensePath)}
+      ${lipStroke(tensePath)}
+      <path d="${tensePath}" fill="none" stroke="${fill}" stroke-width="1.9" stroke-linecap="round"/>
+    </g>
+  </g>`;
+}
+
 export function portraitSVG(size = 92, barId = 'girasol') {
   if (barId === 'noupinet') {
     // Sercongo: slightly more oval wider face, side-parted curly hair, bigger Wayfarer glasses, higher eyes, longer nose, full mustache+goatee ring
@@ -32,12 +82,12 @@ export function portraitSVG(size = 92, barId = 'girasol') {
       <!-- Shorter jawline beard + lower, longer goatee (perilla) extending past the beard -->
       <path d="M26 51 L26 59 C26 71.5 33 76 50 76 C67 76 74 71.5 74 59 L74 51 Q64 60 50 60 Q36 60 26 51 Z" fill="#3c3734"/>
       <path d="M36 58 Q43 56 50 57 Q57 56 64 58 Q66.5 71 61 81 Q55.5 85.5 50 85.5 Q44.5 85.5 39 81 Q33.5 71 36 58 Z" fill="#2d2926"/>
-      <ellipse cx="50" cy="69.5" rx="7.6" ry="5.2" fill="#e5b38d"/>
+      <ellipse cx="50" cy="69.5" rx="8.6" ry="5.8" fill="#e5b38d"/>
       <path d="M39 76 Q50 85 61 76 Q56 83 50 84 Q44 83 39 76 Z" fill="#8b8681" opacity="0.72"/>
       <!-- Longer nose -->
       <path d="M50 43.5 L55.5 56 Q50 58.5 44.5 56 Z" fill="#d48d6d" stroke-linejoin="round"/>
       <!-- Animated mouth inside goatee circle -->
-      <ellipse class="speaker-mouth" cx="50" cy="68.5" rx="5.5" ry="3.0" fill="#221714"/>
+      ${mouthSVG(50, 68.5, { rx: 5.4, ry: 2.9, fill: '#221714', halo: '#e5b38d' })}
     </svg>`;
   }
   if (barId === 'bendito') {
@@ -90,8 +140,7 @@ export function portraitSVG(size = 92, barId = 'girasol') {
       <path d="M50 42.5 L53 53.8 Q50 55.4 47 53.8 Z" fill="#daa07f" stroke-linejoin="round"/>
       <!-- Beauty mark & crimson-berry lipstick framing animated mouth -->
       <circle cx="60.5" cy="58.5" r="0.85" fill="#3a231d"/>
-      <path d="M43.8 62.6 Q47 60.2 50 61.6 Q53 60.2 56.2 62.6 Q53 66.4 50 66.4 Q47 66.4 43.8 62.6 Z" fill="#982235"/>
-      <ellipse class="speaker-mouth" cx="50" cy="63.1" rx="3.9" ry="1.6" fill="#2b0f15"/>
+      ${mouthSVG(50, 63.0, { rx: 3.9, ry: 1.6, fill: '#2b0f15', lip: '#982235' })}
     </svg>`;
   }
   if (barId === 'raco') {
@@ -131,7 +180,7 @@ export function portraitSVG(size = 92, barId = 'girasol') {
       <!-- Darker mustache accent -->
       <path d="M36 55 Q43 52 50 55 Q57 52 64 55 Q57 59 50 57 Q43 59 36 55 Z" fill="#5e5a56" opacity="0.65"/>
       <!-- Animated mouth -->
-      <ellipse class="speaker-mouth" cx="50" cy="61" rx="5.5" ry="3.4" fill="#211715"/>
+      ${mouthSVG(50, 61, { rx: 5.5, ry: 3.3, fill: '#211715' })}
     </svg>`;
   }
   // Default: Nico "Chicocalla"
@@ -144,6 +193,8 @@ export function portraitSVG(size = 92, barId = 'girasol') {
     <path d="M29.5 48 C29.5 28 33.5 21 50 21 C66.5 21 70.5 28 70.5 48 C70.5 67 62 77 50 77 C38 77 29.5 67 29.5 48 Z" fill="#e8bc96"/>
     <path d="M29 40 C27.5 23 32 13 42 12 C49 8 58 10 64 13 C71 17 72.5 26 71 40 C69 27 64 22 50 22 C36 22 31 27 29 40 Z" fill="#1d1a19"/>
     <path d="M36 15 Q48 7 63 14 Q55 12 45 14 Z" fill="#2b2725"/>
+    <path d="M34 19 Q45 13 56 17" fill="none" stroke="#8e8984" stroke-width="1.6" stroke-linecap="round" opacity="0.85"/>
+    <path d="M60 18 Q66.5 21.5 68.5 27.5" fill="none" stroke="#8e8984" stroke-width="1.5" stroke-linecap="round" opacity="0.8"/>
     <g class="speaker-brows">
       <path d="M30 36 Q39 30 47 32" fill="none" stroke="#241e1a" stroke-width="3.8" stroke-linecap="round"/>
       <path d="M53 32 Q61 30 70 36" fill="none" stroke="#241e1a" stroke-width="3.8" stroke-linecap="round"/>
@@ -159,10 +210,11 @@ export function portraitSVG(size = 92, barId = 'girasol') {
     <line x1="47" y1="42.5" x2="53" y2="42.5" stroke="#15171a" stroke-width="2.4"/>
     <path d="M29.5 51 Q31.5 78 50 80 Q68.5 78 70.5 51 Q62 60 50 60 Q38 60 29.5 51 Z" fill="#48423e"/>
     <path d="M37.5 58 Q50 54.5 62.5 58 Q64.5 68.5 59.5 76 Q55 79.5 50 79.5 Q45 79.5 40.5 76 Q35.5 68.5 37.5 58 Z" fill="#35302d"/>
-    <ellipse cx="50" cy="65.5" rx="6.5" ry="4.2" fill="#e8bc96"/>
-    <path d="M41 72 Q50 79 59 72 Q54.5 77 50 77 Q45.5 77 41 72 Z" fill="#8e8984" opacity="0.85"/>
+    <ellipse cx="50" cy="65.5" rx="7.8" ry="5.0" fill="#e8bc96"/>
+    <path d="M40 71.5 Q50 80 60 71.5 Q55 78.5 50 79 Q45 78.5 40 71.5 Z" fill="#9c9792" opacity="0.92"/>
+    <path d="M43 74.5 Q50 79.5 57 74.5" fill="none" stroke="#c3beb9" stroke-width="1.4" stroke-linecap="round" opacity="0.75"/>
     <path d="M50 42 L56.5 55 Q50 57.5 43.5 55 Z" fill="#d68b6c" stroke="#c3795b" stroke-width="0.6" stroke-linejoin="round"/>
-    <ellipse class="speaker-mouth" cx="50" cy="65" rx="5.4" ry="3.2" fill="#231815"/>
+    ${mouthSVG(50, 65, { rx: 5.4, ry: 3.1, fill: '#231815', halo: '#e8bc96' })}
   </svg>`;
 }
 

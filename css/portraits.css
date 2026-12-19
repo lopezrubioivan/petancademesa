@@ -14,10 +14,41 @@
 .portrait-box .speaker-brows > *,
 .portrait-box .speaker-eyes,
 .portrait-box .speaker-eyes > *,
-.portrait-box .speaker-mouth {
+.portrait-box .speaker-mouth,
+.portrait-box .speaker-mouth-wrap {
   transform-box: fill-box;
   transform-origin: center;
   transition: transform 0.28s ease;
+}
+
+.portrait-box .mouth-shape {
+  display: none;
+}
+
+.portrait-box .mouth-shape.mouth-talk {
+  display: inline;
+}
+
+.portrait-box.emo-alegre .mouth-shape.mouth-talk,
+.portrait-box.emo-celebrar .mouth-shape.mouth-talk,
+.portrait-box.emo-guino .mouth-shape.mouth-talk,
+.portrait-box.emo-triste .mouth-shape.mouth-talk,
+.portrait-box.emo-enfadado .mouth-shape.mouth-talk,
+.portrait-box.emo-burlon .mouth-shape.mouth-talk,
+.portrait-box.emo-sorprendido .mouth-shape.mouth-talk,
+.portrait-box.emo-nervioso .mouth-shape.mouth-talk {
+  display: none;
+}
+
+.portrait-box.emo-alegre .mouth-shape.mouth-smile,
+.portrait-box.emo-celebrar .mouth-shape.mouth-smile,
+.portrait-box.emo-guino .mouth-shape.mouth-smile,
+.portrait-box.emo-triste .mouth-shape.mouth-frown,
+.portrait-box.emo-enfadado .mouth-shape.mouth-frown,
+.portrait-box.emo-burlon .mouth-shape.mouth-smirk,
+.portrait-box.emo-sorprendido .mouth-shape.mouth-o,
+.portrait-box.emo-nervioso .mouth-shape.mouth-tense {
+  display: inline;
 }
 
 /* Base: natural blink in every state */
@@ -54,7 +85,7 @@
 }
 
 /* 😄 Alegre */
-.portrait-box.emo-alegre .speaker-mouth { transform: scale(1.35, 0.55) translateY(1px); }
+.portrait-box.emo-alegre .speaker-mouth-wrap { transform: translateY(0.5px) scale(1.06); }
 .portrait-box.emo-alegre .speaker-brows { transform: translateY(-2px); }
 .portrait-box.emo-alegre .speaker-eyes > * { transform: scaleY(0.72); }
 .portrait-box.emo-alegre svg { animation: portraitBob 0.9s ease-in-out infinite alternate; }
@@ -63,7 +94,7 @@
 .portrait-box.emo-enfadado .speaker-brows > :first-child { transform: translate(1px, 2px) rotate(16deg); }
 .portrait-box.emo-enfadado .speaker-brows > :last-child { transform: translate(-1px, 2px) rotate(-16deg); }
 .portrait-box.emo-enfadado .speaker-eyes > * { transform: scaleY(0.7); }
-.portrait-box.emo-enfadado .speaker-mouth { transform: scale(0.85, 0.35); }
+.portrait-box.emo-enfadado .speaker-mouth-wrap { transform: scale(0.95); }
 .portrait-box.emo-enfadado svg { animation: portraitShake 0.35s ease-in-out infinite; }
 @keyframes portraitShake {
   0%, 100% { transform: translateX(0); }
@@ -74,13 +105,13 @@
 /* 😲 Sorprendido */
 .portrait-box.emo-sorprendido .speaker-brows { transform: translateY(-4px); }
 .portrait-box.emo-sorprendido .speaker-eyes > * { transform: scale(1.22); }
-.portrait-box.emo-sorprendido .speaker-mouth { transform: scale(0.7, 1.8); }
+.portrait-box.emo-sorprendido .speaker-mouth-wrap { transform: translateY(1px); }
 
 /* 😢 Triste */
 .portrait-box.emo-triste .speaker-brows > :first-child { transform: translateY(-1px) rotate(-14deg); }
 .portrait-box.emo-triste .speaker-brows > :last-child { transform: translateY(-1px) rotate(14deg); }
 .portrait-box.emo-triste .speaker-eyes > * { transform: scaleY(0.8) translateY(1px); }
-.portrait-box.emo-triste .speaker-mouth { transform: scale(0.8, 0.35) translateY(3px); }
+.portrait-box.emo-triste .speaker-mouth-wrap { transform: translateY(1.5px); }
 .portrait-box.emo-triste svg { transform: translateY(3px) rotate(-3deg); transition: transform 0.4s ease; }
 
 /* 🤔 Pensativo */
@@ -93,13 +124,14 @@
 .portrait-box.emo-guino .speaker-eyes { animation: none; }
 .portrait-box.emo-guino .speaker-eyes > :nth-child(even) { transform: scaleY(0.08); }
 .portrait-box.emo-guino .speaker-brows > :last-child { transform: translateY(1.5px); }
-.portrait-box.emo-guino .speaker-mouth { transform: translateX(2px) scale(1.15, 0.5); }
+.portrait-box.emo-guino .speaker-mouth-wrap { transform: translateX(1.5px); }
 
 /* 😏 Burlón */
 .portrait-box.emo-burlon .speaker-brows > :first-child { transform: translateY(-3px); }
+.portrait-box.emo-burlon .speaker-burlon .speaker-brows > :last-child,
 .portrait-box.emo-burlon .speaker-brows > :last-child { transform: translateY(1px) rotate(-8deg); }
 .portrait-box.emo-burlon .speaker-eyes > * { transform: scaleY(0.6); }
-.portrait-box.emo-burlon .speaker-mouth { transform: translateX(3px) rotate(-12deg) scale(1.1, 0.4); }
+.portrait-box.emo-burlon .speaker-mouth-wrap { transform: translateX(1.5px); }
 .portrait-box.emo-burlon svg { animation: portraitSmug 0.9s ease-in-out infinite alternate; }
 @keyframes portraitSmug {
   from { transform: rotate(-3deg); }
@@ -110,7 +142,7 @@
 .portrait-box.emo-nervioso .speaker-brows > :first-child { transform: translateY(-2px) rotate(-10deg); }
 .portrait-box.emo-nervioso .speaker-brows > :last-child { transform: translateY(-2px) rotate(10deg); }
 .portrait-box.emo-nervioso .speaker-eyes { animation: portraitDart 0.9s steps(2) infinite; }
-.portrait-box.emo-nervioso .speaker-mouth { transform: scale(1.25, 0.3); }
+.portrait-box.emo-nervioso .speaker-mouth-wrap { transform: scale(1.02); }
 .portrait-box.emo-nervioso svg { animation: portraitShake 0.18s linear infinite; }
 @keyframes portraitDart {
   0% { transform: translateX(-1.5px); }
@@ -118,7 +150,7 @@
 }
 
 /* 🎉 Celebrar */
-.portrait-box.emo-celebrar .speaker-mouth { transform: scale(1.3, 1.5); }
+.portrait-box.emo-celebrar .speaker-mouth-wrap { transform: scale(1.12); }
 .portrait-box.emo-celebrar .speaker-brows { transform: translateY(-3px); }
 .portrait-box.emo-celebrar .speaker-eyes > * { transform: scaleY(0.7); }
 .portrait-box.emo-celebrar svg { animation: portraitJump 0.55s cubic-bezier(.3,.7,.4,1) infinite alternate; }
