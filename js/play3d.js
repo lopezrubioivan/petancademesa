@@ -2508,22 +2508,51 @@ playerCoffeeGroup.position.set(playerObstaclePos.x, 0, playerObstaclePos.z);
 playerCoffeeGroup.visible = false;
 scene.add(playerCoffeeGroup);
 
-// Subtle flat dashed aim line that shifts color with power, fades toward the tip, and ends with a subtle flat arrowhead
+// High-contrast double-stroke dashed aim line + rear pull indicator + trajectory predictor
 const aimGroup = new THREE.Group();
 const aimDashes = [];
+const dashOutlineGeo = new THREE.PlaneGeometry(0.088, 0.255);
+dashOutlineGeo.rotateX(-Math.PI / 2);
 const dashGeo = new THREE.PlaneGeometry(0.052, 0.22);
 dashGeo.rotateX(-Math.PI / 2);
 for (let i = 0; i < 12; i++) {
+  const outlineMat = new THREE.MeshBasicMaterial({
+    color: 0x101216,
+    transparent: true,
+    opacity: 0.72,
+    depthWrite: false,
+  });
+  const outline = new THREE.Mesh(dashOutlineGeo, outlineMat);
+  outline.renderOrder = 5;
   const mat = new THREE.MeshBasicMaterial({
     color: 0x38a169,
     transparent: true,
-    opacity: 0.85,
+    opacity: 0.92,
     depthWrite: false,
   });
   const dash = new THREE.Mesh(dashGeo, mat);
-  aimDashes.push({ mesh: dash, mat });
+  dash.renderOrder = 6;
+  aimDashes.push({ mesh: dash, mat, outline, outlineMat });
+  aimGroup.add(outline);
   aimGroup.add(dash);
 }
+
+const tipOutlineShape = new THREE.Shape();
+tipOutlineShape.moveTo(0, 0.19);
+tipOutlineShape.lineTo(-0.135, -0.055);
+tipOutlineShape.lineTo(0.135, -0.055);
+tipOutlineShape.closePath();
+const tipOutlineGeo = new THREE.ShapeGeometry(tipOutlineShape);
+tipOutlineGeo.rotateX(-Math.PI / 2);
+const aimTipOutlineMat = new THREE.MeshBasicMaterial({
+  color: 0x101216,
+  transparent: true,
+  opacity: 0.65,
+  depthWrite: false,
+});
+const aimTipOutline = new THREE.Mesh(tipOutlineGeo, aimTipOutlineMat);
+aimTipOutline.renderOrder = 5;
+aimGroup.add(aimTipOutline);
 
 const tipShape = new THREE.Shape();
 tipShape.moveTo(0, 0.16);
@@ -2535,15 +2564,315 @@ tipGeo.rotateX(-Math.PI / 2);
 const aimTipMat = new THREE.MeshBasicMaterial({
   color: 0x38a169,
   transparent: true,
-  opacity: 0.3,
+  opacity: 0.85,
   depthWrite: false,
 });
 const aimTip = new THREE.Mesh(tipGeo, aimTipMat);
+aimTip.renderOrder = 6;
 aimGroup.add(aimTip);
+
+// Rear slingshot indicator (+Z in aimGroup local space) so finger/cursor doesn't hide direction/power
+const rearPullOutlineGeo = new THREE.PlaneGeometry(0.082, 1.0);
+rearPullOutlineGeo.rotateX(-Math.PI / 2);
+const rearPullOutlineMat = new THREE.MeshBasicMaterial({
+  color: 0x101216,
+  transparent: true,
+  opacity: 0.55,
+  depthWrite: false,
+});
+const rearPullOutline = new THREE.Mesh(rearPullOutlineGeo, rearPullOutlineMat);
+rearPullOutline.renderOrder = 5;
+aimGroup.add(rearPullOutline);
+
+const rearPullGeo = new THREE.PlaneGeometry(0.046, 1.0);
+rearPullGeo.rotateX(-Math.PI / 2);
+const rearPullMat = new THREE.MeshBasicMaterial({
+  color: 0x38a169,
+  transparent: true,
+  opacity: 0.85,
+  depthWrite: false,
+});
+const rearPullLine = new THREE.Mesh(rearPullGeo, rearPullMat);
+rearPullLine.renderOrder = 6;
+aimGroup.add(rearPullLine);
+
+const rearKnobGeo = new THREE.RingGeometry(0.06, 0.125, 24);
+rearKnobGeo.rotateX(-Math.PI / 2);
+const rearKnobMat = new THREE.MeshBasicMaterial({
+  color: 0xffffff,
+  transparent: true,
+  opacity: 0.88,
+  depthWrite: false,
+});
+const rearPullKnob = new THREE.Mesh(rearKnobGeo, rearKnobMat);
+rearPullKnob.renderOrder = 6;
+aimGroup.add(rearPullKnob);
 
 aimGroup.position.y = 0.02;
 aimGroup.visible = false;
 scene.add(aimGroup);
+
+// Trajectory preview group (medium / full assist)
+const trajGroup = new THREE.Group();
+const TRAJ_DOT_COUNT = 44;
+const trajDots = [];
+const trajOutlineGeo = new THREE.CircleGeometry(0.056, 12);
+trajOutlineGeo.rotateX(-Math.PI / 2);
+const trajDotGeo = new THREE.CircleGeometry(0.036, 12);
+trajDotGeo.rotateX(-Math.PI / 2);
+for (let i = 0; i < TRAJ_DOT_COUNT; i++) {
+  const oMat = new THREE.MeshBasicMaterial({ color: 0x101216, transparent: true, opacity: 0.65, depthWrite: false });
+  const oMesh = new THREE.Mesh(trajOutlineGeo, oMat);
+  oMesh.renderOrder = 5;
+  const dMat = new THREE.MeshBasicMaterial({ color: 0xffe27a, transparent: true, opacity: 0.9, depthWrite: false });
+  const dMesh = new THREE.Mesh(trajDotGeo, dMat);
+  dMesh.renderOrder = 6;
+  oMesh.visible = false;
+  dMesh.visible = false;
+  trajGroup.add(oMesh);
+  trajGroup.add(dMesh);
+  trajDots.push({ oMesh, oMat, dMesh, dMat });
+}
+const trajEndRingGeo = new THREE.RingGeometry(DISC_R - 0.025, DISC_R + 0.045, 32);
+trajEndRingGeo.rotateX(-Math.PI / 2);
+const trajEndRingMat = new THREE.MeshBasicMaterial({ color: 0xffe27a, transparent: true, opacity: 0.78, depthWrite: false });
+const trajEndRing = new THREE.Mesh(trajEndRingGeo, trajEndRingMat);
+trajEndRing.renderOrder = 6;
+trajEndRing.visible = false;
+trajGroup.add(trajEndRing);
+
+const trajHitRingGeo = new THREE.RingGeometry(DISC_R + 0.04, DISC_R + 0.11, 32);
+trajHitRingGeo.rotateX(-Math.PI / 2);
+const trajHitRingMat = new THREE.MeshBasicMaterial({ color: 0x5bc0ff, transparent: true, opacity: 0.85, depthWrite: false });
+const trajHitRing = new THREE.Mesh(trajHitRingGeo, trajHitRingMat);
+trajHitRing.renderOrder = 6;
+trajHitRing.visible = false;
+trajGroup.add(trajHitRing);
+
+trajGroup.position.y = 0.018;
+trajGroup.visible = false;
+scene.add(trajGroup);
+
+function getAimAssistLevel() {
+  if (tutorialStep || inAdvancedTutorial) return 'full';
+  if (!isStoryMode && customMatchConfig && customMatchConfig.assistLevel) {
+    return customMatchConfig.assistLevel;
+  }
+  const diffId = getDifficultyBarId();
+  if (diffId === 'girasol') return 'full';
+  if (diffId === 'raco') return 'medium';
+  return 'short';
+}
+
+function updateAimDashesVisual(len, hue, pullRatio = 0, showRear = false) {
+  const step = 0.36;
+  let lastVisibleDist = 0.42;
+  let maxActiveIdx = -1;
+
+  aimDashes.forEach((item, i) => {
+    const dist = 0.42 + i * step;
+    const segProgress = Math.max(0, Math.min(1, (len - dist + step) / step));
+    if (segProgress <= 0.01) {
+      item.mesh.visible = false;
+      item.outline.visible = false;
+      return;
+    }
+    maxActiveIdx = i;
+    item.mesh.visible = true;
+    item.outline.visible = true;
+    const adjDist = dist - (1 - segProgress) * 0.11;
+    item.mesh.position.set(0, 0, -adjDist);
+    item.outline.position.set(0, -0.001, -adjDist);
+    item.mesh.scale.set(1, 1, segProgress);
+    item.outline.scale.set(1, 1, segProgress);
+    item.mat.color.setHSL(hue, 0.92, 0.52);
+    lastVisibleDist = adjDist + 0.11 * segProgress;
+  });
+
+  aimDashes.forEach((item, idx) => {
+    if (!item.mesh.visible) return;
+    const fade = maxActiveIdx > 0 ? 1 - idx / (maxActiveIdx + 1.8) : 0.9;
+    const segScaleZ = item.mesh.scale.z;
+    const op = Math.max(0.24, fade * 0.94) * Math.min(1, segScaleZ * 1.15);
+    item.mat.opacity = op;
+    item.outlineMat.opacity = op * 0.78;
+  });
+
+  aimTip.position.set(0, 0, -(lastVisibleDist + 0.24));
+  aimTipOutline.position.set(0, -0.001, -(lastVisibleDist + 0.24));
+  aimTipMat.color.setHSL(hue, 0.92, 0.52);
+  aimTipMat.opacity = 0.85;
+  aimTipOutlineMat.opacity = 0.65;
+
+  const rearLen = showRear && pullRatio > 0.02 ? 0.18 + pullRatio * 1.25 : 0;
+  if (rearLen > 0) {
+    rearPullLine.visible = true;
+    rearPullOutline.visible = true;
+    rearPullKnob.visible = true;
+    const startZ = DISC_R + 0.08;
+    const midZ = startZ + rearLen * 0.5;
+    rearPullLine.position.set(0, 0, midZ);
+    rearPullOutline.position.set(0, -0.001, midZ);
+    rearPullLine.scale.set(1, 1, rearLen);
+    rearPullOutline.scale.set(1, 1, rearLen);
+    rearPullMat.color.setHSL(hue, 0.92, 0.54);
+    rearPullKnob.position.set(0, 0.001, startZ + rearLen);
+    rearKnobMat.color.setHSL(hue, 0.92, 0.65);
+  } else {
+    rearPullLine.visible = false;
+    rearPullOutline.visible = false;
+    rearPullKnob.visible = false;
+  }
+}
+
+function updateTrajectoryPreview(sx, sz, dx, dz, power, assistLevel) {
+  if (!assistLevel || assistLevel === 'short' || power <= 0.02) {
+    trajGroup.visible = false;
+    return;
+  }
+  const dryDecel = getDryDecel(FRICTION);
+  if (dryDecel <= 0) {
+    trajGroup.visible = false;
+    return;
+  }
+
+  let x = sx;
+  let z = sz;
+  let vx = dx * power;
+  let vz = dz * power;
+  const obsList = obstacleEnabled
+    ? [
+        { x: obstaclePos.x, z: obstaclePos.z, r: rivalObstacleR, kind: 'drink' },
+        ...(playerCoffeeGroup.visible
+          ? [{ x: playerObstaclePos.x, z: playerObstaclePos.z, r: playerObstacleR, kind: 'drink' }]
+          : []),
+      ]
+    : [];
+
+  const points = [];
+  let hitPoint = null;
+  let offTable = false;
+  const maxFrames = assistLevel === 'medium' ? 22 : 120;
+  let sampleDistAccum = 0;
+  let prevX = x;
+  let prevZ = z;
+
+  for (let frame = 0; frame < maxFrames; frame++) {
+    for (let s = 0; s < 4; s++) {
+      const dt = 0.25;
+      x += vx * dt;
+      z += vz * dt;
+      const spd = Math.hypot(vx, vz);
+      if (spd > 0) {
+        const ns = Math.max(0, spd - dryDecel * dt);
+        vx *= ns / spd;
+        vz *= ns / spd;
+      }
+      const isOff = isRoundTable ? Math.hypot(x, z) > HALF : Math.abs(x) > HALF || Math.abs(z) > HALF;
+      if (isOff) {
+        offTable = true;
+        break;
+      }
+      if (assistLevel === 'full') {
+        // Drink bounce prediction
+        for (const o of obsList) {
+          const odx = x - o.x;
+          const odz = z - o.z;
+          const od = Math.hypot(odx, odz);
+          const md = DISC_R + o.r;
+          if (od > 0 && od < md) {
+            const nx = odx / od;
+            const nz = odz / od;
+            x = o.x + nx * md;
+            z = o.z + nz * md;
+            const vn = vx * nx + vz * nz;
+            if (vn < 0) {
+              vx -= 1.72 * vn * nx;
+              vz -= 1.72 * vn * nz;
+              if (!hitPoint) hitPoint = { x: o.x, z: o.z, r: o.r, color: 0x5bc0ff };
+            }
+          }
+        }
+        // First disc/boliche collision prediction
+        for (const d of discs) {
+          const cdx = d.x - x;
+          const cdz = d.z - z;
+          const cd = Math.hypot(cdx, cdz);
+          const md = DISC_R + d.r;
+          if (cd > 0 && cd < md) {
+            const nx = cdx / cd;
+            const nz = cdz / cd;
+            const ov = md - cd;
+            const tm = 1 + d.mass;
+            x -= nx * ov * (d.mass / tm);
+            z -= nz * ov * (d.mass / tm);
+            const rv = vx * nx + vz * nz;
+            if (rv > 0) {
+              const imp = (1.68 * rv) / tm;
+              vx -= imp * d.mass * nx;
+              vz -= imp * d.mass * nz;
+              if (!hitPoint) {
+                hitPoint = {
+                  x: d.x,
+                  z: d.z,
+                  r: d.r,
+                  color: d.type === 'boliche' ? 0xf4c542 : 0xff7b72,
+                };
+              }
+            }
+          }
+        }
+      }
+    }
+    const stepD = Math.hypot(x - prevX, z - prevZ);
+    sampleDistAccum += stepD;
+    prevX = x;
+    prevZ = z;
+    if (sampleDistAccum >= 0.34) {
+      sampleDistAccum = 0;
+      points.push({ x, z, deflected: Boolean(hitPoint) });
+      if (points.length >= TRAJ_DOT_COUNT) break;
+    }
+    if (offTable || Math.hypot(vx, vz) < 0.002) break;
+  }
+
+  trajGroup.visible = true;
+  for (let i = 0; i < TRAJ_DOT_COUNT; i++) {
+    const slot = trajDots[i];
+    if (i < points.length) {
+      const p = points[i];
+      slot.oMesh.visible = true;
+      slot.dMesh.visible = true;
+      slot.oMesh.position.set(p.x, 0, p.z);
+      slot.dMesh.position.set(p.x, 0.001, p.z);
+      const tFade = assistLevel === 'medium' ? Math.max(0.15, 1 - i / Math.max(1, points.length)) : 0.9;
+      slot.dMat.color.setHex(p.deflected ? 0x7ce0ff : 0xffe27a);
+      slot.dMat.opacity = tFade * 0.92;
+      slot.oMat.opacity = tFade * 0.65;
+    } else {
+      slot.oMesh.visible = false;
+      slot.dMesh.visible = false;
+    }
+  }
+
+  if (assistLevel === 'full' && !offTable) {
+    trajEndRing.visible = true;
+    trajEndRing.position.set(x, 0.002, z);
+    trajEndRingMat.color.setHex(hitPoint ? 0x7ce0ff : 0xffe27a);
+  } else {
+    trajEndRing.visible = false;
+  }
+
+  if (assistLevel === 'full' && hitPoint) {
+    trajHitRing.visible = true;
+    trajHitRing.position.set(hitPoint.x, 0.002, hitPoint.z);
+    const s = (hitPoint.r + 0.08) / (DISC_R + 0.08);
+    trajHitRing.scale.set(s, 1, s);
+    trajHitRingMat.color.setHex(hitPoint.color);
+  } else {
+    trajHitRing.visible = false;
+  }
+}
 
 /* =========================================================
    GAME STATE & PHYSICS
@@ -3856,28 +4185,16 @@ function stepAIPrep() {
     aimGroup.visible = true;
     aimGroup.position.set(activeDisc.x, 0.02, activeDisc.z);
     aimGroup.rotation.y = baseAngle + wobble;
+    trajGroup.visible = false;
 
     const len = 0.65 + powerRatio * 4.2;
     const hue = 0.3 * (1 - powerRatio);
-    let lastVisibleDist = 0.45;
-    aimDashes.forEach((item, i) => {
-      const d = 0.45 + i * 0.38;
-      const show = d <= len;
-      item.mesh.visible = show;
-      if (show) {
-        item.mesh.position.set(0, 0, -d);
-        item.mat.color.setHSL(hue, 0.82, 0.44);
-        item.mat.opacity = 0.55;
-        lastVisibleDist = d;
-      }
-    });
-    aimTip.position.set(0, 0, -(lastVisibleDist + 0.28));
-    aimTipMat.color.setHSL(hue, 0.82, 0.44);
-    aimTipMat.opacity = 0.28;
+    updateAimDashesVisual(len, hue, 0, false);
     return;
   }
 
   aimGroup.visible = false;
+  trajGroup.visible = false;
   const plan = aiPrep;
   aiPrep = null;
   launchPreparedAIShot(plan);
@@ -4848,41 +5165,20 @@ renderer.domElement.addEventListener('pointermove', (e) => {
     lastAimVec = computeAimFromScreenDrag();
 
     if (lastAimVec.power > 0.02) {
-      const len = 0.65 + lastAimVec.ratio * 4.2;
+      const assistLevel = getAimAssistLevel();
+      const maxDashLen = assistLevel === 'short' ? 3.0 : 4.2;
+      const len = 0.65 + lastAimVec.ratio * maxDashLen;
       aimGroup.visible = true;
       aimGroup.position.set(activeDisc.x, 0.02, activeDisc.z);
       aimGroup.rotation.y = Math.atan2(-lastAimVec.dx, -lastAimVec.dz);
 
       // Hue shifts smoothly from green (0.30, soft) -> amber (0.12, medium) -> red (0.0, max power)
       const hue = 0.3 * (1 - lastAimVec.ratio);
-      const step = 0.38;
-      let lastVisibleDist = 0.45;
-      const visibleDashes = [];
-
-      aimDashes.forEach((item, i) => {
-        const dist = 0.45 + i * step;
-        const show = dist <= len;
-        item.mesh.visible = show;
-        if (show) {
-          item.mesh.position.set(0, 0, -dist);
-          item.mat.color.setHSL(hue, 0.82, 0.44);
-          visibleDashes.push(item);
-          lastVisibleDist = dist;
-        }
-      });
-
-      const count = visibleDashes.length;
-      visibleDashes.forEach((item, idx) => {
-        // Fade out gently toward the tip so the exact end stays subtle
-        const fade = count > 1 ? 1 - idx / (count + 0.6) : 0.85;
-        item.mat.opacity = Math.max(0.16, fade * 0.88);
-      });
-
-      aimTip.position.set(0, 0, -(lastVisibleDist + 0.28));
-      aimTipMat.color.setHSL(hue, 0.82, 0.44);
-      aimTipMat.opacity = 0.28;
+      updateAimDashesVisual(len, hue, lastAimVec.ratio, true);
+      updateTrajectoryPreview(activeDisc.x, activeDisc.z, lastAimVec.dx, lastAimVec.dz, lastAimVec.power, assistLevel);
     } else {
       aimGroup.visible = false;
+      trajGroup.visible = false;
     }
   } else if (dragMode === 'slide' && activeDisc) {
     if (tutorialStep === 3 && dragStartPx) {
@@ -5609,6 +5905,9 @@ function animate() {
   }
   camPanX += (camPanTarget - camPanX) * 0.07;
 
+  if (!aimGroup.visible && trajGroup.visible) {
+    trajGroup.visible = false;
+  }
   if (tieGuideRings.length) {
     const pulse = 0.35 + 0.65 * (0.5 + 0.5 * Math.sin(performance.now() * 0.008));
     for (const m of tieGuideRings) {
@@ -6471,6 +6770,7 @@ const btnFreePlay = document.getElementById('btn-free-play');
 const freeRivalSel = document.getElementById('free-rival');
 const freeTableSel = document.getElementById('free-table');
 const freeDiffSel = document.getElementById('free-difficulty');
+const freeAssistSel = document.getElementById('free-assist');
 if (btnFreeModeOpen && freeModeModal) {
   btnFreeModeOpen.addEventListener('click', () => freeModeModal.classList.add('open'));
 }
@@ -6482,9 +6782,10 @@ if (btnFreePlay && freeModeModal) {
     const rivalId = (freeRivalSel && freeRivalSel.value) || 'girasol';
     const tableId = (freeTableSel && freeTableSel.value) || 'girasol';
     const difficultyId = (freeDiffSel && freeDiffSel.value) || 'raco';
+    const assistLevel = (freeAssistSel && freeAssistSel.value) || 'full';
     isStoryMode = false;
     activeStoryStake = null;
-    customMatchConfig = { rivalId, difficultyId };
+    customMatchConfig = { rivalId, difficultyId, assistLevel };
     setObstacleDrinkAppearance(null);
     hasEnteredGame = true;
     freeModeModal.classList.remove('open');
@@ -6710,28 +7011,9 @@ function applyEditorAimPreview(spec) {
   aimGroup.rotation.y = Math.atan2(-dx, -dz);
 
   const hue = 0.3 * (1 - clampedVisual);
-  const step = 0.38;
-  let lastVisibleDist = 0.45;
-  const visibleDashes = [];
-  aimDashes.forEach((item, i) => {
-    const dist = 0.45 + i * step;
-    const show = dist <= len;
-    item.mesh.visible = show;
-    if (show) {
-      item.mesh.position.set(0, 0, -dist);
-      item.mat.color.setHSL(hue, 0.82, 0.44);
-      visibleDashes.push(item);
-      lastVisibleDist = dist;
-    }
-  });
-  const count = visibleDashes.length;
-  visibleDashes.forEach((item, i) => {
-    const fade = count > 1 ? 1 - i / (count + 0.6) : 0.85;
-    item.mat.opacity = Math.max(0.16, fade * 0.88);
-  });
-  aimTip.position.set(0, 0, -(lastVisibleDist + 0.28));
-  aimTipMat.color.setHSL(hue, 0.82, 0.44);
-  aimTipMat.opacity = 0.28;
+  updateAimDashesVisual(len, hue, clampedVisual, false);
+  const shotSpeed = Math.max(0.05, (Number(spec.powerPct) / 100) * 0.88);
+  updateTrajectoryPreview(activeDisc.x, activeDisc.z, dx, dz, shotSpeed, 'full');
 }
 
 function fireEditorPrecisionShot(spec) {
