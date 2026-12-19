@@ -193,6 +193,42 @@
       display: none !important;
     }
 
+    .adv-step-nav {
+      display: none;
+      gap: 5px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+
+    .adv-step-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      background: rgba(255, 255, 255, 0.08);
+      color: #d5dce6;
+      font-size: 0.72rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background 0.15s, border-color 0.15s;
+    }
+
+    .adv-step-btn:hover {
+      background: rgba(255, 255, 255, 0.18);
+    }
+
+    .adv-step-btn.active {
+      background: rgba(244, 197, 66, 0.25);
+      border-color: rgba(244, 197, 66, 0.75);
+      color: #fff6dc;
+    }
+
+    .adv-step-btn.completed .adv-step-check {
+      color: #64d98a;
+    }
+
     .pip {
       width: 24px;
       height: 24px;
@@ -1728,6 +1764,7 @@
           <button type="button" class="hud-btn" id="btn-tutorial-exit" style="padding: 3px 9px; font-size: 0.75rem;">Salir</button>
         </div>
       </div>
+      <div class="adv-step-nav" id="adv-step-nav" aria-label="Pasos del tutorial avanzado"></div>
       <div id="tutorial-title" style="font-weight: 700; font-size: 0.94rem; color: #fff;">Determinar quién empieza</div>
       <div id="tutorial-text" style="font-size: 0.82rem; line-height: 1.45; color: #dde2ea;"></div>
       <div id="tutorial-ack-row" style="display: none; justify-content: flex-end; gap: 8px; flex-wrap: wrap; margin-top: 4px;">

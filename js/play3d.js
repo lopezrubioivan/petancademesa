@@ -77,6 +77,58 @@ let advSpeakTimer = null;
 let advTutorialSteps = cloneDefaultAdvSteps();
 let advSingleTestMode = false;
 let advEmbedMode = false;
+const ADV_COMPLETED_STORAGE_KEY = 'petanca3d_adv_completed_v1';
+const advStepNav = document.getElementById('adv-step-nav');
+
+function loadAdvCompletedSteps() {
+  try {
+    const raw = localStorage.getItem(ADV_COMPLETED_STORAGE_KEY);
+    const parsed = raw ? JSON.parse(raw) : [];
+    return Array.isArray(parsed) ? parsed : [];
+  } catch (_) {
+    return [];
+  }
+}
+
+let advCompletedSteps = loadAdvCompletedSteps();
+
+function saveAdvCompletedStep(stepId) {
+  if (!stepId || advCompletedSteps.includes(stepId)) return;
+  advCompletedSteps.push(stepId);
+  try {
+    localStorage.setItem(ADV_COMPLETED_STORAGE_KEY, JSON.stringify(advCompletedSteps));
+  } catch (_) {}
+}
+
+function isAdvTutorialFullyCompleted() {
+  const steps = cloneDefaultAdvSteps();
+  return steps.length > 0 && steps.every((s) => advCompletedSteps.includes(s.id));
+}
+
+function renderAdvStepNav(activeIdx) {
+  if (!advStepNav) return;
+  if (!inAdvancedTutorial || advSingleTestMode) {
+    advStepNav.style.display = 'none';
+    return;
+  }
+  advStepNav.style.display = 'flex';
+  advStepNav.innerHTML = '';
+  advTutorialSteps.forEach((step, idx) => {
+    const done = advCompletedSteps.includes(step.id);
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = `adv-step-btn${idx === activeIdx ? ' active' : ''}${done ? ' completed' : ''}`;
+    btn.title = step.title || `Paso ${idx + 1}`;
+    btn.innerHTML = `<span>${idx + 1}</span>${done ? '<span class="adv-step-check">✓</span>' : ''}`;
+    btn.addEventListener('click', () => {
+      if (isMoving || isAdvDemoShot) return;
+      const wasDocked = Boolean(tutorialTopWrap && tutorialTopWrap.classList.contains('is-adv-docked'));
+      setupAdvStepByIndex(idx, false);
+      if (wasDocked) dockTutorialCard();
+    });
+    advStepNav.appendChild(btn);
+  });
+}
 let lastRecordedPlayerShot = null;
 let editorStickyAim = null;
 const btnTutorialAck = document.getElementById('btn-tutorial-ack');
@@ -508,6 +560,7 @@ function exitAdvancedTutorialState() {
     clearTimeout(advSpeakTimer);
     advSpeakTimer = null;
   }
+  if (advStepNav) advStepNav.style.display = 'none';
   if (tutorialTopWrap) tutorialTopWrap.classList.remove('is-adv-docked', 'is-speaking');
   if (btnTutorialInfoTop) btnTutorialInfoTop.style.display = 'none';
   if (btnTutorialRepeatAdv) btnTutorialRepeatAdv.style.display = 'none';
@@ -824,6 +877,28 @@ function buildCartaButtons(container, barId, rivalItem, onAfterSelect) {
     `;
     btn.addEventListener('click', () => {
       if (!canAfford) return;
+      if (barId === 'noupinet' && !isAdvTutorialFullyCompleted() && !storyProgress.beatenBars.includes('noupinet')) {
+        showRivalDialog({
+          badge: `🐙 ${barInfo.rival} · ${barInfo.name}`,
+          title: '¡Antes de echarnos la partida!',
+          html:
+            '«¡Este juego mola una montoná! Antes de echarnos la partida, déjame que te explique cómo puedes <strong>rebotar en las bebidas</strong>, <strong>mover el boliche</strong> y <strong>hacer carambolas</strong>… ¡ya verás qué pasada!»',
+          emotion: 'celebrar',
+          buttons: [
+            {
+              label: '🧠 Ir al Tutorial Avanzado',
+              primary: true,
+              onClick: () => {
+                cartaModal.classList.remove('open');
+                closeStoryMap();
+                startAdvancedTutorial(0, false);
+              },
+            },
+            { label: 'Luego', primary: false },
+          ],
+        });
+        return;
+      }
       isStoryMode = true;
       customMatchConfig = null;
       activeStoryStake = { barId, item, rivalItem };
@@ -3977,7 +4052,12 @@ function chooseSercongoShot(boliche, pDiscs, closestPlayer, aiCfg) {
   );
   if (!candidateRatios.length) candidateRatios.push(safeOrigin);
 
-  // 1. Always evaluate displacing threatening rival discs + caroming into good position
+  const aDiscs = discs.filter((d) => d.type === 'ai');
+  const bestA = aDiscs.length ? Math.min(...aDiscs.map((d) => distToBoliche(d, boliche))) : Infinity;
+  const bestP = pDiscs.length ? Math.min(...pDiscs.map((d) => distToBoliche(d, boliche))) : Infinity;
+  const aiCurrentlyWinning = bestA + 0.03 < bestP;
+
+  // 1. Evaluate displacing threatening/scoring rival discs (or high-value caroms)
   if (pDiscs.length) {
     const sortedP = [...pDiscs]
       .sort((a, b) => distToBoliche(a, boliche) - distToBoliche(b, boliche))
@@ -3987,7 +4067,13 @@ function chooseSercongoShot(boliche, pDiscs, closestPlayer, aiCfg) {
 
     let bestPlan = null;
     for (const targetP of sortedP) {
-      if (distToBoliche(targetP, boliche) > 2.8) continue;
+      const pDist = distToBoliche(targetP, boliche);
+      if (pDist > 2.4) continue;
+      // Skip distant rival discs that are not scoring unless we have no close AI disc
+      const isScoringThreat = pDist <= bestA + 0.12 || (bestA > 1.6 && pDist < 1.65);
+      if (aiCurrentlyWinning && pDist > bestA + 0.25) continue;
+      if (!isScoringThreat) continue;
+
       for (const ratio of candidateRatios) {
         const launch = getLaunchCoords('ai', ratio);
         const bdx = targetP.x - launch.x;
@@ -4014,24 +4100,22 @@ function chooseSercongoShot(boliche, pDiscs, closestPlayer, aiCfg) {
         }
       }
     }
-    if (bestPlan && bestPlan.score > 0.2) return bestPlan;
+    const minKnockScore = aiCurrentlyWinning ? 2.4 : 0.45;
+    if (bestPlan && bestPlan.score > minKnockScore) return bestPlan;
   }
 
-  // 2. Fallback draw: tuck behind a rival disc or behind the boliche to complicate player's shot
-  let drawX = boliche.x + (Math.random() > 0.5 ? 0.36 : -0.36);
-  let drawZ = boliche.z - 0.54;
-  if (pDiscs.length) {
-    const shield = closestPlayer || pDiscs[0];
-    if (distToBoliche(shield, boliche) < 2.5) {
-      drawX = shield.x + (boliche.x - shield.x) * 0.25;
-      drawZ = shield.z - 0.6;
-    }
+  // 2. Prioritize drawing close to the boliche (or tucking behind a shield)
+  let drawX = boliche.x + (Math.random() > 0.5 ? 0.24 : -0.24);
+  let drawZ = boliche.z - 0.34;
+  if (!aiCurrentlyWinning && pDiscs.length && closestPlayer && distToBoliche(closestPlayer, boliche) < 1.6) {
+    drawX = boliche.x + (Math.random() > 0.5 ? 0.28 : -0.28);
+    drawZ = boliche.z - 0.42;
   }
   const endRatio = candidateRatios[Math.floor(Math.random() * candidateRatios.length)];
   return {
     endRatio,
-    targetX: drawX + (Math.random() - 0.5) * aiCfg.spread * 0.25,
-    targetZ: drawZ + (Math.random() - 0.5) * aiCfg.spread * 0.25,
+    targetX: drawX + (Math.random() - 0.5) * aiCfg.spread * 0.22,
+    targetZ: drawZ + (Math.random() - 0.5) * aiCfg.spread * 0.22,
     speedScale: 1.0 + (Math.random() - 0.5) * aiCfg.speedJitter,
   };
 }
@@ -4511,6 +4595,8 @@ function resolveOutOfBounds() {
     }
 
     if (outcome.passed) {
+      saveAdvCompletedStep(advTutorialSteps[idx].id);
+      renderAdvStepNav(idx);
       updateHUD();
       setAdvDockedBubbleText(outcome.message, 'celebrar');
       const nextIdx = idx + 1;
@@ -6672,6 +6758,7 @@ function setupAdvStepByIndex(idx, isRetry = false, overrideStep = null, suppress
     if (btnTutorialSolve) btnTutorialSolve.style.display = !isDocked && hasSol ? '' : 'none';
     if (btnTutorialSolveTop) btnTutorialSolveTop.style.display = isDocked && hasSol ? '' : 'none';
   }
+  renderAdvStepNav(idx);
   if (advEmbedMode && editorStickyAim && !suppressStickyPreview) {
     applyEditorAimPreview(editorStickyAim);
   }
