@@ -1,0 +1,142 @@
+/* Shared animated facial expressions & actions for character portraits */
+.portrait-box {
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.portrait-box svg {
+  overflow: visible;
+}
+
+.portrait-box .speaker-brows,
+.portrait-box .speaker-brows > *,
+.portrait-box .speaker-eyes,
+.portrait-box .speaker-eyes > *,
+.portrait-box .speaker-mouth {
+  transform-box: fill-box;
+  transform-origin: center;
+  transition: transform 0.28s ease;
+}
+
+/* Base: natural blink in every state */
+.portrait-box .speaker-eyes {
+  animation: portraitBlink 4.4s ease-in-out infinite;
+}
+
+@keyframes portraitBlink {
+  0%, 92%, 100% { transform: scaleY(1); }
+  95% { transform: scaleY(0.08); }
+}
+
+/* 💬 Hablar */
+.portrait-box.emo-hablar .speaker-mouth {
+  animation: portraitTalk 0.28s ease-in-out infinite alternate;
+}
+.portrait-box.emo-hablar .speaker-brows {
+  animation: portraitBrows 1.4s ease-in-out infinite alternate;
+}
+.portrait-box.emo-hablar svg {
+  animation: portraitBob 0.75s ease-in-out infinite alternate;
+}
+@keyframes portraitTalk {
+  from { transform: scaleY(0.25); }
+  to { transform: scaleY(1.15); }
+}
+@keyframes portraitBob {
+  from { transform: translateY(0); }
+  to { transform: translateY(-2.5px); }
+}
+@keyframes portraitBrows {
+  0%, 40% { transform: translateY(0); }
+  100% { transform: translateY(-2px); }
+}
+
+/* 😄 Alegre */
+.portrait-box.emo-alegre .speaker-mouth { transform: scale(1.35, 0.55) translateY(1px); }
+.portrait-box.emo-alegre .speaker-brows { transform: translateY(-2px); }
+.portrait-box.emo-alegre .speaker-eyes > * { transform: scaleY(0.72); }
+.portrait-box.emo-alegre svg { animation: portraitBob 0.9s ease-in-out infinite alternate; }
+
+/* 😠 Enfadado */
+.portrait-box.emo-enfadado .speaker-brows > :first-child { transform: translate(1px, 2px) rotate(16deg); }
+.portrait-box.emo-enfadado .speaker-brows > :last-child { transform: translate(-1px, 2px) rotate(-16deg); }
+.portrait-box.emo-enfadado .speaker-eyes > * { transform: scaleY(0.7); }
+.portrait-box.emo-enfadado .speaker-mouth { transform: scale(0.85, 0.35); }
+.portrait-box.emo-enfadado svg { animation: portraitShake 0.35s ease-in-out infinite; }
+@keyframes portraitShake {
+  0%, 100% { transform: translateX(0); }
+  25% { transform: translateX(-1.5px); }
+  75% { transform: translateX(1.5px); }
+}
+
+/* 😲 Sorprendido */
+.portrait-box.emo-sorprendido .speaker-brows { transform: translateY(-4px); }
+.portrait-box.emo-sorprendido .speaker-eyes > * { transform: scale(1.22); }
+.portrait-box.emo-sorprendido .speaker-mouth { transform: scale(0.7, 1.8); }
+
+/* 😢 Triste */
+.portrait-box.emo-triste .speaker-brows > :first-child { transform: translateY(-1px) rotate(-14deg); }
+.portrait-box.emo-triste .speaker-brows > :last-child { transform: translateY(-1px) rotate(14deg); }
+.portrait-box.emo-triste .speaker-eyes > * { transform: scaleY(0.8) translateY(1px); }
+.portrait-box.emo-triste .speaker-mouth { transform: scale(0.8, 0.35) translateY(3px); }
+.portrait-box.emo-triste svg { transform: translateY(3px) rotate(-3deg); transition: transform 0.4s ease; }
+
+/* 🤔 Pensativo */
+.portrait-box.emo-pensativo .speaker-brows > :last-child { transform: translateY(-3px) rotate(-6deg); }
+.portrait-box.emo-pensativo .speaker-eyes > * { transform: translate(1.5px, -1.2px); }
+.portrait-box.emo-pensativo .speaker-mouth { transform: translateX(3px) scale(0.55, 0.45); }
+.portrait-box.emo-pensativo svg { transform: rotate(4deg); transition: transform 0.4s ease; }
+
+/* 😉 Guiño */
+.portrait-box.emo-guino .speaker-eyes { animation: none; }
+.portrait-box.emo-guino .speaker-eyes > :nth-child(even) { transform: scaleY(0.08); }
+.portrait-box.emo-guino .speaker-brows > :last-child { transform: translateY(1.5px); }
+.portrait-box.emo-guino .speaker-mouth { transform: translateX(2px) scale(1.15, 0.5); }
+
+/* 😏 Burlón */
+.portrait-box.emo-burlon .speaker-brows > :first-child { transform: translateY(-3px); }
+.portrait-box.emo-burlon .speaker-brows > :last-child { transform: translateY(1px) rotate(-8deg); }
+.portrait-box.emo-burlon .speaker-eyes > * { transform: scaleY(0.6); }
+.portrait-box.emo-burlon .speaker-mouth { transform: translateX(3px) rotate(-12deg) scale(1.1, 0.4); }
+.portrait-box.emo-burlon svg { animation: portraitSmug 0.9s ease-in-out infinite alternate; }
+@keyframes portraitSmug {
+  from { transform: rotate(-3deg); }
+  to { transform: rotate(3deg); }
+}
+
+/* 😬 Nervioso */
+.portrait-box.emo-nervioso .speaker-brows > :first-child { transform: translateY(-2px) rotate(-10deg); }
+.portrait-box.emo-nervioso .speaker-brows > :last-child { transform: translateY(-2px) rotate(10deg); }
+.portrait-box.emo-nervioso .speaker-eyes { animation: portraitDart 0.9s steps(2) infinite; }
+.portrait-box.emo-nervioso .speaker-mouth { transform: scale(1.25, 0.3); }
+.portrait-box.emo-nervioso svg { animation: portraitShake 0.18s linear infinite; }
+@keyframes portraitDart {
+  0% { transform: translateX(-1.5px); }
+  100% { transform: translateX(1.5px); }
+}
+
+/* 🎉 Celebrar */
+.portrait-box.emo-celebrar .speaker-mouth { transform: scale(1.3, 1.5); }
+.portrait-box.emo-celebrar .speaker-brows { transform: translateY(-3px); }
+.portrait-box.emo-celebrar .speaker-eyes > * { transform: scaleY(0.7); }
+.portrait-box.emo-celebrar svg { animation: portraitJump 0.55s cubic-bezier(.3,.7,.4,1) infinite alternate; }
+@keyframes portraitJump {
+  from { transform: translateY(3px) scale(1, 0.97); }
+  to { transform: translateY(-5px) scale(1, 1.02); }
+}
+
+/* 😴 Dormido */
+.portrait-box.emo-dormido .speaker-eyes { animation: none; transform: scaleY(0.08); }
+.portrait-box.emo-dormido .speaker-brows { transform: translateY(1.5px); }
+.portrait-box.emo-dormido .speaker-mouth { animation: portraitSnore 1.8s ease-in-out infinite; }
+.portrait-box.emo-dormido svg { animation: portraitBreathe 1.8s ease-in-out infinite; }
+@keyframes portraitSnore {
+  0%, 100% { transform: scale(0.5, 0.3); }
+  50% { transform: scale(0.75, 0.75); }
+}
+@keyframes portraitBreathe {
+  0%, 100% { transform: translateY(0) rotate(-2deg); }
+  50% { transform: translateY(2px) rotate(-4deg); }
+}

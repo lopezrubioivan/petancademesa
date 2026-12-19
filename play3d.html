@@ -7,6 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/portraits.css?v=1">
   <style>
     :root {
       --bg: #111315;
@@ -121,7 +122,75 @@
     }
 
     .hud-pips-bottom {
-      bottom: 16px;
+      bottom: 54px;
+    }
+
+    .chair-pan-wrap {
+      position: fixed;
+      bottom: 12px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 12;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--panel);
+      backdrop-filter: blur(8px);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 999px;
+      padding: 4px 10px;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.4);
+      user-select: none;
+      touch-action: none;
+    }
+
+    .chair-pan-track {
+      position: relative;
+      width: 144px;
+      height: 26px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      cursor: ew-resize;
+      touch-action: none;
+    }
+
+    .chair-pan-track::before {
+      content: '';
+      position: absolute;
+      left: 50%;
+      top: 5px;
+      bottom: 5px;
+      width: 2px;
+      transform: translateX(-50%);
+      background: rgba(255, 255, 255, 0.24);
+      border-radius: 2px;
+      pointer-events: none;
+    }
+
+    .chair-pan-knob {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: 30px;
+      height: 24px;
+      transform: translate(-50%, -50%);
+      border-radius: 999px;
+      background: rgba(244, 197, 66, 0.24);
+      border: 1px solid rgba(244, 197, 66, 0.72);
+      color: #fff6dc;
+      font-size: 0.92rem;
+      line-height: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: grab;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+      pointer-events: none;
+    }
+
+    body.classic-cam-mode .chair-pan-wrap {
+      display: none !important;
     }
 
     .pip {
@@ -472,32 +541,47 @@
       border-radius: 50%;
       background: radial-gradient(circle at 35% 30%, #2f433a, #171d1a);
       border: 3px solid var(--light);
-      overflow: hidden;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      animation: speakerBob 0.75s ease-in-out infinite alternate;
-    }
-
-    .day-transition-avatar .speaker-mouth {
-      transform-origin: 50px 64px;
-      animation: speakerMouth 0.28s ease-in-out infinite alternate;
-    }
-
-    .day-transition-avatar .speaker-eyes {
-      transform-origin: 50px 43px;
-      animation: speakerBlink 4.4s ease-in-out infinite;
     }
 
     .day-transition-bubble {
       flex: 1;
-      background: rgba(24, 28, 32, 0.96);
-      border: 2px solid rgba(216, 169, 110, 0.55);
+      position: relative;
+      background: rgba(24, 28, 32, 0.97);
+      border: 2px solid rgba(216, 169, 110, 0.75);
       border-radius: 14px;
       padding: 12px 15px;
       font-size: 0.88rem;
       line-height: 1.45;
       color: #edf1f7;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.5);
+    }
+
+    /* Speech-bubble tail pointing to the speaker's face */
+    .day-transition-bubble::before,
+    .day-transition-bubble::after {
+      content: '';
+      position: absolute;
+      top: 50%;
+      transform: translateY(-50%);
+      border-style: solid;
+    }
+    .day-transition-bubble::before {
+      left: -13px;
+      border-width: 10px 13px 10px 0;
+      border-color: transparent rgba(216, 169, 110, 0.75) transparent transparent;
+    }
+    .day-transition-bubble::after {
+      left: -9.5px;
+      border-width: 8px 10px 8px 0;
+      border-color: transparent rgba(24, 28, 32, 0.97) transparent transparent;
+    }
+
+    .day-transition-actions {
+      display: flex;
+      justify-content: flex-end;
     }
 
     #map-tour-backdrop {
@@ -556,27 +640,7 @@
       background: radial-gradient(circle at 35% 30%, #2f433a, #171d1a);
       border: 3px solid var(--light);
       box-shadow: 0 12px 30px rgba(0, 0, 0, 0.6);
-      overflow: hidden;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      animation: speakerBob 0.75s ease-in-out infinite alternate;
       pointer-events: auto;
-    }
-
-    .map-tour-avatar .speaker-mouth {
-      transform-origin: 50px 61px;
-      animation: speakerMouth 0.28s ease-in-out infinite alternate;
-    }
-
-    .map-tour-avatar .speaker-brows {
-      transform-origin: 50px 33px;
-      animation: speakerBrows 1.4s ease-in-out infinite alternate;
-    }
-
-    .map-tour-avatar .speaker-eyes {
-      transform-origin: 50px 41px;
-      animation: speakerBlink 4.4s ease-in-out infinite;
     }
 
     .map-tour-body {
@@ -772,6 +836,7 @@
     body.map-screen-open .hud-top,
     body.map-screen-open .hud-bottom,
     body.map-screen-open .hud-pips-bar,
+    body.map-screen-open .chair-pan-wrap,
     body.map-screen-open #rival-toast {
       display: none !important;
     }
@@ -1169,7 +1234,8 @@
       .score-pair { font-size: 0.82rem; gap: 8px; }
       .status-banner { font-size: 0.8rem; padding: 6px 12px; }
       .hud-pips-top { top: 56px; }
-      .hud-pips-bottom { bottom: 12px; }
+      .hud-pips-bottom { bottom: 50px; }
+      .chair-pan-track { width: 120px; }
       .disc-pips { gap: 6px; }
       .pip { width: 20px; height: 20px; }
       .tutorial-top-wrap { top: 96px; }
@@ -1205,49 +1271,12 @@
       background: radial-gradient(circle at 35% 30%, #2f433a, #171d1a);
       border: 3px solid var(--light);
       box-shadow: 0 12px 30px rgba(0, 0, 0, 0.6);
-      overflow: hidden;
-      animation: speakerBob 0.75s ease-in-out infinite alternate;
     }
 
     .tutorial-top-wrap.is-centered #tutorial-speaker {
       display: flex;
       align-items: center;
       justify-content: center;
-    }
-
-    #tutorial-speaker .speaker-mouth {
-      transform-origin: 50px 65px;
-      animation: speakerMouth 0.28s ease-in-out infinite alternate;
-    }
-
-    #tutorial-speaker .speaker-brows {
-      transform-origin: 50px 33px;
-      animation: speakerBrows 1.4s ease-in-out infinite alternate;
-    }
-
-    #tutorial-speaker .speaker-eyes {
-      transform-origin: 50px 43px;
-      animation: speakerBlink 4.4s ease-in-out infinite;
-    }
-
-    @keyframes speakerBob {
-      0% { transform: translateY(0px) rotate(-1.5deg); }
-      100% { transform: translateY(-4px) rotate(1.5deg); }
-    }
-
-    @keyframes speakerMouth {
-      0% { transform: scaleY(0.45); }
-      100% { transform: scaleY(1.2); }
-    }
-
-    @keyframes speakerBrows {
-      0%, 40% { transform: translateY(0px); }
-      100% { transform: translateY(-2.2px); }
-    }
-
-    @keyframes speakerBlink {
-      0%, 92%, 100% { transform: scaleY(1); }
-      95.5% { transform: scaleY(0.08); }
     }
 
     #rival-toast {
@@ -1400,20 +1429,11 @@
       border-width: 2.5px;
       pointer-events: auto;
       cursor: pointer;
-      animation: none;
     }
 
     .tutorial-top-wrap.is-adv-docked #tutorial-speaker svg {
       width: 56px;
       height: 56px;
-    }
-
-    .tutorial-top-wrap.is-adv-docked:not(.is-speaking) #tutorial-speaker .speaker-mouth {
-      animation: none;
-    }
-
-    .tutorial-top-wrap.is-adv-docked.is-speaking #tutorial-speaker {
-      animation: speakerBob 0.75s ease-in-out infinite alternate;
     }
 
     .tutorial-top-wrap.is-adv-docked #tutorial-card {
@@ -1595,6 +1615,7 @@
   <div class="hud-top">
     <div class="hud-card">
       <button type="button" class="hud-btn" id="btn-exit-match">← Salir</button>
+      <button type="button" class="hud-btn" id="btn-cam-mode" title="Cambiar entre vista 3D y vista cenital clásica">🎥 3D</button>
     </div>
 
     <div class="hud-card">
@@ -1634,12 +1655,18 @@
     <div class="disc-pips" id="pips-player"></div>
   </div>
 
+  <div class="chair-pan-wrap" id="chair-pan-wrap" title="Desliza para mover la silla lateralmente (doble clic para centrar)">
+    <div class="chair-pan-track" id="chair-pan-track" role="slider" aria-label="Mover la silla" aria-valuemin="-100" aria-valuemax="100" aria-valuenow="0">
+      <div class="chair-pan-knob" id="chair-pan-knob">🪑</div>
+    </div>
+  </div>
+
   <div id="tutorial-hand" aria-hidden="true">
     <img src="assets/hand-emblem.svg" alt="" />
   </div>
 
   <div id="rival-toast" class="visible" aria-live="polite">
-    <div class="rival-toast-avatar" id="rival-toast-avatar" title="Mostrar / ocultar diálogo del rival">
+    <div class="rival-toast-avatar portrait-box emo-reposo" id="rival-toast-avatar" title="Mostrar / ocultar diálogo del rival">
       <span class="rival-unread-dot" aria-hidden="true"></span>
     </div>
     <div class="rival-toast-body">
@@ -1653,7 +1680,7 @@
 
   <div id="tutorial-backdrop" aria-hidden="true"></div>
   <div class="tutorial-top-wrap" id="tutorial-top-wrap">
-    <div id="tutorial-speaker" aria-hidden="true">
+    <div id="tutorial-speaker" class="portrait-box emo-hablar" aria-hidden="true">
       <svg viewBox="0 0 100 100" width="92" height="92" xmlns="http://www.w3.org/2000/svg">
         <!-- Shoulders -->
         <path d="M18 98 Q24 76 50 76 Q76 76 82 98 Z" fill="#2d3237"/>
@@ -1888,15 +1915,20 @@
     <div class="day-transition-title" id="day-transition-title">☀️ Amanece un nuevo día</div>
     <div class="day-transition-sub" id="day-transition-sub">+3,00 € en tu cartera</div>
     <div class="day-transition-talk">
-      <div class="day-transition-avatar" id="day-transition-avatar"></div>
-      <div class="day-transition-bubble" id="day-transition-msg"></div>
+      <div class="day-transition-avatar portrait-box emo-hablar" id="day-transition-avatar"></div>
+      <div class="day-transition-bubble">
+        <div id="day-transition-msg"></div>
+        <div class="day-transition-actions">
+          <button type="button" class="hud-btn" id="btn-day-continue" style="background: var(--boliche);">¡Vamos allá!</button>
+        </div>
+      </div>
     </div>
   </div>
 
   <div id="map-tour-backdrop" aria-hidden="true"></div>
   <div id="map-tour-spotlight" aria-hidden="true"></div>
   <div id="map-tour-card" role="dialog" aria-modal="true" aria-labelledby="map-tour-title">
-    <div class="map-tour-avatar" id="map-tour-avatar"></div>
+    <div class="map-tour-avatar portrait-box emo-hablar" id="map-tour-avatar"></div>
     <div class="map-tour-body">
       <div class="map-tour-head">
         <span id="map-tour-title">Curtis «El Cultureta»</span>
@@ -1985,6 +2017,6 @@
       }
     }
   </script>
-  <script type="module" src="js/play3d.js?v=197"></script>
+  <script type="module" src="js/play3d.js?v=203"></script>
 </body>
 </html>

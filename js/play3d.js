@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { Reflector } from 'three/addons/objects/Reflector.js';
 import { OBSTACLE_R, TALL_NOSAUCER_R, ESPRESSO_R, CAN_R, QUINTO_R, TERCIO_R, VERMUT_R, TORTILLA_R, createDrinkObstacleGroup } from './drinks3d.js';
 import { ADV_DRINK_CATALOG, cloneDefaultAdvSteps, normalizeAdvStep } from './adv-tutorial-data.js';
+import { portraitSVG } from './portraits.js';
 
 const container = document.getElementById('scene-container');
 const _elTurnDom = document.getElementById('hud-turn');
@@ -384,7 +385,7 @@ const RIVAL_CALLOUTS = {
     draw_start: '<strong>Sorteo inicial:</strong> tira hacia el boliche a la vez que yo, sin presión.',
     player_start: '<strong>Tu turno:</strong> arrastra hacia atrás para lanzar cuando quieras.',
     ai_start: 'Voy yo primero… a ver si no la mando al suelo.',
-    tie: 'Empate de distancia… técnicamente es improbable, pero <strong>cambia el turno</strong>.',
+    tie: '¡Uy, están casi igual! Como hay dudas de cuál está más cerca, <strong>cambia el turno</strong>.',
     player_empty: 'Te quedaste sin fichas… <strong>sigo tirando yo</strong>, a ver si no la lío.',
     ai_empty: 'Me he quedado sin fichas ya… <strong>todo tuyo</strong>, seguro que sumas un montón.',
     ai_throw: 'Allá va la mía… qué nervios.',
@@ -403,7 +404,7 @@ const RIVAL_CALLOUTS = {
     draw_start: '<strong>Sorteo inicial:</strong> tiremos a la vez, como en un duelo de tebeo antiguo.',
     player_start: '<strong>Tu turno:</strong> calcula bien la madera, que esto es más traicionero que un folletín pulp.',
     ai_start: 'Abro yo la página. A ver cómo responde la mesa.',
-    tie: 'Empate exacto: <strong>cambia el turno</strong>.',
+    tie: 'Ojo, están a la par… ante la duda de cuál queda más cerca, <strong>cambia el turno</strong>.',
     player_empty: 'Te has quedado sin fichas, tronco… <strong>me toca rematar la ronda</strong>.',
     ai_empty: 'Me he quedado sin fichas, tronco… <strong>todo tuyo</strong>, a ver cómo cierras el capítulo.',
     ai_throw: 'Ahí va mi lanzamiento… ojo al efecto.',
@@ -422,7 +423,7 @@ const RIVAL_CALLOUTS = {
     draw_start: '<strong>Sorteo inicial:</strong> lancemos a la vez con suavidad; esta mesa no perdona las brusquedades.',
     player_start: '<strong>Tu turno:</strong> desliza con delicadeza, querido, que este tablero vuela.',
     ai_start: 'Abro yo la ronda. Un gesto leve bastará.',
-    tie: 'Distancia idéntica al milímetro: <strong>alternamos el turno</strong>.',
+    tie: 'Difícil decidir cuál está más próxima; ante la duda, <strong>alternamos el turno</strong>.',
     player_empty: 'Te has quedado sin fichas… <strong>permíteme clausurar la ronda</strong>.',
     ai_empty: 'He agotado mis fichas… <strong>la mesa es toda tuya</strong>, veamos tu compostura.',
     ai_throw: 'Con suavidad y temple… allá va.',
@@ -441,7 +442,7 @@ const RIVAL_CALLOUTS = {
     draw_start: '<strong>¡Sorteo inicial!</strong> ¡Tira ya hacia el boliche a la vez que yo, qué emoción!',
     player_start: '<strong>¡Tu turno!</strong> ¡Vamos a ver ese pulso!',
     ai_start: '¡Empiezo yo! ¡Sin pensar demasiado, puro instinto!',
-    tie: '¡Empate exacto! ¡<strong>Cambia el turno</strong>, esto está que arde!',
+    tie: '¡Están pegadas a la misma distancia! Como hay dudas, <strong>cambia el turno</strong>.',
     player_empty: '¡Sin fichas! <strong>Me toca rematar</strong>, ¡voy a por todas!',
     ai_empty: '¡Me quedé sin fichas! <strong>Todo tuyo</strong>, ¡qué nervios!',
     ai_throw: '¡Allá voy! ¡Fuerza justa y ángulo directo!',
@@ -456,176 +457,48 @@ const RIVAL_CALLOUTS = {
   },
 };
 
+function setPortraitEmotion(el, emotion = 'reposo', autoResetMs = 0, fallbackEmo = 'reposo') {
+  if (!el) return;
+  if (!el.classList.contains('portrait-box')) el.classList.add('portrait-box');
+  for (const cls of [...el.classList]) {
+    if (cls.startsWith('emo-')) el.classList.remove(cls);
+  }
+  el.classList.add(`emo-${emotion}`);
+  if (el._emoTimer) {
+    clearTimeout(el._emoTimer);
+    el._emoTimer = null;
+  }
+  if (autoResetMs > 0 && emotion !== fallbackEmo) {
+    el._emoTimer = setTimeout(() => {
+      el._emoTimer = null;
+      setPortraitEmotion(el, fallbackEmo, 0);
+    }, autoResetMs);
+  }
+}
+
+function getCalloutEmotion(key, rId) {
+  if (key === 'ai_empty') return rId === 'girasol' ? 'triste' : 'nervioso';
+  if (key === 'ai_out_self') return rId === 'noupinet' ? 'enfadado' : 'triste';
+  if (key === 'player_out_rival' || key === 'player_out_self' || key === 'boliche_player_out') return 'burlon';
+  if (key === 'ai_out_rival' || key === 'boliche_ai_out') return 'sorprendido';
+  if (key === 'ai_draw_cedes') return 'guino';
+  if (key === 'ai_draw_starts') return 'alegre';
+  if (key === 'tie') return 'pensativo';
+  if (key === 'ai_throw') return 'hablar';
+  return 'hablar';
+}
+
 function rivalCallout(key, fallback) {
-  const dict = RIVAL_CALLOUTS[getRivalBarId()];
+  const rId = getRivalBarId();
+  const dict = RIVAL_CALLOUTS[rId];
+  if (rivalToastAvatar && !inAdvancedTutorial && !tutorialStep) {
+    setPortraitEmotion(rivalToastAvatar, getCalloutEmotion(key, rId), 2400, 'reposo');
+  }
   return (dict && dict[key]) || fallback;
 }
 
 function getRivalPortraitSVG(size = 92, barId = currentBar) {
-  if (barId === 'noupinet') {
-    // Sercongo: slightly more oval wider face, side-parted curly hair, bigger Wayfarer glasses, higher eyes, longer nose, full mustache+goatee ring
-    return `<svg viewBox="0 0 100 100" width="${size}" height="${size}" xmlns="http://www.w3.org/2000/svg">
-      <path d="M10 98 Q18 76 50 76 Q82 76 90 98 Z" fill="#1e2226"/>
-      <ellipse cx="25" cy="49" rx="4" ry="6.4" fill="#dba27b"/>
-      <ellipse cx="75" cy="49" rx="4" ry="6.4" fill="#dba27b"/>
-      <!-- Hair back cap so no background gap appears between hair and forehead -->
-      <path d="M25.5 40 C24.5 18 32 9 45 8 C56 6.5 67 9.5 73 16.5 C75.5 23 75.8 31 74.5 40 Z" fill="#2c2a29"/>
-      <!-- Squarer face shape with straighter cheeks and broader jaw -->
-      <path d="M26 37 C26 24 31 21 50 21 C69 21 74 24 74 37 L74 58 C74 71 67 76 50 76 C33 76 26 71 26 58 Z" fill="#e5b38d"/>
-      <!-- Curly salt-and-pepper hair combed to one side (higher forehead) -->
-      <path d="M25.5 39 C24.5 18 32 9 45 8 C56 6.5 67 9.5 73 16.5 C75.5 23 75.8 31 74.5 39 C72.5 28.5 66 23.5 50 23.5 C34 23.5 27.5 28.5 25.5 39 Z" fill="#2c2a29"/>
-      <path d="M40 13.5 Q54 8.5 68 16.5" fill="none" stroke="#9b9895" stroke-width="2.6" stroke-linecap="round"/>
-      <!-- Thick eyebrows -->
-      <g class="speaker-brows">
-        <path d="M30 37.5 Q39 33.5 47 36.5" fill="none" stroke="#221e1c" stroke-width="3.6" stroke-linecap="round"/>
-        <path d="M53 36.5 Q61 33.5 70 37.5" fill="none" stroke="#221e1c" stroke-width="3.6" stroke-linecap="round"/>
-      </g>
-      <!-- Eyes slightly higher, subtle exotropia -->
-      <g class="speaker-eyes">
-        <ellipse cx="38.8" cy="44.5" rx="4.5" ry="3.4" fill="#ffffff"/>
-        <ellipse cx="61.2" cy="44.5" rx="4.5" ry="3.4" fill="#ffffff"/>
-        <circle cx="38.3" cy="44.5" r="2.0" fill="#25211e"/>
-        <circle cx="61.7" cy="44.5" r="2.0" fill="#25211e"/>
-      </g>
-      <!-- Bigger thick Wayfarer glasses -->
-      <path d="M26.5 39.5 Q37.5 37 48.2 40.5 L46 51.5 Q37 54 28.5 50.5 Z" fill="none" stroke="#111316" stroke-width="3.2" stroke-linejoin="round"/>
-      <path d="M51.8 40.5 Q62.5 37 73.5 39.5 L71.5 50.5 Q63 54 54 51.5 Z" fill="none" stroke="#111316" stroke-width="3.2" stroke-linejoin="round"/>
-      <line x1="47.5" y1="42" x2="52.5" y2="42" stroke="#111316" stroke-width="3.0"/>
-      <!-- Shorter jawline beard + lower, longer goatee (perilla) extending past the beard -->
-      <path d="M26 51 L26 59 C26 71.5 33 76 50 76 C67 76 74 71.5 74 59 L74 51 Q64 60 50 60 Q36 60 26 51 Z" fill="#3c3734"/>
-      <path d="M36 58 Q43 56 50 57 Q57 56 64 58 Q66.5 71 61 81 Q55.5 85.5 50 85.5 Q44.5 85.5 39 81 Q33.5 71 36 58 Z" fill="#2d2926"/>
-      <ellipse cx="50" cy="69.5" rx="7.6" ry="5.2" fill="#e5b38d"/>
-      <path d="M39 76 Q50 85 61 76 Q56 83 50 84 Q44 83 39 76 Z" fill="#8b8681" opacity="0.72"/>
-      <!-- Longer nose -->
-      <path d="M50 43.5 L55.5 56 Q50 58.5 44.5 56 Z" fill="#d48d6d" stroke-linejoin="round"/>
-      <!-- Animated mouth inside goatee circle -->
-      <ellipse class="speaker-mouth" cx="50" cy="68.5" rx="5.5" ry="3.0" fill="#221714"/>
-    </svg>`;
-  }
-  if (barId === 'bendito') {
-    // Valeria "La Marquesa": sleek dark-chestnut asymmetrical bob, pearl-and-gold earrings, tailored blazer over burgundy silk V-neck, winged eyeliner, crimson lips
-    return `<svg viewBox="0 0 100 100" width="${size}" height="${size}" xmlns="http://www.w3.org/2000/svg">
-      <!-- Sleek bob hair back volume -->
-      <path d="M23 36 C21 16 33 8 50 8 C68 8 79 17 78 39 C78 57 75 71 68 77 L31 77 C25 71 23 55 23 36 Z" fill="#231613"/>
-      <!-- Graceful neck & silk blouse + tailored blazer lapels -->
-      <path d="M43.5 69 L56.5 69 L58 84 L42 84 Z" fill="#e5b694"/>
-      <path d="M14 98 Q22 78 43 77 L50 91 L57 77 Q78 78 86 98 Z" fill="#18151a"/>
-      <path d="M42.5 77 L50 92 L57.5 77 Q50 80 42.5 77 Z" fill="#6e1b2e"/>
-      <path d="M36 78 L47 94 L42.5 77 Z" fill="#28232b"/>
-      <path d="M64 78 L53 94 L57.5 77 Z" fill="#28232b"/>
-      <!-- Delicate gold pendant necklace -->
-      <path d="M43.5 77.5 Q50 84.5 56.5 77.5" fill="none" stroke="#e5c16c" stroke-width="1.1"/>
-      <circle cx="50" cy="83.2" r="1.5" fill="#f3d689"/>
-      <!-- Ears & pearl-gold drop earrings -->
-      <ellipse cx="29" cy="48.5" rx="3.2" ry="5.4" fill="#e2ae8a"/>
-      <ellipse cx="71" cy="48.5" rx="3.2" ry="5.4" fill="#e2ae8a"/>
-      <circle cx="28.6" cy="53.6" r="1.3" fill="#e5c16c"/>
-      <circle cx="28.6" cy="57.2" r="2.2" fill="#f6f0e4"/>
-      <circle cx="71.4" cy="53.6" r="1.3" fill="#e5c16c"/>
-      <circle cx="71.4" cy="57.2" r="2.2" fill="#f6f0e4"/>
-      <!-- Sculpted feminine oval face with tapered chin -->
-      <path d="M30 42 C30 23 36 18 50 18 C64 18 70 23 70 42 C70 57.5 61 71.5 50 73.5 C39 71.5 30 57.5 30 42 Z" fill="#ecc09d"/>
-      <!-- Subtle cheekbone blush -->
-      <ellipse cx="36.5" cy="52.5" rx="4.6" ry="2.5" fill="#d98774" opacity="0.32"/>
-      <ellipse cx="63.5" cy="52.5" rx="4.6" ry="2.5" fill="#d98774" opacity="0.32"/>
-      <!-- Side-parted glossy sweeping bob hair -->
-      <path d="M26.5 44 C25.5 20 35 10 52 10 C67 10 75.5 19 74 43 C71.5 28 65.5 21.5 57.5 19.5 C47.5 26 35.5 30.5 26.5 44 Z" fill="#2b1b17"/>
-      <path d="M68 24 C73.5 36 74 55 68.5 72 C73.5 67 76.5 55 76 39 Z" fill="#1d120f"/>
-      <path d="M35 18 Q48 11.5 61 16.5" fill="none" stroke="#593930" stroke-width="2.2" stroke-linecap="round"/>
-      <!-- Poised finely arched eyebrows -->
-      <g class="speaker-brows">
-        <path d="M33 35.5 Q39.5 31.5 46 34.5" fill="none" stroke="#261714" stroke-width="2.2" stroke-linecap="round"/>
-        <path d="M54 34.5 Q60.5 31.5 67 35.5" fill="none" stroke="#261714" stroke-width="2.2" stroke-linecap="round"/>
-      </g>
-      <!-- Almond eyes with winged cat-eye liner -->
-      <g class="speaker-eyes">
-        <ellipse cx="39.5" cy="42.5" rx="4.4" ry="3.2" fill="#ffffff"/>
-        <ellipse cx="60.5" cy="42.5" rx="4.4" ry="3.2" fill="#ffffff"/>
-        <circle cx="39.8" cy="42.5" r="2.1" fill="#2c1d16"/>
-        <circle cx="60.2" cy="42.5" r="2.1" fill="#2c1d16"/>
-        <circle cx="40.6" cy="41.7" r="0.7" fill="#ffffff"/>
-        <circle cx="61.0" cy="41.7" r="0.7" fill="#ffffff"/>
-        <path d="M33.2 41.2 Q39.5 37.8 44.5 41.8" fill="none" stroke="#16100e" stroke-width="1.9" stroke-linecap="round"/>
-        <path d="M55.5 41.8 Q60.5 37.8 66.8 41.2" fill="none" stroke="#16100e" stroke-width="1.9" stroke-linecap="round"/>
-      </g>
-      <!-- Refined slender nose -->
-      <path d="M50 42.5 L53 53.8 Q50 55.4 47 53.8 Z" fill="#daa07f" stroke-linejoin="round"/>
-      <!-- Beauty mark & crimson-berry lipstick framing animated mouth -->
-      <circle cx="60.5" cy="58.5" r="0.85" fill="#3a231d"/>
-      <path d="M43.8 62.6 Q47 60.2 50 61.6 Q53 60.2 56.2 62.6 Q53 66.4 50 66.4 Q47 66.4 43.8 62.6 Z" fill="#982235"/>
-      <ellipse class="speaker-mouth" cx="50" cy="63.1" rx="3.9" ry="1.6" fill="#2b0f15"/>
-    </svg>`;
-  }
-  if (barId === 'raco') {
-    // Curtis "El Cultureta": bald shaved head, big dark Ray-Ban Wayfarer glasses, long thick scruffy salt-and-pepper beard
-    return `<svg viewBox="0 0 100 100" width="${size}" height="${size}" xmlns="http://www.w3.org/2000/svg">
-      <path d="M16 98 Q24 78 50 78 Q76 78 84 98 Z" fill="#23272c"/>
-      <ellipse cx="28.5" cy="46" rx="3.8" ry="6.4" fill="#dba47e"/>
-      <ellipse cx="71.5" cy="46" rx="3.8" ry="6.4" fill="#dba47e"/>
-      <ellipse cx="28.8" cy="46.5" rx="1.8" ry="3.2" fill="#c78c68"/>
-      <ellipse cx="71.2" cy="46.5" rx="1.8" ry="3.2" fill="#c78c68"/>
-      <!-- Bald shaved head with clear sunny shine -->
-      <path d="M29 44 C29 20 36 14 50 14 C64 14 71 20 71 44 C71 62 62 72 50 72 C38 72 29 62 29 44 Z" fill="#e6b690"/>
-      <ellipse cx="42" cy="22" rx="9" ry="4.2" fill="#fff0e2" opacity="0.72" transform="rotate(-14 42 22)"/>
-      <ellipse cx="40.5" cy="21" rx="4.2" ry="1.8" fill="#ffffff" opacity="0.6" transform="rotate(-14 40.5 21)"/>
-      <!-- Eyebrows -->
-      <g class="speaker-brows">
-        <path d="M32 33 Q39 30 46 33" fill="none" stroke="#3a3532" stroke-width="2.8" stroke-linecap="round"/>
-        <path d="M54 33 Q61 30 68 33" fill="none" stroke="#3a3532" stroke-width="2.8" stroke-linecap="round"/>
-      </g>
-      <!-- Eyes -->
-      <g class="speaker-eyes">
-        <ellipse cx="39" cy="41" rx="4.2" ry="3.5" fill="#ffffff"/>
-        <ellipse cx="61" cy="41" rx="4.2" ry="3.5" fill="#ffffff"/>
-        <circle cx="39" cy="41" r="2.1" fill="#1b1816"/>
-        <circle cx="61" cy="41" r="2.1" fill="#1b1816"/>
-      </g>
-      <!-- Large thick Ray-Ban Wayfarer frames -->
-      <path d="M29 36 Q39 34 48 37 L46 47 Q38 49 31 46 Z" fill="none" stroke="#111316" stroke-width="3.2" stroke-linejoin="round"/>
-      <path d="M52 37 Q61 34 71 36 L69 46 Q62 49 54 47 Z" fill="none" stroke="#111316" stroke-width="3.2" stroke-linejoin="round"/>
-      <line x1="47.5" y1="38.5" x2="52.5" y2="38.5" stroke="#111316" stroke-width="3.0"/>
-      <!-- Nose -->
-      <path d="M50 40 L54.5 52 Q50 54 45.5 52 Z" fill="#d99a74" stroke-linejoin="round"/>
-      <!-- Thick, long, scruffy salt-and-pepper beard (natural grey-white) -->
-      <path d="M27 47 L26 66 L29 84 L38 89 L50 88 L62 89 L71 84 L74 66 L73 47 Q64 56 50 56 Q36 56 27 47 Z" fill="#68645f"/>
-      <path d="M29 52 L28 67 L31 83 L39 88 L50 87 L61 88 L69 83 L72 67 L71 52 Q62 59 50 59 Q38 59 29 52 Z" fill="#b4b1ac" opacity="0.82"/>
-      <path d="M35 64 L38 82 L50 85 L62 82 L65 64 Q50 69 35 64 Z" fill="#d3d1cd" opacity="0.72"/>
-      <!-- Darker mustache accent -->
-      <path d="M36 55 Q43 52 50 55 Q57 52 64 55 Q57 59 50 57 Q43 59 36 55 Z" fill="#5e5a56" opacity="0.65"/>
-      <!-- Animated mouth -->
-      <ellipse class="speaker-mouth" cx="50" cy="61" rx="5.5" ry="3.4" fill="#211715"/>
-    </svg>`;
-  }
-  // Default: Nico "Chicocalla"
-  return `<svg viewBox="0 0 100 100" width="${size}" height="${size}" xmlns="http://www.w3.org/2000/svg">
-    <path d="M18 98 Q24 76 50 76 Q76 76 82 98 Z" fill="#2d3237"/>
-    <ellipse cx="29" cy="50" rx="3.8" ry="6.6" fill="#dba47e"/>
-    <ellipse cx="71" cy="50" rx="3.8" ry="6.6" fill="#dba47e"/>
-    <ellipse cx="29.3" cy="50.5" rx="1.8" ry="3.4" fill="#c78c68"/>
-    <ellipse cx="70.7" cy="50.5" rx="1.8" ry="3.4" fill="#c78c68"/>
-    <path d="M29.5 48 C29.5 28 33.5 21 50 21 C66.5 21 70.5 28 70.5 48 C70.5 67 62 77 50 77 C38 77 29.5 67 29.5 48 Z" fill="#e8bc96"/>
-    <path d="M29 40 C27.5 23 32 13 42 12 C49 8 58 10 64 13 C71 17 72.5 26 71 40 C69 27 64 22 50 22 C36 22 31 27 29 40 Z" fill="#1d1a19"/>
-    <path d="M36 15 Q48 7 63 14 Q55 12 45 14 Z" fill="#2b2725"/>
-    <g class="speaker-brows">
-      <path d="M30 36 Q39 30 47 32" fill="none" stroke="#241e1a" stroke-width="3.8" stroke-linecap="round"/>
-      <path d="M53 32 Q61 30 70 36" fill="none" stroke="#241e1a" stroke-width="3.8" stroke-linecap="round"/>
-    </g>
-    <g class="speaker-eyes">
-      <ellipse cx="39.5" cy="43" rx="4.4" ry="3.8" fill="#ffffff"/>
-      <ellipse cx="60.5" cy="43" rx="4.4" ry="3.8" fill="#ffffff"/>
-      <circle cx="39.5" cy="43" r="2.2" fill="#1b1816"/>
-      <circle cx="60.5" cy="43" r="2.2" fill="#1b1816"/>
-    </g>
-    <rect x="32" y="38" width="15" height="10.5" rx="3" fill="none" stroke="#15171a" stroke-width="2.6"/>
-    <rect x="53" y="38" width="15" height="10.5" rx="3" fill="none" stroke="#15171a" stroke-width="2.6"/>
-    <line x1="47" y1="42.5" x2="53" y2="42.5" stroke="#15171a" stroke-width="2.4"/>
-    <path d="M29.5 51 Q31.5 78 50 80 Q68.5 78 70.5 51 Q62 60 50 60 Q38 60 29.5 51 Z" fill="#48423e"/>
-    <path d="M37.5 58 Q50 54.5 62.5 58 Q64.5 68.5 59.5 76 Q55 79.5 50 79.5 Q45 79.5 40.5 76 Q35.5 68.5 37.5 58 Z" fill="#35302d"/>
-    <ellipse cx="50" cy="65.5" rx="6.5" ry="4.2" fill="#e8bc96"/>
-    <path d="M41 72 Q50 79 59 72 Q54.5 77 50 77 Q45.5 77 41 72 Z" fill="#8e8984" opacity="0.85"/>
-    <path d="M50 42 L56.5 55 Q50 57.5 43.5 55 Z" fill="#d68b6c" stroke="#c3795b" stroke-width="0.6" stroke-linejoin="round"/>
-    <ellipse class="speaker-mouth" cx="50" cy="65" rx="5.4" ry="3.2" fill="#231815"/>
-  </svg>`;
+  return portraitSVG(size, barId);
 }
 
 function exitAdvancedTutorialState() {
@@ -654,11 +527,13 @@ function getAdvShortPrompt(stepCfg) {
   return parts[parts.length - 1].trim();
 }
 
-function setAdvDockedBubbleText(html) {
+function setAdvDockedBubbleText(html, emotion = 'hablar') {
   if (!tutorialText) return;
   tutorialText.innerHTML = html;
+  const speaker = document.getElementById('tutorial-speaker');
   if (tutorialTopWrap && tutorialTopWrap.classList.contains('is-adv-docked')) {
     tutorialTopWrap.classList.add('is-speaking');
+    setPortraitEmotion(speaker, emotion, 1900, 'reposo');
     if (advSpeakTimer) clearTimeout(advSpeakTimer);
     advSpeakTimer = setTimeout(() => {
       advSpeakTimer = null;
@@ -720,6 +595,21 @@ function showRivalComment(eventKey) {
   const pool = RIVAL_QUIPS[rId] && RIVAL_QUIPS[rId][eventKey];
   if (!barInfo || !pool || !pool.length) return;
   const text = pool[Math.floor(Math.random() * pool.length)];
+  const emo =
+    eventKey === 'round_win_ai'
+      ? 'celebrar'
+      : eventKey === 'ai_good'
+        ? 'alegre'
+        : eventKey === 'round_tie'
+          ? 'pensativo'
+          : eventKey === 'boliche_out'
+            ? 'sorprendido'
+            : rId === 'noupinet'
+              ? 'enfadado'
+              : rId === 'girasol'
+                ? 'triste'
+                : 'sorprendido';
+  setPortraitEmotion(rivalToastAvatar, emo, 3000, 'reposo');
   setRivalMessage(text, true);
 }
 
@@ -1029,13 +919,18 @@ function passToNextDay(barId) {
 
   if (titleEl) titleEl.textContent = `☀️ Día ${storyProgress.day} en San Gabriel`;
   if (subEl) subEl.textContent = `+${formatEur(DAILY_INCOME)} en tu cartera (Saldo: ${formatEur(storyProgress.wallet)})`;
-  if (avatarEl) avatarEl.innerHTML = getRivalPortraitSVG(84, quip.barId);
+  if (avatarEl) {
+    avatarEl.innerHTML = getRivalPortraitSVG(84, quip.barId);
+    const restEmo = quip.barId === 'bendito' ? 'guino' : 'alegre';
+    setPortraitEmotion(avatarEl, 'hablar', 2200, restEmo);
+  }
   if (msgEl) msgEl.innerHTML = quip.text;
 
   overlay.classList.add('open');
 
+  const btnContinue = document.getElementById('btn-day-continue');
   const finish = () => {
-    overlay.removeEventListener('click', finish);
+    if (btnContinue) btnContinue.removeEventListener('click', finish);
     refreshStoryUI();
     selectMapBar(barId);
     if (cartaModal.classList.contains('open')) openCartaForBar(barId);
@@ -1045,8 +940,13 @@ function passToNextDay(barId) {
     }, 460);
   };
 
-  overlay.addEventListener('click', finish);
-  setTimeout(finish, 2100);
+  // Wait for explicit user confirmation before returning to the map
+  if (btnContinue) {
+    btnContinue.addEventListener('click', finish);
+    setTimeout(() => btnContinue.focus(), 50);
+  } else {
+    overlay.addEventListener('click', finish, { once: true });
+  }
 }
 
   if (!anyAffordable) {
@@ -1664,9 +1564,9 @@ function makeWoodTexture(baseColor, grainColor, alpha = 0.24) {
    TABLE & ENVIRONMENT MESHES
    ========================================================= */
 const BAR_CONFIGS = {
-  girasol: { size: 10.0, friction: 0.904, round: false, label: '🌻 El Girasol' },
+  girasol: { size: 10.0, friction: 0.897, round: false, label: '🌻 El Girasol' },
   raco: { size: 9.2, friction: 0.895, round: false, label: '🍺 El Racó' },
-  bendito: { size: 9.75, friction: 0.922, round: false, label: '🍷 El Bendito' },
+  bendito: { size: 9.75, friction: 0.905, round: false, label: '🍷 El Bendito' },
   noupinet: { size: 10.6, friction: 0.858, round: true, label: '🐙 El Nou Pinet' },
   stone: { size: 10.8, friction: 0.896, round: false, label: '🪨 Terraza Piedra' },
   metal: { size: 9.2, friction: 0.914, round: false, label: '🪩 Aluminio de Bar' },
@@ -2649,7 +2549,22 @@ scene.add(aimGroup);
    GAME STATE & PHYSICS
    ========================================================= */
 let FRICTION = 0.895;
-const MIN_SPEED = 0.006;
+const MIN_SPEED = 0.0005;
+
+function getDryDecel(friction = FRICTION) {
+  return 0.25 * (1 - friction);
+}
+
+function speedForDistance(dist, friction = FRICTION, speedScale = 1) {
+  const decel = getDryDecel(friction);
+  return Math.sqrt(Math.max(0, 2 * decel * Math.max(0, dist))) * speedScale;
+}
+
+function predictSlideDistance(speed, friction = FRICTION) {
+  const decel = getDryDecel(friction);
+  if (decel <= 0) return 0;
+  return (speed * speed) / (2 * decel);
+}
 
 let discs = [];
 let reserve = { player: 6, ai: 6 };
@@ -2734,6 +2649,78 @@ function clearReveal3D() {
   }
   for (const m of revealMeshes) scene.remove(m);
   revealMeshes = [];
+}
+
+let tieGuideMeshes = [];
+let tieGuideRings = [];
+
+function clearTieGuide3D() {
+  for (const m of tieGuideMeshes) {
+    scene.remove(m);
+    if (m.geometry) m.geometry.dispose();
+    if (m.material) m.material.dispose();
+  }
+  tieGuideMeshes = [];
+  tieGuideRings = [];
+}
+
+function showTieGuide3D(boliche, pDisc, aDisc) {
+  clearTieGuide3D();
+  if (!boliche || !pDisc || !aDisc) return;
+
+  const pairs = [
+    { disc: pDisc, color: 0xf4c542 },
+    { disc: aDisc, color: 0x5bc0ff },
+  ];
+
+  for (const { disc, color } of pairs) {
+    const ringGeo = new THREE.RingGeometry(DISC_R + 0.05, DISC_R + 0.13, 40);
+    ringGeo.rotateX(-Math.PI / 2);
+    const ringMat = new THREE.MeshBasicMaterial({
+      color,
+      transparent: true,
+      opacity: 0.9,
+      depthWrite: false,
+    });
+    const ring = new THREE.Mesh(ringGeo, ringMat);
+    ring.position.set(disc.x, 0.016, disc.z);
+    ring.renderOrder = 6;
+    scene.add(ring);
+    tieGuideMeshes.push(ring);
+    tieGuideRings.push(ring);
+
+    const dx = disc.x - boliche.x;
+    const dz = disc.z - boliche.z;
+    const totalDist = Math.hypot(dx, dz);
+    if (totalDist > 0.05) {
+      const ux = dx / totalDist;
+      const uz = dz / totalDist;
+      const dashLen = 0.14;
+      const gapLen = 0.11;
+      const startOffset = BOLICHE_R + 0.04;
+      const endOffset = Math.max(startOffset, totalDist - DISC_R - 0.04);
+      for (let d = startOffset; d < endOffset; d += dashLen + gapLen) {
+        const segLen = Math.min(dashLen, endOffset - d);
+        if (segLen <= 0.02) break;
+        const segGeo = new THREE.PlaneGeometry(0.045, segLen);
+        segGeo.rotateX(-Math.PI / 2);
+        const segMat = new THREE.MeshBasicMaterial({
+          color,
+          transparent: true,
+          opacity: 0.85,
+          depthWrite: false,
+        });
+        const seg = new THREE.Mesh(segGeo, segMat);
+        const mid = d + segLen / 2;
+        seg.position.set(boliche.x + ux * mid, 0.015, boliche.z + uz * mid);
+        seg.rotation.y = Math.atan2(-ux, -uz);
+        seg.renderOrder = 5;
+        scene.add(seg);
+        tieGuideMeshes.push(seg);
+        tieGuideRings.push(seg);
+      }
+    }
+  }
 }
 
 let wetRings = [];
@@ -2941,6 +2928,7 @@ function clearDiscs() {
   discSpawnAnim = null;
   aimGroup.visible = false;
   clearReveal3D();
+  clearTieGuide3D();
   for (const f of fallingDiscs) scene.remove(f.mesh);
   fallingDiscs = [];
   for (const m of fallenFloorMeshes) scene.remove(m);
@@ -3312,13 +3300,40 @@ function determineNextTurn() {
   const pDiscs = discs.filter((d) => d.type === 'player');
   const aDiscs = discs.filter((d) => d.type === 'ai');
 
-  const bestP = pDiscs.length ? Math.min(...pDiscs.map((d) => distToBoliche(d, boliche))) : Infinity;
-  const bestA = aDiscs.length ? Math.min(...aDiscs.map((d) => distToBoliche(d, boliche))) : Infinity;
+  let bestPDisc = null;
+  let bestP = Infinity;
+  for (const d of pDiscs) {
+    const dist = distToBoliche(d, boliche);
+    if (dist < bestP) {
+      bestP = dist;
+      bestPDisc = d;
+    }
+  }
+  let bestADisc = null;
+  let bestA = Infinity;
+  for (const d of aDiscs) {
+    const dist = distToBoliche(d, boliche);
+    if (dist < bestA) {
+      bestA = dist;
+      bestADisc = d;
+    }
+  }
 
+  clearTieGuide3D();
   if (Math.abs(bestP - bestA) < 0.03) {
     turn = lastShooter === 'player' ? 'ai' : 'player';
     spawnShooterDisc();
-    updateHUD(rivalCallout('tie', 'Empate de distancia: cambio de turno.'));
+    showTieGuide3D(boliche, bestPDisc, bestADisc);
+    const tieMsg = rivalCallout(
+      'tie',
+      '¡Están a la misma distancia! Como hay dudas de cuál está más cerca, <strong>cambia el turno</strong>.'
+    );
+    updateHUD(tieMsg);
+    if (rivalToast && !tutorialStep && !inAdvancedTutorial) {
+      rivalToast.classList.remove('minimized', 'has-unread');
+      setRivalMessage(tieMsg, true);
+      if (rivalToastAvatar) setPortraitEmotion(rivalToastAvatar, 'pensativo', 2800, 'reposo');
+    }
   } else if (bestP > bestA) {
     turn = 'player';
     spawnShooterDisc();
@@ -3338,6 +3353,7 @@ function finishRoundByScoring() {
   }
   closestRingMesh.visible = false;
   clearReveal3D();
+  clearTieGuide3D();
 
   const boliche = discs.find((d) => d.type === 'boliche');
   const pItems = discs
@@ -3481,10 +3497,22 @@ function finishRoundByScoring() {
                 ? `<strong>${finalMsg}</strong><br>¡Oye, pues he puntuado! Seguro que en la siguiente me remontas diez seguidos.`
                 : `<strong>${finalMsg}</strong><br>La geometría de la mesa dicta sentencia.`
               : `<strong>${finalMsg}</strong><br>Tablas absolutas en esta ronda.`;
+        const playerWonRound = pItems.length && (!aItems.length || pItems[0].dist < aItems[0].dist);
+        const aiWonRound = aItems.length && (!pItems.length || aItems[0].dist < pItems[0].dist);
+        const roundEmo = playerWonRound
+          ? currentBar === 'noupinet'
+            ? 'enfadado'
+            : currentBar === 'girasol'
+              ? 'triste'
+              : 'sorprendido'
+          : aiWonRound
+            ? 'celebrar'
+            : 'pensativo';
         showRivalDialog({
           badge: `💬 ${getRivalName()}`,
           title: 'Fin de ronda',
           html: roundSpeech,
+          emotion: roundEmo,
           buttons: [
             {
               label: 'Siguiente ronda',
@@ -3509,7 +3537,7 @@ function simulateSercongoCandidate(endRatio, targetX, targetZ, speedScale) {
   const dx = targetX - start.x;
   const dz = targetZ - start.z;
   const dist = Math.hypot(dx, dz) || 1;
-  const v0 = dist * (1 - FRICTION) * speedScale;
+  const v0 = speedForDistance(dist, FRICTION, speedScale);
 
   const sim = discs.map((d) => ({
     x: d.x,
@@ -3535,7 +3563,7 @@ function simulateSercongoCandidate(endRatio, targetX, targetZ, speedScale) {
   };
   sim.push(shooter);
 
-  const subFriction = Math.pow(FRICTION, 0.5);
+  const dryDecel = getDryDecel(FRICTION);
   for (let step = 0; step < 90; step++) {
     let moving = false;
     for (let s = 0; s < 2; s++) {
@@ -3543,9 +3571,14 @@ function simulateSercongoCandidate(endRatio, targetX, targetZ, speedScale) {
         if (!d.alive) continue;
         d.x += d.vx * 0.5;
         d.z += d.vz * 0.5;
-        d.vx *= subFriction;
-        d.vz *= subFriction;
-        if (Math.hypot(d.vx, d.vz) > 0.008) moving = true;
+        const spd = Math.hypot(d.vx, d.vz);
+        if (spd > 0) {
+          const newSpd = Math.max(0, spd - dryDecel * 0.5);
+          const sc = newSpd / spd;
+          d.vx *= sc;
+          d.vz *= sc;
+          if (newSpd > 0.002) moving = true;
+        }
         const off = isRoundTable ? Math.hypot(d.x, d.z) > HALF : Math.abs(d.x) > HALF || Math.abs(d.z) > HALF;
         if (off) {
           d.alive = false;
@@ -3621,7 +3654,7 @@ function chooseSercongoShot(boliche, pDiscs, closestPlayer, aiCfg) {
       .sort((a, b) => distToBoliche(a, boliche) - distToBoliche(b, boliche))
       .slice(0, 2);
     const cutOffsets = [0, -0.35 * DISC_R, 0.35 * DISC_R, -0.6 * DISC_R, 0.6 * DISC_R];
-    const speeds = [1.35, 1.62];
+    const speeds = [1.16, 1.28];
 
     let bestPlan = null;
     for (const targetP of sortedP) {
@@ -3710,7 +3743,46 @@ function beginAIPrep(startRatio = findSafeLaunchRatio('ai', 0)) {
     const knockErr = aiCfg.spread * 0.45;
     targetX = closestPlayer.x + (Math.random() - 0.5) * knockErr;
     targetZ = closestPlayer.z + (Math.random() - 0.5) * knockErr;
-    speedScale = 1.18 + (Math.random() - 0.5) * (aiCfg.speedJitter * 0.6);
+    speedScale = 1.09 + (Math.random() - 0.5) * (aiCfg.speedJitter * 0.6);
+  }
+
+  // Occasionally reposition AI's own drink along its throw edge if it blocks the shooting line
+  if (obstacleEnabled && !tutorialStep && !inAdvancedTutorial) {
+    const launch = getLaunchCoords('ai', endRatio);
+    const ldx = targetX - launch.x;
+    const ldz = targetZ - launch.z;
+    const lLenSq = ldx * ldx + ldz * ldz;
+    if (lLenSq > 0.01) {
+      const tProj = Math.max(0, Math.min(1, ((obstaclePos.x - launch.x) * ldx + (obstaclePos.z - launch.z) * ldz) / lLenSq));
+      const px = launch.x + tProj * ldx;
+      const pz = launch.z + tProj * ldz;
+      const distToLine = Math.hypot(obstaclePos.x - px, obstaclePos.z - pz);
+      if (distToLine < rivalObstacleR + DISC_R * 1.4 && Math.random() < 0.72) {
+        const edgeMax = HALF - rivalObstacleR - 0.18;
+        const candidates = [-0.82, -0.55, 0.55, 0.82].sort(() => Math.random() - 0.5);
+        for (const c of candidates) {
+          let nx = c * edgeMax;
+          let nz = -edgeMax;
+          if (isRoundTable) {
+            const ang = -Math.PI / 2 + c * 1.15;
+            nx = Math.cos(ang) * edgeMax;
+            nz = Math.sin(ang) * edgeMax;
+          }
+          const clearLine = Math.hypot(nx - px, nz - pz) > rivalObstacleR + DISC_R * 1.7;
+          const clearDiscs = !discs.some((d) => Math.hypot(nx - d.x, nz - d.z) < rivalObstacleR + d.r + 0.12);
+          if (clearLine && clearDiscs) {
+            obstaclePos.x = nx;
+            obstaclePos.z = nz;
+            coffeeGroup.position.set(nx, 0, nz);
+            if (activeStoryStake && isColdDrink(RIVAL_DRINKS[getRivalBarId()])) {
+              const rItem = RIVAL_DRINKS[getRivalBarId()];
+              spawnWetRing(nx, nz, rivalObstacleR, 0, 'growing', isCoffeeRingDrink(rItem) ? 'coffee' : 'water');
+            }
+            break;
+          }
+        }
+      }
+    }
   }
 
   endRatio = clampLaunchRatioStep('ai', startRatio, endRatio);
@@ -3721,6 +3793,9 @@ function beginAIPrep(startRatio = findSafeLaunchRatio('ai', 0)) {
   const prepScale = aiCfg.prepScale || 1.0;
   const wobbleAmp = aiCfg.wobbleAmp || 0.12;
 
+  if (rivalToastAvatar && !inAdvancedTutorial && !tutorialStep) {
+    setPortraitEmotion(rivalToastAvatar, 'pensativo');
+  }
   aiPrep = {
     startTime: performance.now() + (discSpawnAnim ? discSpawnAnim.duration + 20 : 0),
     startRatio,
@@ -3819,7 +3894,9 @@ function launchPreparedAIShot(plan) {
   const dx = plan.targetX - activeDisc.x;
   const dz = plan.targetZ - activeDisc.z;
   const dist = Math.hypot(dx, dz);
-  const v0 = dist * (1 - FRICTION) * plan.speedScale;
+  const v0 = speedForDistance(dist, FRICTION, plan.speedScale);
+
+  clearTieGuide3D();
 
   activeDisc.vx = (dx / dist) * v0;
   activeDisc.vz = (dz / dist) * v0;
@@ -4118,7 +4195,7 @@ function resolveOutOfBounds() {
 
     if (outcome.passed) {
       updateHUD();
-      setAdvDockedBubbleText(outcome.message);
+      setAdvDockedBubbleText(outcome.message, 'celebrar');
       const nextIdx = idx + 1;
       if (nextIdx < advTutorialSteps.length) {
         tutorialStep = 0;
@@ -4160,7 +4237,7 @@ function resolveOutOfBounds() {
       }
     } else {
       setupAdvStepByIndex(idx, true);
-      setAdvDockedBubbleText(outcome.message);
+      setAdvDockedBubbleText(outcome.message, 'celebrar');
     }
     return;
   }
@@ -4249,7 +4326,7 @@ function stepPhysics() {
   if (!isMoving) return;
   const SUBSTEPS = 8;
   const dt = 1 / SUBSTEPS;
-  const subFriction = Math.pow(FRICTION, dt);
+  const dryDecel = getDryDecel(FRICTION);
   let anyMoving = false;
 
   for (let s = 0; s < SUBSTEPS; s++) {
@@ -4257,8 +4334,13 @@ function stepPhysics() {
     for (const d of discs) {
       d.x += d.vx * dt;
       d.z += d.vz * dt;
-      d.vx *= subFriction;
-      d.vz *= subFriction;
+      const spdBefore = Math.hypot(d.vx, d.vz);
+      if (spdBefore > 0) {
+        const newSpd = Math.max(0, spdBefore - dryDecel * dt);
+        const sc = newSpd / spdBefore;
+        d.vx *= sc;
+        d.vz *= sc;
+      }
 
       // On the uneven mosaic table, crossing tile seams deflects & brakes slightly and adds a micro-hop
       if (isRoundTable && mosaicHeightMap) {
@@ -4467,7 +4549,88 @@ let holdTimer = null;
 let orbitStart = null;
 let pinchStartDist = 0;
 let pinchStartZoom = 1;
+// Horizontal "move your chair" camera shift: controlled manually via bottom chair slider
+let camPanX = 0;
+let camPanTarget = 0;
+let classicCameraMode = false;
+let saved3DCam = { yaw: 0, pitch: 0.62, zoom: 1.0 };
+const camPanLook = new THREE.Vector3();
 let lastAimVec = { dx: 0, dz: 0, power: 0 };
+
+const btnCamMode = document.getElementById('btn-cam-mode');
+const chairPanTrack = document.getElementById('chair-pan-track');
+const chairPanKnob = document.getElementById('chair-pan-knob');
+
+function getChairPanMax() {
+  return Math.max(2.5, HALF * 0.85);
+}
+
+function syncChairKnobUI() {
+  if (!chairPanKnob || !chairPanTrack) return;
+  const maxPan = getChairPanMax();
+  const ratio = Math.max(-1, Math.min(1, camPanTarget / maxPan));
+  chairPanKnob.style.left = `${50 + ratio * 38}%`;
+  chairPanTrack.setAttribute('aria-valuenow', String(Math.round(ratio * 100)));
+}
+
+function setClassicCameraMode(enabled) {
+  classicCameraMode = Boolean(enabled);
+  document.body.classList.toggle('classic-cam-mode', classicCameraMode);
+  if (btnCamMode) {
+    btnCamMode.textContent = classicCameraMode ? '🔝 Clásico' : '🎥 3D';
+  }
+  if (classicCameraMode) {
+    saved3DCam = { yaw: camYaw, pitch: camPitch, zoom: camZoom };
+    camTravelTarget = { yaw: 0, pitch: 1.54, zoom: Math.max(0.85, Math.min(1.3, camZoom)) };
+    camPanTarget = 0;
+    syncChairKnobUI();
+  } else {
+    camTravelTarget = { ...saved3DCam };
+  }
+}
+
+if (btnCamMode) {
+  btnCamMode.addEventListener('click', () => {
+    setClassicCameraMode(!classicCameraMode);
+  });
+}
+
+if (chairPanTrack) {
+  let chairDragging = false;
+  const updateChairFromClientX = (clientX) => {
+    const rect = chairPanTrack.getBoundingClientRect();
+    if (!rect.width) return;
+    const norm = ((clientX - rect.left) / rect.width) * 2 - 1;
+    const clamped = Math.max(-1, Math.min(1, norm));
+    camPanTarget = clamped * getChairPanMax();
+    syncChairKnobUI();
+  };
+  chairPanTrack.addEventListener('pointerdown', (e) => {
+    e.stopPropagation();
+    chairDragging = true;
+    chairPanTrack.setPointerCapture(e.pointerId);
+    updateChairFromClientX(e.clientX);
+  });
+  chairPanTrack.addEventListener('pointermove', (e) => {
+    if (!chairDragging) return;
+    e.stopPropagation();
+    updateChairFromClientX(e.clientX);
+  });
+  const endChairDrag = (e) => {
+    if (!chairDragging) return;
+    chairDragging = false;
+    try {
+      chairPanTrack.releasePointerCapture(e.pointerId);
+    } catch (_) {}
+  };
+  chairPanTrack.addEventListener('pointerup', endChairDrag);
+  chairPanTrack.addEventListener('pointercancel', endChairDrag);
+  chairPanTrack.addEventListener('dblclick', (e) => {
+    e.stopPropagation();
+    camPanTarget = 0;
+    syncChairKnobUI();
+  });
+}
 
 function computeAimFromScreenDrag() {
   if (!dragStartPx || !dragCurrPx) return { dx: 0, dz: 0, power: 0 };
@@ -4485,7 +4648,7 @@ function computeAimFromScreenDrag() {
   const len = Math.hypot(worldDx, worldDz) || 1;
   const ratio = Math.min(1, pullPx / maxPullPx);
 
-  const MAX_POWER = 1.48;
+  const MAX_POWER = 0.88;
 
   return {
     dx: worldDx / len,
@@ -4633,7 +4796,11 @@ renderer.domElement.addEventListener('pointerdown', (e) => {
     }
   }
 
-  // Otherwise: orbit the 3D camera
+  // Otherwise: orbit the 3D camera (disabled in classic top-down mode)
+  if (classicCameraMode) {
+    activePointers.delete(e.pointerId);
+    return;
+  }
   camTravelTarget = null;
   dragMode = 'orbit';
   orbitStart = { x: e.clientX, y: e.clientY, yaw: camYaw, pitch: camPitch };
@@ -4789,6 +4956,7 @@ function endPointer(e) {
     if (lastAimVec.power > 0.05) {
       activeDisc.vx = lastAimVec.dx * lastAimVec.power;
       activeDisc.vz = lastAimVec.dz * lastAimVec.power;
+      clearTieGuide3D();
       const shotSpeed = Math.hypot(activeDisc.vx, activeDisc.vz) || 0.001;
       const shotDist = 3.0;
       lastRecordedPlayerShot = {
@@ -4797,7 +4965,7 @@ function endPointer(e) {
         midRatio: Math.round(discRatio * 0.45 * 100) / 100,
         targetX: Math.round((activeDisc.x + (activeDisc.vx / shotSpeed) * shotDist) * 100) / 100,
         targetZ: Math.round((activeDisc.z + (activeDisc.vz / shotSpeed) * shotDist) * 100) / 100,
-        speedScale: Math.round((shotSpeed / (shotDist * (1 - FRICTION))) * 100) / 100,
+        speedScale: Math.round((shotSpeed / speedForDistance(shotDist, FRICTION, 1)) * 100) / 100,
       };
       lastShooter = 'player';
       discs.push(activeDisc);
@@ -4812,7 +4980,7 @@ function endPointer(e) {
           const dx = tx - aiDraw.x;
           const dz = tz - aiDraw.z;
           const dist = Math.hypot(dx, dz);
-          const v0 = dist * (1 - FRICTION);
+          const v0 = speedForDistance(dist, FRICTION, 1);
           aiDraw.vx = (dx / dist) * v0;
           aiDraw.vz = (dz / dist) * v0;
         }
@@ -4991,11 +5159,20 @@ function handleMatchEnd(winner) {
 
   saveStoryProgress();
   refreshStoryUI();
+  const matchEmotion =
+    winner === 'player'
+      ? barId === 'noupinet'
+        ? 'enfadado'
+        : barId === 'girasol'
+          ? 'triste'
+          : 'sorprendido'
+      : 'celebrar';
   setTimeout(() => {
     showRivalDialog({
       badge: `💬 ${barInfo.rival}`,
       title: winner === 'player' ? '¡Has ganado la partida!' : `${getRivalShortName()} gana la partida`,
       html: rivalQuote,
+      emotion: matchEmotion,
       buttons: [
         {
           label: 'Ver resumen de partida',
@@ -5117,8 +5294,63 @@ function openCartaForBar(barId) {
 }
 
 if (btnStoryMode) btnStoryMode.addEventListener('click', openStoryMap);
+const FORFEIT_QUOTES = {
+  girasol: '¿Ya te vas? Bueno, no pasa nada, de verdad… aunque, perdona que lo diga, <strong>la ronda te toca pagarla igual</strong>. Lo siento mucho.',
+  raco: 'Cococó… ¿eres un gallina, McFly? Tú verás, tronco, <strong>la ronda la vas a pagar igual</strong>.',
+  bendito: '¿Una retirada a media partida? Qué poco elegante, querido. <strong>La ronda, naturalmente, corre de tu cuenta.</strong>',
+  noupinet: '¡¿Abandonas?! ¡Pero si esto se estaba poniendo épico! Rendirse es perder, así que <strong>la ronda la pagas tú</strong>, ¡Tocotó!',
+};
+
+function getForfeitStake() {
+  if (!isStoryMode || !activeStoryStake || inAdvancedTutorial || tutorialStep) return null;
+  const matchFinished = matchScore.player >= WIN_SCORE || matchScore.ai >= WIN_SCORE;
+  if (matchFinished) return null;
+  const { barId, item, rivalItem } = activeStoryStake;
+  const total = Number((item.price + rivalItem.price).toFixed(2));
+  return { barId, item, rivalItem, total };
+}
+
+function prepareExitConfirmModal() {
+  const textEl = document.getElementById('confirm-exit-text');
+  const stake = getForfeitStake();
+  if (!textEl) return;
+  if (!stake) {
+    textEl.textContent = '¿Salir de la partida y volver al mapa?';
+    if (btnExitConfirm) btnExitConfirm.textContent = 'Salir al mapa';
+    return;
+  }
+  const bar = STORY_BARS[stake.barId];
+  const quote = FORFEIT_QUOTES[stake.barId] || 'Si te vas ahora, <strong>la ronda la pagas tú</strong>.';
+  const forfeitEmo = stake.barId === 'noupinet' ? 'enfadado' : stake.barId === 'girasol' ? 'triste' : 'burlon';
+  textEl.innerHTML = `
+    <span style="display:flex; gap:12px; align-items:flex-start; text-align:left;">
+      <span class="portrait-box emo-${forfeitEmo}" style="flex-shrink:0; width:64px; height:64px; border-radius:50%; background:rgba(255,255,255,0.08); border:2px solid #d8a96e;">${getRivalPortraitSVG(64, stake.barId)}</span>
+      <span style="display:flex; flex-direction:column; gap:6px; line-height:1.45;">
+        <strong style="color:#f6d57a;">${bar ? bar.rival : 'El rival'}</strong>
+        <span>«${quote}»</span>
+        <span style="color:#aeb7c2; font-size:0.84rem;">Abandonar cuenta como derrota: pagas <strong>${stake.item.label}</strong> + <strong>${stake.rivalItem.label}</strong> = <strong style="color:#ff9b9b;">-${formatEur(stake.total)}</strong></span>
+      </span>
+    </span>`;
+  if (btnExitConfirm) btnExitConfirm.textContent = `Pagar ${formatEur(stake.total)} y salir`;
+}
+
+function chargeRoundOnForfeit() {
+  const stake = getForfeitStake();
+  if (!stake) return;
+  storyProgress.wallet = Math.max(0, Number((storyProgress.wallet - stake.total).toFixed(2)));
+  storyProgress.tabPaid += stake.total;
+  saveStoryProgress();
+  activeStoryStake = null;
+  isStoryMode = false;
+  setObstacleDrinkAppearance(null);
+  refreshStoryUI();
+}
+
 if (btnExitMatch && confirmExitModal) {
-  btnExitMatch.addEventListener('click', () => confirmExitModal.classList.add('open'));
+  btnExitMatch.addEventListener('click', () => {
+    prepareExitConfirmModal();
+    confirmExitModal.classList.add('open');
+  });
 }
 if (btnExitCancel && confirmExitModal) {
   btnExitCancel.addEventListener('click', () => confirmExitModal.classList.remove('open'));
@@ -5126,6 +5358,7 @@ if (btnExitCancel && confirmExitModal) {
 if (btnExitConfirm && confirmExitModal) {
   btnExitConfirm.addEventListener('click', () => {
     confirmExitModal.classList.remove('open');
+    chargeRoundOnForfeit();
     if (tutorialStep || inAdvancedTutorial) {
       tutorialStep = 0;
       tutorialAwaitingAck = false;
@@ -5367,7 +5600,24 @@ function animate() {
   const baseDist = 11.6 * sizeScale * aspectFactor * camZoom;
   const horizDist = Math.cos(camPitch) * baseDist;
   const camY = Math.sin(camPitch) * baseDist;
-  camera.position.set(Math.sin(camYaw) * horizDist, camY, Math.cos(camYaw) * horizDist);
+  // Smoothly slide the chair; ease back to center during automatic camera travels or classic top-down view
+  if (camTravelTarget || tutorialStep || classicCameraMode) {
+    if (camPanTarget !== 0) {
+      camPanTarget = 0;
+      syncChairKnobUI();
+    }
+  }
+  camPanX += (camPanTarget - camPanX) * 0.07;
+
+  if (tieGuideRings.length) {
+    const pulse = 0.35 + 0.65 * (0.5 + 0.5 * Math.sin(performance.now() * 0.008));
+    for (const m of tieGuideRings) {
+      if (m.material) m.material.opacity = pulse;
+    }
+  }
+  const panRightX = Math.cos(camYaw) * camPanX;
+  const panRightZ = -Math.sin(camYaw) * camPanX;
+  camera.position.set(Math.sin(camYaw) * horizDist + panRightX, camY, Math.cos(camYaw) * horizDist + panRightZ);
 
   const activeFalling = fallingDiscs.filter((f) => !f.settled && f.trackCamera);
   let targetLookX = 0;
@@ -5390,7 +5640,8 @@ function animate() {
   camLookCurrent.x += (targetLookX - camLookCurrent.x) * 0.08;
   camLookCurrent.y += (targetLookY - camLookCurrent.y) * 0.08;
   camLookCurrent.z += (targetLookZ - camLookCurrent.z) * 0.08;
-  camera.lookAt(camLookCurrent);
+  camPanLook.set(camLookCurrent.x + panRightX, camLookCurrent.y, camLookCurrent.z + panRightZ);
+  camera.lookAt(camPanLook);
 
   stepPhysics();
   stepWetRings();
@@ -5519,9 +5770,11 @@ function completeAndAdvanceTutorial(nextStep, totalDelayMs = 850, onBeforeShow =
   }, totalDelayMs);
 }
 
-function showRivalDialog({ badge, title, html, buttons = [] }) {
+function showRivalDialog({ badge, title, html, buttons = [], emotion = 'hablar' }) {
   if (!tutorialCard || !tutorialBadge || !tutorialTitle || !tutorialText || !rivalChoiceRow) return;
   updateRivalPortraits();
+  const speaker = document.getElementById('tutorial-speaker');
+  setPortraitEmotion(speaker, emotion, emotion === 'hablar' ? 2400 : 0, 'reposo');
   rivalDialogOpen = true;
   if (rivalToast) rivalToast.classList.remove('visible');
   if (tutorialHand) tutorialHand.style.display = 'none';
@@ -5625,7 +5878,7 @@ function setTutorialStepCopy(step) {
     tutorialBadge.textContent = '😅 Chicocalla · Paso 3 de 10';
     tutorialTitle.textContent = 'Colocar la ficha';
     tutorialText.innerHTML =
-      'Manteniendo pulsada tu ficha (o deslizándola lateralmente) la mueves por la <strong>línea de saque</strong>. Seguro que tú la colocas mejor que yo.<br><br>👇 <strong>Llévala al círculo amarillo</strong> y suelta.';
+      'Manteniendo pulsada tu ficha (o deslizándola lateralmente) la mueves por la <strong>línea de saque</strong>. Además, en partida puedes <strong>arrastrar tu bebida</strong> por tu borde para buscar mejores ángulos o rebotes.<br><br>👇 <strong>Llévala al círculo amarillo</strong> y suelta.';
   } else if (step === 4) {
     camTravelTarget = { yaw: 0, pitch: 0.62, zoom: 1.0 };
     if (activeDisc) setDiscLateralX(0);
@@ -5692,6 +5945,7 @@ function setTutorialStep(step) {
     tutorialTopWrap.classList.remove('is-adv-docked', 'is-speaking');
     tutorialTopWrap.classList.add('is-centered');
   }
+  setPortraitEmotion(document.getElementById('tutorial-speaker'), 'hablar', 2400, 'reposo');
   if (tutorialBackdrop) tutorialBackdrop.classList.add('open');
   if (tutorialAckRow) tutorialAckRow.style.display = 'flex';
   const isAdv = step >= 101;
@@ -6157,6 +6411,9 @@ function playAdvDemoSolution() {
   isAdvDemoShot = true;
   camTravelTarget = { yaw: 0.14, pitch: 0.58, zoom: 1.0 };
   updateHUD('🎬 Mira cómo resuelve Sercongo esta jugada…');
+  if (rivalToastAvatar && !inAdvancedTutorial && !tutorialStep) {
+    setPortraitEmotion(rivalToastAvatar, 'pensativo');
+  }
   aiPrep = {
     side: 'player',
     startTime: performance.now() + (discSpawnAnim ? discSpawnAnim.duration + 20 : 0),
@@ -6376,6 +6633,8 @@ function showWelcomeTourStep(idx) {
   if (mapTourAvatar && !mapTourAvatar.querySelector('svg')) {
     mapTourAvatar.innerHTML = getRivalPortraitSVG(92, 'raco');
   }
+  const tourEmo = idx === 0 ? 'alegre' : idx === 2 ? 'guino' : idx === WELCOME_TOUR_STEPS.length - 1 ? 'celebrar' : 'hablar';
+  setPortraitEmotion(mapTourAvatar, tourEmo, tourEmo === 'hablar' ? 2200 : 0, 'reposo');
   if (mapTourStepEl) mapTourStepEl.textContent = `${idx + 1} / ${WELCOME_TOUR_STEPS.length}`;
   if (mapTourTextEl) mapTourTextEl.innerHTML = step.text;
   const isLast = idx === WELCOME_TOUR_STEPS.length - 1;
@@ -6501,7 +6760,7 @@ function fireEditorPrecisionShot(spec) {
   const rad = (editorStickyAim.angleDeg * Math.PI) / 180;
   const ux = Math.sin(rad);
   const uz = -Math.cos(rad);
-  const MAX_POWER = 1.48;
+  const MAX_POWER = 0.88;
   const shotSpeed = Math.max(0.05, (editorStickyAim.powerPct / 100) * MAX_POWER);
 
   activeDisc.vx = ux * shotSpeed;
@@ -6513,7 +6772,7 @@ function fireEditorPrecisionShot(spec) {
     midRatio: Math.round(discRatio * 0.45 * 100) / 100,
     targetX: Math.round((activeDisc.x + ux * shotDist) * 100) / 100,
     targetZ: Math.round((activeDisc.z + uz * shotDist) * 100) / 100,
-    speedScale: Math.round((shotSpeed / (shotDist * (1 - FRICTION))) * 100) / 100,
+    speedScale: Math.round((shotSpeed / speedForDistance(shotDist, FRICTION, 1)) * 100) / 100,
   };
   lastShooter = 'player';
   reserve.player = Math.max(0, reserve.player - 1);
