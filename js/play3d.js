@@ -1216,6 +1216,17 @@ function buildCartaButtons(container, barId, rivalItem, onAfterSelect) {
   });
   container.appendChild(practiceBtn);
 
+  if (!anyAffordable) {
+    const restBtn = document.createElement('button');
+    restBtn.type = 'button';
+    restBtn.className = 'carta-item';
+    restBtn.style.background = 'rgba(74, 159, 184, 0.25)';
+    restBtn.innerHTML = `<span>☀️ Pasar al día siguiente para cobrar ingresos</span><span class="carta-item-price">+${formatEur(DAILY_INCOME)}</span>`;
+    restBtn.addEventListener('click', () => passToNextDay(barId));
+    container.appendChild(restBtn);
+  }
+}
+
 const DAY_QUIPS = [
   {
     barId: 'girasol',
@@ -1305,17 +1316,6 @@ function passToNextDay(barId = selectedMapBarId || 'girasol') {
     setTimeout(() => btnContinue.focus(), 50);
   } else {
     overlay.addEventListener('click', finish, { once: true });
-  }
-}
-
-  if (!anyAffordable) {
-    const restBtn = document.createElement('button');
-    restBtn.type = 'button';
-    restBtn.className = 'carta-item';
-    restBtn.style.background = 'rgba(74, 159, 184, 0.25)';
-    restBtn.innerHTML = `<span>☀️ Pasar al día siguiente para cobrar ingresos</span><span class="carta-item-price">+${formatEur(DAILY_INCOME)}</span>`;
-    restBtn.addEventListener('click', () => passToNextDay(barId));
-    container.appendChild(restBtn);
   }
 }
 
@@ -1416,12 +1416,31 @@ scene.background = new THREE.Color(0x16191d);
 scene.fog = new THREE.Fog(0x16191d, 16, 36);
 
 const camera = new THREE.PerspectiveCamera(46, window.innerWidth / window.innerHeight, 0.1, 100);
-const renderer = new THREE.WebGLRenderer({ antialias: true });
-renderer.setSize(window.innerWidth, window.innerHeight);
-renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-renderer.shadowMap.enabled = true;
-renderer.shadowMap.type = THREE.PCFShadowMap;
-container.appendChild(renderer.domElement);
+let hasWebGL = true;
+let renderer;
+try {
+  renderer = new THREE.WebGLRenderer({ antialias: true, failIfMajorPerformanceCaveat: false });
+  renderer.setSize(window.innerWidth, window.innerHeight);
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFShadowMap;
+  container.appendChild(renderer.domElement);
+} catch (err) {
+  hasWebGL = false;
+  console.warn('WebGL no disponible en este visor; iniciando en modo mapa 2D:', err);
+  const fallbackCanvas = document.createElement('canvas');
+  fallbackCanvas.style.width = '100%';
+  fallbackCanvas.style.height = '100%';
+  container.appendChild(fallbackCanvas);
+  renderer = {
+    domElement: fallbackCanvas,
+    capabilities: { maxTextureSize: 1024 },
+    shadowMap: {},
+    setSize() {},
+    setPixelRatio() {},
+    render() {},
+  };
+}
 
 const ambient = new THREE.HemisphereLight(0xfff4e2, 0x262930, 0.45);
 scene.add(ambient);
@@ -2269,12 +2288,14 @@ function createRoundedPlaneGeometry(size, cornerR = 0.28) {
 
 // Planar mirror just below the top surface for subtle real-time disc reflections on glossy tables (El Girasol)
 const mirrorGeo = createRoundedPlaneGeometry(TABLE_SIZE - 0.1, 0.1);
-const tableReflector = new Reflector(mirrorGeo, {
-  clipBias: 0.003,
-  textureWidth: 512,
-  textureHeight: 512,
-  color: 0x3b6e56,
-});
+const tableReflector = hasWebGL
+  ? new Reflector(mirrorGeo, {
+      clipBias: 0.003,
+      textureWidth: 512,
+      textureHeight: 512,
+      color: 0x3b6e56,
+    })
+  : new THREE.Mesh(mirrorGeo, new THREE.MeshBasicMaterial({ color: 0x3b6e56, visible: false }));
 tableReflector.rotation.x = -Math.PI / 2;
 tableReflector.position.y = -0.004;
 scene.add(tableReflector);
@@ -6213,26 +6234,133 @@ const encounterFriendPill = document.getElementById('encounter-friendship');
 const encounterText = document.getElementById('encounter-text');
 const encounterChoices = document.getElementById('encounter-choices');
 
-const STREET_WALKERS = [
-  { id: 'girasol', route: [[25.7, 68.6], [32, 65], [27, 54], [21, 61]], quips: ['¿Alguien ha visto mi ficha?', 'Qué buen día para un café solo…', 'Espero no molestar en la acera.'] },
-  { id: 'raco', route: [[60.9, 64.5], [53, 56], [46, 52], [58, 49]], quips: ['Puro folletín de San Gabriel.', 'En el Racó hoy hay nivelazo.', '¿Has leído algún fanzine hoy?'] },
-  { id: 'bendito', route: [[37.9, 24.7], [44, 34], [36, 40], [31, 29]], quips: ['La elegancia también pasea.', 'Un vermut frío me espera.', 'Cuidado con la mesa rápida…'] },
-  { id: 'noupinet', route: [[37.9, 72.4], [48, 69], [42, 60], [33, 66]], quips: ['¡Tocotó! ¡Qué ganas de mesa!', '¿Has probado las carambolas?', 'Esto es mejor que Essen.'] },
-  { id: 'cafealba', route: [[26.0, 39.7], [28, 48], [34, 45], [23, 34]], quips: ['¡Qué giro tuvo el episodio de ayer!', 'Se me cae el ovillo por la calle.', 'Luego te cuento el caso, cielo.'] },
-  { id: 'playasangabriel', route: [[86.2, 66.2], [79, 58], [84, 50], [74, 64]], quips: ['Huele a salitre y buena marea.', 'Hoy la tabla corre que vuela.', '¡Aloha por San Gabriel!'] },
+const SG_STREET_NODES = {
+  a0: [16.5, 52.5], a1: [21.5, 46.2], a2: [26.0, 40.2], a3: [30.2, 34.8], a4: [34.8, 29.3], a5: [38.5, 24.8], a6: [44.5, 17.5], a7: [51.5, 9.5],
+  b0: [22.2, 57.8], b1: [27.2, 51.8], b2: [32.8, 45.2], b3: [38.8, 38.5], b4: [44.2, 32.2], b5: [50.2, 25.0], b6: [56.5, 17.8],
+  c0: [26.8, 63.0], c1: [32.5, 56.5], c2: [38.2, 50.0], c3: [44.2, 43.2], c4: [49.8, 36.8], c5: [55.8, 29.8], c6: [61.2, 23.5],
+  d0: [31.8, 68.2], d1: [37.8, 61.5], d2: [43.5, 55.0], d3: [49.5, 48.2], d4: [55.2, 41.8], d5: [61.2, 34.8], d6: [66.5, 29.0],
+  e0: [38.0, 74.0], e1: [44.0, 67.2], e2: [49.8, 60.5], e3: [55.8, 53.8], e4: [61.5, 47.2], e5: [66.8, 41.2], e6: [72.0, 35.2],
+  s0: [25.7, 68.6], s0a: [20.8, 61.2], s1: [31.2, 74.8], s2: [38.0, 78.8], s3: [44.5, 81.2], s4: [52.8, 79.2], s4a: [49.5, 72.5], s5: [60.5, 72.0], s6: [61.8, 64.5], s6a: [56.5, 62.5],
+  p0: [67.2, 62.8], p1: [71.8, 53.5], p1a: [68.2, 48.5], p2: [76.5, 43.5], p3: [73.5, 57.5], p4: [79.5, 60.5], p5: [86.2, 66.2],
+};
+
+const SG_STREET_EDGES = [
+  ['a0', 'a1'], ['a1', 'a2'], ['a2', 'a3'], ['a3', 'a4'], ['a4', 'a5'], ['a5', 'a6'], ['a6', 'a7'],
+  ['b0', 'b1'], ['b1', 'b2'], ['b2', 'b3'], ['b3', 'b4'], ['b4', 'b5'], ['b5', 'b6'],
+  ['c0', 'c1'], ['c1', 'c2'], ['c2', 'c3'], ['c3', 'c4'], ['c4', 'c5'], ['c5', 'c6'],
+  ['d0', 'd1'], ['d1', 'd2'], ['d2', 'd3'], ['d3', 'd4'], ['d4', 'd5'], ['d5', 'd6'],
+  ['e0', 'e1'], ['e1', 'e2'], ['e2', 'e3'], ['e3', 'e4'], ['e4', 'e5'], ['e5', 'e6'],
+  // Cross streets (NW -> SE)
+  ['a0', 'b0'], ['b0', 'c0'], ['c0', 'd0'], ['d0', 'e0'],
+  ['a1', 'b1'], ['b1', 'c1'], ['c1', 'd1'], ['d1', 'e1'],
+  ['a2', 'b2'], ['b2', 'c2'], ['c2', 'd2'], ['d2', 'e2'],
+  ['a3', 'b3'], ['b3', 'c3'], ['c3', 'd3'], ['d3', 'e3'],
+  ['a4', 'b4'], ['b4', 'c4'], ['c4', 'd4'], ['d4', 'e4'],
+  ['a5', 'b4'], ['a6', 'b5'], ['b5', 'c5'], ['c5', 'd5'], ['d5', 'e5'],
+  ['b6', 'c6'], ['c6', 'd6'], ['d6', 'e6'],
+  // Southern curved avenue
+  ['a0', 's0a'], ['s0a', 's0'], ['s0', 'c0'], ['s0', 's1'], ['s1', 's2'], ['s2', 'e0'],
+  ['s2', 's3'], ['s3', 's4'], ['s4', 's4a'], ['s4a', 'e1'], ['s4', 's5'], ['s5', 's6'],
+  ['s6', 's6a'], ['s6a', 'e2'], ['s6', 'e3'],
+  // Coastal road & beach promenade
+  ['s6', 'p0'], ['p0', 'p3'], ['p3', 'p1'], ['p1', 'p1a'], ['p1a', 'e4'], ['p1', 'p2'], ['p2', 'e6'],
+  ['p3', 'p4'], ['p4', 'p5'],
 ];
 
-const WALKER_STATE = STREET_WALKERS.map((w, idx) => ({
-  id: w.id,
-  route: w.route,
-  quips: w.quips,
-  wpIdx: idx % w.route.length,
-  x: w.route[0][0],
-  y: w.route[0][1],
-  bubbleUntil: 0,
-  bubbleText: '',
-  el: null,
-}));
+const SG_STREET_ADJ = (() => {
+  const adj = {};
+  Object.keys(SG_STREET_NODES).forEach((k) => { adj[k] = []; });
+  SG_STREET_EDGES.forEach(([u, v]) => {
+    const nu = SG_STREET_NODES[u];
+    const nv = SG_STREET_NODES[v];
+    if (!nu || !nv) return;
+    const w = Math.hypot(nu[0] - nv[0], nu[1] - nv[1]);
+    adj[u].push({ id: v, w });
+    adj[v].push({ id: u, w });
+  });
+  return adj;
+})();
+
+function nearestStreetNode(x, y) {
+  let best = 's0';
+  let bestD = Infinity;
+  Object.entries(SG_STREET_NODES).forEach(([id, [nx, ny]]) => {
+    const d = Math.hypot(x - nx, y - ny);
+    if (d < bestD) {
+      bestD = d;
+      best = id;
+    }
+  });
+  return best;
+}
+
+function findStreetPath(sx, sy, tx, ty) {
+  const startId = nearestStreetNode(sx, sy);
+  const endId = nearestStreetNode(tx, ty);
+  const dist = {};
+  const prev = {};
+  const unvisited = new Set(Object.keys(SG_STREET_NODES));
+  unvisited.forEach((id) => { dist[id] = Infinity; });
+  dist[startId] = 0;
+
+  while (unvisited.size > 0) {
+    let u = null;
+    let minD = Infinity;
+    unvisited.forEach((id) => {
+      if (dist[id] < minD) {
+        minD = dist[id];
+        u = id;
+      }
+    });
+    if (!u || minD === Infinity || u === endId) break;
+    unvisited.delete(u);
+    for (const edge of SG_STREET_ADJ[u] || []) {
+      if (!unvisited.has(edge.id)) continue;
+      const alt = dist[u] + edge.w;
+      if (alt < dist[edge.id]) {
+        dist[edge.id] = alt;
+        prev[edge.id] = u;
+      }
+    }
+  }
+
+  const nodeIds = [];
+  let cur = endId;
+  while (cur) {
+    nodeIds.unshift(cur);
+    if (cur === startId) break;
+    cur = prev[cur];
+  }
+  const pts = nodeIds.map((id) => [...SG_STREET_NODES[id]]);
+  if (Math.hypot(tx - SG_STREET_NODES[endId][0], ty - SG_STREET_NODES[endId][1]) > 0.3) {
+    pts.push([tx, ty]);
+  }
+  return pts;
+}
+
+const STREET_WALKERS = [
+  { id: 'girasol', nodeRoute: ['s0', 'c0', 'b0', 'a0', 's0a'], quips: ['¿Alguien ha visto mi ficha?', 'Qué buen día para un café solo…', 'Espero no molestar en la acera.'] },
+  { id: 'raco', nodeRoute: ['s6', 's6a', 'e2', 'e3', 'e4', 'p1a', 'p1', 'p3', 'p0'], quips: ['Puro folletín de San Gabriel.', 'En el Racó hoy hay nivelazo.', '¿Has leído algún fanzine hoy?'] },
+  { id: 'bendito', nodeRoute: ['a5', 'a4', 'b4', 'c4', 'c3', 'b3', 'b2', 'a2', 'a3', 'a4'], quips: ['La elegancia también pasea.', 'Un vermut frío me espera.', 'Cuidado con la mesa rápida…'] },
+  { id: 'noupinet', nodeRoute: ['e0', 'd0', 'd1', 'e1', 's4a', 's4', 's3', 's2'], quips: ['¡Tocotó! ¡Qué ganas de mesa!', '¿Has probado las carambolas?', 'Esto es mejor que Essen.'] },
+  { id: 'cafealba', nodeRoute: ['a2', 'b2', 'c2', 'c1', 'b1', 'a1'], quips: ['¡Qué giro tuvo el episodio de ayer!', 'Se me cae el ovillo por la calle.', 'Luego te cuento el caso, cielo.'] },
+  { id: 'playasangabriel', nodeRoute: ['p5', 'p4', 'p3', 'p1', 'p3', 'p4'], quips: ['Huele a salitre y buena marea.', 'Hoy la tabla corre que vuela.', '¡Aloha por San Gabriel!'] },
+];
+
+const WALKER_STATE = STREET_WALKERS.map((w, idx) => {
+  const route = w.nodeRoute.map((nid) => SG_STREET_NODES[nid]);
+  return {
+    id: w.id,
+    route,
+    quips: w.quips,
+    wpIdx: idx % route.length,
+    x: route[0][0],
+    y: route[0][1],
+    bubbleUntil: 0,
+    bubbleText: '',
+    el: null,
+  };
+});
 
 const ENCOUNTER_DIALOGS = {
   girasol: {
@@ -6390,14 +6518,14 @@ function walkPlayerToAndSelectBar(barId) {
     return;
   }
 
+  const path = findStreetPath(playerMapPos.x, playerMapPos.y, tx, ty);
+  let wpIdx = 0;
   let paused = false;
-  const stepSpeed = 1.65;
+  const stepSpeed = 1.45;
   playerWalkTimer = setInterval(() => {
     if (paused) return;
-    const dx = tx - playerMapPos.x;
-    const dy = ty - playerMapPos.y;
-    const rem = Math.hypot(dx, dy);
-    if (rem <= stepSpeed) {
+    const wp = path[wpIdx];
+    if (!wp) {
       playerMapPos.x = tx;
       playerMapPos.y = ty;
       updatePlayerMapMarker();
@@ -6406,10 +6534,26 @@ function walkPlayerToAndSelectBar(barId) {
       selectMapBar(barId, true);
       return;
     }
-    playerMapPos.x += (dx / rem) * stepSpeed;
-    playerMapPos.y += (dy / rem) * stepSpeed;
-    updatePlayerMapMarker();
-    checkWalkDiscovery(playerMapPos.x, playerMapPos.y);
+    const dx = wp[0] - playerMapPos.x;
+    const dy = wp[1] - playerMapPos.y;
+    const rem = Math.hypot(dx, dy);
+    if (rem <= stepSpeed) {
+      playerMapPos.x = wp[0];
+      playerMapPos.y = wp[1];
+      wpIdx += 1;
+      updatePlayerMapMarker();
+      checkWalkDiscovery(playerMapPos.x, playerMapPos.y);
+      if (wpIdx >= path.length) {
+        stopPlayerWalk();
+        selectMapBar(barId, true);
+        return;
+      }
+    } else {
+      playerMapPos.x += (dx / rem) * stepSpeed;
+      playerMapPos.y += (dy / rem) * stepSpeed;
+      updatePlayerMapMarker();
+      checkWalkDiscovery(playerMapPos.x, playerMapPos.y);
+    }
 
     // Check street encounter with nearby walker (once per walker per day)
     for (const w of WALKER_STATE) {
