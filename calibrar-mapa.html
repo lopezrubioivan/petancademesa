@@ -199,13 +199,14 @@
     }
     .street-node {
       position: absolute;
-      width: 14px;
-      height: 14px;
+      width: 16px;
+      height: 16px;
       border-radius: 50%;
       background: #5bc0ff;
       border: 2px solid #101417;
       transform: translate(-50%, -50%);
       cursor: grab;
+      touch-action: none;
       z-index: 15;
     }
     .street-node:hover { transform: translate(-50%, -50%) scale(1.25); }
@@ -472,6 +473,24 @@
       }
     }
 
+    function renderStreetLines() {
+      streetSvg.innerHTML = '';
+      streetEdges.forEach(([u, v]) => {
+        const nu = streetNodes[u];
+        const nv = streetNodes[v];
+        if (!nu || !nv) return;
+        const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+        line.setAttribute('x1', nu[0]);
+        line.setAttribute('y1', nu[1]);
+        line.setAttribute('x2', nv[0]);
+        line.setAttribute('y2', nv[1]);
+        line.setAttribute('stroke', '#5bc0ff');
+        line.setAttribute('stroke-width', '0.55');
+        line.setAttribute('stroke-opacity', '0.85');
+        streetSvg.appendChild(line);
+      });
+    }
+
     function renderAll() {
       mapBox.querySelectorAll('.drag-pin, .zone-handle, .street-node').forEach((n) => n.remove());
       zoneSvg.innerHTML = '';
@@ -556,20 +575,7 @@
       });
 
       if (showStreets) {
-        streetEdges.forEach(([u, v]) => {
-          const nu = streetNodes[u];
-          const nv = streetNodes[v];
-          if (!nu || !nv) return;
-          const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
-          line.setAttribute('x1', nu[0]);
-          line.setAttribute('y1', nu[1]);
-          line.setAttribute('x2', nv[0]);
-          line.setAttribute('y2', nv[1]);
-          line.setAttribute('stroke', '#5bc0ff');
-          line.setAttribute('stroke-width', '0.55');
-          line.setAttribute('stroke-opacity', '0.85');
-          streetSvg.appendChild(line);
-        });
+        renderStreetLines();
 
         Object.entries(streetNodes).forEach(([nid, coords]) => {
           const nodeEl = document.createElement('div');
@@ -611,9 +617,15 @@
             coords[1] = Number(Math.max(1, Math.min(99, ((e.clientY - r.top) / r.height) * 100)).toFixed(1));
             nodeEl.style.left = `${coords[0]}%`;
             nodeEl.style.top = `${coords[1]}%`;
-            renderAll();
+            nodeEl.title = `Nodo ${nid} (${coords[0]}%, ${coords[1]}%)`;
+            renderStreetLines();
+            updateJson();
           });
-          const stop = () => { dragging = false; };
+          const stop = (e) => {
+            if (!dragging) return;
+            dragging = false;
+            try { nodeEl.releasePointerCapture(e.pointerId); } catch {}
+          };
           nodeEl.addEventListener('pointerup', stop);
           nodeEl.addEventListener('pointercancel', stop);
           mapBox.appendChild(nodeEl);
