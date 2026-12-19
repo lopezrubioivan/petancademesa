@@ -195,6 +195,8 @@ function isDevMode() {
   } catch {}
   return isLocalDevHost();
 }
+const ENABLE_LIVING_MAP_AVATARS = false;
+
 const DAILY_INCOME = 3.0;
 const NIGHT_CLOSE_MIN = 22 * 60 + 30;
 const STORY_ORDER = ['girasol', 'raco', 'bendito', 'noupinet', 'cafealba', 'playasangabriel'];
@@ -1044,7 +1046,7 @@ function refreshStoryUI() {
 
   document.querySelectorAll('.sg-landmark-pill[data-landmark-id]').forEach((el) => {
     const lmId = el.getAttribute('data-landmark-id');
-    const vis = isDevMode() || (storyProgress.discoveredPlaces && storyProgress.discoveredPlaces.includes(lmId));
+    const vis = !ENABLE_LIVING_MAP_AVATARS || isDevMode() || (storyProgress.discoveredPlaces && storyProgress.discoveredPlaces.includes(lmId));
     el.classList.toggle('is-hidden', !vis);
   });
 
@@ -6420,6 +6422,11 @@ let encounteredWalkersToday = new Set();
 
 function updatePlayerMapMarker() {
   if (!sgPlayerMarker) return;
+  if (!ENABLE_LIVING_MAP_AVATARS) {
+    sgPlayerMarker.style.display = 'none';
+    return;
+  }
+  sgPlayerMarker.style.display = '';
   sgPlayerMarker.innerHTML = buildPlayerAvatarSVG(playerProfile, 34);
   sgPlayerMarker.style.left = `${playerMapPos.x.toFixed(2)}%`;
   sgPlayerMarker.style.top = `${playerMapPos.y.toFixed(2)}%`;
@@ -6504,6 +6511,10 @@ function stopPlayerWalk() {
 }
 
 function walkPlayerToAndSelectBar(barId) {
+  if (!ENABLE_LIVING_MAP_AVATARS) {
+    selectMapBar(barId, true);
+    return;
+  }
   const bar = STORY_BARS[barId];
   if (!bar) return;
   stopPlayerWalk();
@@ -6611,6 +6622,10 @@ function renderWalkers() {
 
 function startMapWalkers() {
   stopMapWalkers();
+  if (!ENABLE_LIVING_MAP_AVATARS) {
+    if (sgWalkersLayer) sgWalkersLayer.innerHTML = '';
+    return;
+  }
   renderWalkers();
   mapWalkersTimer = setInterval(() => {
     const now = performance.now();
@@ -8000,8 +8015,10 @@ if (btnPlayerRandom) {
 const WELCOME_TOUR_STEPS = [
   {
     target: null,
-    showProfile: true,
-    text: '¡Ey, bienvenido a <strong>San Gabriel</strong>! Soy <strong>Curtis</strong>. Antes de empezar, ¿cómo te llamas y qué pinta llevas? Aquí las tardes se resuelven sobre las mesas: <strong>el que pierde, paga la ronda</strong>.',
+    showProfile: ENABLE_LIVING_MAP_AVATARS,
+    text: ENABLE_LIVING_MAP_AVATARS
+      ? '¡Ey, bienvenido a <strong>San Gabriel</strong>! Soy <strong>Curtis</strong>. Antes de empezar, ¿cómo te llamas y qué pinta llevas? Aquí las tardes se resuelven sobre las mesas: <strong>el que pierde, paga la ronda</strong>.'
+      : '¡Ey, bienvenido a <strong>San Gabriel</strong>, colega! Soy <strong>Curtis</strong>. Aquí las tardes se resuelven sobre las mesas de las terrazas: <strong>el que pierde, paga la ronda</strong>. Te enseño cómo va esto en un momento.',
   },
   {
     target: '.sg-icon-pin[data-bar-pin="girasol"]',
@@ -8009,7 +8026,7 @@ const WELCOME_TOUR_STEPS = [
     round: true,
     selectBar: 'girasol',
     openCard: false,
-    text: 'Este es el mapa vivo del barrio. Empieza en <strong>🌻 El Girasol</strong> frente a <strong>Nico</strong> —es un poco tímido, ideal para cogerle el punto a la mesa—. Al caminar o ganar partidas irás descubriendo nuevos sitios y charlando con los vecinos.',
+    text: 'Este es el mapa del barrio. Empieza en <strong>🌻 El Girasol</strong> frente a <strong>Nico</strong> —es un poco tímido, ideal para cogerle el punto a la mesa—. Según vayas ganando partidas se irán descubriendo y desbloqueando sitios nuevos.',
   },
   {
     target: '#sg-bar-detail',
