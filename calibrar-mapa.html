@@ -117,7 +117,62 @@
       pointer-events: none;
     }
     .panel {
-      width: 320px;
+      width: 350px;
+      background: #1c2227;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 12px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .panel h2 { margin: 0; font-size: 1rem; }
+    .form-row { display: flex; flex-direction: column; gap: 4px; font-size: 0.82rem; color: #cfd6de; }
+    .form-row input, .form-row select, .form-row textarea {
+      background: #121619;
+      color: #f0ede6;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      border-radius: 6px;
+      padding: 6px 8px;
+      font-family: inherit;
+      font-size: 0.82rem;
+    }
+    .btn-row { display: flex; gap: 8px; flex-wrap: wrap; }
+    .tool-btn {
+      background: #28323b;
+      color: #eef2f6;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      border-radius: 8px;
+      padding: 7px 11px;
+      font-size: 0.82rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .tool-btn.primary { background: #2b7a57; border-color: #46a87c; }
+    .tool-btn.danger { background: #6b252c; border-color: #b5454f; }
+    .drag-pin.selected { border-color: #f4c542; box-shadow: 0 0 0 4px rgba(244, 197, 66, 0.35); }
+    .drag-pin.type-landmark { background: #285d86; border-radius: 10px; }
+    .zone-handle {
+      position: absolute;
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: #f4c542;
+      border: 2px solid #14181c;
+      transform: translate(-50%, -50%);
+      cursor: move;
+      z-index: 12;
+    }
+    pre {
+      background: #101417;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 8px;
+      padding: 10px;
+      font-size: 0.74rem;
+      max-height: 220px;
+      overflow: auto;
+      margin: 0;
+    }
       background: #1d2329;
       border: 1px solid rgba(255, 255, 255, 0.14);
       border-radius: 12px;
@@ -229,73 +284,215 @@
     </div>
 
     <div class="panel">
-      <h2>Coordenadas actuales (%)</h2>
+      <h2>Editor de lugares</h2>
+      <div class="btn-row">
+        <select id="new-place-type" style="background:#121619;color:#f0ede6;border:1px solid rgba(255,255,255,0.18);border-radius:8px;padding:6px 8px;font-size:0.82rem;">
+          <option value="bar">🍺 Bar / Terraza</option>
+          <option value="landmark">📍 Lugar de interés</option>
+          <option value="zone">🗺️ Zona / Polígono</option>
+        </select>
+        <button type="button" class="tool-btn primary" id="btn-new-place">+ Nuevo lugar</button>
+      </div>
+      <div id="place-editor" style="display:flex;flex-direction:column;gap:8px;border-top:1px solid rgba(255,255,255,0.1);padding-top:10px;">
+        <div class="form-row"><span>Nombre</span><input id="ed-label" type="text" /></div>
+        <div class="btn-row">
+          <div class="form-row" style="flex:1;"><span>Icono</span><input id="ed-icon" type="text" /></div>
+          <div class="form-row" style="flex:1;"><span>Color</span><input id="ed-color" type="color" value="#2f7d5b" style="height:32px;padding:2px;" /></div>
+        </div>
+        <div class="form-row"><span>Dirección / Horario</span><input id="ed-address" type="text" placeholder="Ej. C/ Buenavista · 08:30-12:30" /></div>
+        <div class="form-row"><span>Descripción</span><textarea id="ed-desc" rows="2"></textarea></div>
+        <div class="form-row" id="ed-coords-info" style="font-size:0.75rem;color:#9bb0c1;"></div>
+        <div class="btn-row">
+          <button type="button" class="tool-btn danger" id="btn-del-place">Eliminar lugar</button>
+        </div>
+      </div>
+      <h2 style="margin-top:4px;">JSON exportado</h2>
       <pre id="json-out"></pre>
-      <button type="button" id="btn-copy">Copiar coordenadas</button>
-      <div class="copied" id="copy-msg"></div>
+      <div class="btn-row">
+        <button type="button" class="tool-btn primary" id="btn-copy">Copiar JSON</button>
+        <button type="button" class="tool-btn" id="btn-download">Descargar JSON</button>
+      </div>
+      <div class="copied" id="copy-msg" style="font-size:0.8rem;color:#7de0a3;"></div>
     </div>
   </div>
 
   <script>
-    const bars = [
-      { id: 'girasol', label: 'El Girasol', icon: '🌻', mapX: 25.7, mapY: 68.6 },
-      { id: 'raco', label: 'El Racó', icon: '🍺', mapX: 60.9, mapY: 64.5 },
-      { id: 'bendito', label: 'El Bendito', icon: '🍷', mapX: 37.9, mapY: 24.7 },
-      { id: 'alba', label: 'El Café del Alba', icon: '☕', mapX: 26.0, mapY: 39.7 },
-      { id: 'dandocana', label: 'Dando Caña', icon: '🍻', mapX: 29.5, mapY: 30.3 },
-      { id: 'petanca', label: 'El Petanca', icon: '🎯', mapX: 50.0, mapY: 50.0 },
-      { id: 'noupinet', label: 'El Nou Pinet', icon: '🐙', mapX: 55.0, mapY: 45.0 },
+    const places = [
+      { id: 'girasol', type: 'bar', label: 'El Girasol', icon: '🌻', color: '#2f7d5b', address: 'C/ Ramón Gómez Sempere · 08:30–12:30', desc: 'Terraza tranquila de barrio.', mapX: 25.7, mapY: 68.6 },
+      { id: 'raco', type: 'bar', label: 'El Racó', icon: '🍺', color: '#8a5a2b', address: 'C/ Vergel · 08:30–22:30', desc: 'Mesa clásica de madera.', mapX: 60.9, mapY: 64.5 },
+      { id: 'bendito', type: 'bar', label: 'El Bendito', icon: '🍷', color: '#7a2845', address: 'C/ Buenavista · 08:30–22:30', desc: 'Mesa fenólica muy deslizante.', mapX: 37.9, mapY: 24.7 },
+      { id: 'noupinet', type: 'bar', label: 'El Nou Pinet', icon: '🐙', color: '#2b5d7a', address: 'Av. Ramón y Cajal · 12:30–16:30', desc: 'Mesa redonda de mosaico.', mapX: 55.0, mapY: 45.0 },
+      { id: 'cafealba', type: 'bar', label: 'El Café del Alba', icon: '☕', color: '#8c3f5d', address: 'C/ Alcalde Rafael Alberola · 17:00–22:30', desc: 'Café de tarde con tertulias.', mapX: 26.0, mapY: 39.7 },
+      { id: 'playasangabriel', type: 'bar', label: 'Playa San Gabriel', icon: '🏖️', color: '#208b8f', address: 'Paseo Marítimo · 08:30–22:30', desc: 'Chiringuito frente al mar.', mapX: 88.8, mapY: 66.0 },
+      { id: 'palmeral', type: 'zone', label: 'El Palmeral', icon: '🌴', color: '#34b976', address: 'Zona sur', desc: 'Parque de palmeras.', vertices: [[17.5, 86], [38, 91.7], [64, 87.7], [62.5, 98], [15.5, 98]] },
     ];
 
+    let selectedId = places[0].id;
     const mapBox = document.getElementById('map-box');
     const jsonOut = document.getElementById('json-out');
     const copyMsg = document.getElementById('copy-msg');
+    const edLabel = document.getElementById('ed-label');
+    const edIcon = document.getElementById('ed-icon');
+    const edColor = document.getElementById('ed-color');
+    const edAddress = document.getElementById('ed-address');
+    const edDesc = document.getElementById('ed-desc');
+    const edCoordsInfo = document.getElementById('ed-coords-info');
 
-    function updateJson() {
-      const obj = {};
-      bars.forEach((b) => {
-        obj[b.id] = { mapX: Number(b.mapX.toFixed(1)), mapY: Number(b.mapY.toFixed(1)) };
-      });
-      jsonOut.textContent = JSON.stringify(obj, null, 2);
+    const zoneSvg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    zoneSvg.setAttribute('class', 'map-svg');
+    zoneSvg.setAttribute('viewBox', '0 0 100 100');
+    zoneSvg.setAttribute('preserveAspectRatio', 'none');
+    zoneSvg.style.zIndex = '5';
+    mapBox.appendChild(zoneSvg);
+
+    function getSelected() {
+      return places.find((p) => p.id === selectedId) || places[0];
     }
 
-    bars.forEach((bar) => {
-      const el = document.createElement('div');
-      el.className = 'drag-pin';
-      el.style.left = `${bar.mapX}%`;
-      el.style.top = `${bar.mapY}%`;
-      el.innerHTML = `${bar.icon}<span class="pin-tag">${bar.label}</span>`;
+    function updateJson() {
+      jsonOut.textContent = JSON.stringify(places, null, 2);
+    }
 
-      let dragging = false;
-      el.addEventListener('pointerdown', (e) => {
-        dragging = true;
-        el.setPointerCapture(e.pointerId);
-      });
-      el.addEventListener('pointermove', (e) => {
-        if (!dragging) return;
-        const r = mapBox.getBoundingClientRect();
-        bar.mapX = Math.max(2, Math.min(98, ((e.clientX - r.left) / r.width) * 100));
-        bar.mapY = Math.max(2, Math.min(98, ((e.clientY - r.top) / r.height) * 100));
-        el.style.left = `${bar.mapX}%`;
-        el.style.top = `${bar.mapY}%`;
-        updateJson();
-      });
-      const stop = () => { dragging = false; };
-      el.addEventListener('pointerup', stop);
-      el.addEventListener('pointercancel', stop);
+    function syncEditorFields() {
+      const p = getSelected();
+      if (!p) return;
+      edLabel.value = p.label || '';
+      edIcon.value = p.icon || '';
+      edColor.value = p.color || '#2f7d5b';
+      edAddress.value = p.address || '';
+      edDesc.value = p.desc || '';
+      edCoordsInfo.textContent = p.type === 'zone'
+        ? `Tipo: Zona (${(p.vertices || []).length} vértices)`
+        : `Tipo: ${p.type} · X: ${Number(p.mapX).toFixed(1)}% · Y: ${Number(p.mapY).toFixed(1)}%`;
+    }
 
-      mapBox.appendChild(el);
+    function renderAll() {
+      mapBox.querySelectorAll('.drag-pin, .zone-handle').forEach((n) => n.remove());
+      zoneSvg.innerHTML = '';
+
+      places.forEach((p) => {
+        if (p.type === 'zone' && Array.isArray(p.vertices)) {
+          const poly = document.createElementNS('http://www.w3.org/2000/svg', 'polygon');
+          poly.setAttribute('points', p.vertices.map((v) => `${v[0]},${v[1]}`).join(' '));
+          poly.setAttribute('fill', p.color + '33');
+          poly.setAttribute('stroke', p.id === selectedId ? '#f4c542' : p.color);
+          poly.setAttribute('stroke-width', p.id === selectedId ? '0.9' : '0.5');
+          poly.style.pointerEvents = 'auto';
+          poly.style.cursor = 'pointer';
+          poly.addEventListener('click', () => { selectedId = p.id; renderAll(); });
+          zoneSvg.appendChild(poly);
+
+          if (p.id === selectedId) {
+            p.vertices.forEach((v, idx) => {
+              const h = document.createElement('div');
+              h.className = 'zone-handle';
+              h.style.left = `${v[0]}%`;
+              h.style.top = `${v[1]}%`;
+              let dragging = false;
+              h.addEventListener('pointerdown', (e) => { dragging = true; h.setPointerCapture(e.pointerId); e.stopPropagation(); });
+              h.addEventListener('pointermove', (e) => {
+                if (!dragging) return;
+                const r = mapBox.getBoundingClientRect();
+                v[0] = Number(Math.max(1, Math.min(99, ((e.clientX - r.left) / r.width) * 100)).toFixed(1));
+                v[1] = Number(Math.max(1, Math.min(99, ((e.clientY - r.top) / r.height) * 100)).toFixed(1));
+                h.style.left = `${v[0]}%`;
+                h.style.top = `${v[1]}%`;
+                poly.setAttribute('points', p.vertices.map((pt) => `${pt[0]},${pt[1]}`).join(' '));
+                updateJson();
+              });
+              const stop = () => { dragging = false; };
+              h.addEventListener('pointerup', stop);
+              h.addEventListener('pointercancel', stop);
+              mapBox.appendChild(h);
+            });
+          }
+          return;
+        }
+
+        const el = document.createElement('div');
+        el.className = `drag-pin type-${p.type}${p.id === selectedId ? ' selected' : ''}`;
+        el.style.left = `${p.mapX}%`;
+        el.style.top = `${p.mapY}%`;
+        el.style.background = p.color || '#2f7d5b';
+        el.innerHTML = `${p.icon || '📍'}<span class="pin-tag">${p.label}</span>`;
+        let dragging = false;
+        el.addEventListener('pointerdown', (e) => {
+          selectedId = p.id;
+          dragging = true;
+          el.setPointerCapture(e.pointerId);
+          syncEditorFields();
+          mapBox.querySelectorAll('.drag-pin').forEach((n) => n.classList.remove('selected'));
+          el.classList.add('selected');
+        });
+        el.addEventListener('pointermove', (e) => {
+          if (!dragging) return;
+          const r = mapBox.getBoundingClientRect();
+          p.mapX = Number(Math.max(2, Math.min(98, ((e.clientX - r.left) / r.width) * 100)).toFixed(1));
+          p.mapY = Number(Math.max(2, Math.min(98, ((e.clientY - r.top) / r.height) * 100)).toFixed(1));
+          el.style.left = `${p.mapX}%`;
+          el.style.top = `${p.mapY}%`;
+          syncEditorFields();
+          updateJson();
+        });
+        const stop = () => { dragging = false; };
+        el.addEventListener('pointerup', stop);
+        el.addEventListener('pointercancel', stop);
+        mapBox.appendChild(el);
+      });
+
+      syncEditorFields();
+      updateJson();
+    }
+
+    [edLabel, edIcon, edColor, edAddress, edDesc].forEach((inp) => {
+      inp.addEventListener('input', () => {
+        const p = getSelected();
+        if (!p) return;
+        p.label = edLabel.value;
+        p.icon = edIcon.value;
+        p.color = edColor.value;
+        p.address = edAddress.value;
+        p.desc = edDesc.value;
+        renderAll();
+      });
     });
 
-    updateJson();
+    document.getElementById('btn-new-place').addEventListener('click', () => {
+      const type = document.getElementById('new-place-type').value;
+      const id = `lugar_${Date.now().toString(36)}`;
+      const newPlace = type === 'zone'
+        ? { id, type: 'zone', label: 'Nueva zona', icon: '🗺️', color: '#4ea8de', address: 'San Gabriel', desc: 'Zona nueva', vertices: [[42, 42], [58, 42], [58, 56], [42, 56]] }
+        : { id, type, label: type === 'bar' ? 'Nuevo bar' : 'Nuevo lugar', icon: type === 'bar' ? '🍻' : '📍', color: type === 'bar' ? '#2f7d5b' : '#285d86', address: 'San Gabriel', desc: '', mapX: 50, mapY: 50 };
+      places.push(newPlace);
+      selectedId = id;
+      renderAll();
+    });
+
+    document.getElementById('btn-del-place').addEventListener('click', () => {
+      if (places.length <= 1) return;
+      const idx = places.findIndex((p) => p.id === selectedId);
+      if (idx >= 0) places.splice(idx, 1);
+      selectedId = places[0].id;
+      renderAll();
+    });
+
+    renderAll();
 
     document.getElementById('btn-copy').addEventListener('click', async () => {
       try {
         await navigator.clipboard.writeText(jsonOut.textContent);
-        copyMsg.textContent = '✓ Copiado al portapapeles';
+        copyMsg.textContent = '✓ JSON copiado al portapapeles';
       } catch {
         copyMsg.textContent = 'Selecciona y copia el JSON de arriba';
       }
+    });
+
+    document.getElementById('btn-download').addEventListener('click', () => {
+      const blob = new Blob([jsonOut.textContent], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'san-gabriel-mapa.json';
+      a.click();
     });
   </script>
 </body>

@@ -50,6 +50,86 @@ function mouthSVG(cx, cy, { rx = 5.4, ry = 3.0, fill = '#231815', halo = '', lip
 }
 
 export function portraitSVG(size = 92, barId = 'girasol') {
+  if (barId === 'cafealba') {
+    // Maribel "La Tejedora": plump, cheerful, expressive face, cozy knitted cardigan, yarn bun, true-crime & crochet fan
+    return `<svg viewBox="0 0 100 100" width="${size}" height="${size}" xmlns="http://www.w3.org/2000/svg">
+      <!-- Cozy knitted cardigan & shoulders -->
+      <path d="M8 98 Q18 74 50 74 Q82 74 92 98 Z" fill="#8c3f5d"/>
+      <path d="M32 76 Q50 88 68 76 L64 98 L36 98 Z" fill="#f3e6d8"/>
+      <!-- Top hair bun with crochet needle -->
+      <circle cx="50" cy="14" r="10.5" fill="#4f3328"/>
+      <line x1="39" y1="8" x2="63" y2="17" stroke="#e5b869" stroke-width="2.2" stroke-linecap="round"/>
+      <circle cx="38.5" cy="7.8" r="2.1" fill="#e86f7c"/>
+      <!-- Ears & round earrings -->
+      <ellipse cx="24.5" cy="50" rx="3.8" ry="5.8" fill="#e2ae8c"/>
+      <ellipse cx="75.5" cy="50" rx="3.8" ry="5.8" fill="#e2ae8c"/>
+      <circle cx="24" cy="55.5" r="2.2" fill="#e86f7c"/>
+      <circle cx="76" cy="55.5" r="2.2" fill="#e86f7c"/>
+      <!-- Plump round cheerful face -->
+      <path d="M24.5 48 C24.5 25 32.5 19 50 19 C67.5 19 75.5 25 75.5 48 C75.5 68 65.5 78 50 78 C34.5 78 24.5 68 24.5 48 Z" fill="#ecc09e"/>
+      <!-- Curly bangs -->
+      <path d="M24.5 42 C24 21 34 14 50 14 C66 14 76 21 75.5 42 C72 28 65 24 58 25 Q50 28 42 25 C35 24 28 28 24.5 42 Z" fill="#5b3b2e"/>
+      <!-- Rosy cheeks -->
+      <ellipse cx="34" cy="54" rx="5.6" ry="3.2" fill="#e67e7e" opacity="0.45"/>
+      <ellipse cx="66" cy="54" rx="5.6" ry="3.2" fill="#e67e7e" opacity="0.45"/>
+      <!-- Expressive eyebrows -->
+      <g class="speaker-brows">
+        <path d="M32 36 Q39 31.5 46 34.5" fill="none" stroke="#3c261d" stroke-width="2.6" stroke-linecap="round"/>
+        <path d="M54 34.5 Q61 31.5 68 36" fill="none" stroke="#3c261d" stroke-width="2.6" stroke-linecap="round"/>
+      </g>
+      <!-- Bright cheerful eyes -->
+      <g class="speaker-eyes">
+        <ellipse cx="39.5" cy="43" rx="4.5" ry="3.8" fill="#ffffff"/>
+        <ellipse cx="60.5" cy="43" rx="4.5" ry="3.8" fill="#ffffff"/>
+        <circle cx="39.8" cy="43" r="2.2" fill="#2d1e17"/>
+        <circle cx="60.2" cy="43" r="2.2" fill="#2d1e17"/>
+        <circle cx="40.6" cy="42.1" r="0.8" fill="#ffffff"/>
+        <circle cx="61.0" cy="42.1" r="0.8" fill="#ffffff"/>
+      </g>
+      <!-- Soft button nose -->
+      <path d="M50 44 L54 53 Q50 55.5 46 53 Z" fill="#db9677"/>
+      ${mouthSVG(50, 62.5, { rx: 5.6, ry: 3.1, fill: '#2a1615' })}
+    </svg>`;
+  }
+  if (barId === 'playasangabriel') {
+    // Kai "El Olas": relaxed surfer, sun-bleached blonde hair, tanned skin, shell necklace, beach shirt
+    return `<svg viewBox="0 0 100 100" width="${size}" height="${size}" xmlns="http://www.w3.org/2000/svg">
+      <!-- Long sun-bleached surfer hair back -->
+      <path d="M22 36 C20 16 32 9 50 9 C68 9 80 16 78 36 L80 68 C75 72 70 72 67 66 L33 66 C30 72 25 72 20 68 Z" fill="#b98a44"/>
+      <!-- Neck & open beach shirt -->
+      <path d="M43 68 L57 68 L59 84 L41 84 Z" fill="#d99f72"/>
+      <path d="M12 98 Q20 77 42 76 L50 90 L58 76 Q80 77 88 98 Z" fill="#208b8f"/>
+      <path d="M41 76 L50 92 L59 76 Z" fill="#d99f72"/>
+      <!-- Shell necklace -->
+      <path d="M41.5 76.5 Q50 83 58.5 76.5" fill="none" stroke="#8d6e4c" stroke-width="1.3"/>
+      <circle cx="50" cy="80.5" r="2.0" fill="#f7f1e3"/>
+      <circle cx="45.5" cy="79.2" r="1.4" fill="#f7f1e3"/>
+      <circle cx="54.5" cy="79.2" r="1.4" fill="#f7f1e3"/>
+      <!-- Ears -->
+      <ellipse cx="28.5" cy="48.5" rx="3.4" ry="5.8" fill="#d99f72"/>
+      <ellipse cx="71.5" cy="48.5" rx="3.4" ry="5.8" fill="#d99f72"/>
+      <!-- Tanned oval face -->
+      <path d="M29 45 C29 24 35 19 50 19 C65 19 71 24 71 45 C71 63 62 73 50 73 C38 73 29 63 29 45 Z" fill="#e1aa7d"/>
+      <!-- Swept sun-bleached bangs -->
+      <path d="M26.5 40 C26 19 36 11 51 11 C66 11 74.5 19 73.5 40 C69 27 61 23 50 24 C39 25 31 28 26.5 40 Z" fill="#cfa053"/>
+      <path d="M35 17 Q50 12 65 20" fill="none" stroke="#f0d484" stroke-width="2.6" stroke-linecap="round"/>
+      <!-- Eyebrows -->
+      <g class="speaker-brows">
+        <path d="M32 36 Q39 33 46 35.5" fill="none" stroke="#7f5b28" stroke-width="2.6" stroke-linecap="round"/>
+        <path d="M54 35.5 Q61 33 68 36" fill="none" stroke="#7f5b28" stroke-width="2.6" stroke-linecap="round"/>
+      </g>
+      <!-- Relaxed ocean-blue eyes -->
+      <g class="speaker-eyes">
+        <ellipse cx="39.5" cy="43" rx="4.2" ry="3.3" fill="#ffffff"/>
+        <ellipse cx="60.5" cy="43" rx="4.2" ry="3.3" fill="#ffffff"/>
+        <circle cx="39.5" cy="43" r="2.0" fill="#1e6b78"/>
+        <circle cx="60.5" cy="43" r="2.0" fill="#1e6b78"/>
+      </g>
+      <!-- Nose -->
+      <path d="M50 42.5 L54 54 Q50 56 46 54 Z" fill="#ce8d5d"/>
+      ${mouthSVG(50, 62.5, { rx: 5.2, ry: 2.8, fill: '#281813' })}
+    </svg>`;
+  }
   if (barId === 'noupinet') {
     // Sercongo: slightly more oval wider face, side-parted curly hair, bigger Wayfarer glasses, higher eyes, longer nose, full mustache+goatee ring
     return `<svg viewBox="0 0 100 100" width="${size}" height="${size}" xmlns="http://www.w3.org/2000/svg">
@@ -218,9 +298,77 @@ export function portraitSVG(size = 92, barId = 'girasol') {
   </svg>`;
 }
 
+export function buildPlayerAvatarSVG(profile = {}, size = 48) {
+  const skin = profile.skin || '#e8bc96';
+  const hairColor = profile.hairColor || '#2c221e';
+  const hairStyle = profile.hairStyle || 'short';
+  const glasses = profile.glasses || 'none';
+  const accessory = profile.accessory || 'none';
+  const shirt = profile.shirt || '#2f7d5b';
+
+  const hairBack =
+    hairStyle === 'long'
+      ? `<path d="M23 36 C21 16 33 9 50 9 C67 9 79 16 77 36 L79 68 C73 72 68 70 66 64 L34 64 C32 70 27 72 21 68 Z" fill="${hairColor}"/>`
+      : '';
+
+  let hairFront = '';
+  if (hairStyle === 'short') {
+    hairFront = `<path d="M28 40 C27 21 35 12 50 12 C65 12 73 21 72 40 C68 27 61 23 50 23 C39 23 32 27 28 40 Z" fill="${hairColor}"/>`;
+  } else if (hairStyle === 'curly') {
+    hairFront = `<path d="M26 42 C24 20 34 11 50 11 C66 11 76 20 74 42 Q66 25 58 27 Q50 22 42 27 Q34 25 26 42 Z" fill="${hairColor}"/>`;
+  } else if (hairStyle === 'long') {
+    hairFront = `<path d="M27 40 C27 20 36 12 50 12 C64 12 73 20 73 40 C68 26 60 22 50 22 C40 22 32 26 27 40 Z" fill="${hairColor}"/>`;
+  } else if (hairStyle === 'cap') {
+    hairFront = `<path d="M26 35 C27 16 36 11 50 11 C64 11 73 16 74 35 Z" fill="#2b598a"/><path d="M24 35 Q50 29 79 37 Q62 41 24 35 Z" fill="#1e3f63"/>`;
+  }
+
+  let glassesSvg = '';
+  if (glasses === 'round') {
+    glassesSvg = `<circle cx="39.5" cy="43" r="6.5" fill="none" stroke="#181a1d" stroke-width="2.2"/><circle cx="60.5" cy="43" r="6.5" fill="none" stroke="#181a1d" stroke-width="2.2"/><line x1="46" y1="43" x2="54" y2="43" stroke="#181a1d" stroke-width="2.2"/>`;
+  } else if (glasses === 'square') {
+    glassesSvg = `<rect x="32" y="38" width="15" height="10" rx="2.5" fill="none" stroke="#181a1d" stroke-width="2.4"/><rect x="53" y="38" width="15" height="10" rx="2.5" fill="none" stroke="#181a1d" stroke-width="2.4"/><line x1="47" y1="42.5" x2="53" y2="42.5" stroke="#181a1d" stroke-width="2.2"/>`;
+  } else if (glasses === 'sun') {
+    glassesSvg = `<rect x="31.5" y="38" width="15.5" height="10" rx="3" fill="#15181c" stroke="#d4af37" stroke-width="1.6"/><rect x="53" y="38" width="15.5" height="10" rx="3" fill="#15181c" stroke="#d4af37" stroke-width="1.6"/><line x1="47" y1="42" x2="53" y2="42" stroke="#d4af37" stroke-width="1.8"/>`;
+  }
+
+  let accSvg = '';
+  if (accessory === 'beard') {
+    accSvg = `<path d="M29.5 52 Q32 76 50 78 Q68 76 70.5 52 Q61 60 50 60 Q39 60 29.5 52 Z" fill="${hairColor}" opacity="0.88"/><ellipse cx="50" cy="65" rx="7.2" ry="4.5" fill="${skin}"/>`;
+  } else if (accessory === 'mustache') {
+    accSvg = `<path d="M38 58 Q44 54 50 57 Q56 54 62 58 Q56 61 50 59 Q44 61 38 58 Z" fill="${hairColor}"/>`;
+  } else if (accessory === 'freckles') {
+    accSvg = `<circle cx="35" cy="52" r="0.9" fill="#b77756"/><circle cx="38" cy="54" r="0.9" fill="#b77756"/><circle cx="65" cy="52" r="0.9" fill="#b77756"/><circle cx="62" cy="54" r="0.9" fill="#b77756"/>`;
+  }
+
+  return `<svg viewBox="0 0 100 100" width="${size}" height="${size}" xmlns="http://www.w3.org/2000/svg">
+    ${hairBack}
+    <path d="M16 98 Q24 76 50 76 Q76 76 84 98 Z" fill="${shirt}"/>
+    <ellipse cx="29" cy="49" rx="3.6" ry="6" fill="${skin}"/>
+    <ellipse cx="71" cy="49" rx="3.6" ry="6" fill="${skin}"/>
+    <path d="M29.5 47 C29.5 26 35 19 50 19 C65 19 70.5 26 70.5 47 C70.5 65 62 75 50 75 C38 75 29.5 65 29.5 47 Z" fill="${skin}"/>
+    ${hairFront}
+    <g class="speaker-brows">
+      <path d="M33 36 Q39.5 33 46 35" fill="none" stroke="${hairColor}" stroke-width="2.6" stroke-linecap="round"/>
+      <path d="M54 35 Q60.5 33 67 36" fill="none" stroke="${hairColor}" stroke-width="2.6" stroke-linecap="round"/>
+    </g>
+    <g class="speaker-eyes">
+      <ellipse cx="39.5" cy="43" rx="4.2" ry="3.5" fill="#ffffff"/>
+      <ellipse cx="60.5" cy="43" rx="4.2" ry="3.5" fill="#ffffff"/>
+      <circle cx="39.5" cy="43" r="2.1" fill="#1e1a18"/>
+      <circle cx="60.5" cy="43" r="2.1" fill="#1e1a18"/>
+    </g>
+    ${glassesSvg}
+    ${accSvg}
+    <path d="M50 43 L54 54 Q50 56 46 54 Z" fill="rgba(160,90,60,0.28)"/>
+    <path d="M43.5 64 Q50 69 56.5 64" fill="none" stroke="#2a1915" stroke-width="2.3" stroke-linecap="round"/>
+  </svg>`;
+}
+
 export const PORTRAIT_IDS = [
   { id: 'girasol', name: 'Nico «Chicocalla»' },
   { id: 'raco', name: 'Curtis «El Cultureta»' },
   { id: 'bendito', name: 'Valeria «La Marquesa»' },
   { id: 'noupinet', name: 'Sercongo' },
+  { id: 'cafealba', name: 'Maribel «La Tejedora»' },
+  { id: 'playasangabriel', name: 'Kai «El Olas»' },
 ];

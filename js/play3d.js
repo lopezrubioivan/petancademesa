@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { Reflector } from 'three/addons/objects/Reflector.js';
 import { OBSTACLE_R, TALL_NOSAUCER_R, ESPRESSO_R, CAN_R, QUINTO_R, TERCIO_R, VERMUT_R, TORTILLA_R, createDrinkObstacleGroup } from './drinks3d.js';
 import { ADV_DRINK_CATALOG, cloneDefaultAdvSteps, normalizeAdvStep } from './adv-tutorial-data.js';
-import { portraitSVG } from './portraits.js';
+import { portraitSVG, buildPlayerAvatarSVG } from './portraits.js';
 
 const container = document.getElementById('scene-container');
 const _elTurnDom = document.getElementById('hud-turn');
@@ -196,7 +196,19 @@ function isDevMode() {
   return isLocalDevHost();
 }
 const DAILY_INCOME = 3.0;
-const STORY_ORDER = ['girasol', 'raco', 'bendito', 'noupinet'];
+const NIGHT_CLOSE_MIN = 22 * 60 + 30;
+const STORY_ORDER = ['girasol', 'raco', 'bendito', 'noupinet', 'cafealba', 'playasangabriel'];
+const LANDMARK_COORDS = {
+  barranco: { x: 68.2, y: 22.0, label: '🌊 Barranco de las Ovejas' },
+  playa: { x: 88.8, y: 66.0, label: '🏖️ Playa San Gabriel' },
+  colegio: { x: 55.8, y: 17.6, label: '🏫 CEIP El Palmeral' },
+  iglesia: { x: 39.5, y: 49.0, label: '⛪ Iglesia · E. López Vidal' },
+  plaza: { x: 67.5, y: 62.9, label: '🌳 Pza. Paco Botella' },
+  cooperativa: { x: 54.2, y: 74.6, label: '🏠 Cooperativa' },
+  unide: { x: 26.2, y: 70.1, label: '🛒 Maxcop (Unide)' },
+  tunel: { x: 17.8, y: 62.6, label: '🚇 Vía subterránea' },
+  palmeral: { x: 39.0, y: 94.9, label: '🌴 El Palmeral' },
+};
 const STORY_BARS = {
   girasol: {
     icon: '🌻',
@@ -206,6 +218,9 @@ const STORY_BARS = {
     lng: -0.515436,
     mapX: 25.7,
     mapY: 68.6,
+    openFrom: 8 * 60 + 30,
+    openTo: 12 * 60 + 30,
+    scheduleLabel: '08:30–12:30 (Mañana)',
     rival: 'Nico "Chicocalla"',
     rivalOrder: 'solo',
     stars: '★☆☆',
@@ -226,6 +241,9 @@ const STORY_BARS = {
     lng: -0.5119933,
     mapX: 60.9,
     mapY: 64.5,
+    openFrom: 8 * 60 + 30,
+    openTo: 22 * 60 + 30,
+    scheduleLabel: '08:30–22:30 (Todo el día)',
     rival: 'Curtis "El Cultureta"',
     rivalOrder: 'leche',
     stars: '★★☆',
@@ -238,7 +256,7 @@ const STORY_BARS = {
       { id: 'solo', label: '☕ Café solo', price: 1.4, liquid: 0x2c1a10, foam: 0x8f5b38 },
     ],
   },
-  alba: {
+  cafealba: {
     icon: '☕',
     name: 'El Café del Alba',
     address: 'C/ Armonía, 2 · 03008 Alicante',
@@ -246,9 +264,20 @@ const STORY_BARS = {
     lng: -0.5155117,
     mapX: 26.0,
     mapY: 39.7,
-    comingSoon: true,
-    stars: '★★★',
-    desc: 'Próximamente en San Gabriel: nueva mesa y rival por descubrir.',
+    openFrom: 17 * 60,
+    openTo: 22 * 60 + 30,
+    scheduleLabel: '17:00–22:30 (Tarde/Noche)',
+    rival: 'Maribel "La Tejedora"',
+    rivalOrder: 'cortado',
+    stars: '★★☆',
+    quip: '«Siéntate, cielo, que mientras acabo este tapete te cuento un crimen real de los buenos.»',
+    desc: 'Café de tarde con mesa de nogal y mucha tertulia entre punto de cadeneta y misterio.',
+    ai: { spread: 0.36, knockChance: 0.62, knockThreshold: 0.9, speedJitter: 0.05, prepScale: 0.85, wobbleAmp: 0.09 },
+    menu: [
+      { id: 'cortado', label: '🥛 Cortado', price: 1.5, liquid: 0x8b5a36, foam: 0xe8d4b8 },
+      { id: 'leche', label: '☕ Café con leche', price: 1.8, liquid: 0xb68150, foam: 0xe8d4b8 },
+      { id: 'tortilla', label: '🥚 Pincho de tortilla', price: 2.4, liquid: 0xe2b84b, foam: 0xf4dc8d },
+    ],
   },
   dandocana: {
     icon: '🍻',
@@ -258,6 +287,9 @@ const STORY_BARS = {
     lng: -0.5147849,
     mapX: 29.5,
     mapY: 30.3,
+    openFrom: 8 * 60 + 30,
+    openTo: 22 * 60 + 30,
+    scheduleLabel: '08:30–22:30 (Todo el día)',
     comingSoon: true,
     stars: '★★★',
     desc: 'Próximamente en San Gabriel: nueva mesa y rival por descubrir.',
@@ -268,9 +300,33 @@ const STORY_BARS = {
     address: 'Barrio de San Gabriel · 03008 Alicante',
     mapX: 64.7,
     mapY: 42.5,
+    openFrom: 17 * 60,
+    openTo: 22 * 60 + 30,
+    scheduleLabel: '17:00–22:30 (Tarde/Noche)',
     comingSoon: true,
     stars: '★★★',
     desc: 'Próximamente en San Gabriel: nueva mesa y rival por descubrir.',
+  },
+  playasangabriel: {
+    icon: '🏖️',
+    name: 'Playa San Gabriel',
+    address: 'Paseo Marítimo · 03008 Alicante',
+    mapX: 86.2,
+    mapY: 66.2,
+    openFrom: 8 * 60 + 30,
+    openTo: 22 * 60 + 30,
+    scheduleLabel: '08:30–22:30 (Todo el día)',
+    rival: 'Kai "El Olas"',
+    rivalOrder: 'lata',
+    stars: '★★★',
+    quip: '«Pasa, colega, rema esta ronda sobre la tabla que hoy hay buena marea.»',
+    desc: 'Chiringuito sobre arena de playa con tabla de surf adaptada y suave brisa marina.',
+    ai: { spread: 0.28, knockChance: 0.72, knockThreshold: 0.95, speedJitter: 0.04, prepScale: 0.72, wobbleAmp: 0.07 },
+    menu: [
+      { id: 'lata', label: '🥫 Clara fresquita', price: 2.0, liquid: 0xe6c34c, foam: 0xfaf7eb },
+      { id: 'tiempo', label: '🧊 Café del tiempo', price: 1.9, liquid: 0x3b2314, foam: 0xcfe7f0 },
+      { id: 'tercio', label: '🍺 Tercio frío', price: 2.6, liquid: 0xd99b26, foam: 0xf7f2e4 },
+    ],
   },
   noupinet: {
     icon: '🐙',
@@ -278,6 +334,9 @@ const STORY_BARS = {
     address: 'Barrio de San Gabriel · 03008 Alicante',
     mapX: 37.9,
     mapY: 72.4,
+    openFrom: 12 * 60 + 30,
+    openTo: 16 * 60 + 30,
+    scheduleLabel: '12:30–16:30 (Mediodía)',
     rival: 'Sercongo',
     rivalOrder: 'tercio',
     stars: '★★★',
@@ -299,6 +358,9 @@ const STORY_BARS = {
     lng: -0.5172091,
     mapX: 37.9,
     mapY: 24.7,
+    openFrom: 8 * 60 + 30,
+    openTo: 22 * 60 + 30,
+    scheduleLabel: '08:30–22:30 (Todo el día)',
     rival: 'Valeria "La Marquesa"',
     rivalOrder: 'vermut',
     stars: '★★☆',
@@ -314,6 +376,63 @@ const STORY_BARS = {
   },
 };
 
+const PLAYER_PROFILE_KEY = 'petanca3d_player_profile_v1';
+
+function loadPlayerProfile() {
+  try {
+    const raw = JSON.parse(localStorage.getItem(PLAYER_PROFILE_KEY) || '{}');
+    return {
+      name: typeof raw.name === 'string' && raw.name.trim() ? raw.name.trim() : 'Jugador',
+      skin: raw.skin || '#e8bc96',
+      hairStyle: raw.hairStyle || 'short',
+      hairColor: raw.hairColor || '#2c221e',
+      glasses: raw.glasses || 'none',
+      accessory: raw.accessory || 'none',
+    };
+  } catch {
+    return { name: 'Jugador', skin: '#e8bc96', hairStyle: 'short', hairColor: '#2c221e', glasses: 'none', accessory: 'none' };
+  }
+}
+
+let playerProfile = loadPlayerProfile();
+
+function savePlayerProfile() {
+  try {
+    localStorage.setItem(PLAYER_PROFILE_KEY, JSON.stringify(playerProfile));
+  } catch {}
+}
+
+function getPlayerDisplayName() {
+  return (playerProfile && playerProfile.name) || 'Jugador';
+}
+
+function formatGameTime(min) {
+  const clamped = Math.max(0, Math.min(24 * 60 - 1, Math.round(min)));
+  const hh = String(Math.floor(clamped / 60)).padStart(2, '0');
+  const mm = String(clamped % 60).padStart(2, '0');
+  return `${hh}:${mm}`;
+}
+
+function getTimeBandLabel(min) {
+  if (min < 12 * 60 + 30) return 'Mañana';
+  if (min < 16 * 60 + 30) return 'Mediodía';
+  if (min <= NIGHT_CLOSE_MIN) return 'Tarde/Noche';
+  return 'Madrugada';
+}
+
+function isNightClosed(min = storyProgress.timeMin) {
+  return min > NIGHT_CLOSE_MIN;
+}
+
+function isBarOpenAt(barId, min = storyProgress.timeMin) {
+  const bar = STORY_BARS[barId];
+  if (!bar || bar.comingSoon) return false;
+  if (isNightClosed(min)) return false;
+  const from = typeof bar.openFrom === 'number' ? bar.openFrom : 8 * 60 + 30;
+  const to = typeof bar.openTo === 'number' ? bar.openTo : NIGHT_CLOSE_MIN;
+  return min >= from && min <= to;
+}
+
 function loadStoryProgress() {
   try {
     const raw = JSON.parse(localStorage.getItem(STORY_STORAGE_KEY) || '{}');
@@ -325,13 +444,44 @@ function loadStoryProgress() {
       }
     }
     const day = typeof raw.day === 'number' && raw.day >= 1 ? raw.day : 1;
+    const timeMin = typeof raw.timeMin === 'number' ? raw.timeMin : 9 * 60 + 30;
+    const playedToday = Boolean(raw.playedToday);
     const wallet = typeof raw.wallet === 'number' ? raw.wallet : 15.0;
     const saved = typeof raw.tabSaved === 'number' ? raw.tabSaved : 0;
     const paid = typeof raw.tabPaid === 'number' ? raw.tabPaid : 0;
-    return { unlockedBars: unlocked, beatenBars: beaten, day, wallet, tabSaved: saved, tabPaid: paid };
+    const discoveredPlaces = Array.isArray(raw.discoveredPlaces) && raw.discoveredPlaces.length ? [...raw.discoveredPlaces] : ['girasol'];
+    const newPlaces = Array.isArray(raw.newPlaces) ? [...raw.newPlaces] : [];
+    const friendship = raw.friendship && typeof raw.friendship === 'object' ? { ...raw.friendship } : {};
+    return { unlockedBars: unlocked, beatenBars: beaten, day, timeMin, playedToday, wallet, tabSaved: saved, tabPaid: paid, discoveredPlaces, newPlaces, friendship };
   } catch {
-    return { unlockedBars: ['girasol'], beatenBars: [], day: 1, wallet: 15.0, tabSaved: 0, tabPaid: 0 };
+    return { unlockedBars: ['girasol'], beatenBars: [], day: 1, timeMin: 9 * 60 + 30, playedToday: false, wallet: 15.0, tabSaved: 0, tabPaid: 0, discoveredPlaces: ['girasol'], newPlaces: [], friendship: {} };
   }
+}
+
+function getFriendshipState(barId) {
+  const score = Number((storyProgress.friendship && storyProgress.friendship[barId]) || 0);
+  if (score >= 2) return { score, label: 'Amigo', cls: 'friend' };
+  if (score <= -2) return { score, label: 'Enemigo', cls: 'enemy' };
+  return { score, label: 'Neutro', cls: 'neutral' };
+}
+
+function adjustFriendship(barId, delta) {
+  if (!storyProgress.friendship) storyProgress.friendship = {};
+  const prev = Number(storyProgress.friendship[barId] || 0);
+  storyProgress.friendship[barId] = Math.max(-5, Math.min(5, prev + delta));
+  saveStoryProgress();
+  return getFriendshipState(barId);
+}
+
+function discoverPlace(placeId) {
+  if (!placeId) return false;
+  if (!Array.isArray(storyProgress.discoveredPlaces)) storyProgress.discoveredPlaces = ['girasol'];
+  if (!Array.isArray(storyProgress.newPlaces)) storyProgress.newPlaces = [];
+  if (storyProgress.discoveredPlaces.includes(placeId)) return false;
+  storyProgress.discoveredPlaces.push(placeId);
+  if (!storyProgress.newPlaces.includes(placeId)) storyProgress.newPlaces.push(placeId);
+  saveStoryProgress();
+  return true;
 }
 
 let storyProgress = loadStoryProgress();
@@ -428,6 +578,46 @@ const RIVAL_QUIPS = {
       '¡El boliche fuera! ¡5 puntazos directos de reglamento, esto es épico!',
     ],
   },
+  cafealba: {
+    ai_good: [
+      '¡Ay, qué puntería! Esto tiene más giro que un episodio de crímenes mientras remato un tapete de cadeneta.',
+      '¡Uy, qué tiro más majo! Igual que cuando descubres al culpable en el minuto cuarenta del pódcast.',
+    ],
+    round_win_ai: [
+      '¡Puntito para la menda! Voy a ir tejiendo otra vuelta mientras recoges tus fichas, cielo.',
+      '¡Ay, perdona, pero es que la lana y el pulso hoy van solos!',
+    ],
+    round_win_player: [
+      '¡Olé tú, {player}! Qué mano tienes, ni que hubieras visto mil documentales de estrategia.',
+      '¡Madre mía, me has dejado con el ganchillo en el aire! Qué bien tirado.',
+    ],
+    round_tie: [
+      '¡Empate a cero! Esto es más misterioso que una desaparición en un pueblo costero.',
+    ],
+    boliche_out: [
+      '¡Hala, el boliche al suelo! Son 5 puntazos directos, vaya giro de guion.',
+    ],
+  },
+  playasangabriel: {
+    ai_good: [
+      '¡Menudo tubo, colega! Eso ha entrado con la ola perfecta.',
+      'Remando suave y a la cresta, {player}, así se juega en la orilla.',
+    ],
+    round_win_ai: [
+      '¡Esta ola es mía! La marea viene a favor hoy en San Gabriel.',
+      'Buen set, colega, pero la tabla manda en la playa.',
+    ],
+    round_win_player: [
+      '¡Brutal, {player}! Has surfeado la tabla mejor que nadie hoy.',
+      '¡Vaya wipeout me has metido! Respeto total a ese pulso.',
+    ],
+    round_tie: [
+      'Mar en calma: empate a cero. Esperamos al siguiente set de olas.',
+    ],
+    boliche_out: [
+      '¡Bomba! El boliche al agua: 5 puntos directos por reglamento de chiringuito.',
+    ],
+  },
 };
 
 const RIVAL_CALLOUTS = {
@@ -507,6 +697,44 @@ const RIVAL_CALLOUTS = {
     boliche_ai_out: '¡NOOO, saqué el boliche! ¡Qué fallo! <strong>5 puntos para ti</strong>.',
     boliche_player_out: '¡Sacaste el boliche! ¡<strong>5 puntos directos</strong> para mí!',
   },
+  cafealba: {
+    turn_player_far: 'Estás más lejos, {player}: <strong>te toca lanzar</strong>, ¡suelta el punto!',
+    turn_ai_far: 'Uy, que estoy más lejos del boliche… <strong>voy yo</strong> mientras cuento puntos de cadeneta.',
+    draw_start: '<strong>Sorteo inicial:</strong> lancemos a la vez, que esto promete más que un especial de crímenes.',
+    player_start: '<strong>Tu turno, {player}:</strong> apunta con calma, que no hay prisa.',
+    ai_start: 'Empiezo yo la vuelta… ¡verás tú qué risa si me paso!',
+    tie: '¡Están igualitas! Como hay dudas de cuál está más cerca, <strong>cambia el turno</strong>.',
+    player_empty: 'Te quedaste sin fichas, cielo… <strong>remato yo la ronda</strong>.',
+    ai_empty: '¡Me quedé sin fichas! <strong>Toda la mesa para ti</strong>, ¡dale caña!',
+    ai_throw: 'Allá va… ¡como quien remata un ovillo!',
+    ai_draw_cedes: '¡Uy, quedé más cerca! Pero soy muy apañada y <strong>te cedo el primer tiro</strong>.',
+    ai_draw_starts: 'Quedé más cerca, así que <strong>abro yo</strong> mientras sigo con la labor.',
+    player_out_rival: '¡Ay, te la saqué sin querer! Bueno, <strong>la recuperas en tu reserva</strong>. ',
+    ai_out_rival: '¡Me la sacaste! Qué golpe de efecto, pero <strong>la recupero</strong>. ',
+    player_out_self: '¡Te pasaste de fuerza, cielo! <strong>Ficha eliminada</strong>. ',
+    ai_out_self: '¡Ay, qué despiste, por mirar el ovillo! <strong>Ficha eliminada</strong> para mí. ',
+    boliche_ai_out: '¡Madre mía, tiré el boliche! <strong>5 puntos para ti</strong> por reglamento.',
+    boliche_player_out: '¡Tiraste el boliche! Menudo crimen de ronda: <strong>5 puntos para mí</strong>.',
+  },
+  playasangabriel: {
+    turn_player_far: 'Tu ficha va detrás en la ola, {player}: <strong>te toca remar</strong>.',
+    turn_ai_far: 'Estoy más lejos del boliche; <strong>me toca remar esta</strong>.',
+    draw_start: '<strong>Sorteo inicial:</strong> salimos juntos hacia el pico del boliche.',
+    player_start: '<strong>Tu turno, {player}:</strong> siente la brisa y suelta suave.',
+    ai_start: 'Abro la serie yo, a ver cómo corre la tabla hoy.',
+    tie: 'Empate en la orilla: como hay dudas de cuál está más cerca, <strong>cambia el turno</strong>.',
+    player_empty: 'Sin fichas, colega… <strong>cierro yo el set</strong>.',
+    ai_empty: 'Me quedé sin fichas… <strong>toda la playa para ti</strong>.',
+    ai_throw: 'Remando suave… allá va.',
+    ai_draw_cedes: 'Quedé más cerca, pero buen rollo: <strong>te cedo la primera ola</strong>.',
+    ai_draw_starts: 'Quedé en el pico, así que <strong>abro yo el set</strong>.',
+    player_out_rival: '¡Al agua con esa! Tranqui, <strong>la recuperas en tu reserva</strong>. ',
+    ai_out_rival: '¡Buen golpe! Al agua la mía, pero <strong>vuelve a mi reserva</strong>. ',
+    player_out_self: '¡Te pasaste de la tabla! <strong>Ficha eliminada</strong>. ',
+    ai_out_self: 'Me llevó la corriente… <strong>ficha eliminada</strong>. ',
+    boliche_ai_out: '¡Wipeout total! Saqué el boliche: <strong>5 puntos para ti</strong>.',
+    boliche_player_out: 'Sacaste el boliche de la tabla: <strong>5 puntos para mí</strong>.',
+  },
 };
 
 function setPortraitEmotion(el, emotion = 'reposo', autoResetMs = 0, fallbackEmo = 'reposo') {
@@ -543,10 +771,27 @@ function getCalloutEmotion(key, rId) {
 function rivalCallout(key, fallback) {
   const rId = getRivalBarId();
   const dict = RIVAL_CALLOUTS[rId];
+  const friend = getFriendshipState(rId);
   if (rivalToastAvatar && !inAdvancedTutorial && !tutorialStep) {
-    setPortraitEmotion(rivalToastAvatar, getCalloutEmotion(key, rId), 2400, 'reposo');
+    let emo = getCalloutEmotion(key, rId);
+    let restEmo = 'reposo';
+    if (friend.cls === 'friend') {
+      restEmo = 'alegre';
+      if (key === 'player_start' || key === 'draw_start') emo = 'guino';
+    } else if (friend.cls === 'enemy') {
+      restEmo = 'enfadado';
+      if (key === 'player_start' || key === 'ai_start') emo = 'burlon';
+    }
+    setPortraitEmotion(rivalToastAvatar, emo, 2400, restEmo);
   }
-  return (dict && dict[key]) || fallback;
+  let txt = (dict && dict[key]) || fallback;
+  txt = String(txt).replace(/\{player\}/g, getPlayerDisplayName());
+  if ((key === 'player_start' || key === 'draw_start') && friend.cls === 'friend') {
+    txt = `💚 <em>¡Qué alegría verte, ${getPlayerDisplayName()}!</em> ${txt}`;
+  } else if ((key === 'player_start' || key === 'draw_start') && friend.cls === 'enemy') {
+    txt = `💢 <em>A ver qué haces hoy, ${getPlayerDisplayName()}…</em> ${txt}`;
+  }
+  return txt;
 }
 
 function getRivalPortraitSVG(size = 92, barId = currentBar) {
@@ -662,8 +907,8 @@ function showRivalComment(eventKey) {
               : rId === 'girasol'
                 ? 'triste'
                 : 'sorprendido';
-  setPortraitEmotion(rivalToastAvatar, emo, 3000, 'reposo');
-  setRivalMessage(text, true);
+  setPortraitEmotion(rivalToastAvatar, emo, 3000, getFriendshipState(rId).cls === 'friend' ? 'alegre' : getFriendshipState(rId).cls === 'enemy' ? 'enfadado' : 'reposo');
+  setRivalMessage(String(text).replace(/\{player\}/g, getPlayerDisplayName()), true);
 }
 
 if (btnRivalToggle && rivalToast) {
@@ -761,7 +1006,8 @@ function setObstacleDrinkAppearance(playerItem, rivalItem) {
 }
 
 function refreshStoryUI() {
-  const summaryText = `📅 Día ${storyProgress.day} · 💶 ${formatEur(storyProgress.wallet)}`;
+  const timeStr = `${formatGameTime(storyProgress.timeMin)} (${getTimeBandLabel(storyProgress.timeMin)})`;
+  const summaryText = `📅 Día ${storyProgress.day} · 🕒 ${timeStr} · 💶 ${formatEur(storyProgress.wallet)}`;
   if (hudWallet) hudWallet.textContent = summaryText;
   const btnFreeMode = document.getElementById('btn-free-mode');
   if (btnFreeMode) {
@@ -777,11 +1023,30 @@ function refreshStoryUI() {
   }
   if (btnStoryStats) btnStoryStats.textContent = `${summaryText} ▾`;
   storyStatsEl.innerHTML = `
-    <div><strong>Ingresos diarios:</strong> +${formatEur(DAILY_INCOME)}/día</div>
+    <div><strong>Jugador:</strong> ${getPlayerDisplayName()}</div>
+    <div><strong>Hora actual:</strong> 🕒 ${timeStr}${isNightClosed() ? ' · 🌙 Todo cerrado' : ''}</div>
+    <div><strong>Ingresos al dormir:</strong> +${formatEur(DAILY_INCOME)}/día ${storyProgress.playedToday || storyProgress.wallet < 1.4 ? '(✓ disponible)' : '(juega 1 partida hoy)'}</div>
     <div><strong>Bares superados:</strong> ${storyProgress.beatenBars.length}/${STORY_ORDER.length}</div>
-    <div><strong>🍻 Invitado:</strong> ${formatEur(storyProgress.tabSaved)}</div>
-    <div><strong>🧾 Pagado:</strong> ${formatEur(storyProgress.tabPaid)}</div>
+    <div><strong>🍻 Invitado:</strong> ${formatEur(storyProgress.tabSaved)} · <strong>🧾 Pagado:</strong> ${formatEur(storyProgress.tabPaid)}</div>
   `;
+
+  const btnSleep = document.getElementById('btn-map-sleep');
+  if (btnSleep) {
+    const night = isNightClosed();
+    btnSleep.textContent = night ? '🌙 ¡Todo cerrado! Irse a dormir' : '🌙 Irse a dormir';
+    btnSleep.style.background = night ? 'rgba(230, 80, 90, 0.55)' : 'rgba(54, 72, 128, 0.45)';
+  }
+  const btnWait = document.getElementById('btn-map-wait');
+  if (btnWait) {
+    btnWait.disabled = isNightClosed();
+    btnWait.style.opacity = isNightClosed() ? '0.45' : '1';
+  }
+
+  document.querySelectorAll('.sg-landmark-pill[data-landmark-id]').forEach((el) => {
+    const lmId = el.getAttribute('data-landmark-id');
+    const vis = isDevMode() || (storyProgress.discoveredPlaces && storyProgress.discoveredPlaces.includes(lmId));
+    el.classList.toggle('is-hidden', !vis);
+  });
 
   document.querySelectorAll('[data-bar]').forEach((opt) => {
     const id = opt.dataset.bar;
@@ -796,7 +1061,9 @@ function refreshStoryUI() {
   });
 
   renderSanGabrielMarkers();
-  if (selectedMapBarId) selectMapBar(selectedMapBarId);
+  if (selectedMapBarId && sgBarDetailEl && sgBarDetailEl.classList.contains('open')) {
+    selectMapBar(selectedMapBarId, true);
+  }
 }
 
 function renderSanGabrielMarkers() {
@@ -805,9 +1072,13 @@ function renderSanGabrielMarkers() {
   layer.innerHTML = '';
 
   Object.entries(STORY_BARS).forEach(([id, bar]) => {
-    const unlocked = !bar.comingSoon && storyProgress.unlockedBars.includes(id);
+    const discovered = isDevMode() || (storyProgress.discoveredPlaces && storyProgress.discoveredPlaces.includes(id));
+    if (!discovered) return;
+    const unlocked = !bar.comingSoon && (storyProgress.unlockedBars.includes(id) || isDevMode());
     const beaten = storyProgress.beatenBars.includes(id);
     const isSel = selectedMapBarId === id;
+    const isNew = Array.isArray(storyProgress.newPlaces) && storyProgress.newPlaces.includes(id);
+    const isOpenNow = isBarOpenAt(id);
     const cls = [
       'sg-icon-pin',
       !unlocked ? 'locked' : '',
@@ -817,6 +1088,8 @@ function renderSanGabrielMarkers() {
       .filter(Boolean)
       .join(' ');
     const badge = !unlocked ? '<span class="sg-icon-badge">🔒</span>' : beaten ? '<span class="sg-icon-badge">✓</span>' : '';
+    const newBadge = isNew ? '<span class="sg-pin-new-badge">Nuevo</span>' : '';
+    const closedBadge = unlocked && !isOpenNow ? '<span class="sg-pin-closed-badge">Cerrado</span>' : '';
 
     const leftPct = typeof bar.mapX === 'number'
       ? bar.mapX
@@ -831,10 +1104,16 @@ function renderSanGabrielMarkers() {
     btn.dataset.barPin = id;
     btn.style.left = `${leftPct.toFixed(2)}%`;
     btn.style.top = `${topPct.toFixed(2)}%`;
-    btn.title = bar.name;
+    btn.title = `${bar.name}${bar.scheduleLabel ? ` (${bar.scheduleLabel})` : ''}`;
     btn.setAttribute('aria-label', bar.name);
-    btn.innerHTML = `${bar.icon}${badge}`;
-    btn.addEventListener('click', () => selectMapBar(id));
+    btn.innerHTML = `${bar.icon}${badge}${newBadge}${closedBadge}`;
+    btn.addEventListener('click', () => {
+      if (typeof walkPlayerToAndSelectBar === 'function') {
+        walkPlayerToAndSelectBar(id);
+      } else {
+        selectMapBar(id, true);
+      }
+    });
     layer.appendChild(btn);
   });
 }
@@ -860,6 +1139,7 @@ function buildCartaButtons(container, barId, rivalItem, onAfterSelect) {
   if (!container || !barInfo || !barInfo.menu) return;
   container.innerHTML = '';
 
+  const barOpenNow = isBarOpenAt(barId);
   let anyAffordable = false;
   barInfo.menu.forEach((item) => {
     const totalRound = Number((item.price + rivalItem.price).toFixed(2));
@@ -869,14 +1149,14 @@ function buildCartaButtons(container, barId, rivalItem, onAfterSelect) {
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.className = 'carta-item';
-    btn.disabled = !canAfford;
-    if (!canAfford) btn.style.opacity = '0.45';
+    btn.disabled = !canAfford || !barOpenNow;
+    if (!canAfford || !barOpenNow) btn.style.opacity = '0.45';
     btn.innerHTML = `
       <span>${item.label} <small style="color:#aeb7c2;">(${formatEur(item.price)})</small></span>
-      <span class="carta-item-price">Ronda: ${formatEur(totalRound)}</span>
+      <span class="carta-item-price">${barOpenNow ? `Ronda: ${formatEur(totalRound)}` : 'Cerrado'}</span>
     `;
     btn.addEventListener('click', () => {
-      if (!canAfford) return;
+      if (!canAfford || !barOpenNow) return;
       if (barId === 'noupinet' && !isAdvTutorialFullyCompleted() && !storyProgress.beatenBars.includes('noupinet')) {
         showRivalDialog({
           badge: `🐙 ${barInfo.rival} · ${barInfo.name}`,
@@ -921,6 +1201,8 @@ function buildCartaButtons(container, barId, rivalItem, onAfterSelect) {
   practiceBtn.style.borderStyle = 'dashed';
   practiceBtn.innerHTML = `<span>🎲 Modo práctica <small style="color:#aeb7c2;">(sin pedir nada · no avanza el día)</small></span><span class="carta-item-price">Gratis</span>`;
   practiceBtn.addEventListener('click', () => {
+    storyProgress.timeMin = Math.min(23 * 60 + 30, storyProgress.timeMin + 45);
+    saveStoryProgress();
     isStoryMode = false;
     customMatchConfig = null;
     activeStoryStake = null;
@@ -952,23 +1234,19 @@ const DAY_QUIPS = [
     text: '<strong>Sercongo:</strong> «¡Arriba ese ánimo, nuevo día en la mesa! Hoy toca remontar con estrategia pura, ¡Tocotó!»',
   },
   {
-    barId: 'girasol',
-    text: '<strong>Nico:</strong> «Hoy me he tomado dos cafés solos, así que igual acierto alguna… o me tiembla el pulso el doble.»',
+    barId: 'cafealba',
+    text: '<strong>Maribel:</strong> «¡Buenos días, cielo! Hoy tengo ovillo nuevo y un caso buenísimo para comentarte esta tarde.»',
   },
   {
-    barId: 'raco',
-    text: '<strong>Curtis:</strong> «Con tres euros en el bolsillo y buen pulso se conquista cualquier barra del barrio, tronco.»',
-  },
-  {
-    barId: 'noupinet',
-    text: '<strong>Sercongo:</strong> «He estado repasando ángulos toda la noche… ¡venga, a ver qué ronda nos echamos hoy!»',
+    barId: 'playasangabriel',
+    text: '<strong>Kai:</strong> «¡Aloha por la mañana! Hay buena brisa en la orilla, pásate por el chiringuito cuando quieras.»',
   },
 ];
 
 let dayQuipIdx = 0;
 let dayTransitionActive = false;
 
-function passToNextDay(barId) {
+function passToNextDay(barId = selectedMapBarId || 'girasol') {
   if (dayTransitionActive) return;
   dayTransitionActive = true;
   const overlay = document.getElementById('day-transition-overlay');
@@ -977,8 +1255,12 @@ function passToNextDay(barId) {
   const avatarEl = document.getElementById('day-transition-avatar');
   const msgEl = document.getElementById('day-transition-msg');
 
+  const getsIncome = storyProgress.playedToday || storyProgress.wallet < 1.4;
+  const gained = getsIncome ? DAILY_INCOME : 0;
   storyProgress.day += 1;
-  storyProgress.wallet = Number((storyProgress.wallet + DAILY_INCOME).toFixed(2));
+  storyProgress.timeMin = 8 * 60 + 30;
+  storyProgress.playedToday = false;
+  storyProgress.wallet = Number((storyProgress.wallet + gained).toFixed(2));
   saveStoryProgress();
 
   const quip = DAY_QUIPS[dayQuipIdx % DAY_QUIPS.length];
@@ -986,14 +1268,18 @@ function passToNextDay(barId) {
 
   if (!overlay) {
     refreshStoryUI();
-    selectMapBar(barId);
+    selectMapBar(barId, false);
     if (cartaModal.classList.contains('open')) openCartaForBar(barId);
     dayTransitionActive = false;
     return;
   }
 
-  if (titleEl) titleEl.textContent = `☀️ Día ${storyProgress.day} en San Gabriel`;
-  if (subEl) subEl.textContent = `+${formatEur(DAILY_INCOME)} en tu cartera (Saldo: ${formatEur(storyProgress.wallet)})`;
+  if (titleEl) titleEl.textContent = `☀️ Día ${storyProgress.day} en San Gabriel (08:30)`;
+  if (subEl) {
+    subEl.textContent = getsIncome
+      ? `+${formatEur(DAILY_INCOME)} en tu cartera (Saldo: ${formatEur(storyProgress.wallet)})`
+      : `Nuevo día · Sin paga diaria al no jugar ayer (Saldo: ${formatEur(storyProgress.wallet)})`;
+  }
   if (avatarEl) {
     avatarEl.innerHTML = getRivalPortraitSVG(84, quip.barId);
     const restEmo = quip.barId === 'bendito' ? 'guino' : 'alegre';
@@ -1007,7 +1293,6 @@ function passToNextDay(barId) {
   const finish = () => {
     if (btnContinue) btnContinue.removeEventListener('click', finish);
     refreshStoryUI();
-    selectMapBar(barId);
     if (cartaModal.classList.contains('open')) openCartaForBar(barId);
     overlay.classList.remove('open');
     setTimeout(() => {
@@ -1015,7 +1300,6 @@ function passToNextDay(barId) {
     }, 460);
   };
 
-  // Wait for explicit user confirmation before returning to the map
   if (btnContinue) {
     btnContinue.addEventListener('click', finish);
     setTimeout(() => btnContinue.focus(), 50);
@@ -1035,27 +1319,41 @@ function passToNextDay(barId) {
   }
 }
 
-function selectMapBar(barId) {
+function closeMapBarDetail() {
+  if (sgBarDetailEl) sgBarDetailEl.classList.remove('open');
+}
+
+function selectMapBar(barId, openCard = true) {
   selectedMapBarId = barId;
   const bar = STORY_BARS[barId];
   if (!bar) return;
+
+  if (Array.isArray(storyProgress.newPlaces) && storyProgress.newPlaces.includes(barId)) {
+    storyProgress.newPlaces = storyProgress.newPlaces.filter((x) => x !== barId);
+    saveStoryProgress();
+  }
   renderSanGabrielMarkers();
 
-  const unlocked = !bar.comingSoon && storyProgress.unlockedBars.includes(barId);
+  const unlocked = !bar.comingSoon && (storyProgress.unlockedBars.includes(barId) || isDevMode());
   const beaten = storyProgress.beatenBars.includes(barId);
+  const openNow = isBarOpenAt(barId);
+  const opensAtStr = typeof bar.openFrom === 'number' ? formatGameTime(bar.openFrom) : '08:30';
   const statusText = bar.comingSoon
     ? '🔒 Próximamente'
     : !unlocked
       ? '🔒 Bloqueado'
-      : beaten
-        ? '✓ Superado'
-        : 'Abierto';
-  const pillCls = unlocked ? 'sg-status-pill' : 'sg-status-pill locked';
+      : !openNow
+        ? `🕒 Cerrado (abre ${opensAtStr})`
+        : beaten
+          ? '✓ Superado · Abierto'
+          : 'Abierto';
+  const pillCls = unlocked && openNow ? 'sg-status-pill' : 'sg-status-pill locked';
 
   const idx = STORY_ORDER.indexOf(barId);
   const prevBar = idx > 0 ? STORY_BARS[STORY_ORDER[idx - 1]] : null;
   const unlockHint = prevBar ? `🔒 Gana en ${prevBar.name} para desbloquear` : '🔒 Bloqueado';
   const rivalItem = unlocked ? getDailyRivalOrder(barId) : null;
+  const friend = getFriendshipState(barId);
 
   const rivalBoxHtml = bar.rival
     ? `
@@ -1064,7 +1362,10 @@ function selectMapBar(barId) {
           ${getRivalPortraitSVG(54, barId)}
         </div>
         <div style="min-width:0; flex:1; line-height:1.4;">
-          <div><strong>${bar.rival}</strong> <span style="color:#f4c542;">(${bar.stars})</span></div>
+          <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+            <strong>${bar.rival}</strong> <span style="color:#f4c542;">(${bar.stars})</span>
+            <span class="friendship-pill ${friend.cls}">${friend.label}</span>
+          </div>
           ${rivalItem ? `<div><strong>Hoy pide:</strong> ${rivalItem.label} (${formatEur(rivalItem.price)})</div>` : ''}
           ${bar.quip ? `<div style="color:#b8c2ce; font-style:italic; font-size:0.78rem; margin-top:2px;">${bar.quip}</div>` : ''}
         </div>
@@ -1075,16 +1376,19 @@ function selectMapBar(barId) {
   sgBarDetailEl.innerHTML = `
     <div class="sg-bar-detail-head">
       <h3>${bar.icon} ${bar.name}</h3>
-      <span class="${pillCls}">${statusText}</span>
+      <div style="display:flex;align-items:center;gap:6px;">
+        <span class="${pillCls}">${statusText}</span>
+        <button type="button" class="sg-bar-close-btn" id="btn-close-bar-detail" title="Cerrar" aria-label="Cerrar tarjeta">×</button>
+      </div>
     </div>
     <div class="sg-bar-meta">
-      <div>📍 ${bar.address}</div>
+      <div>📍 ${bar.address}${bar.scheduleLabel ? ` · 🕒 ${bar.scheduleLabel}` : ''}</div>
       <div>${bar.desc}</div>
     </div>
     ${rivalBoxHtml}
     ${
       unlocked && rivalItem
-        ? `<div style="font-size:0.82rem; font-weight:700; color:#f6d57a; margin-top:2px;">📋 La Carta (elige para empezar)</div>
+        ? `<div style="font-size:0.82rem; font-weight:700; color:#f6d57a; margin-top:2px;">${openNow ? '📋 La Carta (elige para empezar)' : `🌙 Cerrado ahora (abre a las ${opensAtStr})`}</div>
            <div class="carta-list" id="sg-bar-carta" style="margin:2px 0 0;"></div>`
         : `<button type="button" class="hud-btn" disabled style="opacity: 0.55; cursor: not-allowed;">${
             bar.comingSoon ? '🚧 Próximamente en San Gabriel' : unlockHint
@@ -1092,9 +1396,15 @@ function selectMapBar(barId) {
     }
   `;
 
+  const closeBtn = document.getElementById('btn-close-bar-detail');
+  if (closeBtn) closeBtn.addEventListener('click', closeMapBarDetail);
+
   if (unlocked && rivalItem) {
     const cartaContainer = document.getElementById('sg-bar-carta');
     buildCartaButtons(cartaContainer, barId, rivalItem);
+  }
+  if (openCard) {
+    sgBarDetailEl.classList.add('open');
   }
 }
 
@@ -1513,6 +1823,71 @@ function makeTurfFloorTextures() {
   return { map, bumpMap };
 }
 
+function makeSandFloorTextures() {
+  const size = 512;
+  const c = document.createElement('canvas');
+  c.width = size;
+  c.height = size;
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = '#e5cf9d';
+  ctx.fillRect(0, 0, size, size);
+  for (let i = 0; i < 6000; i++) {
+    const x = Math.random() * size;
+    const y = Math.random() * size;
+    ctx.fillStyle = Math.random() > 0.5 ? 'rgba(255, 245, 220, 0.35)' : 'rgba(176, 146, 92, 0.28)';
+    ctx.fillRect(x, y, 2, 2);
+  }
+  const map = new THREE.CanvasTexture(c);
+  map.wrapS = THREE.RepeatWrapping;
+  map.wrapT = THREE.RepeatWrapping;
+  map.repeat.set(8, 8);
+  map.colorSpace = THREE.SRGBColorSpace;
+  return { map, bumpMap: map };
+}
+
+function makeCafeAlbaTableTextures() {
+  const size = 1024;
+  const c = document.createElement('canvas');
+  c.width = size;
+  c.height = size;
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = '#6c4732';
+  ctx.fillRect(0, 0, size, size);
+  for (let y = 0; y < size; y += 6) {
+    ctx.fillStyle = y % 12 === 0 ? 'rgba(42, 24, 16, 0.14)' : 'rgba(140, 96, 68, 0.12)';
+    ctx.fillRect(0, y, size, 3);
+  }
+  paintTableOverlay(ctx, size, 'rgba(255, 232, 198, 0.22)');
+  const map = new THREE.CanvasTexture(c);
+  map.anisotropy = 8;
+  map.colorSpace = THREE.SRGBColorSpace;
+  return { map, bumpMap: map };
+}
+
+function makeBeachTableTextures() {
+  const size = 1024;
+  const c = document.createElement('canvas');
+  c.width = size;
+  c.height = size;
+  const ctx = c.getContext('2d');
+  // Sun-bleached driftwood + classic surfboard turquoise/coral racing stripes
+  ctx.fillStyle = '#dfd1b6';
+  ctx.fillRect(0, 0, size, size);
+  for (let i = 0; i < 8; i++) {
+    ctx.fillStyle = i % 2 === 0 ? 'rgba(196, 174, 138, 0.22)' : 'rgba(248, 240, 224, 0.22)';
+    ctx.fillRect(0, i * (size / 8), size, size / 8);
+  }
+  ctx.fillStyle = 'rgba(32, 139, 143, 0.72)';
+  ctx.fillRect(size * 0.43, 0, size * 0.08, size);
+  ctx.fillStyle = 'rgba(232, 110, 84, 0.72)';
+  ctx.fillRect(size * 0.52, 0, size * 0.035, size);
+  paintTableOverlay(ctx, size, 'rgba(28, 86, 94, 0.26)');
+  const map = new THREE.CanvasTexture(c);
+  map.anisotropy = 8;
+  map.colorSpace = THREE.SRGBColorSpace;
+  return { map, bumpMap: map };
+}
+
 function makeStoneTableTextures() {
   const size = 1024;
   const c = document.createElement('canvas');
@@ -1643,6 +2018,8 @@ const BAR_CONFIGS = {
   raco: { size: 9.2, friction: 0.895, round: false, label: '🍺 El Racó' },
   bendito: { size: 9.75, friction: 0.905, round: false, label: '🍷 El Bendito' },
   noupinet: { size: 10.6, friction: 0.858, round: true, label: '🐙 El Nou Pinet' },
+  cafealba: { size: 9.8, friction: 0.892, round: false, label: '☕ El Café del Alba' },
+  playasangabriel: { size: 10.2, friction: 0.874, round: false, label: '🏖️ Playa San Gabriel' },
   stone: { size: 10.8, friction: 0.896, round: false, label: '🪨 Terraza Piedra' },
   metal: { size: 9.2, friction: 0.914, round: false, label: '🪩 Aluminio de Bar' },
   wood: { size: 12.0, friction: 0.882, round: false, label: '🪵 Madera Rústica' },
@@ -1850,6 +2227,9 @@ function createRoundTableGeometry(diameter, thickness = 0.34, bevel = 0.055) {
 let racoTex = null;
 let benditoTex = null;
 let turfFloorTex = null;
+let sandFloorTex = null;
+let cafeAlbaTex = null;
+let beachTex = null;
 let mosaicTex = null;
 let metalTex = null;
 let woodTableTex = null;
@@ -2186,6 +2566,58 @@ function setBarStyle(style) {
     girasolLegsGroup.visible = false;
     mosaicLegsGroup.visible = false;
     racoLegsGroup.visible = false;
+  } else if (style === 'cafealba') {
+    if (!cafeAlbaTex) cafeAlbaTex = makeCafeAlbaTableTextures();
+    tableTopMat.map = cafeAlbaTex.map;
+    tableTopMat.bumpMap = cafeAlbaTex.bumpMap;
+    tableTopMat.bumpScale = 0.005;
+    tableTopMat.roughness = 0.4;
+    tableTopMat.metalness = 0.04;
+    tableTopMat.clearcoat = 0.36;
+    tableTopMat.clearcoatRoughness = 0.24;
+    tableTopMat.envMapIntensity = 0.28;
+    tableTopMat.transparent = false;
+    tableTopMat.opacity = 1.0;
+    tableReflector.visible = false;
+    tableSideMat.map = null;
+    tableSideMat.color.setHex(0x4b2f21);
+    tableSideMat.metalness = 0.04;
+    tableSideMat.roughness = 0.56;
+    tableBevelMat.map = null;
+    tableBevelMat.color.setHex(0x8c3f5d);
+    tableBevelMat.metalness = 0.05;
+    tableBevelMat.roughness = 0.45;
+    legGroup.visible = false;
+    metalLegsGroup.visible = false;
+    girasolLegsGroup.visible = false;
+    mosaicLegsGroup.visible = false;
+    racoLegsGroup.visible = true;
+  } else if (style === 'playasangabriel') {
+    if (!beachTex) beachTex = makeBeachTableTextures();
+    tableTopMat.map = beachTex.map;
+    tableTopMat.bumpMap = beachTex.bumpMap;
+    tableTopMat.bumpScale = 0.008;
+    tableTopMat.roughness = 0.52;
+    tableTopMat.metalness = 0.02;
+    tableTopMat.clearcoat = 0.22;
+    tableTopMat.clearcoatRoughness = 0.38;
+    tableTopMat.envMapIntensity = 0.25;
+    tableTopMat.transparent = false;
+    tableTopMat.opacity = 1.0;
+    tableReflector.visible = false;
+    tableSideMat.map = null;
+    tableSideMat.color.setHex(0xcab693);
+    tableSideMat.metalness = 0.02;
+    tableSideMat.roughness = 0.65;
+    tableBevelMat.map = null;
+    tableBevelMat.color.setHex(0x208b8f);
+    tableBevelMat.metalness = 0.05;
+    tableBevelMat.roughness = 0.45;
+    legGroup.visible = false;
+    metalLegsGroup.visible = false;
+    girasolLegsGroup.visible = false;
+    mosaicLegsGroup.visible = false;
+    racoLegsGroup.visible = true;
   } else if (style === 'mosaic' || style === 'noupinet') {
     if (!mosaicTex) mosaicTex = makeMosaicTableTextures();
     tableTopMat.map = mosaicTex.map;
@@ -2297,7 +2729,7 @@ function setBarStyle(style) {
   tableSideMat.needsUpdate = true;
   tableBevelMat.needsUpdate = true;
 
-  // Switch ground floor between El Bendito's artificial grass terrace and default dark bar floor
+  // Switch ground floor between El Bendito's grass, Playa San Gabriel's sand, and dark bar floor
   if (style === 'bendito') {
     if (!turfFloorTex) turfFloorTex = makeTurfFloorTextures();
     floorMesh.material.map = turfFloorTex.map;
@@ -2305,6 +2737,13 @@ function setBarStyle(style) {
     floorMesh.material.bumpScale = 0.05;
     floorMesh.material.color.setHex(0xffffff);
     floorMesh.material.roughness = 0.9;
+  } else if (style === 'playasangabriel') {
+    if (!sandFloorTex) sandFloorTex = makeSandFloorTextures();
+    floorMesh.material.map = sandFloorTex.map;
+    floorMesh.material.bumpMap = sandFloorTex.bumpMap;
+    floorMesh.material.bumpScale = 0.06;
+    floorMesh.material.color.setHex(0xf6e6c2);
+    floorMesh.material.roughness = 0.96;
   } else {
     floorMesh.material.map = null;
     floorMesh.material.bumpMap = null;
@@ -4807,6 +5246,11 @@ function stepPhysics() {
         }
       }
 
+      // On Playa San Gabriel, a gentle coastal breeze slightly nudges fast-sliding discs
+      if (currentBar === 'playasangabriel' && spdBefore > 0.03) {
+        d.vx += 0.00055 * dt;
+      }
+
       // Immediately tumble off the table edge keeping actual velocity & direction
       const offEdge = isRoundTable
         ? Math.hypot(d.x, d.z) > HALF
@@ -5519,10 +5963,16 @@ function handleMatchEnd(winner) {
   const barInfo = STORY_BARS[barId];
   const totalRound = Number((item.price + rivalItem.price).toFixed(2));
   let unlockedNext = null;
+  let recommendedNext = null;
+
+  storyProgress.playedToday = true;
+  storyProgress.timeMin = Math.min(23 * 60 + 30, (storyProgress.timeMin || 570) + 90);
 
   let rivalQuote = '';
   if (winner === 'player') {
+    const tip = Math.max(0.5, Number((totalRound * 0.25).toFixed(2)));
     storyProgress.tabSaved += totalRound;
+    storyProgress.wallet = Number((storyProgress.wallet + tip).toFixed(2));
     if (!storyProgress.beatenBars.includes(barId)) {
       storyProgress.beatenBars.push(barId);
     }
@@ -5533,27 +5983,42 @@ function handleMatchEnd(winner) {
         storyProgress.unlockedBars.push(nextId);
         unlockedNext = nextId;
       }
+      if (discoverPlace(nextId)) recommendedNext = nextId;
     }
+    // Also recommend an undiscovered landmark or side bar on victory
+    const extraRecs = { girasol: 'plaza', raco: 'cafealba', bendito: 'playasangabriel', noupinet: 'playa' };
+    if (extraRecs[barId] && discoverPlace(extraRecs[barId]) && !recommendedNext) {
+      recommendedNext = extraRecs[barId];
+    }
+
+    const recName = recommendedNext
+      ? (STORY_BARS[recommendedNext] ? STORY_BARS[recommendedNext].name : LANDMARK_COORDS[recommendedNext]?.label)
+      : null;
+    const recLine = recName ? ` Por cierto, tendrías que pasarte por <strong>${recName}</strong>.` : '';
+
     if (barId === 'noupinet') {
       rivalQuote =
-        '¡TOCOTÓ! ¡Me has derrotado en mi propia mesa, qué partidaza! Si ya dominas el digital… <strong>el siguiente paso es conseguir el juego físico</strong> de Petanca de Mesa para echarlas en la terraza de verdad. ¡Y ojo, que pronto iremos abriendo el resto de bares del barrio!';
+        '¡TOCOTÓ! ¡Me has derrotado en mi propia mesa, qué partidaza! Si ya dominas el digital… <strong>el siguiente paso es conseguir el juego físico</strong> de Petanca de Mesa para echarlas en la terraza de verdad. ¡Y ojo, aún quedan locales por el barrio!' + recLine;
       storyResultTitle.textContent = '🏆 ¡Campeón de San Gabriel!';
       storyResultText.innerHTML =
-        `¡Has derrotado a <strong>Sercongo</strong> en ${barInfo.name}! (${barInfo.rival} paga la ronda: <strong>${formatEur(totalRound)}</strong>).` +
+        `¡Has derrotado a <strong>Sercongo</strong> en ${barInfo.name}! (${barInfo.rival} paga la ronda: <strong>${formatEur(totalRound)}</strong> + propina <strong>+${formatEur(tip)}</strong>).` +
         `<br><br>🪵 <strong>¿El siguiente paso?</strong> Hazte con el <strong>juego físico de Petanca de Mesa</strong> para jugar sobre mesas reales.` +
-        `<br>🏗️ <strong>Próximamente:</strong> se irán creando el resto de bares de San Gabriel (El Café del Alba, Dando Caña y El Petanca).` +
         `<br>🎨 <strong>¡Nuevo modo desbloqueado!</strong> Ya tienes disponible el <strong>Modo Libre</strong> en el mapa para elegir rival, mesa y dificultad.`;
     } else {
       rivalQuote =
-        barId === 'girasol'
-          ? 'Madre mía… me has dado un repaso. Bueno, invito yo, que para una vez que pierdo… bueno, en realidad pierdo siempre.'
+        (barId === 'girasol'
+          ? 'Madre mía… me has dado un repaso. Bueno, invito yo y quédate las vueltas.'
           : barId === 'bendito'
-            ? 'Bravo, querido… has domado la mesa más rápida del barrio con una delicadeza exquisita. Es un placer invitarte a esta ronda.'
-            : 'Me has dejado tieso, tronco. Eso merece aparecer en un fanzine madrileño de ciencia ficción. Invito yo esta ronda.';
+            ? 'Bravo, querido… has domado la mesa más rápida del barrio con una delicadeza exquisita. Quédate el cambio.'
+            : barId === 'cafealba'
+              ? '¡Olé tú, cielo! Ni en mis pódcasts de misterio hay un giro tan bueno. Toma una propinilla por la partida.'
+              : barId === 'playasangabriel'
+                ? '¡Menudo tubo me has colado, colega! Toma unas monedas del chiringuito, te las has ganado.'
+                : 'Me has dejado tieso, tronco. Eso merece aparecer en un fanzine madrileño. Invito yo y quédate las vueltas.') + recLine;
       storyResultTitle.textContent = `🏆 ¡Victoria en ${barInfo.name}!`;
       storyResultText.innerHTML =
-        `${barInfo.rival} paga la ronda completa: tú (<strong>${item.label}</strong>) + él (<strong>${rivalItem.label}</strong>) = <strong>${formatEur(totalRound)}</strong>.` +
-        `<br><br>📅 <strong>Día ${storyProgress.day}</strong> · Cartera: <strong>${formatEur(storyProgress.wallet)}</strong>.` +
+        `${barInfo.rival} paga la ronda completa: tú (<strong>${item.label}</strong>) + él (<strong>${rivalItem.label}</strong>) = <strong>${formatEur(totalRound)}</strong>, y te deja <strong>+${formatEur(tip)} de propina</strong>.` +
+        `<br><br>📅 <strong>Día ${storyProgress.day}</strong> · 🕒 ${formatGameTime(storyProgress.timeMin)} · Cartera: <strong>${formatEur(storyProgress.wallet)}</strong>.` +
         (unlockedNext ? `<br>🔓 <strong>¡Nuevo bar desbloqueado en San Gabriel: ${BAR_CONFIGS[unlockedNext].label}!</strong>` : '');
     }
   } else {
@@ -5564,11 +6029,15 @@ function handleMatchEnd(winner) {
         ? '¡¿He ganado?! Es decir… ¡claro que he ganado, todo calculado al milímetro! (Por favor no te enfades).'
         : barId === 'bendito'
           ? 'La sutileza siempre se impone sobre el césped de El Bendito, querido. Acepto tu invitación con mucho gusto.'
-          : 'Victoria pura de manual pulp, chaval. Como en un relato olvidado de los años cincuenta. Gracias por la ronda.';
+          : barId === 'cafealba'
+            ? '¡Ay, pues te gané mientras remataba el tapete! Gracias por la ronda, cielo.'
+            : barId === 'playasangabriel'
+              ? '¡Buena remada, colega, pero esta ola era mía! Gracias por la ronda.'
+              : 'Victoria pura de manual pulp, chaval. Como en un relato olvidado de los años cincuenta. Gracias por la ronda.';
     storyResultTitle.textContent = `🧾 Derrota en ${barInfo.name}`;
     storyResultText.innerHTML =
       `Pagas la ronda completa: tú (<strong>${item.label}</strong>) + ${barInfo.rival} (<strong>${rivalItem.label}</strong>) = <strong>-${formatEur(totalRound)}</strong>.` +
-      `<br><br>📅 <strong>Día ${storyProgress.day}</strong> · Cartera: <strong>${formatEur(storyProgress.wallet)}</strong>.` +
+      `<br><br>📅 <strong>Día ${storyProgress.day}</strong> · 🕒 ${formatGameTime(storyProgress.timeMin)} · Cartera: <strong>${formatEur(storyProgress.wallet)}</strong>.` +
       ` <span style="color:#aeb7c2;">(Si te quedas sin saldo para otra ronda, podrás pasar al día siguiente desde el mapa).</span>`;
   }
 
@@ -5607,10 +6076,14 @@ function openStoryMap() {
   storyMapModal.classList.add('open');
   resetSgMapView();
   requestAnimationFrame(() => resetSgMapView());
-  selectMapBar(selectedMapBarId || 'girasol');
+  updatePlayerMapMarker();
+  startMapWalkers();
 }
 
 function closeStoryMap() {
+  stopMapWalkers();
+  stopPlayerWalk();
+  closeMapBarDetail();
   storyMapModal.classList.remove('open');
   document.body.classList.remove('map-screen-open');
 }
@@ -5621,6 +6094,9 @@ let sgMapZoom = 1.28;
 let sgMapPanX = 0;
 let sgMapPanY = 0;
 let sgDragStart = null;
+const sgMapPointers = new Map();
+let sgPinchStartDist = 0;
+let sgPinchStartZoom = 1;
 
 function applySgMapTransform() {
   if (!sgMapWrap || !sgMapStage) return;
@@ -5636,8 +6112,6 @@ function applySgMapTransform() {
 
 function resetSgMapView() {
   if (!sgMapWrap) return;
-  const w = sgMapWrap.clientWidth || 420;
-  const h = sgMapWrap.clientHeight || 315;
   sgMapZoom = 1.0;
   sgMapPanX = 0;
   sgMapPanY = 0;
@@ -5660,17 +6134,44 @@ function zoomSgMap(factor, anchorX, anchorY) {
 
 if (sgMapWrap) {
   sgMapWrap.addEventListener('pointerdown', (e) => {
-    if (e.target.closest('.sg-icon-pin') || e.target.closest('.sg-map-controls')) return;
-    sgDragStart = { x: e.clientX, y: e.clientY, px: sgMapPanX, py: sgMapPanY };
+    if (e.target.closest('.sg-icon-pin') || e.target.closest('.sg-map-controls') || e.target.closest('.sg-map-bottom-bar') || e.target.closest('.sg-walker')) return;
+    sgMapPointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
     sgMapWrap.setPointerCapture(e.pointerId);
+    if (sgMapPointers.size === 2) {
+      const pts = Array.from(sgMapPointers.values());
+      sgPinchStartDist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+      sgPinchStartZoom = sgMapZoom;
+      sgDragStart = null;
+    } else if (sgMapPointers.size === 1) {
+      sgDragStart = { x: e.clientX, y: e.clientY, px: sgMapPanX, py: sgMapPanY, moved: false };
+    }
   });
   sgMapWrap.addEventListener('pointermove', (e) => {
+    if (!sgMapPointers.has(e.pointerId)) return;
+    sgMapPointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (sgMapPointers.size >= 2 && sgPinchStartDist > 10) {
+      const pts = Array.from(sgMapPointers.values());
+      const dist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+      const rect = sgMapWrap.getBoundingClientRect();
+      const midX = (pts[0].x + pts[1].x) * 0.5 - rect.left;
+      const midY = (pts[0].y + pts[1].y) * 0.5 - rect.top;
+      const targetZoom = Math.max(1.0, Math.min(3.5, sgPinchStartZoom * (dist / sgPinchStartDist)));
+      zoomSgMap(targetZoom / sgMapZoom, midX, midY);
+      return;
+    }
     if (!sgDragStart) return;
-    sgMapPanX = sgDragStart.px + (e.clientX - sgDragStart.x);
-    sgMapPanY = sgDragStart.py + (e.clientY - sgDragStart.y);
+    const dx = e.clientX - sgDragStart.x;
+    const dy = e.clientY - sgDragStart.y;
+    if (Math.hypot(dx, dy) > 6) sgDragStart.moved = true;
+    sgMapPanX = sgDragStart.px + dx;
+    sgMapPanY = sgDragStart.py + dy;
     applySgMapTransform();
   });
-  const endSgDrag = () => {
+  const endSgDrag = (e) => {
+    if (sgDragStart && !sgDragStart.moved && sgMapPointers.size <= 1) {
+      closeMapBarDetail();
+    }
+    sgMapPointers.delete(e.pointerId);
     sgDragStart = null;
   };
   sgMapWrap.addEventListener('pointerup', endSgDrag);
@@ -5684,6 +6185,316 @@ if (sgMapWrap) {
     },
     { passive: false }
   );
+}
+
+const btnMapWait = document.getElementById('btn-map-wait');
+const btnMapSleep = document.getElementById('btn-map-sleep');
+if (btnMapWait) {
+  btnMapWait.addEventListener('click', () => {
+    if (isNightClosed()) return;
+    storyProgress.timeMin = Math.min(23 * 60, (storyProgress.timeMin || 570) + 120);
+    saveStoryProgress();
+    refreshStoryUI();
+  });
+}
+if (btnMapSleep) {
+  btnMapSleep.addEventListener('click', () => {
+    passToNextDay(selectedMapBarId || 'girasol');
+  });
+}
+
+// Living map: strolling neighborhood rivals, player avatar movement, progressive discovery & street encounters
+const sgWalkersLayer = document.getElementById('sg-walkers-layer');
+const sgPlayerMarker = document.getElementById('sg-player-marker');
+const encounterModal = document.getElementById('encounter-modal');
+const encounterAvatar = document.getElementById('encounter-avatar');
+const encounterTitle = document.getElementById('encounter-title');
+const encounterFriendPill = document.getElementById('encounter-friendship');
+const encounterText = document.getElementById('encounter-text');
+const encounterChoices = document.getElementById('encounter-choices');
+
+const STREET_WALKERS = [
+  { id: 'girasol', route: [[25.7, 68.6], [32, 65], [27, 54], [21, 61]], quips: ['¿Alguien ha visto mi ficha?', 'Qué buen día para un café solo…', 'Espero no molestar en la acera.'] },
+  { id: 'raco', route: [[60.9, 64.5], [53, 56], [46, 52], [58, 49]], quips: ['Puro folletín de San Gabriel.', 'En el Racó hoy hay nivelazo.', '¿Has leído algún fanzine hoy?'] },
+  { id: 'bendito', route: [[37.9, 24.7], [44, 34], [36, 40], [31, 29]], quips: ['La elegancia también pasea.', 'Un vermut frío me espera.', 'Cuidado con la mesa rápida…'] },
+  { id: 'noupinet', route: [[37.9, 72.4], [48, 69], [42, 60], [33, 66]], quips: ['¡Tocotó! ¡Qué ganas de mesa!', '¿Has probado las carambolas?', 'Esto es mejor que Essen.'] },
+  { id: 'cafealba', route: [[26.0, 39.7], [28, 48], [34, 45], [23, 34]], quips: ['¡Qué giro tuvo el episodio de ayer!', 'Se me cae el ovillo por la calle.', 'Luego te cuento el caso, cielo.'] },
+  { id: 'playasangabriel', route: [[86.2, 66.2], [79, 58], [84, 50], [74, 64]], quips: ['Huele a salitre y buena marea.', 'Hoy la tabla corre que vuela.', '¡Aloha por San Gabriel!'] },
+];
+
+const WALKER_STATE = STREET_WALKERS.map((w, idx) => ({
+  id: w.id,
+  route: w.route,
+  quips: w.quips,
+  wpIdx: idx % w.route.length,
+  x: w.route[0][0],
+  y: w.route[0][1],
+  bubbleUntil: 0,
+  bubbleText: '',
+  el: null,
+}));
+
+const ENCOUNTER_DIALOGS = {
+  girasol: {
+    prompt: '¡H-hola, {player}! Qué susto encontrarte por la calle… Oye, ¿tú crees que en la petanca de mesa vale más la suerte o practicar?',
+    choices: [
+      { label: '«Practicar contigo en El Girasol es un lujo, Nico.»', delta: 1, emo: 'alegre', reply: '¡Ay, qué majo eres! Así da gusto echar partidas.' },
+      { label: '«La clave es medir la fuerza y no ponerse nervioso.»', delta: 1, emo: 'pensativo', reply: 'Tomo nota… aunque a mí me tiembla el pulso igual.' },
+      { label: '«Con tu puntería necesitas un milagro.»', delta: -1, emo: 'triste', reply: 'Ya… bueno, perdona por entretenerte.' },
+    ],
+  },
+  raco: {
+    prompt: '¡Hombre, {player}! Justo pensaba en la literatura pulp. ¿Sabes qué revista española mítica publicó ciencia ficción de bolsillo en los 50?',
+    choices: [
+      { label: '«¡Luchadores del Espacio, de Editorial Valenciana!»', delta: 2, emo: 'celebrar', reply: '¡BRUTAL! Un verdadero conocedor, colega. Nos vemos en El Racó.' },
+      { label: '«Ni idea, pero me encanta escucharte hablar de libros.»', delta: 1, emo: 'guino', reply: 'Eso se agradece, tronco. Algún día te presto uno.' },
+      { label: '«Menudo rollo sueltas siempre, Curtis.»', delta: -2, emo: 'enfadado', reply: 'Pues sigue caminando, inculto de terraza.' },
+    ],
+  },
+  bendito: {
+    prompt: 'Buenas, {player}. En El Bendito cuidamos el protocolo: ¿qué hay que hacer con tu bebida si te estorba en la línea de tiro?',
+    choices: [
+      { label: '«Deslizarla con estilo por mi propio borde de saque.»', delta: 2, emo: 'guino', reply: 'Exacto, querido. Veo que dominas las normas con clase.' },
+      { label: '«Preguntarte a ti, que eres la reina de la etiqueta.»', delta: 1, emo: 'alegre', reply: 'Qué halago tan oportuno. Pasa cuando quieras.' },
+      { label: '«Apartarla de un manotazo.»', delta: -1, emo: 'burlon', reply: 'Qué vulgaridad… en fin, intenta mejorar el tacto.' },
+    ],
+  },
+  noupinet: {
+    prompt: '¡{player}! ¡Pregunta rápida de friki de juegos de mesa! ¿Cómo se llama el prestigioso premio alemán al Juego del Año?',
+    choices: [
+      { label: '«¡El Spiel des Jahres!»', delta: 2, emo: 'celebrar', reply: '¡TOCOTÓ! ¡Premio gordo! Eres de los míos, ¡nos vemos en El Nou Pinet!' },
+      { label: '«¡El que vas a ganar tú con Petanca de Mesa!»', delta: 1, emo: 'alegre', reply: '¡Jajaja, qué grande eres! ¡Ojalá!' },
+      { label: '«Los juegos de mesa me aburren.»', delta: -2, emo: 'enfadado', reply: '¡¿Cómo puedes decir eso?! ¡Nos vemos en la mesa!' },
+    ],
+  },
+  cafealba: {
+    prompt: '¡Cielo, {player}! Qué casualidad cruzarme contigo mientras compro lana. ¿A ti qué te engancha más de mis dos pasiones?',
+    choices: [
+      { label: '«Un buen pódcast de true crime mientras haces ganchillo.»', delta: 2, emo: 'celebrar', reply: '¡Ay, me has calado al cien por cien! Pásate por El Café del Alba.' },
+      { label: '«Tu buena energía en la terraza, Maribel.»', delta: 1, emo: 'alegre', reply: '¡Qué sol eres! Te guardo un cortado calentito.' },
+      { label: '«El ganchillo es de abuelas, Maribel.»', delta: -2, emo: 'enfadado', reply: '¡Huy lo que ha dicho! Ya verás cuando te dé un repaso en la mesa.' },
+    ],
+  },
+  playasangabriel: {
+    prompt: '¡Ey, {player}! La brisa del mar empuja hoy un poco hacia la derecha sobre la tabla. ¿Cómo la compensas?',
+    choices: [
+      { label: '«Apuntando ligeramente a la izquierda y midiendo el pulso.»', delta: 2, emo: 'celebrar', reply: '¡Ese es el flow del surfista! Te espero en el chiringuito.' },
+      { label: '«Improvisando sobre la ola, colega.»', delta: 1, emo: 'alegre', reply: '¡Buen rollo! Así se disfruta la playa.' },
+      { label: '«El viento es una excusa barata.»', delta: -1, emo: 'burlon', reply: 'Ya te lo dirá la marea cuando tires en mi tabla.' },
+    ],
+  },
+};
+
+let mapWalkersTimer = null;
+let playerWalkTimer = null;
+let playerMapPos = { x: STORY_BARS.girasol.mapX, y: STORY_BARS.girasol.mapY };
+let encounteredWalkersToday = new Set();
+
+function updatePlayerMapMarker() {
+  if (!sgPlayerMarker) return;
+  sgPlayerMarker.innerHTML = buildPlayerAvatarSVG(playerProfile, 34);
+  sgPlayerMarker.style.left = `${playerMapPos.x.toFixed(2)}%`;
+  sgPlayerMarker.style.top = `${playerMapPos.y.toFixed(2)}%`;
+}
+
+function checkWalkDiscovery(px, py) {
+  let newlyFound = false;
+  Object.entries(STORY_BARS).forEach(([id, bar]) => {
+    if (typeof bar.mapX !== 'number') return;
+    if (Math.hypot(px - bar.mapX, py - bar.mapY) <= 13) {
+      if (discoverPlace(id)) newlyFound = true;
+    }
+  });
+  Object.entries(LANDMARK_COORDS).forEach(([id, lm]) => {
+    if (Math.hypot(px - lm.x, py - lm.y) <= 14) {
+      if (discoverPlace(id)) newlyFound = true;
+    }
+  });
+  if (newlyFound) refreshStoryUI();
+}
+
+function triggerStreetEncounter(walkerId, onDone) {
+  const bar = STORY_BARS[walkerId];
+  const dlg = ENCOUNTER_DIALOGS[walkerId];
+  if (!bar || !dlg || !encounterModal) {
+    if (onDone) onDone();
+    return;
+  }
+  const friend = getFriendshipState(walkerId);
+  if (encounterAvatar) {
+    encounterAvatar.innerHTML = getRivalPortraitSVG(52, walkerId);
+    setPortraitEmotion(encounterAvatar, 'hablar', 1800, 'reposo');
+  }
+  if (encounterTitle) encounterTitle.textContent = bar.rival;
+  if (encounterFriendPill) {
+    encounterFriendPill.textContent = friend.label;
+    encounterFriendPill.className = `friendship-pill ${friend.cls}`;
+  }
+  if (encounterText) {
+    encounterText.textContent = dlg.prompt.replace(/\{player\}/g, getPlayerDisplayName());
+  }
+  if (encounterChoices) {
+    encounterChoices.innerHTML = '';
+    dlg.choices.forEach((ch) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'hud-btn';
+      btn.style.textAlign = 'left';
+      btn.textContent = ch.label;
+      btn.addEventListener('click', () => {
+        const nextFriend = adjustFriendship(walkerId, ch.delta);
+        if (encounterAvatar) setPortraitEmotion(encounterAvatar, ch.emo, 0, ch.emo);
+        if (encounterFriendPill) {
+          encounterFriendPill.textContent = nextFriend.label;
+          encounterFriendPill.className = `friendship-pill ${nextFriend.cls}`;
+        }
+        if (encounterText) encounterText.textContent = ch.reply;
+        encounterChoices.innerHTML = '';
+        const contBtn = document.createElement('button');
+        contBtn.type = 'button';
+        contBtn.className = 'hud-btn';
+        contBtn.style.background = 'var(--boliche)';
+        contBtn.textContent = 'Seguir caminando →';
+        contBtn.addEventListener('click', () => {
+          encounterModal.classList.remove('open');
+          refreshStoryUI();
+          if (onDone) onDone();
+        });
+        encounterChoices.appendChild(contBtn);
+      });
+      encounterChoices.appendChild(btn);
+    });
+  }
+  encounterModal.classList.add('open');
+}
+
+function stopPlayerWalk() {
+  if (playerWalkTimer) {
+    clearInterval(playerWalkTimer);
+    playerWalkTimer = null;
+  }
+}
+
+function walkPlayerToAndSelectBar(barId) {
+  const bar = STORY_BARS[barId];
+  if (!bar) return;
+  stopPlayerWalk();
+  const tx = bar.mapX;
+  const ty = bar.mapY;
+  const dist = Math.hypot(tx - playerMapPos.x, ty - playerMapPos.y);
+  if (dist < 2.5) {
+    playerMapPos.x = tx;
+    playerMapPos.y = ty;
+    updatePlayerMapMarker();
+    selectMapBar(barId, true);
+    return;
+  }
+
+  let paused = false;
+  const stepSpeed = 1.65;
+  playerWalkTimer = setInterval(() => {
+    if (paused) return;
+    const dx = tx - playerMapPos.x;
+    const dy = ty - playerMapPos.y;
+    const rem = Math.hypot(dx, dy);
+    if (rem <= stepSpeed) {
+      playerMapPos.x = tx;
+      playerMapPos.y = ty;
+      updatePlayerMapMarker();
+      checkWalkDiscovery(playerMapPos.x, playerMapPos.y);
+      stopPlayerWalk();
+      selectMapBar(barId, true);
+      return;
+    }
+    playerMapPos.x += (dx / rem) * stepSpeed;
+    playerMapPos.y += (dy / rem) * stepSpeed;
+    updatePlayerMapMarker();
+    checkWalkDiscovery(playerMapPos.x, playerMapPos.y);
+
+    // Check street encounter with nearby walker (once per walker per day)
+    for (const w of WALKER_STATE) {
+      if (w.id === barId) continue;
+      const encKey = `${storyProgress.day}_${w.id}`;
+      if (encounteredWalkersToday.has(encKey)) continue;
+      if (Math.hypot(playerMapPos.x - w.x, playerMapPos.y - w.y) < 7.5) {
+        encounteredWalkersToday.add(encKey);
+        paused = true;
+        triggerStreetEncounter(w.id, () => {
+          paused = false;
+        });
+        break;
+      }
+    }
+  }, 55);
+}
+
+function renderWalkers() {
+  if (!sgWalkersLayer) return;
+  const now = performance.now();
+  WALKER_STATE.forEach((w) => {
+    if (!w.el) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'sg-walker';
+      btn.title = STORY_BARS[w.id] ? STORY_BARS[w.id].rival : w.id;
+      btn.innerHTML = `${getRivalPortraitSVG(30, w.id)}<span class="sg-walker-bubble" style="display:none;"></span>`;
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        w.bubbleText = w.quips[Math.floor(Math.random() * w.quips.length)];
+        w.bubbleUntil = performance.now() + 3400;
+        const bEl = btn.querySelector('.sg-walker-bubble');
+        if (bEl) {
+          bEl.textContent = w.bubbleText;
+          bEl.style.display = 'block';
+        }
+      });
+      sgWalkersLayer.appendChild(btn);
+      w.el = btn;
+    }
+    w.el.style.left = `${w.x.toFixed(2)}%`;
+    w.el.style.top = `${w.y.toFixed(2)}%`;
+    const bEl = w.el.querySelector('.sg-walker-bubble');
+    if (bEl) {
+      if (now < w.bubbleUntil && w.bubbleText) {
+        bEl.textContent = w.bubbleText;
+        bEl.style.display = 'block';
+      } else {
+        bEl.style.display = 'none';
+      }
+    }
+  });
+}
+
+function startMapWalkers() {
+  stopMapWalkers();
+  renderWalkers();
+  mapWalkersTimer = setInterval(() => {
+    const now = performance.now();
+    WALKER_STATE.forEach((w) => {
+      const wp = w.route[w.wpIdx];
+      const dx = wp[0] - w.x;
+      const dy = wp[1] - w.y;
+      const d = Math.hypot(dx, dy);
+      if (d < 0.9) {
+        w.wpIdx = (w.wpIdx + 1) % w.route.length;
+      } else {
+        w.x += (dx / d) * 0.55;
+        w.y += (dy / d) * 0.55;
+      }
+      if (now > w.bubbleUntil && Math.random() < 0.018) {
+        w.bubbleText = w.quips[Math.floor(Math.random() * w.quips.length)];
+        w.bubbleUntil = now + 3200;
+      }
+    });
+    renderWalkers();
+  }, 420);
+}
+
+function stopMapWalkers() {
+  if (mapWalkersTimer) {
+    clearInterval(mapWalkersTimer);
+    mapWalkersTimer = null;
+  }
 }
 
 const btnMapZoomIn = document.getElementById('btn-map-zoom-in');
@@ -5714,6 +6525,8 @@ const FORFEIT_QUOTES = {
   raco: 'Cococó… ¿eres un gallina, McFly? Tú verás, tronco, <strong>la ronda la vas a pagar igual</strong>.',
   bendito: '¿Una retirada a media partida? Qué poco elegante, querido. <strong>La ronda, naturalmente, corre de tu cuenta.</strong>',
   noupinet: '¡¿Abandonas?! ¡Pero si esto se estaba poniendo épico! Rendirse es perder, así que <strong>la ronda la pagas tú</strong>, ¡Tocotó!',
+  cafealba: '¡Ay, cielo, no te vayas a mitad del capítulo! Si abandonas ahora, <strong>la ronda te toca pagarla a ti</strong>.',
+  playasangabriel: '¿Te sales de la ola antes de acabar el set? Buen rollo igual, pero <strong>la ronda corre de tu cuenta</strong>.',
 };
 
 function getForfeitStake() {
@@ -5820,6 +6633,7 @@ if (btnDevUnlockAll) {
   btnDevUnlockAll.addEventListener('click', () => {
     storyProgress.unlockedBars = [...STORY_ORDER];
     storyProgress.beatenBars = [...STORY_ORDER];
+    storyProgress.discoveredPlaces = [...STORY_ORDER, ...Object.keys(LANDMARK_COORDS)];
     saveStoryProgress();
     refreshStoryUI();
     if (devMenuPopover) devMenuPopover.classList.remove('open');
@@ -5833,6 +6647,8 @@ if (btnDevResetSave) {
       localStorage.removeItem(STORY_STORAGE_KEY);
       localStorage.removeItem('petanca3d_welcome_tour_v1');
       localStorage.removeItem('petanca3d_intro_seen_v1');
+      localStorage.removeItem(PLAYER_PROFILE_KEY);
+      localStorage.removeItem(ADV_COMPLETED_STORAGE_KEY);
     } catch {}
     window.location.reload();
   });
@@ -6983,28 +7799,86 @@ const btnIntroTour = document.getElementById('btn-intro-tour');
 let welcomeTourIdx = -1;
 let welcomeTourSyncTimer = null;
 
+const tourPlayerSetup = document.getElementById('tour-player-setup');
+const tourPlayerPreview = document.getElementById('tour-player-preview');
+const playerNameInput = document.getElementById('player-name-input');
+const playerSkinSel = document.getElementById('player-skin-sel');
+const playerHairSel = document.getElementById('player-hair-sel');
+const playerHairColorSel = document.getElementById('player-haircolor-sel');
+const playerGlassesSel = document.getElementById('player-glasses-sel');
+const playerAccSel = document.getElementById('player-acc-sel');
+const btnPlayerRandom = document.getElementById('btn-player-random');
+
+function syncTourPlayerSetupUI() {
+  if (playerNameInput) playerNameInput.value = playerProfile.name === 'Jugador' ? '' : playerProfile.name;
+  if (playerSkinSel) playerSkinSel.value = playerProfile.skin;
+  if (playerHairSel) playerHairSel.value = playerProfile.hairStyle;
+  if (playerHairColorSel) playerHairColorSel.value = playerProfile.hairColor;
+  if (playerGlassesSel) playerGlassesSel.value = playerProfile.glasses;
+  if (playerAccSel) playerAccSel.value = playerProfile.accessory;
+  if (tourPlayerPreview) tourPlayerPreview.innerHTML = buildPlayerAvatarSVG(playerProfile, 48);
+  updatePlayerMapMarker();
+}
+
+function readTourPlayerSetup() {
+  if (playerNameInput) {
+    const val = playerNameInput.value.trim();
+    playerProfile.name = val || 'Jugador';
+  }
+  if (playerSkinSel) playerProfile.skin = playerSkinSel.value;
+  if (playerHairSel) playerProfile.hairStyle = playerHairSel.value;
+  if (playerHairColorSel) playerProfile.hairColor = playerHairColorSel.value;
+  if (playerGlassesSel) playerProfile.glasses = playerGlassesSel.value;
+  if (playerAccSel) playerProfile.accessory = playerAccSel.value;
+  savePlayerProfile();
+  if (tourPlayerPreview) tourPlayerPreview.innerHTML = buildPlayerAvatarSVG(playerProfile, 48);
+  updatePlayerMapMarker();
+}
+
+[playerNameInput, playerSkinSel, playerHairSel, playerHairColorSel, playerGlassesSel, playerAccSel].forEach((el) => {
+  if (el) el.addEventListener('input', readTourPlayerSetup);
+  if (el && el.tagName === 'SELECT') el.addEventListener('change', readTourPlayerSetup);
+});
+
+if (btnPlayerRandom) {
+  btnPlayerRandom.addEventListener('click', () => {
+    const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
+    playerProfile.skin = pick(['#e8bc96', '#d99f72', '#f2cfb3', '#a8704c']);
+    playerProfile.hairStyle = pick(['short', 'curly', 'long', 'cap']);
+    playerProfile.hairColor = pick(['#2c221e', '#141416', '#cfa053', '#9b4628', '#9a9895']);
+    playerProfile.glasses = pick(['none', 'round', 'square', 'sun']);
+    playerProfile.accessory = pick(['none', 'beard', 'mustache', 'freckles']);
+    savePlayerProfile();
+    syncTourPlayerSetupUI();
+  });
+}
+
 const WELCOME_TOUR_STEPS = [
   {
     target: null,
-    text: '¡Ey, bienvenido a <strong>San Gabriel</strong>, colega! Soy <strong>Curtis</strong>. Aquí las tardes se resuelven sobre las mesas de las terrazas: <strong>el que pierde, paga la ronda</strong>. Te enseño cómo va esto en un momento.',
+    showProfile: true,
+    text: '¡Ey, bienvenido a <strong>San Gabriel</strong>! Soy <strong>Curtis</strong>. Antes de empezar, ¿cómo te llamas y qué pinta llevas? Aquí las tardes se resuelven sobre las mesas: <strong>el que pierde, paga la ronda</strong>.',
   },
   {
     target: '.sg-icon-pin[data-bar-pin="girasol"]',
     pad: 18,
     round: true,
     selectBar: 'girasol',
-    text: 'Este es el mapa del barrio. Empieza en <strong>🌻 El Girasol</strong> frente a <strong>Nico</strong> —es un poco tímido y no para de disculparse cuando tira, ideal para cogerle el punto a la mesa—. Según vayas ganando, se irán desbloqueando sitios nuevos.',
+    openCard: false,
+    text: 'Este es el mapa vivo del barrio. Empieza en <strong>🌻 El Girasol</strong> frente a <strong>Nico</strong> —es un poco tímido, ideal para cogerle el punto a la mesa—. Al caminar o ganar partidas irás descubriendo nuevos sitios y charlando con los vecinos.',
   },
   {
-    target: '.story-map-sidebar',
+    target: '#sg-bar-detail',
     pad: 8,
     selectBar: 'girasol',
-    text: 'Aquí ves al rival, lo que pide hoy y <strong>La Carta</strong>. Elige qué tomar para jugar en serio —recuerda que <strong>el que pierde paga</strong>—, o dale a <strong>🎲 Modo práctica</strong> gratis si eres un gallina y prefieres calentar sin jugarte los cuartos.',
+    openCard: true,
+    text: 'Aquí ves el horario del bar, al rival, lo que pide hoy y <strong>La Carta</strong>. Elige qué tomar para jugar en serio —recuerda que <strong>el que pierde paga</strong>—, o dale a <strong>🎲 Modo práctica</strong> gratis para calentar.',
   },
   {
     target: '#btn-story-stats',
     pad: 8,
-    text: 'Aquí ves el día y tu saldo. Si pierdes y te quedas sin dinero para pedir una ronda, podrás pasar al día siguiente para cobrar <strong>+3,00 €</strong>. Si es tu primera vez, <strong>habla con Nico</strong> para que te explique cómo se juega en la mesa.',
+    openCard: false,
+    text: 'Aquí ves el día, la hora y tu saldo. Cada bar tiene su horario y por la noche toca dormir (con <strong>+3,00 €</strong> si jugaste ese día). Si es tu primera vez, <strong>habla con Nico</strong> para aprender a lanzar.',
   },
 ];
 
@@ -7033,6 +7907,9 @@ function endWelcomeTour() {
     clearTimeout(welcomeTourSyncTimer);
     welcomeTourSyncTimer = null;
   }
+  if (tourPlayerSetup) tourPlayerSetup.style.display = 'none';
+  closeMapBarDetail();
+  refreshStoryUI();
   if (mapTourSpotlight) mapTourSpotlight.classList.remove('open');
   if (mapTourBackdrop) mapTourBackdrop.classList.remove('open', 'has-spotlight');
   if (mapTourCard) mapTourCard.classList.remove('open');
@@ -7050,7 +7927,15 @@ function showWelcomeTourStep(idx) {
   }
   welcomeTourIdx = idx;
   const step = WELCOME_TOUR_STEPS[idx];
-  if (step.selectBar) selectMapBar(step.selectBar);
+  if (step.openCard && step.selectBar) {
+    selectMapBar(step.selectBar, true);
+  } else if (step.openCard === false) {
+    closeMapBarDetail();
+  }
+  if (tourPlayerSetup) {
+    tourPlayerSetup.style.display = step.showProfile ? 'flex' : 'none';
+    if (step.showProfile) syncTourPlayerSetupUI();
+  }
   if (mapTourAvatar && !mapTourAvatar.querySelector('svg')) {
     mapTourAvatar.innerHTML = getRivalPortraitSVG(92, 'raco');
   }
