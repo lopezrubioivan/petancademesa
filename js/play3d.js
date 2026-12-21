@@ -7851,8 +7851,93 @@ const ENCOUNTER_DIALOGS = {
 
 let mapWalkersTimer = null;
 let playerWalkTimer = null;
-let playerMapPos = { x: STORY_BARS.girasol.mapX, y: STORY_BARS.girasol.mapY };
-let encounteredWalkersToday = new Set();
+let activeWalkTargetWalker = null;
+let playerMapPos = {
+  x: STORY_BARS.girasol.mapX + 2.8,
+  y: STORY_BARS.girasol.mapY + 2.2,
+};
+const MET_WALKERS_KEY = "petanca3d_met_walkers_v1";
+const metWalkers = new Set(
+  (() => {
+    try {
+      const raw = JSON.parse(localStorage.getItem(MET_WALKERS_KEY) || "[]");
+      return Array.isArray(raw) ? raw : [];
+    } catch {
+      return [];
+    }
+  })(),
+);
+
+function isWalkerKnown(id) {
+  if (isDevMode() && devShowAllPlaces) return true;
+  return (
+    (storyProgress.discoveredPlaces &&
+      storyProgress.discoveredPlaces.includes(id)) ||
+    (storyProgress.beatenBars && storyProgress.beatenBars.includes(id)) ||
+    metWalkers.has(id)
+  );
+}
+
+function markWalkerMet(id) {
+  if (!id || metWalkers.has(id)) return;
+  metWalkers.add(id);
+  try {
+    localStorage.setItem(MET_WALKERS_KEY, JSON.stringify([...metWalkers]));
+  } catch {}
+}
+
+const playerProfileModal = document.getElementById("player-profile-modal");
+const playerProfileModalBody = document.getElementById(
+  "player-profile-modal-body",
+);
+const btnPlayerProfileSave = document.getElementById("btn-player-profile-save");
+let tourPlayerSetupHome = tourPlayerSetup ? tourPlayerSetup.parentElement : null;
+let tourPlayerSetupNext = tourPlayerSetup
+  ? tourPlayerSetup.nextElementSibling
+  : null;
+
+function openPlayerProfileEditor() {
+  if (!playerProfileModal || !playerProfileModalBody || !tourPlayerSetup)
+    return;
+  if (!tourPlayerSetupHome) {
+    tourPlayerSetupHome = tourPlayerSetup.parentElement;
+    tourPlayerSetupNext = tourPlayerSetup.nextElementSibling;
+  }
+  playerProfileModalBody.appendChild(tourPlayerSetup);
+  tourPlayerSetup.style.display = "flex";
+  syncTourPlayerSetupUI();
+  playerProfileModal.classList.add("open");
+}
+
+function closePlayerProfileEditor() {
+  if (!playerProfileModal) return;
+  playerProfileModal.classList.remove("open");
+  if (tourPlayerSetup && tourPlayerSetupHome) {
+    tourPlayerSetupHome.insertBefore(tourPlayerSetup, tourPlayerSetupNext);
+    const inProfileTourStep =
+      welcomeTourIdx >= 0 &&
+      WELCOME_TOUR_STEPS[welcomeTourIdx] &&
+      WELCOME_TOUR_STEPS[welcomeTourIdx].showProfile;
+    tourPlayerSetup.style.display = inProfileTourStep ? "flex" : "none";
+  }
+  updatePlayerMapMarker();
+  refreshStoryUI();
+}
+
+if (sgPlayerMarker) {
+  sgPlayerMarker.addEventListener("click", (e) => {
+    e.stopPropagation();
+    openPlayerProfileEditor();
+  });
+}
+if (btnPlayerProfileSave) {
+  btnPlayerProfileSave.addEventListener("click", closePlayerProfileEditor);
+}
+if (playerProfileModal) {
+  playerProfileModal.addEventListener("click", (e) => {
+    if (e.target === playerProfileModal) closePlayerProfileEditor();
+  });
+}
 
 function updatePlayerMapMarker() {
   if (!sgPlayerMarker) return;
@@ -7946,6 +8031,17 @@ function stopPlayerWalk() {
     clearInterval(playerWalkTimer);
     playerWalkTimer = null;
   }
+  if (activeWalkTargetWalker) {
+    activeWalkTargetWalker._waitingForChat = false;
+    activeWalkTargetWalker = null;
+  }
+}
+
+function getBarArrivalCoords(bar) {
+  return {
+    x: Math.min(95, bar.mapX + 2.8),
+    y: Math.min(95, bar.mapY + 2.2),
+  };
 }
 
 function walkPlayerToAndSelectBar(barId) {
@@ -7956,8 +8052,9 @@ function walkPlayerToAndSelectBar(barId) {
   const bar = STORY_BARS[barId];
   if (!bar) return;
   stopPlayerWalk();
-  const tx = bar.mapX;
-  const ty = bar.mapY;
+  const arrival = getBarArrivalCoords(bar);
+  const tx = arrival.x;
+  const ty = arrival.y;
   const dist = Math.hypot(tx - playerMapPos.x, ty - playerMapPos.y);
   if (dist < 2.5) {
     playerMapPos.x = tx;
@@ -7967,12 +8064,15 @@ function walkPlayerToAndSelectBar(barId) {
     return;
   }
 
-  const path = findStreetPath(playerMapPos.x, playerMapPos.y, tx, ty);
+  const path = findStreetPath(playerMapPos.x, playerMapPos.y, bar.mapX, bar.mapY);
+  if (path.length) {
+    path[path.length - 1] = [tx, ty];
+  } else {
+    path.push([tx, ty]);
+  }
   let wpIdx = 0;
-  let paused = false;
   const stepSpeed = 1.45;
   playerWalkTimer = setInterval(() => {
-    if (paused) return;
     const wp = path[wpIdx];
     if (!wp) {
       playerMapPos.x = tx;
@@ -8003,20 +8103,69 @@ function walkPlayerToAndSelectBar(barId) {
       updatePlayerMapMarker();
       checkWalkDiscovery(playerMapPos.x, playerMapPos.y);
     }
+  }, 55);
+}
 
-    // Check street encounter with nearby walker (once per walker per day)
-    for (const w of WALKER_STATE) {
-      if (w.id === barId) continue;
-      const encKey = `${storyProgress.day}_${w.id}`;
-      if (encounteredWalkersToday.has(encKey)) continue;
-      if (Math.hypot(playerMapPos.x - w.x, playerMapPos.y - w.y) < 7.5) {
-        encounteredWalkersToday.add(encKey);
-        paused = true;
-        triggerStreetEncounter(w.id, () => {
-          paused = false;
-        });
-        break;
+function walkPlayerToWalker(walkerId) {
+  const targetW = WALKER_STATE.find((item) => item.id === walkerId);
+  if (!targetW) return;
+  stopPlayerWalk();
+  targetW._waitingForChat = true;
+  activeWalkTargetWalker = targetW;
+
+  const arriveAndChat = () => {
+    stopPlayerWalk();
+    targetW._waitingForChat = true;
+    markWalkerMet(walkerId);
+    renderWalkers();
+    triggerStreetEncounter(walkerId, () => {
+      targetW._waitingForChat = false;
+    });
+  };
+
+  if (Math.hypot(targetW.x - playerMapPos.x, targetW.y - playerMapPos.y) < 3.0) {
+    arriveAndChat();
+    return;
+  }
+
+  const path = findStreetPath(
+    playerMapPos.x,
+    playerMapPos.y,
+    targetW.x,
+    targetW.y,
+  );
+  let wpIdx = 0;
+  const stepSpeed = 1.45;
+  playerWalkTimer = setInterval(() => {
+    if (
+      Math.hypot(targetW.x - playerMapPos.x, targetW.y - playerMapPos.y) < 2.6
+    ) {
+      arriveAndChat();
+      return;
+    }
+    const wp = path[wpIdx];
+    if (!wp) {
+      arriveAndChat();
+      return;
+    }
+    const dx = wp[0] - playerMapPos.x;
+    const dy = wp[1] - playerMapPos.y;
+    const rem = Math.hypot(dx, dy);
+    if (rem <= stepSpeed) {
+      playerMapPos.x = wp[0];
+      playerMapPos.y = wp[1];
+      wpIdx += 1;
+      updatePlayerMapMarker();
+      checkWalkDiscovery(playerMapPos.x, playerMapPos.y);
+      if (wpIdx >= path.length) {
+        arriveAndChat();
+        return;
       }
+    } else {
+      playerMapPos.x += (dx / rem) * stepSpeed;
+      playerMapPos.y += (dy / rem) * stepSpeed;
+      updatePlayerMapMarker();
+      checkWalkDiscovery(playerMapPos.x, playerMapPos.y);
     }
   }, 55);
 }
@@ -8025,30 +8174,33 @@ function renderWalkers() {
   if (!sgWalkersLayer) return;
   const now = performance.now();
   WALKER_STATE.forEach((w) => {
+    const known = isWalkerKnown(w.id);
     if (!w.el) {
       const btn = document.createElement("button");
       btn.type = "button";
       btn.className = "sg-walker";
-      btn.title = STORY_BARS[w.id] ? STORY_BARS[w.id].rival : w.id;
-      btn.innerHTML = `${getRivalPortraitSVG(30, w.id)}<span class="sg-walker-bubble" style="display:none;"></span>`;
       btn.addEventListener("click", (e) => {
         e.stopPropagation();
-        w.bubbleText = w.quips[Math.floor(Math.random() * w.quips.length)];
-        w.bubbleUntil = performance.now() + 3400;
-        const bEl = btn.querySelector(".sg-walker-bubble");
-        if (bEl) {
-          bEl.textContent = w.bubbleText;
-          bEl.style.display = "block";
-        }
+        walkPlayerToWalker(w.id);
       });
       sgWalkersLayer.appendChild(btn);
       w.el = btn;
+    }
+    if (w._lastKnown !== known) {
+      w._lastKnown = known;
+      w.el.classList.toggle("is-unknown", !known);
+      w.el.title = known
+        ? `${STORY_BARS[w.id] ? STORY_BARS[w.id].rival : w.id} (pulsar para hablar)`
+        : "Vecino de San Gabriel (pulsar para acercarse)";
+      w.el.innerHTML = known
+        ? `${getRivalPortraitSVG(30, w.id)}<span class="sg-walker-bubble" style="display:none;"></span>`
+        : `<span class="sg-walker-bubble" style="display:none;"></span>`;
     }
     w.el.style.left = `${w.x.toFixed(2)}%`;
     w.el.style.top = `${w.y.toFixed(2)}%`;
     const bEl = w.el.querySelector(".sg-walker-bubble");
     if (bEl) {
-      if (now < w.bubbleUntil && w.bubbleText) {
+      if (known && now < w.bubbleUntil && w.bubbleText) {
         bEl.textContent = w.bubbleText;
         bEl.style.display = "block";
       } else {
@@ -8068,6 +8220,7 @@ function startMapWalkers() {
   mapWalkersTimer = setInterval(() => {
     const now = performance.now();
     WALKER_STATE.forEach((w) => {
+      if (w._waitingForChat) return;
       const wp = w.route[w.wpIdx];
       const dx = wp[0] - w.x;
       const dy = wp[1] - w.y;
@@ -8078,7 +8231,7 @@ function startMapWalkers() {
         w.x += (dx / d) * 0.55;
         w.y += (dy / d) * 0.55;
       }
-      if (now > w.bubbleUntil && Math.random() < 0.018) {
+      if (isWalkerKnown(w.id) && now > w.bubbleUntil && Math.random() < 0.018) {
         w.bubbleText = w.quips[Math.floor(Math.random() * w.quips.length)];
         w.bubbleUntil = now + 3200;
       }
