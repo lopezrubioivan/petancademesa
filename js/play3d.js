@@ -8016,6 +8016,32 @@ if (btnMapReset) btnMapReset.addEventListener("click", resetSgMapView);
 function openCartaForBar(barId) {
   const barInfo = STORY_BARS[barId];
   if (!barInfo) return;
+  if (
+    barId === "noupinet" &&
+    !isAdvTutorialFullyCompleted() &&
+    !storyProgress.beatenBars.includes("noupinet")
+  ) {
+    showRivalDialog({
+      barId: "noupinet",
+      badge: `🐙 ${barInfo.rival} · ${barInfo.name}`,
+      title: "¡Antes de echarnos la partida!",
+      html: "«¡Este juego mola una montoná! Antes de poder jugar en El Nou Pinet, tienes que completar el <strong>Tutorial Avanzado</strong>: te enseñaré a <strong>rebotar en las bebidas</strong>, <strong>mover el boliche</strong> y <strong>hacer carambolas</strong>… ¡ya verás qué pasada!»",
+      emotion: "celebrar",
+      buttons: [
+        {
+          label: "🚀 Comenzar tutorial",
+          primary: true,
+          onClick: () => {
+            cartaModal.classList.remove("open");
+            closeStoryMap();
+            startAdvancedTutorial(0, false);
+          },
+        },
+        { label: "Luego", primary: false },
+      ],
+    });
+    return;
+  }
   const rivalItem = getDailyRivalOrder(barId);
   if (!rivalItem) return;
   cartaTitle.textContent = `📋 Carta · ${barInfo.icon} ${barInfo.name}`;
@@ -8602,6 +8628,7 @@ function showRivalDialog({
   html,
   buttons = [],
   emotion = "hablar",
+  barId = null,
 }) {
   if (
     !tutorialCard ||
@@ -8613,6 +8640,9 @@ function showRivalDialog({
     return;
   updateRivalPortraits();
   const speaker = document.getElementById("tutorial-speaker");
+  if (barId && speaker) {
+    speaker.innerHTML = getRivalPortraitSVG(92, barId);
+  }
   setPortraitEmotion(
     speaker,
     emotion,
@@ -8644,8 +8674,14 @@ function showRivalDialog({
   });
   rivalChoiceRow.style.display = buttons.length ? "flex" : "none";
   tutorialCard.style.display = "flex";
-  if (tutorialTopWrap) tutorialTopWrap.classList.add("is-centered");
-  if (tutorialBackdrop) tutorialBackdrop.classList.add("open");
+  if (tutorialTopWrap) {
+    tutorialTopWrap.classList.add("is-centered");
+    tutorialTopWrap.style.zIndex = "63";
+  }
+  if (tutorialBackdrop) {
+    tutorialBackdrop.classList.add("open");
+    tutorialBackdrop.style.zIndex = "62";
+  }
 }
 
 function closeRivalDialog() {
@@ -8660,6 +8696,8 @@ function closeRivalDialog() {
     rivalChoiceRow.innerHTML = "";
   }
   if (btnTutorialExit) btnTutorialExit.style.display = "";
+  if (tutorialTopWrap) tutorialTopWrap.style.zIndex = "";
+  if (tutorialBackdrop) tutorialBackdrop.style.zIndex = "";
   if (!tutorialStep) {
     if (tutorialCard) tutorialCard.style.display = "none";
     if (tutorialTopWrap) tutorialTopWrap.classList.remove("is-centered");
