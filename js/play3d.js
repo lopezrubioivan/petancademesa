@@ -24,7 +24,7 @@ import {
   getRivalOverrides,
   setRivalOverrides,
   resetRivalOverrides,
-} from "./portraits.js?v=240";
+} from "./portraits.js?v=241";
 
 const container = document.getElementById("scene-container");
 const _elTurnDom = document.getElementById("hud-turn");
@@ -605,6 +605,10 @@ function createRandomPlayerProfile(name = "Jugador") {
     shirtStyle: pick(baseItems("shirtStyle")).id,
     shirt: pick(baseItems("shirt")).id,
     bgColor: pick(baseItems("bgColor")).id,
+    eyeType: pick(baseItems("eyeType")).id,
+    eyeColor: pick(baseItems("eyeColor")).id,
+    eyeScale: 1,
+    eyeGap: 0,
     browType: pick(baseItems("browType")).id,
     browColor: pick(baseItems("browColor")).id,
     browScale: 1,
@@ -656,6 +660,10 @@ function loadPlayerProfile() {
       shirtStyle: raw.shirtStyle || "tshirt",
       shirt: raw.shirt || "#2f7d5b",
       bgColor: raw.bgColor || "#171d1a",
+      eyeType: raw.eyeType || "normal",
+      eyeColor: raw.eyeColor || "#1e1a18",
+      eyeScale: Number(raw.eyeScale) || 1,
+      eyeGap: Number(raw.eyeGap) || 0,
       browType: raw.browType || "normal",
       browColor: raw.browColor || raw.hairColor || "#2c221e",
       browScale: Number(raw.browScale) || 1,
@@ -10601,6 +10609,10 @@ if (btnPlayerRandom) {
     playerProfile.shirtStyle = pick(unlockedItems("shirtStyle")).id;
     playerProfile.shirt = pick(unlockedItems("shirt")).id;
     playerProfile.bgColor = pick(unlockedItems("bgColor")).id;
+    playerProfile.eyeType = pick(unlockedItems("eyeType")).id;
+    playerProfile.eyeColor = pick(unlockedItems("eyeColor")).id;
+    playerProfile.eyeScale = 1;
+    playerProfile.eyeGap = 0;
     playerProfile.browType = pick(unlockedItems("browType")).id;
     playerProfile.browColor = pick(unlockedItems("browColor")).id;
     playerProfile.browScale = 1;

@@ -508,6 +508,30 @@ export const PLAYER_AVATAR_CATALOG = {
       { id: '#e7dac8', label: 'Crema' },
     ],
   },
+  eyeType: {
+    label: 'Ojos',
+    colorKey: 'eyeColor',
+    scaleKey: 'eyeScale',
+    gapKey: 'eyeGap',
+    items: [
+      { id: 'normal', label: 'Normales' },
+      { id: 'round', label: 'Redondos' },
+      { id: 'almond', label: 'Pestañas' },
+      { id: 'halfmoon', label: 'Media luna' },
+      { id: 'sleepy', label: 'Tranquilos' },
+    ],
+  },
+  eyeColor: {
+    label: 'Color ojos',
+    hiddenTab: true,
+    items: [
+      { id: '#1e1a18', label: 'Oscuros' },
+      { id: '#5c3b28', label: 'Castaños' },
+      { id: '#2b5c8f', label: 'Azules' },
+      { id: '#2d6a4f', label: 'Verdes' },
+      { id: '#7b5e3b', label: 'Avellana' },
+    ],
+  },
   browType: {
     label: 'Cejas',
     colorKey: 'browColor',
@@ -715,6 +739,10 @@ export function buildPlayerAvatarSVG(profile = {}, size = 48) {
   const browColor = profile.browColor || hairColor;
   const browWidth = Number(profile.browWidth) || 2.6;
   const browGap = Number(profile.browGap) || 0;
+  const eyeType = profile.eyeType || 'normal';
+  const eyeColor = profile.eyeColor || '#1e1a18';
+  const eyeScale = Number(profile.eyeScale) || 1;
+  const eyeGap = Number(profile.eyeGap) || 0;
   const bgColor = profile.bgColor || '#171d1a';
   const legacyAcc = profile.accessory || 'none';
   const facialHair =
@@ -892,6 +920,25 @@ export function buildPlayerAvatarSVG(profile = {}, size = 48) {
     browRight = `<path d="M54 35 Q60.5 33 67 36" fill="none" stroke="${browColor}" stroke-width="${bw}" stroke-linecap="round"/>`;
   }
 
+  let eyeLeft = '';
+  let eyeRight = '';
+  if (eyeType === 'round') {
+    eyeLeft = `<circle cx="39.5" cy="43" r="4.3" fill="#ffffff"/><circle cx="39.5" cy="43" r="2.3" fill="${eyeColor}"/><circle cx="40.4" cy="42.1" r="0.8" fill="#ffffff"/>`;
+    eyeRight = `<circle cx="60.5" cy="43" r="4.3" fill="#ffffff"/><circle cx="60.5" cy="43" r="2.3" fill="${eyeColor}"/><circle cx="61.4" cy="42.1" r="0.8" fill="#ffffff"/>`;
+  } else if (eyeType === 'almond') {
+    eyeLeft = `<ellipse cx="39.5" cy="43" rx="4.4" ry="3.2" fill="#ffffff"/><circle cx="39.8" cy="43" r="2.1" fill="${eyeColor}"/><circle cx="40.6" cy="42.2" r="0.7" fill="#ffffff"/><path d="M33.2 41.6 Q39.5 38.2 44.5 42.2" fill="none" stroke="#16100e" stroke-width="1.9" stroke-linecap="round"/>`;
+    eyeRight = `<ellipse cx="60.5" cy="43" rx="4.4" ry="3.2" fill="#ffffff"/><circle cx="60.2" cy="43" r="2.1" fill="${eyeColor}"/><circle cx="61.0" cy="42.2" r="0.7" fill="#ffffff"/><path d="M55.5 42.2 Q60.5 38.2 66.8 41.6" fill="none" stroke="#16100e" stroke-width="1.9" stroke-linecap="round"/>`;
+  } else if (eyeType === 'halfmoon') {
+    eyeLeft = `<path d="M35 43.5 Q39.5 38.5 44 43.5" fill="none" stroke="#1e1a18" stroke-width="2.2" stroke-linecap="round"/>`;
+    eyeRight = `<path d="M56 43.5 Q60.5 38.5 65 43.5" fill="none" stroke="#1e1a18" stroke-width="2.2" stroke-linecap="round"/>`;
+  } else if (eyeType === 'sleepy') {
+    eyeLeft = `<ellipse cx="39.5" cy="43.5" rx="4.2" ry="2.2" fill="#ffffff"/><circle cx="39.5" cy="43.5" r="1.7" fill="${eyeColor}"/><path d="M35 41.8 L44 41.8" stroke="#1e1a18" stroke-width="1.6" stroke-linecap="round"/>`;
+    eyeRight = `<ellipse cx="60.5" cy="43.5" rx="4.2" ry="2.2" fill="#ffffff"/><circle cx="60.5" cy="43.5" r="1.7" fill="${eyeColor}"/><path d="M56 41.8 L65 41.8" stroke="#1e1a18" stroke-width="1.6" stroke-linecap="round"/>`;
+  } else {
+    eyeLeft = `<ellipse cx="39.5" cy="43" rx="4.2" ry="3.5" fill="#ffffff"/><circle cx="39.5" cy="43" r="2.1" fill="${eyeColor}"/><circle cx="40.3" cy="42.1" r="0.7" fill="#ffffff"/>`;
+    eyeRight = `<ellipse cx="60.5" cy="43" rx="4.2" ry="3.5" fill="#ffffff"/><circle cx="60.5" cy="43" r="2.1" fill="${eyeColor}"/><circle cx="61.3" cy="42.1" r="0.7" fill="#ffffff"/>`;
+  }
+
   return `<svg viewBox="0 0 100 100" width="${size}" height="${size}" xmlns="http://www.w3.org/2000/svg" style="background:${bgColor};">
     ${hairBack}
     ${shirtSvg}
@@ -908,10 +955,8 @@ export function buildPlayerAvatarSVG(profile = {}, size = 48) {
       ${browCenter}
     </g>
     <g class="speaker-eyes">
-      <ellipse cx="39.5" cy="43" rx="4.2" ry="3.5" fill="#ffffff"/>
-      <ellipse cx="60.5" cy="43" rx="4.2" ry="3.5" fill="#ffffff"/>
-      <circle cx="39.5" cy="43" r="2.1" fill="#1e1a18"/>
-      <circle cx="60.5" cy="43" r="2.1" fill="#1e1a18"/>
+      <g transform="translate(${(39.5 - eyeGap).toFixed(1)}, 43) scale(${eyeScale}) translate(-39.5, -43)">${eyeLeft}</g>
+      <g transform="translate(${(60.5 + eyeGap).toFixed(1)}, 43) scale(${eyeScale}) translate(-60.5, -43)">${eyeRight}</g>
     </g>
     ${detailSvg}
     <g transform="translate(0, ${glassesY})">${glassesSvg}</g>
