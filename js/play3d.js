@@ -8554,7 +8554,7 @@ function renderWalkers() {
     if (!w.el) {
       const btn = document.createElement("button");
       btn.type = "button";
-      btn.className = "sg-walker";
+      btn.className = "sg-walker portrait-box emo-reposo";
       btn.addEventListener("click", (e) => {
         e.stopPropagation();
         walkPlayerToWalker(w.id);
