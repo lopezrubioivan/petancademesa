@@ -680,26 +680,36 @@ export const PLAYER_AVATAR_CATALOG = {
       { id: '#d8cfc0', label: 'Crema' },
     ],
   },
-  facialHair: {
-    label: 'Vello facial',
+  beardBase: {
+    label: 'Barba',
+    colorKey: 'facialHairColor',
+    items: [
+      { id: 'none', label: 'Sin barba' },
+      { id: 'stubble', label: '2 días' },
+      { id: 'beard', label: 'Completa' },
+      {
+        id: 'sercongo_beard',
+        label: 'Larga Sercongo',
+        unlockBar: 'noupinet',
+        unlockLabel: 'Gana a Sercongo (El Nou Pinet)',
+      },
+    ],
+  },
+  facialAccent: {
+    label: 'Bigote / Perilla',
     colorKey: 'facialHairColor',
     items: [
       { id: 'none', label: 'Ninguno' },
-      { id: 'stubble', label: '2 días' },
-      { id: 'beard', label: 'Barba' },
       { id: 'mustache', label: 'Bigote' },
+      { id: 'handlebar', label: 'Curvo' },
+      { id: 'soul_patch', label: 'Mosca' },
       {
         id: 'nico_goatee',
         label: 'Perilla de Nico',
         unlockBar: 'girasol',
         unlockLabel: 'Gana a Nico (El Girasol)',
       },
-      {
-        id: 'sercongo_beard',
-        label: 'Barba Sercongo',
-        unlockBar: 'noupinet',
-        unlockLabel: 'Gana a Sercongo (El Nou Pinet)',
-      },
+      { id: 'anchor', label: 'Candado' },
     ],
   },
   facialHairColor: {
@@ -754,11 +764,21 @@ export function buildPlayerAvatarSVG(profile = {}, size = 48) {
   const eyeGap = Number(profile.eyeGap) || 0;
   const bgColor = profile.bgColor || '#171d1a';
   const legacyAcc = profile.accessory || 'none';
-  const facialHair =
-    profile.facialHair ||
-    (['beard', 'mustache', 'nico_goatee', 'sercongo_beard'].includes(legacyAcc)
-      ? legacyAcc
-      : 'none');
+  const legacyFH = profile.facialHair || 'none';
+  const beardBase =
+    profile.beardBase ||
+    (['stubble', 'beard', 'sercongo_beard'].includes(legacyFH)
+      ? legacyFH
+      : ['beard', 'sercongo_beard'].includes(legacyAcc)
+        ? legacyAcc
+        : 'none');
+  const facialAccent =
+    profile.facialAccent ||
+    (['mustache', 'nico_goatee'].includes(legacyFH)
+      ? legacyFH
+      : ['mustache', 'nico_goatee'].includes(legacyAcc)
+        ? legacyAcc
+        : 'none');
   const facialHairColor = profile.facialHairColor || hairColor;
   const detail =
     profile.detail ||
@@ -851,19 +871,27 @@ export function buildPlayerAvatarSVG(profile = {}, size = 48) {
     beardCurve = `Q28.5 77.5 50 79.5 Q71.5 77.5 ${bxR} 53`;
   }
 
-  let facialHairSvg = '';
+  let beardBaseSvg = '';
   const beardTop = `Q50 56.5 ${bxL} 53`;
-  if (facialHair === 'beard') {
-    facialHairSvg = `<path d="M${bxL} 53 ${beardCurve} ${beardTop} Z" fill="${facialHairColor}" opacity="0.88"/>`;
-  } else if (facialHair === 'stubble') {
-    facialHairSvg = `<path d="M${bxL} 53 ${beardCurve} ${beardTop} Z" fill="${facialHairColor}" opacity="0.32"/>`;
-  } else if (facialHair === 'mustache') {
-    facialHairSvg = `<path d="M38 58 Q44 54 50 57 Q56 54 62 58 Q56 61 50 59 Q44 61 38 58 Z" fill="${facialHairColor}"/>`;
-  } else if (facialHair === 'nico_goatee') {
-    facialHairSvg = `<path d="M40 60 Q50 57.5 60 60 Q61.5 72 50 ${by} Q38.5 72 40 60 Z" fill="${facialHairColor}" opacity="0.86"/>`;
-  } else if (facialHair === 'sercongo_beard') {
-    facialHairSvg = `<path d="M${bxL} 53 L${bxL} 59 C${bxL} 71 ${bxL + 6} ${by} 50 ${by} C${bxR - 6} ${by} ${bxR} 71 ${bxR} 59 L${bxR} 53 ${beardTop} Z" fill="${facialHairColor}" opacity="0.88"/><path d="M37 57.5 Q50 56 63 57.5 Q65 71 60 80 Q55 84 50 84 Q45 84 40 80 Q35 71 37 57.5 Z" fill="${facialHairColor}"/>`;
+  if (beardBase === 'beard') {
+    beardBaseSvg = `<path d="M${bxL} 53 ${beardCurve} ${beardTop} Z" fill="${facialHairColor}" opacity="0.88"/>`;
+  } else if (beardBase === 'stubble') {
+    beardBaseSvg = `<path d="M${bxL} 53 ${beardCurve} ${beardTop} Z" fill="${facialHairColor}" opacity="0.32"/>`;
+  } else if (beardBase === 'sercongo_beard') {
+    beardBaseSvg = `<path d="M${bxL} 53 L${bxL} 59 C${bxL} 71 ${bxL + 6} ${by} 50 ${by} C${bxR - 6} ${by} ${bxR} 71 ${bxR} 59 L${bxR} 53 ${beardTop} Z" fill="${facialHairColor}" opacity="0.88"/><path d="M37 57.5 Q50 56 63 57.5 Q65 71 60 80 Q55 84 50 84 Q45 84 40 80 Q35 71 37 57.5 Z" fill="${facialHairColor}"/>`;
   }
+
+  let facialAccentSvg = '';
+  if (facialAccent === 'mustache') {
+    facialAccentSvg = `<path d="M38 58 Q44 54 50 57 Q56 54 62 58 Q56 61 50 59 Q44 61 38 58 Z" fill="${facialHairColor}"/>`;
+  } else if (facialAccent === 'handlebar') {
+    facialAccentSvg = `<path d="M34 56 Q37 60 42 58 Q46 55.5 50 57.5 Q54 55.5 58 58 Q63 60 66 56 Q64 62 58 60 Q54 58.5 50 59.5 Q46 58.5 42 60 Q36 62 34 56 Z" fill="${facialHairColor}"/>`;
+  } else if (facialAccent === 'nico_goatee') {
+    facialAccentSvg = `<path d="M40 60 Q50 57.5 60 60 Q61.5 72 50 ${by} Q38.5 72 40 60 Z" fill="${facialHairColor}" opacity="0.92"/>`;
+  } else if (facialAccent === 'anchor') {
+    facialAccentSvg = `<path d="M38 58 Q44 54 50 57 Q56 54 62 58 Q56 61 50 59 Q44 61 38 58 Z" fill="${facialHairColor}"/><path d="M41 68 Q50 75 59 68 Q56 76 50 ${by} Q44 76 41 68 Z" fill="${facialHairColor}"/>`;
+  }
+  const facialHairSvg = `${beardBaseSvg}${facialAccentSvg}`;
 
   const shirtSvg = renderShirtSVG(shirtStyle, shirt, skin);
 
@@ -908,14 +936,23 @@ export function buildPlayerAvatarSVG(profile = {}, size = 48) {
     noseSvg = `<path d="M50 43 L54 54 Q50 56 46 54 Z" fill="rgba(160,90,60,0.28)"/>`;
   }
 
-  const hasFullBeard = ['stubble', 'beard', 'nico_goatee', 'sercongo_beard'].includes(facialHair);
-  const mouthOpts = hasFullBeard
-    ? {
-        underBeardSkin: skin,
-        soulPatchColor: facialHairColor,
-        soulPatchOpacity: facialHair === 'stubble' ? 0.32 : 1,
-      }
-    : {};
+  const hasBeardBase = beardBase !== 'none' || facialAccent === 'nico_goatee';
+  const showSoulPatch =
+    facialAccent === 'soul_patch' ||
+    (hasBeardBase && facialAccent === 'none');
+  const mouthOpts =
+    hasBeardBase || facialAccent === 'soul_patch'
+      ? {
+          underBeardSkin: hasBeardBase ? skin : '',
+          soulPatchColor: showSoulPatch ? facialHairColor : '',
+          soulPatchOpacity:
+            facialAccent === 'soul_patch'
+              ? 1
+              : beardBase === 'stubble'
+                ? 0.32
+                : 1,
+        }
+      : {};
   let mouthSvg = '';
   if (mouthType === 'dark_halo') {
     mouthSvg = mouthSVG(50, 64, { rx: 5.4, ry: 3.1, fill: '#231815', halo: skin, ...mouthOpts });

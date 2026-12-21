@@ -24,7 +24,7 @@ import {
   getRivalOverrides,
   setRivalOverrides,
   resetRivalOverrides,
-} from "./portraits.js?v=248";
+} from "./portraits.js?v=249";
 
 const container = document.getElementById("scene-container");
 const _elTurnDom = document.getElementById("hud-turn");
@@ -629,7 +629,8 @@ function createRandomPlayerProfile(name = "Jugador") {
     glassesY: 0,
     hatType: "none",
     hatColor: pick(baseItems("hatColor")).id,
-    facialHair: pick(baseItems("facialHair")).id,
+    beardBase: pick(baseItems("beardBase")).id,
+    facialAccent: pick(baseItems("facialAccent")).id,
     facialHairColor: pick(baseItems("facialHairColor")).id,
     detail: pick(baseItems("detail")).id,
   };
@@ -641,6 +642,7 @@ function loadPlayerProfile() {
     if (!rawStr) return createRandomPlayerProfile("Jugador");
     const raw = JSON.parse(rawStr);
     const legacyAcc = raw.accessory || "none";
+    const legacyFH = raw.facialHair || "none";
     return {
       name:
         typeof raw.name === "string" && raw.name.trim()
@@ -684,13 +686,20 @@ function loadPlayerProfile() {
       expression: raw.expression || "reposo",
       glasses: raw.glasses || "none",
       glassesY: Number(raw.glassesY) || 0,
-      facialHair:
-        raw.facialHair ||
-        (["beard", "mustache", "nico_goatee", "sercongo_beard"].includes(
-          legacyAcc,
-        )
-          ? legacyAcc
-          : "none"),
+      beardBase:
+        raw.beardBase ||
+        (["stubble", "beard", "sercongo_beard"].includes(legacyFH)
+          ? legacyFH
+          : ["beard", "sercongo_beard"].includes(legacyAcc)
+            ? legacyAcc
+            : "none"),
+      facialAccent:
+        raw.facialAccent ||
+        (["mustache", "nico_goatee"].includes(legacyFH)
+          ? legacyFH
+          : ["mustache", "nico_goatee"].includes(legacyAcc)
+            ? legacyAcc
+            : "none"),
       facialHairColor: raw.facialHairColor || raw.hairColor || "#2c221e",
       detail:
         raw.detail ||
@@ -10632,7 +10641,8 @@ if (btnPlayerRandom) {
     playerProfile.glassesY = 0;
     playerProfile.hatType = pick(unlockedItems("hatType")).id;
     playerProfile.hatColor = pick(unlockedItems("hatColor")).id;
-    playerProfile.facialHair = pick(unlockedItems("facialHair")).id;
+    playerProfile.beardBase = pick(unlockedItems("beardBase")).id;
+    playerProfile.facialAccent = pick(unlockedItems("facialAccent")).id;
     playerProfile.facialHairColor = pick(unlockedItems("facialHairColor")).id;
     playerProfile.detail = pick(unlockedItems("detail")).id;
     savePlayerProfile();
