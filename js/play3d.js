@@ -7477,12 +7477,21 @@ const sgMapPointers = new Map();
 let sgPinchStartDist = 0;
 let sgPinchStartZoom = 1;
 
+function getSgMapBaseSize() {
+  const w = sgMapWrap ? sgMapWrap.clientWidth || 420 : 420;
+  const h = sgMapWrap ? sgMapWrap.clientHeight || 260 : 260;
+  const stageW = Math.max(w, h * (4 / 3));
+  const stageH = stageW * 0.75;
+  return { w, h, stageW, stageH };
+}
+
 function applySgMapTransform() {
   if (!sgMapWrap || !sgMapStage) return;
-  const w = sgMapWrap.clientWidth || 420;
-  const h = sgMapWrap.clientHeight || 260;
-  const minX = w * (1 - sgMapZoom);
-  const minY = h * (1 - sgMapZoom);
+  const { w, h, stageW, stageH } = getSgMapBaseSize();
+  sgMapStage.style.width = `${stageW.toFixed(1)}px`;
+  sgMapStage.style.height = `${stageH.toFixed(1)}px`;
+  const minX = Math.min(0, w - stageW * sgMapZoom);
+  const minY = Math.min(0, h - stageH * sgMapZoom);
   sgMapPanX = Math.max(minX, Math.min(0, sgMapPanX));
   sgMapPanY = Math.max(minY, Math.min(0, sgMapPanY));
   sgMapStage.style.transform = `translate(${sgMapPanX}px, ${sgMapPanY}px) scale(${sgMapZoom})`;
@@ -7492,8 +7501,11 @@ function applySgMapTransform() {
 function resetSgMapView() {
   if (!sgMapWrap) return;
   sgMapZoom = 1.0;
-  sgMapPanX = 0;
-  sgMapPanY = 0;
+  const { w, h, stageW, stageH } = getSgMapBaseSize();
+  const focusX = (playerMapPos && playerMapPos.x ? playerMapPos.x : 35) / 100;
+  const focusY = (playerMapPos && playerMapPos.y ? playerMapPos.y : 60) / 100;
+  sgMapPanX = w * 0.5 - stageW * focusX;
+  sgMapPanY = h * 0.5 - stageH * focusY;
   applySgMapTransform();
 }
 
@@ -8761,6 +8773,11 @@ if (btnMapZoomIn) btnMapZoomIn.addEventListener("click", () => zoomSgMap(1.3));
 if (btnMapZoomOut)
   btnMapZoomOut.addEventListener("click", () => zoomSgMap(0.77));
 if (btnMapReset) btnMapReset.addEventListener("click", resetSgMapView);
+window.addEventListener("resize", () => {
+  if (storyMapModal && storyMapModal.classList.contains("open")) {
+    applySgMapTransform();
+  }
+});
 
 function showNouPinetTutorialInvite(barInfo = STORY_BARS.noupinet) {
   showRivalDialog({
