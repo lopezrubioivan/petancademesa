@@ -20,7 +20,6 @@ import {
   portraitSVG,
   buildPlayerAvatarSVG,
   PLAYER_AVATAR_CATALOG,
-  RIVAL_PROFILES,
   loadAllRivalOverrides,
   getRivalOverrides,
   setRivalOverrides,
@@ -8248,15 +8247,11 @@ let editorProfileSnapshot = null;
 let tourPlayerSetupHome = null;
 let tourPlayerSetupNext = null;
 
-let editorRivalSnapshot = null;
-
 function openPlayerProfileEditor(targetId = "player") {
   if (!playerProfileModal || !playerProfileModalBody || !tourPlayerSetup)
     return;
   editorTargetId = isDevMode() ? targetId : "player";
   editorProfileSnapshot = { ...playerProfile };
-  editorRivalSnapshot =
-    editorTargetId !== "player" ? { ...getRivalOverrides(editorTargetId) } : null;
   if (devEditorTargetSel) {
     devEditorTargetSel.style.display = isDevMode() ? "" : "none";
     devEditorTargetSel.value = editorTargetId;
@@ -8273,23 +8268,14 @@ function openPlayerProfileEditor(targetId = "player") {
 
 function closePlayerProfileEditor(commitChanges = false) {
   if (!playerProfileModal) return;
-  if (!commitChanges) {
-    if (editorProfileSnapshot) {
-      Object.keys(playerProfile).forEach((k) => {
-        delete playerProfile[k];
-      });
-      Object.assign(playerProfile, editorProfileSnapshot);
-      savePlayerProfile();
-    }
-    if (editorTargetId !== "player") {
-      resetRivalOverrides(editorTargetId);
-      if (editorRivalSnapshot && Object.keys(editorRivalSnapshot).length) {
-        setRivalOverrides(editorTargetId, editorRivalSnapshot);
-      }
-    }
+  if (!commitChanges && editorProfileSnapshot) {
+    Object.keys(playerProfile).forEach((k) => {
+      delete playerProfile[k];
+    });
+    Object.assign(playerProfile, editorProfileSnapshot);
+    savePlayerProfile();
   }
   editorProfileSnapshot = null;
-  editorRivalSnapshot = null;
   editorTargetId = "player";
   playerProfileModal.classList.remove("open");
   if (tourPlayerSetup && tourPlayerSetupHome) {
@@ -8312,10 +8298,12 @@ function closePlayerProfileEditor(commitChanges = false) {
 if (devEditorTargetSel) {
   devEditorTargetSel.addEventListener("change", () => {
     editorTargetId = devEditorTargetSel.value || "player";
-    editorRivalSnapshot =
-      editorTargetId !== "player"
-        ? { ...getRivalOverrides(editorTargetId) }
-        : null;
+    if (
+      editorTargetId !== "player" &&
+      !["shirtStyle", "bgColor"].includes(activeAvatarCategory)
+    ) {
+      activeAvatarCategory = "shirtStyle";
+    }
     syncTourPlayerSetupUI();
   });
 }
@@ -8328,16 +8316,7 @@ if (btnDevRivalReset) {
 }
 if (btnDevExportRivals) {
   btnDevExportRivals.addEventListener("click", async () => {
-    const out =
-      editorTargetId !== "player" && RIVAL_PROFILES[editorTargetId]
-        ? {
-            [editorTargetId]: {
-              ...RIVAL_PROFILES[editorTargetId],
-              ...getRivalOverrides(editorTargetId),
-            },
-          }
-        : loadAllRivalOverrides();
-    const json = JSON.stringify(out, null, 2);
+    const json = JSON.stringify(loadAllRivalOverrides(), null, 2);
     try {
       await navigator.clipboard.writeText(json);
       btnDevExportRivals.textContent = "✓ Copiado";
@@ -10497,8 +10476,7 @@ function isAvatarOptionUnlocked(opt) {
 
 function getEditingAvatarProfile() {
   if (editorTargetId === "player") return playerProfile;
-  const base = RIVAL_PROFILES[editorTargetId] || RIVAL_PROFILES.girasol;
-  return { ...base, ...getRivalOverrides(editorTargetId) };
+  return getRivalOverrides(editorTargetId);
 }
 
 function applyEditingAvatarPatch(patch) {
@@ -10560,19 +10538,12 @@ function renderAvatarSubcontrols(cat) {
     rng.min = String(min);
     rng.max = String(max);
     rng.step = String(step);
-    rng.value = String(curProfile[key] ?? defVal);
+    rng.value = String(playerProfile[key] ?? defVal);
     rng.addEventListener("input", () => {
-      applyEditingAvatarPatch({ [key]: Number(rng.value) });
+      playerProfile[key] = Number(rng.value);
+      savePlayerProfile();
       if (tourPlayerPreview) {
-        const previewEmo =
-          editorTargetId !== "player"
-            ? curProfile.expression || "reposo"
-            : playerProfile.expression || "reposo";
-        setPortraitEmotion(tourPlayerPreview, previewEmo, 0, previewEmo);
-        tourPlayerPreview.innerHTML =
-          editorTargetId !== "player"
-            ? getRivalPortraitSVG(84, editorTargetId)
-            : buildPlayerAvatarSVG(playerProfile, 84);
+        tourPlayerPreview.innerHTML = buildPlayerAvatarSVG(playerProfile, 84);
       }
       updatePlayerMapMarker();
     });
@@ -10593,9 +10564,16 @@ function renderAvatarSubcontrols(cat) {
 function renderAvatarEditorGrid() {
   if (!avatarCatTabs || !avatarOptionGrid) return;
   const isRivalMode = editorTargetId !== "player";
+  if (
+    isRivalMode &&
+    !["shirtStyle", "bgColor"].includes(activeAvatarCategory)
+  ) {
+    activeAvatarCategory = "shirtStyle";
+  }
   avatarCatTabs.innerHTML = "";
   Object.entries(PLAYER_AVATAR_CATALOG).forEach(([catKey, cat]) => {
     if (cat.hiddenTab) return;
+    if (isRivalMode && !["shirtStyle", "bgColor"].includes(catKey)) return;
     const tab = document.createElement("button");
     tab.type = "button";
     tab.className = `avatar-cat-tab${activeAvatarCategory === catKey ? " active" : ""}`;
@@ -10617,19 +10595,29 @@ function renderAvatarEditorGrid() {
     const isActive = curProfile[activeAvatarCategory] === opt.id;
     const card = document.createElement("button");
     card.type = "button";
-    const cardEmo =
-      activeAvatarCategory === "expression"
+    const cardEmo = isRivalMode
+      ? "reposo"
+      : activeAvatarCategory === "expression"
         ? opt.id
-        : curProfile.expression || "reposo";
+        : playerProfile.expression || "reposo";
     card.className = `avatar-option-card portrait-box portrait-static emo-${cardEmo}${isActive ? " active" : ""}${unlocked ? "" : " locked"}`;
     card.title = unlocked
       ? opt.label
       : `${opt.label} · 🔒 ${opt.unlockLabel || "Desbloqueable"}`;
-    const previewProfile = {
-      ...curProfile,
-      [activeAvatarCategory]: opt.id,
-    };
-    const previewHtml = buildPlayerAvatarSVG(previewProfile, 44);
+    let previewHtml = "";
+    if (isRivalMode) {
+      if (activeAvatarCategory === "bgColor") {
+        previewHtml = `<div style="width:40px;height:40px;border-radius:50%;background:${opt.id};border:1px solid rgba(255,255,255,0.2);"></div>`;
+      } else {
+        previewHtml = `<svg viewBox="0 70 100 32" width="44" height="30" xmlns="http://www.w3.org/2000/svg">${buildPlayerAvatarSVG({ ...playerProfile, skin: "#e8bc96", shirtStyle: opt.id, shirt: curProfile.shirt || "#2f7d5b" }, 44).match(/<path d="M1[3-6][\s\S]*?(?=<g transform="translate\(0)/)?.[0] || ""}</svg>`;
+      }
+    } else {
+      const previewProfile = {
+        ...playerProfile,
+        [activeAvatarCategory]: opt.id,
+      };
+      previewHtml = buildPlayerAvatarSVG(previewProfile, 44);
+    }
     card.innerHTML = `
       ${unlocked ? "" : '<span class="avatar-option-lock">🔒</span>'}
       ${previewHtml}
@@ -10647,7 +10635,6 @@ function renderAvatarEditorGrid() {
 
 function syncTourPlayerSetupUI() {
   const isRivalMode = editorTargetId !== "player";
-  const curProfile = getEditingAvatarProfile();
   if (playerNameInput) {
     playerNameInput.style.display = isRivalMode ? "none" : "";
     playerNameInput.value =
@@ -10673,7 +10660,9 @@ function syncTourPlayerSetupUI() {
     btnDevExportRivals.style.display = isRivalMode ? "" : "none";
   }
   if (tourPlayerPreview) {
-    const previewEmo = curProfile.expression || "reposo";
+    const previewEmo = isRivalMode
+      ? "reposo"
+      : playerProfile.expression || "reposo";
     setPortraitEmotion(tourPlayerPreview, previewEmo, 0, previewEmo);
     tourPlayerPreview.innerHTML = isRivalMode
       ? getRivalPortraitSVG(84, editorTargetId)

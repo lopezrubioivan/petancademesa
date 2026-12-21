@@ -112,215 +112,303 @@ export function renderShirtSVG(shirtStyle = 'tshirt', shirt = '#2f7d5b', skin = 
   if (shirtStyle === 'vneck') {
     return `<path d="M14 98 Q22 76 50 76 Q78 76 86 98 Z" fill="${shirt}"/><path d="M40 76 L50 89 L60 76 Z" fill="${skin}"/>`;
   }
-  if (shirtStyle === 'blazer') {
-    return `<path d="M13 98 Q21 76 50 76 Q79 76 87 98 Z" fill="${shirt}"/><path d="M42 76 L50 92 L58 76 Q50 79 42 76 Z" fill="#6e1b2e"/><path d="M36 77 L47 94 L42 76 Z" fill="rgba(255,255,255,0.14)"/><path d="M64 77 L53 94 L58 76 Z" fill="rgba(255,255,255,0.14)"/><path d="M43.5 77 Q50 84 56.5 77" fill="none" stroke="#e5c16c" stroke-width="1.1"/><circle cx="50" cy="82.8" r="1.5" fill="#f3d689"/>`;
-  }
-  if (shirtStyle === 'crochet_vneck') {
-    return `<path d="M12 98 Q20 75 39 74 L50 89 L61 74 Q80 75 88 98 Z" fill="${shirt}"/><path d="M39 74 L50 89 L61 74 L57 74 L50 84 L43 74 Z" fill="rgba(0,0,0,0.22)"/><path d="M40 74 L50 88 L60 74 Z" fill="${skin}"/><g><path d="M68 85 Q73 79 77 84 Q83 84 80 89 Q83 94 76 93 Q71 96 69 90 Z" fill="#2e7348"/><circle cx="73" cy="88" r="2.2" fill="#e03030"/><circle cx="76.5" cy="89.5" r="2.2" fill="#e03030"/><circle cx="74.5" cy="85.8" r="2.0" fill="#ef4444"/><circle cx="29" cy="91" r="3.1" fill="#e8be52"/><circle cx="29" cy="91" r="1.8" fill="#f3e6d8"/><circle cx="31.8" cy="87.5" r="2.1" fill="#d84b4b"/></g>`;
-  }
-  if (shirtStyle === 'beach_shirt') {
-    return `<path d="M13 98 Q21 76 42 75 L50 90 L58 75 Q79 76 87 98 Z" fill="${shirt}"/><path d="M41 75 L50 91 L59 75 Z" fill="${skin}"/><path d="M41.5 76.5 Q50 83 58.5 76.5" fill="none" stroke="#8d6e4c" stroke-width="1.3"/><circle cx="50" cy="80.5" r="2.0" fill="#f7f1e3"/><circle cx="45.5" cy="79.2" r="1.4" fill="#f7f1e3"/><circle cx="54.5" cy="79.2" r="1.4" fill="#f7f1e3"/>`;
-  }
   return `<path d="M14 98 Q22 76 50 76 Q78 76 86 98 Z" fill="${shirt}"/>`;
 }
 
-export const RIVAL_PROFILES = {
-  girasol: {
-    faceShape: 'oval',
-    skin: '#e8bc96',
-    hairStyle: 'nico_hair',
-    hairColor: '#1d1a19',
-    browType: 'thick',
-    browColor: '#241e1a',
-    browWidth: 2.7,
-    browGap: 0,
-    eyeType: 'normal',
-    eyeColor: '#1b1816',
-    eyeScale: 1.05,
-    eyeGap: 0,
-    glasses: 'square',
-    glassesY: 0,
-    noseType: 'wide',
-    noseScale: 1,
-    noseY: 0,
-    earType: 'normal',
-    earScale: 1,
-    earY: 0,
-    beardBase: 'beard',
-    facialAccent: 'nico_goatee',
-    facialHairColor: '#48423e',
-    detail: 'none',
-    mouthType: 'dark_halo',
-    mouthScale: 1,
-    mouthY: 1,
-    shirtStyle: 'hoodie',
-    shirt: '#a82c36',
-    bgColor: '#2a4236',
-  },
-  raco: {
-    faceShape: 'oval',
-    skin: '#e6b690',
-    hairStyle: 'curtis_shaved',
-    hairColor: '#3a3532',
-    browType: 'normal',
-    browColor: '#3a3532',
-    browWidth: 2.8,
-    browGap: 0,
-    eyeType: 'normal',
-    eyeColor: '#1b1816',
-    eyeScale: 1,
-    eyeGap: 0,
-    glasses: 'sercongo_wayfarer',
-    glassesY: -1.5,
-    noseType: 'sharp',
-    noseScale: 1,
-    noseY: -0.5,
-    earType: 'normal',
-    earScale: 1,
-    earY: -1.5,
-    beardBase: 'curtis_beard',
-    facialAccent: 'mustache',
-    facialHairColor: '#68645f',
-    detail: 'none',
-    mouthType: 'dark',
-    mouthScale: 1,
-    mouthY: -2,
-    shirtStyle: 'tshirt',
-    shirt: '#23272c',
-    bgColor: '#203a43',
-  },
-  bendito: {
-    faceShape: 'sculpted',
-    skin: '#ecc09d',
-    hairStyle: 'valeria_bob',
-    hairColor: '#2b1b17',
-    browType: 'arched',
-    browColor: '#261714',
-    browWidth: 2.2,
-    browGap: 0,
-    eyeType: 'almond',
-    eyeColor: '#2c1d16',
-    eyeScale: 1,
-    eyeGap: 0,
-    glasses: 'none',
-    glassesY: 0,
-    noseType: 'sharp',
-    noseScale: 0.9,
-    noseY: 0,
-    earType: 'pearl_drop',
-    earScale: 0.95,
-    earY: 0,
-    beardBase: 'none',
-    facialAccent: 'none',
-    detail: 'beauty_mark',
-    mouthType: 'double_arch',
-    lipColor: '#982235',
-    mouthScale: 0.95,
-    mouthY: -0.5,
-    shirtStyle: 'blazer',
-    shirt: '#18151a',
-    bgColor: '#3d2434',
-  },
-  noupinet: {
-    faceShape: 'square',
-    skin: '#e5b38d',
-    hairStyle: 'sercongo_curly',
-    hairColor: '#2c2a29',
-    browType: 'thick',
-    browColor: '#221e1c',
-    browWidth: 2.6,
-    browGap: 0,
-    eyeType: 'normal',
-    eyeColor: '#25211e',
-    eyeScale: 1,
-    eyeGap: 0.8,
-    glasses: 'sercongo_wayfarer',
-    glassesY: 0.5,
-    noseType: 'long',
-    noseScale: 1,
-    noseY: 0.5,
-    earType: 'normal',
-    earScale: 1.05,
-    earY: 0,
-    beardBase: 'sercongo_beard',
-    facialAccent: 'none',
-    facialHairColor: '#3c3734',
-    detail: 'none',
-    mouthType: 'dark_halo',
-    mouthScale: 1,
-    mouthY: 2.5,
-    shirtStyle: 'hoodie',
-    shirt: '#23262b',
-    bgColor: '#4b3b24',
-  },
-  cafealba: {
-    faceShape: 'chubby',
-    skin: '#f0c4a6',
-    hairStyle: 'maribel_bob',
-    hairColor: '#dfb068',
-    browType: 'normal',
-    browColor: '#6f5338',
-    browWidth: 2.3,
-    browGap: 0,
-    eyeType: 'normal',
-    eyeColor: '#2d1e17',
-    eyeScale: 1,
-    eyeGap: 0,
-    glasses: 'maribel_redsun',
-    glassesY: 0,
-    noseType: 'soft',
-    noseScale: 0.95,
-    noseY: 0,
-    earType: 'normal',
-    earScale: 0.95,
-    earY: 0.5,
-    beardBase: 'none',
-    facialAccent: 'none',
-    detail: 'blush',
-    mouthType: 'rosy',
-    lipColor: '#c85b5a',
-    mouthScale: 1,
-    mouthY: -1,
-    shirtStyle: 'crochet_vneck',
-    shirt: '#35383d',
-    bgColor: '#2f3542',
-  },
-  playasangabriel: {
-    faceShape: 'oval',
-    skin: '#e1aa7d',
-    hairStyle: 'kai_surfer',
-    hairColor: '#cfa053',
-    browType: 'normal',
-    browColor: '#7f5b28',
-    browWidth: 2.6,
-    browGap: 0,
-    eyeType: 'normal',
-    eyeColor: '#1e6b78',
-    eyeScale: 1,
-    eyeGap: 0,
-    glasses: 'none',
-    glassesY: 0,
-    noseType: 'soft',
-    noseScale: 1,
-    noseY: 0,
-    earType: 'normal',
-    earScale: 1,
-    earY: 0,
-    beardBase: 'none',
-    facialAccent: 'none',
-    detail: 'none',
-    mouthType: 'dark',
-    mouthScale: 0.95,
-    mouthY: -1,
-    shirtStyle: 'beach_shirt',
-    shirt: '#208b8f',
-    bgColor: '#1c4b57',
-  },
+const DEFAULT_RIVAL_BG = {
+  girasol: '#2a4236',
+  raco: '#203a43',
+  bendito: '#3d2434',
+  noupinet: '#4b3b24',
+  cafealba: '#2f3542',
+  playasangabriel: '#1c4b57',
+};
+
+function finalizeRivalPortraitSVG(svg, barId, skin = '#e8bc96') {
+  const ov = getRivalOverrides(barId);
+  let out = svg;
+  const bg = ov.bgColor || DEFAULT_RIVAL_BG[barId];
+  if (bg) {
+    out = out.replace('<svg ', `<svg style="background:${bg};" `);
+  }
+  if (ov.shirt || ov.shirtStyle) {
+    const customShirt = renderShirtSVG(
+      ov.shirtStyle || 'tshirt',
+      ov.shirt || '#2f7d5b',
+      skin,
+    );
+    out = out.replace(
+      /<!-- RIVAL_SHIRT_START -->[\s\S]*?<!-- RIVAL_SHIRT_END -->/,
+      customShirt,
+    );
+  }
+  return out;
+}
+
+const NICO_PROFILE = {
+  faceShape: 'nico_oval',
+  skin: '#e8bc96',
+  hairStyle: 'nico_hair',
+  hairColor: '#1d1a19',
+  browType: 'nico_brows',
+  browColor: '#241e1a',
+  browWidth: 3.8,
+  eyeType: 'normal',
+  eyeColor: '#1b1816',
+  eyeScale: 1.05,
+  earType: 'detailed',
+  noseType: 'nico_nose',
+  mouthType: 'dark_halo',
+  mouthY: 1,
+  beardBase: 'nico_beard',
+  facialAccent: 'nico_goatee',
+  facialHairColor: '#35302d',
+  glasses: 'square',
+  shirtStyle: 'hoodie',
+  shirt: '#a82c36',
+  bgColor: '#2a4236',
 };
 
 export function portraitSVG(size = 92, barId = 'girasol') {
-  const base = RIVAL_PROFILES[barId] || RIVAL_PROFILES.girasol;
-  return buildPlayerAvatarSVG({ ...base, ...getRivalOverrides(barId) }, size);
+  if (barId === 'cafealba') {
+    // Maribel "La Tejedora": wavy golden-blonde bob with silver roots, red cat-eye sunglasses, charcoal V-neck with crochet brooches
+    return finalizeRivalPortraitSVG(`<svg viewBox="0 0 100 100" width="${size}" height="${size}" xmlns="http://www.w3.org/2000/svg">
+      <!-- Wavy bob hair back volume -->
+      <path d="M22 36 C16 26 24 12 50 11 C76 12 85 26 80 41 C85 50 84 61 76 66 C72 69 67 68 65 64 L35 64 C32 69 25 69 21 64 C16 58 17 46 22 36 Z" fill="#c28e48"/>
+      <!-- Neck & charcoal V-neck shirt -->
+      <path d="M40 67 L60 67 L63 86 L37 86 Z" fill="#e6b695"/>
+      <!-- RIVAL_SHIRT_START -->
+      <path d="M8 98 Q18 75 39 74 L50 89 L61 74 Q82 75 92 98 Z" fill="#35383d"/>
+      <path d="M39 74 L50 89 L61 74 L57 74 L50 84 L43 74 Z" fill="#282b30"/>
+      <!-- Crochet brooches on shirt -->
+      <g>
+        <path d="M68 85 Q73 79 77 84 Q83 84 80 89 Q83 94 76 93 Q71 96 69 90 Z" fill="#2e7348"/>
+        <circle cx="73" cy="88" r="2.2" fill="#e03030"/>
+        <circle cx="76.5" cy="89.5" r="2.2" fill="#e03030"/>
+        <circle cx="74.5" cy="85.8" r="2.0" fill="#ef4444"/>
+        <circle cx="29" cy="91" r="3.1" fill="#e8be52"/>
+        <circle cx="29" cy="91" r="1.8" fill="#f3e6d8"/>
+        <circle cx="31.8" cy="87.5" r="2.1" fill="#d84b4b"/>
+      </g>
+      <!-- RIVAL_SHIRT_END -->
+      <!-- Ears -->
+      <ellipse cx="25" cy="50" rx="3.4" ry="5.2" fill="#e6b695"/>
+      <ellipse cx="75" cy="50" rx="3.4" ry="5.2" fill="#e6b695"/>
+      <circle cx="74.5" cy="56" r="1.9" fill="#52565c"/>
+      <!-- Rounded warm face -->
+      <path d="M25.5 47 C25.5 24 33.5 18.5 50 18.5 C66.5 18.5 74.5 24 74.5 47 C74.5 66 64.5 75.5 50 75.5 C35.5 75.5 25.5 66 25.5 47 Z" fill="#f0c4a6"/>
+      <!-- Soft rosy cheeks -->
+      <ellipse cx="34.5" cy="54" rx="5.4" ry="3.0" fill="#e67e7e" opacity="0.34"/>
+      <ellipse cx="65.5" cy="54" rx="5.4" ry="3.0" fill="#e67e7e" opacity="0.34"/>
+      <!-- Expressive eyebrows (visible above/behind frames) -->
+      <g class="speaker-brows">
+        <path d="M32 36 Q39 32.5 46 35" fill="none" stroke="#6f5338" stroke-width="2.3" stroke-linecap="round"/>
+        <path d="M54 35 Q61 32.5 68 36" fill="none" stroke="#6f5338" stroke-width="2.3" stroke-linecap="round"/>
+      </g>
+      <!-- Eyes behind tinted sunglasses -->
+      <g class="speaker-eyes">
+        <ellipse cx="39.5" cy="43" rx="4.2" ry="3.5" fill="#ffffff"/>
+        <ellipse cx="60.5" cy="43" rx="4.2" ry="3.5" fill="#ffffff"/>
+        <circle cx="39.8" cy="43" r="2.1" fill="#2d1e17"/>
+        <circle cx="60.2" cy="43" r="2.1" fill="#2d1e17"/>
+      </g>
+      <!-- Red translucent cat-eye sunglasses -->
+      <g>
+        <path d="M26.5 39.5 Q37.5 36.2 47.5 40.2 Q47.2 48.5 38.2 49.5 Q29.2 49.5 26.5 39.5 Z" fill="rgba(48, 18, 26, 0.68)" stroke="#b82332" stroke-width="2.7" stroke-linejoin="round"/>
+        <path d="M73.5 39.5 Q62.5 36.2 52.5 40.2 Q52.8 48.5 61.8 49.5 Q70.8 49.5 73.5 39.5 Z" fill="rgba(48, 18, 26, 0.68)" stroke="#b82332" stroke-width="2.7" stroke-linejoin="round"/>
+        <path d="M47.3 41 Q50 39.6 52.7 41" fill="none" stroke="#b82332" stroke-width="2.5" stroke-linecap="round"/>
+        <circle cx="28.7" cy="40.5" r="0.8" fill="#f3d4d7"/>
+        <circle cx="71.3" cy="40.5" r="0.8" fill="#f3d4d7"/>
+      </g>
+      <!-- Wavy golden-blonde bob front with silver-grey crown/parting -->
+      <path d="M21 44 C19 24 31 12 52 12 C69 12 80 21 79 38 C76 28 69 22 59 22 C47 22 39 27 32 37 C27 44 25 53 27 62 C21 59 19 52 21 44 Z" fill="#dfb068"/>
+      <path d="M68 23 C76 26 83 36 81 49 C80 57 76 63 70 65 C73 57 75 47 72 37 C71 31 69 27 68 23 Z" fill="#d4a056"/>
+      <path d="M35 16 Q50 11 66 19" fill="none" stroke="#9d9994" stroke-width="3.2" stroke-linecap="round"/>
+      <path d="M42 18.5 Q56 15 69 23" fill="none" stroke="#c8c4be" stroke-width="2.0" stroke-linecap="round"/>
+      <path d="M24 36 Q32 25 46 21" fill="none" stroke="#e9c47f" stroke-width="2.2" stroke-linecap="round"/>
+      <!-- Soft nose & warm coral-pink smile -->
+      <path d="M50 44 L53.5 53 Q50 55.2 46.5 53 Z" fill="#dc9e7f"/>
+      ${mouthSVG(50, 62.5, { rx: 5.8, ry: 2.9, fill: '#c85b5a', restLine: false })}
+    </svg>`, barId, '#f0c4a6');
+  }
+  if (barId === 'playasangabriel') {
+    // Kai "El Olas": relaxed surfer, sun-bleached blonde hair, tanned skin, shell necklace, beach shirt
+    return finalizeRivalPortraitSVG(`<svg viewBox="0 0 100 100" width="${size}" height="${size}" xmlns="http://www.w3.org/2000/svg">
+      <!-- Long sun-bleached surfer hair back -->
+      <path d="M22 36 C20 16 32 9 50 9 C68 9 80 16 78 36 L80 68 C75 72 70 72 67 66 L33 66 C30 72 25 72 20 68 Z" fill="#b98a44"/>
+      <!-- Neck & open beach shirt -->
+      <path d="M43 68 L57 68 L59 84 L41 84 Z" fill="#d99f72"/>
+      <!-- RIVAL_SHIRT_START -->
+      <path d="M12 98 Q20 77 42 76 L50 90 L58 76 Q80 77 88 98 Z" fill="#208b8f"/>
+      <path d="M41 76 L50 92 L59 76 Z" fill="#d99f72"/>
+      <!-- Shell necklace -->
+      <path d="M41.5 76.5 Q50 83 58.5 76.5" fill="none" stroke="#8d6e4c" stroke-width="1.3"/>
+      <circle cx="50" cy="80.5" r="2.0" fill="#f7f1e3"/>
+      <circle cx="45.5" cy="79.2" r="1.4" fill="#f7f1e3"/>
+      <circle cx="54.5" cy="79.2" r="1.4" fill="#f7f1e3"/>
+      <!-- RIVAL_SHIRT_END -->
+      <!-- Ears -->
+      <ellipse cx="28.5" cy="48.5" rx="3.4" ry="5.8" fill="#d99f72"/>
+      <ellipse cx="71.5" cy="48.5" rx="3.4" ry="5.8" fill="#d99f72"/>
+      <!-- Tanned oval face -->
+      <path d="M29 45 C29 24 35 19 50 19 C65 19 71 24 71 45 C71 63 62 73 50 73 C38 73 29 63 29 45 Z" fill="#e1aa7d"/>
+      <!-- Swept sun-bleached bangs -->
+      <path d="M26.5 40 C26 19 36 11 51 11 C66 11 74.5 19 73.5 40 C69 27 61 23 50 24 C39 25 31 28 26.5 40 Z" fill="#cfa053"/>
+      <path d="M35 17 Q50 12 65 20" fill="none" stroke="#f0d484" stroke-width="2.6" stroke-linecap="round"/>
+      <!-- Eyebrows -->
+      <g class="speaker-brows">
+        <path d="M32 36 Q39 33 46 35.5" fill="none" stroke="#7f5b28" stroke-width="2.6" stroke-linecap="round"/>
+        <path d="M54 35.5 Q61 33 68 36" fill="none" stroke="#7f5b28" stroke-width="2.6" stroke-linecap="round"/>
+      </g>
+      <!-- Relaxed ocean-blue eyes -->
+      <g class="speaker-eyes">
+        <ellipse cx="39.5" cy="43" rx="4.2" ry="3.3" fill="#ffffff"/>
+        <ellipse cx="60.5" cy="43" rx="4.2" ry="3.3" fill="#ffffff"/>
+        <circle cx="39.5" cy="43" r="2.0" fill="#1e6b78"/>
+        <circle cx="60.5" cy="43" r="2.0" fill="#1e6b78"/>
+      </g>
+      <!-- Nose -->
+      <path d="M50 42.5 L54 54 Q50 56 46 54 Z" fill="#ce8d5d"/>
+      ${mouthSVG(50, 62.5, { rx: 5.2, ry: 2.8, fill: '#281813' })}
+    </svg>`, barId, '#e1aa7d');
+  }
+  if (barId === 'noupinet') {
+    // Sercongo: slightly more oval wider face, side-parted curly hair, bigger Wayfarer glasses, higher eyes, longer nose, full mustache+goatee ring
+    return finalizeRivalPortraitSVG(`<svg viewBox="0 0 100 100" width="${size}" height="${size}" xmlns="http://www.w3.org/2000/svg">
+      <!-- RIVAL_SHIRT_START -->${renderShirtSVG('hoodie', '#23262b', '#e5b38d')}<!-- RIVAL_SHIRT_END -->
+      <ellipse cx="25" cy="49" rx="4" ry="6.4" fill="#dba27b"/>
+      <ellipse cx="75" cy="49" rx="4" ry="6.4" fill="#dba27b"/>
+      <!-- Hair back cap so no background gap appears between hair and forehead -->
+      <path d="M25.5 40 C24.5 18 32 9 45 8 C56 6.5 67 9.5 73 16.5 C75.5 23 75.8 31 74.5 40 Z" fill="#2c2a29"/>
+      <!-- Squarer face shape with straighter cheeks and broader jaw -->
+      <path d="M26 37 C26 24 31 21 50 21 C69 21 74 24 74 37 L74 58 C74 71 67 76 50 76 C33 76 26 71 26 58 Z" fill="#e5b38d"/>
+      <!-- Curly salt-and-pepper hair combed to one side (higher forehead) -->
+      <path d="M25.5 39 C24.5 18 32 9 45 8 C56 6.5 67 9.5 73 16.5 C75.5 23 75.8 31 74.5 39 C72.5 28.5 66 23.5 50 23.5 C34 23.5 27.5 28.5 25.5 39 Z" fill="#2c2a29"/>
+      <path d="M40 13.5 Q54 8.5 68 16.5" fill="none" stroke="#9b9895" stroke-width="2.6" stroke-linecap="round"/>
+      <!-- Thick eyebrows -->
+      <g class="speaker-brows">
+        <path d="M30 37.5 Q39 33.5 47 36.5" fill="none" stroke="#221e1c" stroke-width="3.6" stroke-linecap="round"/>
+        <path d="M53 36.5 Q61 33.5 70 37.5" fill="none" stroke="#221e1c" stroke-width="3.6" stroke-linecap="round"/>
+      </g>
+      <!-- Eyes slightly higher, subtle exotropia -->
+      <g class="speaker-eyes">
+        <ellipse cx="38.8" cy="44.5" rx="4.5" ry="3.4" fill="#ffffff"/>
+        <ellipse cx="61.2" cy="44.5" rx="4.5" ry="3.4" fill="#ffffff"/>
+        <circle cx="38.3" cy="44.5" r="2.0" fill="#25211e"/>
+        <circle cx="61.7" cy="44.5" r="2.0" fill="#25211e"/>
+      </g>
+      <!-- Bigger thick Wayfarer glasses -->
+      <path d="M26.5 39.5 Q37.5 37 48.2 40.5 L46 51.5 Q37 54 28.5 50.5 Z" fill="none" stroke="#111316" stroke-width="3.2" stroke-linejoin="round"/>
+      <path d="M51.8 40.5 Q62.5 37 73.5 39.5 L71.5 50.5 Q63 54 54 51.5 Z" fill="none" stroke="#111316" stroke-width="3.2" stroke-linejoin="round"/>
+      <line x1="47.5" y1="42" x2="52.5" y2="42" stroke="#111316" stroke-width="3.0"/>
+      <!-- Shorter jawline beard + lower, longer goatee (perilla) extending past the beard -->
+      <path d="M26 51 L26 59 C26 71.5 33 76 50 76 C67 76 74 71.5 74 59 L74 51 Q64 60 50 60 Q36 60 26 51 Z" fill="#3c3734"/>
+      <path d="M36 58 Q43 56 50 57 Q57 56 64 58 Q66.5 71 61 81 Q55.5 85.5 50 85.5 Q44.5 85.5 39 81 Q33.5 71 36 58 Z" fill="#2d2926"/>
+      <path d="M39 76 Q50 85 61 76 Q56 83 50 84 Q44 83 39 76 Z" fill="#8b8681" opacity="0.72"/>
+      <!-- Longer nose -->
+      <path d="M50 43.5 L55.5 56 Q50 58.5 44.5 56 Z" fill="#d48d6d" stroke-linejoin="round"/>
+      <!-- Animated mouth inside goatee circle -->
+      ${mouthSVG(50, 68.5, { rx: 5.4, ry: 2.9, fill: '#221714', halo: '#e5b38d' })}
+    </svg>`, barId, '#e5b38d');
+  }
+  if (barId === 'bendito') {
+    // Valeria "La Marquesa": sleek dark-chestnut asymmetrical bob, pearl-and-gold earrings, tailored blazer over burgundy silk V-neck, winged eyeliner, crimson lips
+    return finalizeRivalPortraitSVG(`<svg viewBox="0 0 100 100" width="${size}" height="${size}" xmlns="http://www.w3.org/2000/svg">
+      <!-- Sleek bob hair back volume -->
+      <path d="M23 36 C21 16 33 8 50 8 C68 8 79 17 78 39 C78 57 75 71 68 77 L31 77 C25 71 23 55 23 36 Z" fill="#231613"/>
+      <!-- Graceful neck & silk blouse + tailored blazer lapels -->
+      <path d="M43.5 69 L56.5 69 L58 84 L42 84 Z" fill="#e5b694"/>
+      <!-- RIVAL_SHIRT_START -->
+      <path d="M14 98 Q22 78 43 77 L50 91 L57 77 Q78 78 86 98 Z" fill="#18151a"/>
+      <path d="M42.5 77 L50 92 L57.5 77 Q50 80 42.5 77 Z" fill="#6e1b2e"/>
+      <path d="M36 78 L47 94 L42.5 77 Z" fill="#28232b"/>
+      <path d="M64 78 L53 94 L57.5 77 Z" fill="#28232b"/>
+      <!-- Delicate gold pendant necklace -->
+      <path d="M43.5 77.5 Q50 84.5 56.5 77.5" fill="none" stroke="#e5c16c" stroke-width="1.1"/>
+      <circle cx="50" cy="83.2" r="1.5" fill="#f3d689"/>
+      <!-- RIVAL_SHIRT_END -->
+      <!-- Ears & pearl-gold drop earrings -->
+      <ellipse cx="29" cy="48.5" rx="3.2" ry="5.4" fill="#e2ae8a"/>
+      <ellipse cx="71" cy="48.5" rx="3.2" ry="5.4" fill="#e2ae8a"/>
+      <circle cx="28.6" cy="53.6" r="1.3" fill="#e5c16c"/>
+      <circle cx="28.6" cy="57.2" r="2.2" fill="#f6f0e4"/>
+      <circle cx="71.4" cy="53.6" r="1.3" fill="#e5c16c"/>
+      <circle cx="71.4" cy="57.2" r="2.2" fill="#f6f0e4"/>
+      <!-- Sculpted feminine oval face with tapered chin -->
+      <path d="M30 42 C30 23 36 18 50 18 C64 18 70 23 70 42 C70 57.5 61 71.5 50 73.5 C39 71.5 30 57.5 30 42 Z" fill="#ecc09d"/>
+      <!-- Subtle cheekbone blush -->
+      <ellipse cx="36.5" cy="52.5" rx="4.6" ry="2.5" fill="#d98774" opacity="0.32"/>
+      <ellipse cx="63.5" cy="52.5" rx="4.6" ry="2.5" fill="#d98774" opacity="0.32"/>
+      <!-- Side-parted glossy sweeping bob hair -->
+      <path d="M26.5 44 C25.5 20 35 10 52 10 C67 10 75.5 19 74 43 C71.5 28 65.5 21.5 57.5 19.5 C47.5 26 35.5 30.5 26.5 44 Z" fill="#2b1b17"/>
+      <path d="M68 24 C73.5 36 74 55 68.5 72 C73.5 67 76.5 55 76 39 Z" fill="#1d120f"/>
+      <path d="M35 18 Q48 11.5 61 16.5" fill="none" stroke="#593930" stroke-width="2.2" stroke-linecap="round"/>
+      <!-- Poised finely arched eyebrows -->
+      <g class="speaker-brows">
+        <path d="M33 35.5 Q39.5 31.5 46 34.5" fill="none" stroke="#261714" stroke-width="2.2" stroke-linecap="round"/>
+        <path d="M54 34.5 Q60.5 31.5 67 35.5" fill="none" stroke="#261714" stroke-width="2.2" stroke-linecap="round"/>
+      </g>
+      <!-- Almond eyes with winged cat-eye liner -->
+      <g class="speaker-eyes">
+        <ellipse cx="39.5" cy="42.5" rx="4.4" ry="3.2" fill="#ffffff"/>
+        <ellipse cx="60.5" cy="42.5" rx="4.4" ry="3.2" fill="#ffffff"/>
+        <circle cx="39.8" cy="42.5" r="2.1" fill="#2c1d16"/>
+        <circle cx="60.2" cy="42.5" r="2.1" fill="#2c1d16"/>
+        <circle cx="40.6" cy="41.7" r="0.7" fill="#ffffff"/>
+        <circle cx="61.0" cy="41.7" r="0.7" fill="#ffffff"/>
+        <path d="M33.2 41.2 Q39.5 37.8 44.5 41.8" fill="none" stroke="#16100e" stroke-width="1.9" stroke-linecap="round"/>
+        <path d="M55.5 41.8 Q60.5 37.8 66.8 41.2" fill="none" stroke="#16100e" stroke-width="1.9" stroke-linecap="round"/>
+      </g>
+      <!-- Refined slender nose -->
+      <path d="M50 42.5 L53 53.8 Q50 55.4 47 53.8 Z" fill="#daa07f" stroke-linejoin="round"/>
+      <!-- Beauty mark & crimson-berry lipstick framing animated mouth -->
+      <circle cx="60.5" cy="58.5" r="0.85" fill="#3a231d"/>
+      ${mouthSVG(50, 63.0, { rx: 3.9, ry: 1.6, fill: '#2b0f15', lip: '#982235' })}
+    </svg>`, barId, '#ecc09d');
+  }
+  if (barId === 'raco') {
+    // Curtis "El Cultureta": bald shaved head, big dark Ray-Ban Wayfarer glasses, long thick scruffy salt-and-pepper beard
+    return finalizeRivalPortraitSVG(`<svg viewBox="0 0 100 100" width="${size}" height="${size}" xmlns="http://www.w3.org/2000/svg">
+      <!-- RIVAL_SHIRT_START --><path d="M16 98 Q24 78 50 78 Q76 78 84 98 Z" fill="#23272c"/><!-- RIVAL_SHIRT_END -->
+      <ellipse cx="28.5" cy="46" rx="3.8" ry="6.4" fill="#dba47e"/>
+      <ellipse cx="71.5" cy="46" rx="3.8" ry="6.4" fill="#dba47e"/>
+      <ellipse cx="28.8" cy="46.5" rx="1.8" ry="3.2" fill="#c78c68"/>
+      <ellipse cx="71.2" cy="46.5" rx="1.8" ry="3.2" fill="#c78c68"/>
+      <!-- Bald shaved head with clear sunny shine -->
+      <path d="M29 44 C29 20 36 14 50 14 C64 14 71 20 71 44 C71 62 62 72 50 72 C38 72 29 62 29 44 Z" fill="#e6b690"/>
+      <ellipse cx="42" cy="22" rx="9" ry="4.2" fill="#fff0e2" opacity="0.72" transform="rotate(-14 42 22)"/>
+      <ellipse cx="40.5" cy="21" rx="4.2" ry="1.8" fill="#ffffff" opacity="0.6" transform="rotate(-14 40.5 21)"/>
+      <!-- Eyebrows -->
+      <g class="speaker-brows">
+        <path d="M32 33 Q39 30 46 33" fill="none" stroke="#3a3532" stroke-width="2.8" stroke-linecap="round"/>
+        <path d="M54 33 Q61 30 68 33" fill="none" stroke="#3a3532" stroke-width="2.8" stroke-linecap="round"/>
+      </g>
+      <!-- Eyes -->
+      <g class="speaker-eyes">
+        <ellipse cx="39" cy="41" rx="4.2" ry="3.5" fill="#ffffff"/>
+        <ellipse cx="61" cy="41" rx="4.2" ry="3.5" fill="#ffffff"/>
+        <circle cx="39" cy="41" r="2.1" fill="#1b1816"/>
+        <circle cx="61" cy="41" r="2.1" fill="#1b1816"/>
+      </g>
+      <!-- Large thick Ray-Ban Wayfarer frames -->
+      <path d="M29 36 Q39 34 48 37 L46 47 Q38 49 31 46 Z" fill="none" stroke="#111316" stroke-width="3.2" stroke-linejoin="round"/>
+      <path d="M52 37 Q61 34 71 36 L69 46 Q62 49 54 47 Z" fill="none" stroke="#111316" stroke-width="3.2" stroke-linejoin="round"/>
+      <line x1="47.5" y1="38.5" x2="52.5" y2="38.5" stroke="#111316" stroke-width="3.0"/>
+      <!-- Nose -->
+      <path d="M50 40 L54.5 52 Q50 54 45.5 52 Z" fill="#d99a74" stroke-linejoin="round"/>
+      <!-- Thick, long, scruffy salt-and-pepper beard (natural grey-white) -->
+      <path d="M27 47 L26 66 L29 84 L38 89 L50 88 L62 89 L71 84 L74 66 L73 47 Q64 56 50 56 Q36 56 27 47 Z" fill="#68645f"/>
+      <path d="M29 52 L28 67 L31 83 L39 88 L50 87 L61 88 L69 83 L72 67 L71 52 Q62 59 50 59 Q38 59 29 52 Z" fill="#b4b1ac" opacity="0.82"/>
+      <path d="M35 64 L38 82 L50 85 L62 82 L65 64 Q50 69 35 64 Z" fill="#d3d1cd" opacity="0.72"/>
+      <!-- Darker mustache accent -->
+      <path d="M36 55 Q43 52 50 55 Q57 52 64 55 Q57 59 50 57 Q43 59 36 55 Z" fill="#5e5a56" opacity="0.65"/>
+      <!-- Animated mouth -->
+      ${mouthSVG(50, 61, { rx: 5.5, ry: 3.3, fill: '#211715' })}
+    </svg>`, barId, '#e6b690');
+  }
+  // Default: Nico "Chicocalla"
+  const nicoOv = getRivalOverrides('girasol');
+  return buildPlayerAvatarSVG({ ...NICO_PROFILE, ...nicoOv }, size);
 }
 
 export const PLAYER_AVATAR_CATALOG = {
@@ -328,15 +416,10 @@ export const PLAYER_AVATAR_CATALOG = {
     label: 'Cara',
     items: [
       { id: 'oval', label: 'Ovalada' },
+      { id: 'nico_oval', label: 'Alargada' },
       { id: 'round', label: 'Redonda' },
       { id: 'square', label: 'Cuadrada' },
       { id: 'chubby', label: 'Ancha' },
-      {
-        id: 'sculpted',
-        label: 'Estilizada',
-        unlockBar: 'bendito',
-        unlockLabel: 'Gana a Valeria (El Bendito)',
-      },
     ],
   },
   skin: {
@@ -363,7 +446,7 @@ export const PLAYER_AVATAR_CATALOG = {
       { id: 'half_bald', label: 'Media calva' },
       {
         id: 'nico_hair',
-        label: 'Copete de Nico',
+        label: 'Tupé de Nico',
         unlockBar: 'girasol',
         unlockLabel: 'Gana a Nico (El Girasol)',
       },
@@ -372,18 +455,6 @@ export const PLAYER_AVATAR_CATALOG = {
         label: 'Rapado de Curtis',
         unlockBar: 'raco',
         unlockLabel: 'Gana a Curtis (El Racó)',
-      },
-      {
-        id: 'valeria_bob',
-        label: 'Bob de Valeria',
-        unlockBar: 'bendito',
-        unlockLabel: 'Gana a Valeria (El Bendito)',
-      },
-      {
-        id: 'sercongo_curly',
-        label: 'Rizado Sercongo',
-        unlockBar: 'noupinet',
-        unlockLabel: 'Gana a Sercongo (El Nou Pinet)',
       },
       {
         id: 'maribel_bob',
@@ -421,24 +492,6 @@ export const PLAYER_AVATAR_CATALOG = {
       { id: 'striped', label: 'Rayas' },
       { id: 'hoodie', label: 'Sudadera' },
       { id: 'vneck', label: 'Pico' },
-      {
-        id: 'blazer',
-        label: 'Blazer Valeria',
-        unlockBar: 'bendito',
-        unlockLabel: 'Gana a Valeria (El Bendito)',
-      },
-      {
-        id: 'crochet_vneck',
-        label: 'Broches Tejedora',
-        unlockBar: 'cafealba',
-        unlockLabel: 'Gana a Maribel (El Café del Alba)',
-      },
-      {
-        id: 'beach_shirt',
-        label: 'Collar de Kai',
-        unlockBar: 'playasangabriel',
-        unlockLabel: 'Gana a Kai (Playa San Gabriel)',
-      },
     ],
   },
   shirt: {
@@ -499,6 +552,7 @@ export const PLAYER_AVATAR_CATALOG = {
       { id: 'thick', label: 'Pobladas' },
       { id: 'arched', label: 'Arqueadas' },
       { id: 'flat', label: 'Rectas' },
+      { id: 'nico_brows', label: 'Gruesas Nico' },
       { id: 'unibrow', label: 'Uniceja' },
     ],
   },
@@ -524,6 +578,7 @@ export const PLAYER_AVATAR_CATALOG = {
       { id: 'sharp', label: 'Afilada' },
       { id: 'wide', label: 'Ancha' },
       { id: 'long', label: 'Larga' },
+      { id: 'nico_nose', label: 'Triangular' },
     ],
   },
   earType: {
@@ -532,16 +587,11 @@ export const PLAYER_AVATAR_CATALOG = {
     yKey: 'earY',
     items: [
       { id: 'normal', label: 'Normales' },
+      { id: 'detailed', label: 'Con relieve' },
       { id: 'small', label: 'Pequeñas' },
       { id: 'round', label: 'Redondas' },
       { id: 'pointed', label: 'Puntiagudas' },
       { id: 'earrings', label: 'Con aros' },
-      {
-        id: 'pearl_drop',
-        label: 'Perlas Valeria',
-        unlockBar: 'bendito',
-        unlockLabel: 'Gana a Valeria (El Bendito)',
-      },
     ],
   },
   mouthType: {
@@ -642,12 +692,7 @@ export const PLAYER_AVATAR_CATALOG = {
       { id: 'none', label: 'Sin barba' },
       { id: 'stubble', label: '2 días' },
       { id: 'beard', label: 'Completa' },
-      {
-        id: 'curtis_beard',
-        label: 'Canosa Curtis',
-        unlockBar: 'raco',
-        unlockLabel: 'Gana a Curtis (El Racó)',
-      },
+      { id: 'nico_beard', label: 'Barba Nico' },
       {
         id: 'sercongo_beard',
         label: 'Larga Sercongo',
@@ -691,12 +736,6 @@ export const PLAYER_AVATAR_CATALOG = {
       { id: 'none', label: 'Ninguno' },
       { id: 'freckles', label: 'Pecas' },
       { id: 'blush', label: 'Colorete' },
-      {
-        id: 'beauty_mark',
-        label: 'Lunar Valeria',
-        unlockBar: 'bendito',
-        unlockLabel: 'Gana a Valeria (El Bendito)',
-      },
     ],
   },
 };
@@ -756,7 +795,10 @@ export function buildPlayerAvatarSVG(profile = {}, size = 48) {
   let facePath =
     'M29.5 47 C29.5 26 35 19 50 19 C65 19 70.5 26 70.5 47 C70.5 65 62 75 50 75 C38 75 29.5 65 29.5 47 Z';
   let earOffset = 0;
-  if (faceShape === 'round') {
+  if (faceShape === 'nico_oval') {
+    facePath =
+      'M29.5 48 C29.5 28 33.5 21 50 21 C66.5 21 70.5 28 70.5 48 C70.5 67 62 77 50 77 C38 77 29.5 67 29.5 48 Z';
+  } else if (faceShape === 'round') {
     facePath =
       'M26.5 48 C26.5 26 34 20 50 20 C66 20 73.5 26 73.5 48 C73.5 67 64 76 50 76 C36 76 26.5 67 26.5 48 Z';
     earOffset = 2.2;
@@ -768,50 +810,38 @@ export function buildPlayerAvatarSVG(profile = {}, size = 48) {
     facePath =
       'M25.5 48 C25.5 25 33.5 19 50 19 C66.5 19 74.5 25 74.5 48 C74.5 68 65 77 50 77 C35 77 25.5 68 25.5 48 Z';
     earOffset = 3.2;
-  } else if (faceShape === 'sculpted') {
-    facePath =
-      'M30 42 C30 23 36 18 50 18 C64 18 70 23 70 42 C70 57.5 61 71.5 50 73.5 C39 71.5 30 57.5 30 42 Z';
-    earOffset = 0;
   }
 
   let hairBack = '';
   if (hairStyle === 'long' || hairStyle === 'kai_surfer') {
     hairBack = `<path d="M23 36 C21 16 33 9 50 9 C67 9 79 16 77 36 L79 68 C73 72 68 70 66 64 L34 64 C32 70 27 72 21 68 Z" fill="${hairColor}"/>`;
-  } else if (hairStyle === 'valeria_bob') {
-    hairBack = `<path d="M23 36 C21 16 33 8 50 8 C68 8 79 17 78 39 C78 57 75 71 68 77 L31 77 C25 71 23 55 23 36 Z" fill="${hairColor}"/>`;
   } else if (hairStyle === 'bob' || hairStyle === 'maribel_bob') {
     hairBack = `<path d="M22 36 C17 26 24 12 50 11 C76 12 83 26 78 41 C83 50 82 60 74 65 L26 65 C18 60 17 50 22 36 Z" fill="${hairColor}"/>`;
   } else if (hairStyle === 'bun') {
     hairBack = `<circle cx="50" cy="12.5" r="9.5" fill="${hairColor}"/>`;
-  } else if (hairStyle === 'sercongo_curly') {
-    hairBack = `<path d="M25.5 40 C24.5 18 32 9 45 8 C56 6.5 67 9.5 73 16.5 C75.5 23 75.8 31 74.5 40 Z" fill="${hairColor}"/>`;
   }
 
   let hairFront = '';
   if (hairStyle === 'short') {
     hairFront = `<path d="M27.5 40 C26.5 21 35 12 50 12 C65 12 73.5 21 72.5 40 C68 27 61 23 50 23 C39 23 32 27 27.5 40 Z" fill="${hairColor}"/>`;
-  } else if (hairStyle === 'nico_hair') {
-    hairFront = `<path d="M29 40 C27.5 23 32 13 42 12 C49 8 58 10 64 13 C71 17 72.5 26 71 40 C69 27 64 22 50 22 C36 22 31 27 29 40 Z" fill="${hairColor}"/><path d="M36 15 Q48 7 63 14 Q55 12 45 14 Z" fill="rgba(255,255,255,0.08)"/><path d="M34 19 Q45 13 56 17" fill="none" stroke="#8e8984" stroke-width="1.6" stroke-linecap="round" opacity="0.85"/><path d="M60 18 Q66.5 21.5 68.5 27.5" fill="none" stroke="#8e8984" stroke-width="1.5" stroke-linecap="round" opacity="0.8"/>`;
   } else if (hairStyle === 'curly') {
     hairFront = `<path d="M25.5 42 C24 20 34 11 50 11 C66 11 76 20 74.5 42 Q66 25 58 27 Q50 22 42 27 Q34 25 25.5 42 Z" fill="${hairColor}"/>`;
-  } else if (hairStyle === 'sercongo_curly') {
-    hairFront = `<path d="M25.5 39 C24.5 18 32 9 45 8 C56 6.5 67 9.5 73 16.5 C75.5 23 75.8 31 74.5 39 C72.5 28.5 66 23.5 50 23.5 C34 23.5 27.5 28.5 25.5 39 Z" fill="${hairColor}"/><path d="M40 13.5 Q54 8.5 68 16.5" fill="none" stroke="#9b9895" stroke-width="2.6" stroke-linecap="round"/>`;
   } else if (hairStyle === 'long') {
     hairFront = `<path d="M27 40 C27 20 36 12 50 12 C64 12 73 20 73 40 C68 26 60 22 50 22 C40 22 32 26 27 40 Z" fill="${hairColor}"/>`;
   } else if (hairStyle === 'bob') {
     hairFront = `<path d="M24 42 C23 21 34 12 50 12 C66 12 77 21 76 42 C72 27 64 23 54 24 C43 24 33 27 24 42 Z" fill="${hairColor}"/>`;
-  } else if (hairStyle === 'valeria_bob') {
-    hairFront = `<path d="M26.5 44 C25.5 20 35 10 52 10 C67 10 75.5 19 74 43 C71.5 28 65.5 21.5 57.5 19.5 C47.5 26 35.5 30.5 26.5 44 Z" fill="${hairColor}"/><path d="M68 24 C73.5 36 74 55 68.5 72 C73.5 67 76.5 55 76 39 Z" fill="rgba(0,0,0,0.28)"/><path d="M35 18 Q48 11.5 61 16.5" fill="none" stroke="rgba(255,255,255,0.22)" stroke-width="2.2" stroke-linecap="round"/>`;
   } else if (hairStyle === 'spiky') {
     hairFront = `<path d="M27 39 L26 22 L35 24 L41 11 L50 20 L58 10 L64 23 L73 19 L72 39 C66 27 59 24 50 24 C41 24 34 27 27 39 Z" fill="${hairColor}"/>`;
   } else if (hairStyle === 'bun') {
     hairFront = `<path d="M27.5 41 C27 22 36 15 50 15 C64 15 73 22 72.5 41 C68 27 60 24 50 24 C40 24 32 27 27.5 41 Z" fill="${hairColor}"/>`;
+  } else if (hairStyle === 'nico_hair') {
+    hairFront = `<path d="M29 40 C27.5 23 32 13 42 12 C49 8 58 10 64 13 C71 17 72.5 26 71 40 C69 27 64 22 50 22 C36 22 31 27 29 40 Z" fill="${hairColor}"/><path d="M36 15 Q48 7 63 14 Q55 12 45 14 Z" fill="rgba(255,255,255,0.08)"/><path d="M34 19 Q45 13 56 17" fill="none" stroke="#8e8984" stroke-width="1.6" stroke-linecap="round" opacity="0.85"/><path d="M60 18 Q66.5 21.5 68.5 27.5" fill="none" stroke="#8e8984" stroke-width="1.5" stroke-linecap="round" opacity="0.8"/>`;
   } else if (hairStyle === 'half_bald') {
     hairFront = `<path d="M25.5 41 C24.5 31 26.5 27 30.5 27 C29.5 32 29 37 29.5 43 Z" fill="${hairColor}"/><path d="M74.5 41 C75.5 31 73.5 27 69.5 27 C70.5 32 71 37 70.5 43 Z" fill="${hairColor}"/><path d="M40 24 Q47 21 54 24" fill="none" stroke="#ffffff" stroke-width="1.6" opacity="0.45" stroke-linecap="round"/>`;
   } else if (hairStyle === 'curtis_shaved') {
-    hairFront = `<ellipse cx="42" cy="23" rx="8.5" ry="3.8" fill="#fff0e2" opacity="0.65" transform="rotate(-14 42 23)"/><ellipse cx="40.5" cy="22" rx="4" ry="1.6" fill="#ffffff" opacity="0.55" transform="rotate(-14 40.5 22)"/>`;
+    hairFront = `<path d="M41 24 Q48 21 55 24" fill="none" stroke="#ffffff" stroke-width="1.7" opacity="0.48" stroke-linecap="round"/>`;
   } else if (hairStyle === 'maribel_bob') {
-    hairFront = `<path d="M21 44 C19 24 31 12 52 12 C69 12 80 21 79 38 C76 28 69 22 59 22 C47 22 39 27 32 37 C27 44 25 53 27 62 C21 59 19 52 21 44 Z" fill="${hairColor}"/><path d="M68 23 C76 26 83 36 81 49 C80 57 76 63 70 65 C73 57 75 47 72 37 C71 31 69 27 68 23 Z" fill="${hairColor}"/><path d="M35 16 Q50 11 66 19" fill="none" stroke="#9d9994" stroke-width="3.2" stroke-linecap="round"/><path d="M42 18.5 Q56 15 69 23" fill="none" stroke="#c8c4be" stroke-width="2.0" stroke-linecap="round"/>`;
+    hairFront = `<path d="M21 44 C19 24 31 12 52 12 C69 12 80 21 79 38 C76 28 69 22 59 22 C47 22 39 27 32 37 C27 44 25 53 27 62 C21 59 19 52 21 44 Z" fill="${hairColor}"/><path d="M35 16 Q50 11 66 19" fill="none" stroke="#b9b5af" stroke-width="2.6" stroke-linecap="round"/>`;
   } else if (hairStyle === 'kai_surfer') {
     hairFront = `<path d="M26 40 C26 19 36 11 51 11 C66 11 74 19 73.5 40 C69 27 61 23 50 24 C39 25 31 28 26 40 Z" fill="${hairColor}"/><path d="M35 17 Q50 12 65 20" fill="none" stroke="#f0d484" stroke-width="2.4" stroke-linecap="round"/>`;
   }
@@ -835,7 +865,10 @@ export function buildPlayerAvatarSVG(profile = {}, size = 48) {
   let bxR = 70.5;
   let by = 76.5;
   let beardCurve = `Q32 76 50 78 Q68 76 ${bxR} 53`;
-  if (faceShape === 'round') {
+  if (faceShape === 'nico_oval') {
+    facePath =
+      'M29.5 48 C29.5 28 33.5 21 50 21 C66.5 21 70.5 28 70.5 48 C70.5 67 62 77 50 77 C38 77 29.5 67 29.5 48 Z';
+  } else if (faceShape === 'round') {
     bxL = 26.5;
     bxR = 73.5;
     by = 77.5;
@@ -858,10 +891,10 @@ export function buildPlayerAvatarSVG(profile = {}, size = 48) {
     beardBaseSvg = `<path d="M${bxL} 53 ${beardCurve} ${beardTop} Z" fill="${facialHairColor}" opacity="0.88"/>`;
   } else if (beardBase === 'stubble') {
     beardBaseSvg = `<path d="M${bxL} 53 ${beardCurve} ${beardTop} Z" fill="${facialHairColor}" opacity="0.32"/>`;
-  } else if (beardBase === 'curtis_beard') {
-    beardBaseSvg = `<path d="M27 48 L26 66 L29 84 L38 89 L50 88 L62 89 L71 84 L74 66 L73 48 Q64 56.5 50 56.5 Q36 56.5 27 48 Z" fill="${facialHairColor}"/><path d="M29 53 L28 67 L31 83 L39 88 L50 87 L61 88 L69 83 L72 67 L71 53 Q62 59 50 59 Q38 59 29 53 Z" fill="#b4b1ac" opacity="0.82"/><path d="M35 64 L38 82 L50 85 L62 82 L65 64 Q50 69 35 64 Z" fill="#d3d1cd" opacity="0.72"/>`;
+  } else if (beardBase === 'nico_beard') {
+    beardBaseSvg = `<path d="M29.5 51 Q31.5 78 50 80 Q68.5 78 70.5 51 Q62 60 50 60 Q38 60 29.5 51 Z" fill="#48423e"/>`;
   } else if (beardBase === 'sercongo_beard') {
-    beardBaseSvg = `<path d="M${bxL} 53 L${bxL} 59 C${bxL} 71 ${bxL + 6} ${by} 50 ${by} C${bxR - 6} ${by} ${bxR} 71 ${bxR} 59 L${bxR} 53 ${beardTop} Z" fill="${facialHairColor}" opacity="0.88"/><path d="M37 57.5 Q50 56 63 57.5 Q65 71 60 80 Q55 84 50 84 Q45 84 40 80 Q35 71 37 57.5 Z" fill="${facialHairColor}"/><path d="M39 76 Q50 84.5 61 76 Q56 82.5 50 83.5 Q44 82.5 39 76 Z" fill="#8b8681" opacity="0.72"/>`;
+    beardBaseSvg = `<path d="M${bxL} 53 L${bxL} 59 C${bxL} 71 ${bxL + 6} ${by} 50 ${by} C${bxR - 6} ${by} ${bxR} 71 ${bxR} 59 L${bxR} 53 ${beardTop} Z" fill="${facialHairColor}" opacity="0.88"/><path d="M37 57.5 Q50 56 63 57.5 Q65 71 60 80 Q55 84 50 84 Q45 84 40 80 Q35 71 37 57.5 Z" fill="${facialHairColor}"/>`;
   }
 
   let facialAccentSvg = '';
@@ -870,7 +903,7 @@ export function buildPlayerAvatarSVG(profile = {}, size = 48) {
   } else if (facialAccent === 'handlebar') {
     facialAccentSvg = `<path d="M34 56 Q37 60 42 58 Q46 55.5 50 57.5 Q54 55.5 58 58 Q63 60 66 56 Q64 62 58 60 Q54 58.5 50 59.5 Q46 58.5 42 60 Q36 62 34 56 Z" fill="${facialHairColor}"/>`;
   } else if (facialAccent === 'nico_goatee') {
-    facialAccentSvg = `<path d="M40 60 Q50 57.5 60 60 Q61.5 72 50 ${by + 1.5} Q38.5 72 40 60 Z" fill="${facialHairColor}" opacity="0.92"/><polygon points="46,70.5 54,70.5 57,73.5 55.5,77.5 50,79 44.5,77.5 43,73.5" fill="#9c9792" opacity="0.88"/><polygon points="47.5,72 52.5,72 54.5,74.2 53,76.8 50,77.6 47,76.8 45.5,74.2" fill="#bfbab5" opacity="0.65"/>`;
+    facialAccentSvg = `<path d="M37.5 58 Q50 54.5 62.5 58 Q64.5 68.5 59.5 76 Q55 79.5 50 79.5 Q45 79.5 40.5 76 Q35.5 68.5 37.5 58 Z" fill="${facialHairColor}"/><polygon points="46,70.5 54,70.5 57,73.5 55.5,77.5 50,79 44.5,77.5 43,73.5" fill="#9c9792" opacity="0.88"/><polygon points="47.5,72 52.5,72 54.5,74.2 53,76.8 50,77.6 47,76.8 45.5,74.2" fill="#bfbab5" opacity="0.65"/>`;
   } else if (facialAccent === 'anchor') {
     facialAccentSvg = `<path d="M38 58 Q44 54 50 57 Q56 54 62 58 Q56 61 50 59 Q44 61 38 58 Z" fill="${facialHairColor}"/><path d="M41 68 Q50 75 59 68 Q56 76 50 ${by} Q44 76 41 68 Z" fill="${facialHairColor}"/>`;
   }
@@ -883,8 +916,6 @@ export function buildPlayerAvatarSVG(profile = {}, size = 48) {
     detailSvg = `<circle cx="35" cy="52" r="0.9" fill="#b77756"/><circle cx="38" cy="54" r="0.9" fill="#b77756"/><circle cx="65" cy="52" r="0.9" fill="#b77756"/><circle cx="62" cy="54" r="0.9" fill="#b77756"/>`;
   } else if (detail === 'blush') {
     detailSvg = `<ellipse cx="34.5" cy="54" rx="5.2" ry="2.8" fill="#e67e7e" opacity="0.42"/><ellipse cx="65.5" cy="54" rx="5.2" ry="2.8" fill="#e67e7e" opacity="0.42"/>`;
-  } else if (detail === 'beauty_mark') {
-    detailSvg = `<ellipse cx="36.5" cy="52.5" rx="4.6" ry="2.5" fill="#d98774" opacity="0.32"/><ellipse cx="63.5" cy="52.5" rx="4.6" ry="2.5" fill="#d98774" opacity="0.32"/><circle cx="60.5" cy="58.5" r="0.85" fill="#3a231d"/>`;
   }
 
   let earLeft = '';
@@ -903,9 +934,9 @@ export function buildPlayerAvatarSVG(profile = {}, size = 48) {
   } else if (earType === 'earrings') {
     earLeft = `<ellipse cx="${lx}" cy="49" rx="3.6" ry="6" fill="${skin}"/><circle cx="${(Number(lx) - 0.8).toFixed(1)}" cy="55.5" r="2.1" fill="none" stroke="#f4c542" stroke-width="1.3"/>`;
     earRight = `<ellipse cx="${rx}" cy="49" rx="3.6" ry="6" fill="${skin}"/><circle cx="${(Number(rx) + 0.8).toFixed(1)}" cy="55.5" r="2.1" fill="none" stroke="#f4c542" stroke-width="1.3"/>`;
-  } else if (earType === 'pearl_drop') {
-    earLeft = `<ellipse cx="${lx}" cy="49" rx="3.2" ry="5.4" fill="${skin}"/><circle cx="${(Number(lx) - 0.4).toFixed(1)}" cy="53.6" r="1.3" fill="#e5c16c"/><circle cx="${(Number(lx) - 0.4).toFixed(1)}" cy="57.2" r="2.2" fill="#f6f0e4"/>`;
-    earRight = `<ellipse cx="${rx}" cy="49" rx="3.2" ry="5.4" fill="${skin}"/><circle cx="${(Number(rx) + 0.4).toFixed(1)}" cy="53.6" r="1.3" fill="#e5c16c"/><circle cx="${(Number(rx) + 0.4).toFixed(1)}" cy="57.2" r="2.2" fill="#f6f0e4"/>`;
+  } else if (earType === 'detailed') {
+    earLeft = `<ellipse cx="${lx}" cy="50" rx="3.8" ry="6.6" fill="${skin}"/><ellipse cx="${(Number(lx) + 0.3).toFixed(1)}" cy="50.5" rx="1.8" ry="3.4" fill="rgba(160,90,60,0.28)"/>`;
+    earRight = `<ellipse cx="${rx}" cy="50" rx="3.8" ry="6.6" fill="${skin}"/><ellipse cx="${(Number(rx) - 0.3).toFixed(1)}" cy="50.5" rx="1.8" ry="3.4" fill="rgba(160,90,60,0.28)"/>`;
   } else {
     earLeft = `<ellipse cx="${lx}" cy="49" rx="3.6" ry="6" fill="${skin}"/>`;
     earRight = `<ellipse cx="${rx}" cy="49" rx="3.6" ry="6" fill="${skin}"/>`;
@@ -920,20 +951,22 @@ export function buildPlayerAvatarSVG(profile = {}, size = 48) {
     noseSvg = `<path d="M50 44 L56 54.5 Q50 57.5 44 54.5 Z" fill="rgba(160,90,60,0.3)"/>`;
   } else if (noseType === 'long') {
     noseSvg = `<path d="M50 40 L54 57 Q50 59.5 46 57 Z" fill="rgba(160,90,60,0.3)"/>`;
+  } else if (noseType === 'nico_nose') {
+    noseSvg = `<path d="M50 42 L56.5 55 Q50 57.5 43.5 55 Z" fill="#d68b6c" stroke="#c3795b" stroke-width="0.6" stroke-linejoin="round"/>`;
   } else {
     noseSvg = `<path d="M50 43 L54 54 Q50 56 46 54 Z" fill="rgba(160,90,60,0.28)"/>`;
   }
 
   const hasBeardBase =
-    ['stubble', 'beard', 'curtis_beard', 'sercongo_beard'].includes(beardBase);
+    (beardBase !== 'none' && beardBase !== 'nico_beard') ||
+    (facialAccent === 'nico_goatee' && beardBase !== 'nico_beard');
   const showSoulPatch =
     facialAccent === 'soul_patch' ||
     (hasBeardBase && facialAccent === 'none');
   const mouthOpts =
     hasBeardBase || facialAccent === 'soul_patch'
       ? {
-          underBeardSkin:
-            beardBase !== 'none' && beardBase !== 'curtis_beard' ? skin : '',
+          underBeardSkin: hasBeardBase ? skin : '',
           soulPatchColor: showSoulPatch ? facialHairColor : '',
           soulPatchOpacity:
             facialAccent === 'soul_patch'
@@ -979,6 +1012,9 @@ export function buildPlayerAvatarSVG(profile = {}, size = 48) {
   } else if (browType === 'flat') {
     browLeft = `<path d="M32.5 35 L46 35" fill="none" stroke="${browColor}" stroke-width="${bw}" stroke-linecap="round"/>`;
     browRight = `<path d="M54 35 L67.5 35" fill="none" stroke="${browColor}" stroke-width="${bw}" stroke-linecap="round"/>`;
+  } else if (browType === 'nico_brows') {
+    browLeft = `<path d="M30 36 Q39 30 47 32" fill="none" stroke="${browColor}" stroke-width="${bw}" stroke-linecap="round"/>`;
+    browRight = `<path d="M53 32 Q61 30 70 36" fill="none" stroke="${browColor}" stroke-width="${bw}" stroke-linecap="round"/>`;
   } else if (browType === 'unibrow') {
     browLeft = `<path d="M32.5 36 Q39.5 33 46.5 35" fill="none" stroke="${browColor}" stroke-width="${bw}" stroke-linecap="round"/>`;
     browRight = `<path d="M53.5 35 Q60.5 33 67.5 36" fill="none" stroke="${browColor}" stroke-width="${bw}" stroke-linecap="round"/>`;
