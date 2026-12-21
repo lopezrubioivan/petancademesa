@@ -23,12 +23,13 @@ function mouthSVG(cx, cy, { rx = 5.4, ry = 3.0, fill = '#231815', halo = '', lip
   const smirkPath = `M${cx - w * 0.85} ${cy + 0.8} Q${cx + 0.8} ${cy + 1.8} ${cx + w} ${cy - 2.0}`;
   const tensePath = `M${cx - w} ${cy} Q${cx - w * 0.5} ${cy - 1.4} ${cx} ${cy} Q${cx + w * 0.5} ${cy + 1.4} ${cx + w} ${cy}`;
 
+  const uw = rx + 1.5;
   const underSkinArc = underBeardSkin
-    ? `<path class="mouth-under-skin" d="M${cx - w * 1.25} ${cy + 1.0} A${w * 1.25} ${w * 0.62} 0 0 0 ${cx + w * 1.25} ${cy + 1.0} Z" fill="${underBeardSkin}"/>`
+    ? `<path class="mouth-under-skin" d="M${cx - uw} ${cy + 1.2} A${uw} ${(uw * 0.55).toFixed(2)} 0 0 0 ${cx + uw} ${cy + 1.2} Z" fill="${underBeardSkin}"/>`
     : '';
   const soulPatchSvg =
     underBeardSkin && soulPatchColor
-      ? `<polygon class="mouth-soul-patch" points="${cx - 3.8},${cy + 1.6} ${cx + 3.8},${cy + 1.6} ${cx},${cy + 7.6}" fill="${soulPatchColor}" opacity="${soulPatchOpacity}"/>`
+      ? `<polygon class="mouth-soul-patch" points="${cx - 3.6},${cy + 1.8} ${cx + 3.6},${cy + 1.8} ${cx},${cy + 7.6}" fill="${soulPatchColor}" opacity="${soulPatchOpacity}"/>`
       : '';
 
   return `<g class="speaker-mouth-wrap">
@@ -962,6 +963,7 @@ export function buildPlayerAvatarSVG(profile = {}, size = 48) {
   const hasBeardBase = beardBase !== 'none' || facialAccent === 'nico_goatee';
   const showSoulPatch =
     facialAccent === 'soul_patch' ||
+    facialAccent === 'nico_goatee' ||
     (hasBeardBase && facialAccent === 'none');
   const mouthOpts =
     hasBeardBase || facialAccent === 'soul_patch'
