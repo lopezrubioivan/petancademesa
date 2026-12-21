@@ -943,11 +943,23 @@
     }
 
     .sg-walker.is-unknown {
-      width: 9px;
-      height: 9px;
-      border: 1.5px solid rgba(16, 20, 24, 0.85);
+      width: 8px;
+      height: 8px;
+      border: 1px solid rgba(16, 20, 24, 0.75);
       background: #4b525c;
-      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.45);
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.45);
+      padding: 0;
+    }
+
+    .sg-walker-head {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      width: 4px;
+      height: 4px;
+      border-radius: 50%;
+      pointer-events: none;
     }
 
     .sg-walker svg {
@@ -2335,6 +2347,6 @@
       }
     }
   </script>
-  <script type="module" src="js/play3d.js?v=221"></script>
+  <script type="module" src="js/play3d.js?v=222"></script>
 </body>
 </html>

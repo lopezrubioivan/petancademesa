@@ -7384,7 +7384,8 @@ if (sgMapWrap) {
       e.target.closest(".sg-icon-pin") ||
       e.target.closest(".sg-map-controls") ||
       e.target.closest(".sg-map-bottom-bar") ||
-      e.target.closest(".sg-walker")
+      e.target.closest(".sg-walker") ||
+      e.target.closest(".sg-player-marker")
     )
       return;
     sgMapPointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
@@ -7931,6 +7932,9 @@ function closePlayerProfileEditor() {
 }
 
 if (sgPlayerMarker) {
+  sgPlayerMarker.addEventListener("pointerdown", (e) => {
+    e.stopPropagation();
+  });
   sgPlayerMarker.addEventListener("click", (e) => {
     e.stopPropagation();
     openPlayerProfileEditor();
@@ -8177,12 +8181,12 @@ function walkPlayerToWalker(walkerId) {
 }
 
 const WALKER_DOT_COLORS = {
-  girasol: "#d4a24e",
-  raco: "#4b647d",
-  bendito: "#8c2f3f",
-  noupinet: "#23262b",
-  cafealba: "#dfb068",
-  playasangabriel: "#208b8f",
+  girasol: { clothes: "#d4a24e", hair: "#6b4c35" },
+  raco: { clothes: "#4b647d", hair: "#3c2b22" },
+  bendito: { clothes: "#8c2f3f", hair: "#2b2024" },
+  noupinet: { clothes: "#23262b", hair: "#3a3634" },
+  cafealba: { clothes: "#35383d", hair: "#dfb068" },
+  playasangabriel: { clothes: "#208b8f", hair: "#cfa053" },
 };
 
 function renderWalkers() {
@@ -8204,15 +8208,17 @@ function renderWalkers() {
     if (w._lastKnown !== known) {
       w._lastKnown = known;
       w.el.classList.toggle("is-unknown", !known);
-      w.el.style.background = !known
-        ? WALKER_DOT_COLORS[w.id] || "#4b525c"
-        : "";
+      const colors = WALKER_DOT_COLORS[w.id] || {
+        clothes: "#4b525c",
+        hair: "#2b2622",
+      };
+      w.el.style.background = !known ? colors.clothes : "";
       w.el.title = known
         ? `${STORY_BARS[w.id] ? STORY_BARS[w.id].rival : w.id} (pulsar para hablar)`
         : "Vecino de San Gabriel (pulsar para acercarse)";
       w.el.innerHTML = known
         ? `${getRivalPortraitSVG(30, w.id)}<span class="sg-walker-bubble" style="display:none;"></span>`
-        : `<span class="sg-walker-bubble" style="display:none;"></span>`;
+        : `<span class="sg-walker-head" style="background:${colors.hair};"></span><span class="sg-walker-bubble" style="display:none;"></span>`;
     }
     w.el.style.left = `${w.x.toFixed(2)}%`;
     w.el.style.top = `${w.y.toFixed(2)}%`;
