@@ -7393,148 +7393,65 @@ const encounterText = document.getElementById("encounter-text");
 const encounterChoices = document.getElementById("encounter-choices");
 
 const SG_STREET_NODES = {
-  a0: [16.5, 52.5],
-  a1: [21.5, 46.2],
-  a2: [26.0, 40.2],
-  a3: [30.2, 34.8],
-  a4: [34.8, 29.3],
-  a5: [38.5, 24.8],
-  a6: [44.5, 17.5],
-  a7: [51.5, 9.5],
-  b0: [22.2, 57.8],
-  b1: [27.2, 51.8],
-  b2: [32.8, 45.2],
-  b3: [38.8, 38.5],
-  b4: [44.2, 32.2],
-  b5: [50.2, 25.0],
-  b6: [56.5, 17.8],
-  c0: [26.8, 63.0],
-  c1: [32.5, 56.5],
-  c2: [38.2, 50.0],
-  c3: [44.2, 43.2],
-  c4: [49.8, 36.8],
-  c5: [55.8, 29.8],
-  c6: [61.2, 23.5],
-  d0: [31.8, 68.2],
-  d1: [37.8, 61.5],
-  d2: [43.5, 55.0],
-  d3: [49.5, 48.2],
-  d4: [55.2, 41.8],
-  d5: [61.2, 34.8],
-  d6: [66.5, 29.0],
-  e0: [38.0, 74.0],
-  e1: [44.0, 67.2],
-  e2: [49.8, 60.5],
-  e3: [55.8, 53.8],
-  e4: [61.5, 47.2],
-  e5: [66.8, 41.2],
-  e6: [72.0, 35.2],
-  s0: [25.7, 68.6],
-  s0a: [20.8, 61.2],
-  s1: [31.2, 74.8],
-  s2: [38.0, 78.8],
-  s3: [44.5, 81.2],
-  s4: [52.8, 79.2],
-  s4a: [49.5, 72.5],
-  s5: [60.5, 72.0],
-  s6: [61.8, 64.5],
-  s6a: [56.5, 62.5],
-  p0: [67.2, 62.8],
-  p1: [71.8, 53.5],
-  p1a: [68.2, 48.5],
-  p2: [76.5, 43.5],
-  p3: [73.5, 57.5],
-  p4: [79.5, 60.5],
-  p5: [86.2, 66.2],
+  // Ramón Gómez Sempere
+  rgs1: [6.2, 80.5], rgs2: [9.9, 68.6], rgs3: [12.9, 59.4], rgs4: [16.2, 55], rgs5: [19.6, 51], rgs6: [22.9, 46.8], rgs7: [26.2, 42.3], rgs8: [32.9, 33.6], rgs9: [36.2, 29.2], rgs10: [43.8, 19.2], rgs11: [51.2, 10.2],
+  // Fernándo Díaz de Mendoza
+  fdm1: [24.6, 66.9], fdm2: [27.9, 63.2], fdm3: [31.4, 58.8], fdm4: [35.1, 54.2], fdm5: [38.3, 50.1], fdm6: [41.7, 45.5], fdm7: [45, 41.8],
+  // Rafael Escolano
+  re1: [49.7, 38.8], re2: [54.7, 35.3], re3: [58.7, 32.1], re4: [62.8, 28.4], re5: [66.8, 25.5],
+  // Buena Vista
+  bv1: [36.2, 74.7], bv2: [39.4, 70.4], bv3: [42.8, 66.1], bv4: [46.2, 61.9], bv5: [49.5, 57.4], bv6: [53, 53.2], bv7: [56.4, 48.4], bv8: [60.3, 43.5], bv9: [63.4, 38.8],
+  // Pedreguer
+  p1: [43.5, 80.8], p2: [44.9, 77.6], p3: [47.5, 72.1], p4: [50.5, 67.8], p5: [54.1, 64], p6: [58.7, 61.4], p7: [61.7, 56], p8: [64.1, 48.4], p9: [66, 42.4],
+  // San Gabriel
+  sg1: [54.2, 80], sg2: [59.2, 78.2], sg3: [61, 76.2], sg4: [60.7, 69.8], sg5: [59.6, 63.7],
+  // Atzubia & Portet Moraira
+  atz1: [31.6, 49.2], atz2: [34.5, 45.3], atz3: [38.3, 40.8],
+  pm1: [41.5, 36.5], pm2: [49.2, 26.5], pm3: [51.3, 23.9], pm4: [57.4, 15.9],
+  // Villena, Vergel & Menéndez Pelayo
+  vi1: [66.6, 51.8], vi2: [69.9, 47.6], vi3: [72.7, 43.6], vi4: [75.7, 39.4], vi5: [77.5, 36.9],
+  vg1: [62.2, 20.6], vg2: [71.8, 31.2], mp1: [67.2, 34.8],
+  // Doce Puentes, Armonía, Torre Gadea, Muro, Sur y Playa
+  dp1: [11.5, 50.5], dp2: [10.4, 41.0], dp3: [12.0, 32.5], dp4: [14.5, 23.0],
+  arm1: [16.5, 42.2], dc1: [21.5, 35.8], tg2: [18.5, 27.2], tg3: [25.2, 21.8], tg4: [32.0, 16.5], tg5: [38.2, 11.8], bn1: [31.5, 22.8],
+  mu1: [17.8, 16.0], mu2: [27.5, 13.5], mu3: [46.5, 12.2],
+  bh1: [17.5, 67.8], vk1: [22.8, 72.5], vk2: [29.8, 77.2], vk3: [37.0, 80.2],
+  el1: [64.8, 75.5], el2: [69.8, 66.5], el3: [74.5, 58.2], el4: [79.5, 49.0], el5: [84.5, 40.5],
+  playa1: [80.2, 61.8], playa2: [86.2, 66.2],
 };
 
 const SG_STREET_EDGES = [
-  ["a0", "a1"],
-  ["a1", "a2"],
-  ["a2", "a3"],
-  ["a3", "a4"],
-  ["a4", "a5"],
-  ["a5", "a6"],
-  ["a6", "a7"],
-  ["b0", "b1"],
-  ["b1", "b2"],
-  ["b2", "b3"],
-  ["b3", "b4"],
-  ["b4", "b5"],
-  ["b5", "b6"],
-  ["c0", "c1"],
-  ["c1", "c2"],
-  ["c2", "c3"],
-  ["c3", "c4"],
-  ["c4", "c5"],
-  ["c5", "c6"],
-  ["d0", "d1"],
-  ["d1", "d2"],
-  ["d2", "d3"],
-  ["d3", "d4"],
-  ["d4", "d5"],
-  ["d5", "d6"],
-  ["e0", "e1"],
-  ["e1", "e2"],
-  ["e2", "e3"],
-  ["e3", "e4"],
-  ["e4", "e5"],
-  ["e5", "e6"],
-  // Cross streets (NW -> SE)
-  ["a0", "b0"],
-  ["b0", "c0"],
-  ["c0", "d0"],
-  ["d0", "e0"],
-  ["a1", "b1"],
-  ["b1", "c1"],
-  ["c1", "d1"],
-  ["d1", "e1"],
-  ["a2", "b2"],
-  ["b2", "c2"],
-  ["c2", "d2"],
-  ["d2", "e2"],
-  ["a3", "b3"],
-  ["b3", "c3"],
-  ["c3", "d3"],
-  ["d3", "e3"],
-  ["a4", "b4"],
-  ["b4", "c4"],
-  ["c4", "d4"],
-  ["d4", "e4"],
-  ["a5", "b4"],
-  ["a6", "b5"],
-  ["b5", "c5"],
-  ["c5", "d5"],
-  ["d5", "e5"],
-  ["b6", "c6"],
-  ["c6", "d6"],
-  ["d6", "e6"],
-  // Southern curved avenue
-  ["a0", "s0a"],
-  ["s0a", "s0"],
-  ["s0", "c0"],
-  ["s0", "s1"],
-  ["s1", "s2"],
-  ["s2", "e0"],
-  ["s2", "s3"],
-  ["s3", "s4"],
-  ["s4", "s4a"],
-  ["s4a", "e1"],
-  ["s4", "s5"],
-  ["s5", "s6"],
-  ["s6", "s6a"],
-  ["s6a", "e2"],
-  ["s6", "e3"],
-  // Coastal road & beach promenade
-  ["s6", "p0"],
-  ["p0", "p3"],
-  ["p3", "p1"],
-  ["p1", "p1a"],
-  ["p1a", "e4"],
-  ["p1", "p2"],
-  ["p2", "e6"],
-  ["p3", "p4"],
-  ["p4", "p5"],
+  ['rgs1', 'rgs2'], ['rgs2', 'rgs3'], ['rgs3', 'rgs4'], ['rgs4', 'rgs5'], ['rgs5', 'rgs6'], ['rgs6', 'rgs7'], ['rgs7', 'rgs8'], ['rgs8', 'rgs9'], ['rgs9', 'rgs10'], ['rgs10', 'rgs11'],
+  ['fdm1', 'fdm2'], ['fdm2', 'fdm3'], ['fdm3', 'fdm4'], ['fdm4', 'fdm5'], ['fdm5', 'fdm6'], ['fdm6', 'fdm7'],
+  ['fdm7', 're1'], ['re1', 're2'], ['re2', 're3'], ['re3', 're4'], ['re4', 're5'],
+  ['bv1', 'bv2'], ['bv2', 'bv3'], ['bv3', 'bv4'], ['bv4', 'bv5'], ['bv5', 'bv6'], ['bv6', 'bv7'], ['bv7', 'bv8'], ['bv8', 'bv9'],
+  ['p1', 'p2'], ['p2', 'p3'], ['p3', 'p4'], ['p4', 'p5'], ['p5', 'p6'], ['p6', 'p7'], ['p7', 'p8'], ['p8', 'p9'],
+  ['p1', 'sg1'], ['sg1', 'sg2'], ['sg2', 'sg3'], ['sg3', 'sg4'], ['sg4', 'sg5'], ['sg5', 'p6'],
+  ['atz1', 'atz2'], ['atz2', 'atz3'], ['atz3', 'pm1'], ['pm1', 'pm2'], ['pm2', 'pm3'], ['pm3', 'pm4'],
+  ['p6', 'vi1'], ['vi1', 'vi2'], ['vi2', 'vi3'], ['vi3', 'vi4'], ['vi4', 'vi5'],
+  // Transversales NO -> SE
+  ['rgs4', 'fdm1'], ['fdm1', 'vk1'],
+  ['rgs5', 'fdm2'], ['fdm2', 'bv1'], ['bv1', 'p1'],
+  ['rgs6', 'fdm3'], ['fdm3', 'bv2'], ['bv2', 'p2'],
+  ['rgs7', 'atz1'], ['atz1', 'fdm4'], ['fdm4', 'bv3'], ['bv3', 'p3'], ['p3', 'sg1'],
+  ['atz2', 'fdm5'], ['fdm5', 'bv4'], ['bv4', 'p4'], ['p4', 'sg2'],
+  ['rgs8', 'atz3'], ['atz3', 'fdm6'], ['fdm6', 'bv5'], ['bv5', 'p5'], ['p5', 'sg4'],
+  ['rgs9', 'pm1'], ['pm1', 'fdm7'], ['fdm7', 'bv6'], ['bv6', 'p6'],
+  ['re1', 'bv7'], ['bv7', 'p7'],
+  ['rgs10', 'pm2'], ['pm2', 're2'], ['re2', 'bv8'], ['bv8', 'p8'], ['p8', 'vi1'],
+  ['pm3', 're3'], ['re3', 'bv9'], ['bv9', 'p9'], ['p9', 'vi2'],
+  ['re4', 'mp1'], ['mp1', 'vi3'],
+  // Vergel & Norte
+  ['rgs11', 'pm4'], ['pm4', 'vg1'], ['vg1', 're5'], ['re5', 'vg2'], ['vg2', 'vi5'],
+  ['rgs3', 'dp1'], ['dp1', 'dp2'], ['dp2', 'dp3'], ['dp3', 'dp4'],
+  ['rgs6', 'arm1'], ['arm1', 'dp2'], ['rgs7', 'dc1'], ['dc1', 'tg2'], ['dp3', 'tg2'],
+  ['tg2', 'tg3'], ['tg3', 'tg4'], ['tg4', 'tg5'],
+  ['rgs8', 'tg3'], ['rgs9', 'bn1'], ['bn1', 'tg4'], ['rgs10', 'tg5'],
+  ['dp4', 'mu1'], ['mu1', 'mu2'], ['mu2', 'tg5'], ['tg5', 'mu3'], ['mu3', 'rgs11'],
+  // Sur & Playa
+  ['rgs2', 'bh1'], ['bh1', 'vk1'], ['vk1', 'vk2'], ['vk2', 'vk3'], ['vk3', 'p1'],
+  ['sg3', 'el1'], ['el1', 'el2'], ['el2', 'el3'], ['el3', 'el4'], ['el4', 'el5'],
+  ['vi1', 'el3'], ['vi3', 'el4'], ['vi5', 'el5'], ['el3', 'playa1'], ['playa1', 'playa2'],
 ];
 
 const SG_STREET_ADJ = (() => {
@@ -7554,7 +7471,7 @@ const SG_STREET_ADJ = (() => {
 })();
 
 function nearestStreetNode(x, y) {
-  let best = "s0";
+  let best = "fdm1";
   let bestD = Infinity;
   Object.entries(SG_STREET_NODES).forEach(([id, [nx, ny]]) => {
     const d = Math.hypot(x - nx, y - ny);
@@ -7618,7 +7535,7 @@ function findStreetPath(sx, sy, tx, ty) {
 const STREET_WALKERS = [
   {
     id: "girasol",
-    nodeRoute: ["s0", "c0", "b0", "a0", "s0a"],
+    nodeRoute: ["fdm1", "fdm2", "bv1", "p1", "vk3", "vk2", "vk1"],
     quips: [
       "¿Alguien ha visto mi ficha?",
       "Qué buen día para un café solo…",
@@ -7627,7 +7544,7 @@ const STREET_WALKERS = [
   },
   {
     id: "raco",
-    nodeRoute: ["s6", "s6a", "e2", "e3", "e4", "p1a", "p1", "p3", "p0"],
+    nodeRoute: ["sg5", "p6", "vi1", "el3", "el2", "el1", "sg3", "sg4"],
     quips: [
       "Puro folletín de San Gabriel.",
       "En el Racó hoy hay nivelazo.",
@@ -7636,7 +7553,7 @@ const STREET_WALKERS = [
   },
   {
     id: "bendito",
-    nodeRoute: ["a5", "a4", "b4", "c4", "c3", "b3", "b2", "a2", "a3", "a4"],
+    nodeRoute: ["rgs9", "pm1", "fdm7", "fdm6", "atz3", "rgs8"],
     quips: [
       "La elegancia también pasea.",
       "Un vermut frío me espera.",
@@ -7645,7 +7562,7 @@ const STREET_WALKERS = [
   },
   {
     id: "noupinet",
-    nodeRoute: ["e0", "d0", "d1", "e1", "s4a", "s4", "s3", "s2"],
+    nodeRoute: ["bv1", "bv2", "p2", "p3", "bv3", "bv4", "p4", "p3", "p2", "p1"],
     quips: [
       "¡Tocotó! ¡Qué ganas de mesa!",
       "¿Has probado las carambolas?",
@@ -7654,7 +7571,7 @@ const STREET_WALKERS = [
   },
   {
     id: "cafealba",
-    nodeRoute: ["a2", "b2", "c2", "c1", "b1", "a1"],
+    nodeRoute: ["rgs7", "atz1", "atz2", "fdm5", "fdm4", "fdm3", "rgs6"],
     quips: [
       "¡Qué giro tuvo el episodio de ayer!",
       "Se me cae el ovillo por la calle.",
@@ -7663,7 +7580,7 @@ const STREET_WALKERS = [
   },
   {
     id: "playasangabriel",
-    nodeRoute: ["p5", "p4", "p3", "p1", "p3", "p4"],
+    nodeRoute: ["playa2", "playa1", "el3", "el4", "el3", "playa1"],
     quips: [
       "Huele a salitre y buena marea.",
       "Hoy la tabla corre que vuela.",
