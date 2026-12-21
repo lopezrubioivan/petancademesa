@@ -6531,7 +6531,7 @@ function setClassicCameraMode(enabled) {
     camTravelTarget = {
       yaw: 0,
       pitch: 1.54,
-      zoom: Math.max(0.85, Math.min(1.3, camZoom)),
+      zoom: Math.max(1.38, Math.min(1.65, camZoom * 1.25)),
     };
     camPanTarget = 0;
     syncChairKnobUI();
@@ -6599,7 +6599,7 @@ function computeAimFromScreenDrag() {
   const len = Math.hypot(worldDx, worldDz) || 1;
   const ratio = Math.min(1, pullPx / maxPullPx);
 
-  const MAX_POWER = 0.88;
+  const MAX_POWER = 1.35;
 
   return {
     dx: worldDx / len,
@@ -6789,7 +6789,7 @@ renderer.domElement.addEventListener("pointermove", (e) => {
     if (pinchStartDist > 10) {
       const nextZoom = Math.max(
         0.55,
-        Math.min(1.6, pinchStartZoom * (pinchStartDist / dist)),
+        Math.min(1.85, pinchStartZoom * (pinchStartDist / dist)),
       );
       if (tutorialStep === 2 && Math.abs(nextZoom - camZoom) > 0.01) {
         tutorialZoomed = true;
@@ -7025,7 +7025,7 @@ renderer.domElement.addEventListener(
   (e) => {
     e.preventDefault();
     if (tutorialAwaitingAck || rivalDialogOpen) return;
-    camZoom = Math.max(0.55, Math.min(1.6, camZoom + e.deltaY * 0.0008));
+    camZoom = Math.max(0.55, Math.min(1.85, camZoom + e.deltaY * 0.0008));
     if (tutorialStep === 2 && Math.abs(e.deltaY) > 0) {
       if (tutorialWheelTimer) clearTimeout(tutorialWheelTimer);
       tutorialWheelTimer = setTimeout(() => {
@@ -9957,7 +9957,7 @@ function applyEditorAimPreview(spec) {
 
   const hue = 0.3 * (1 - clampedVisual);
   updateAimDashesVisual(len, hue, clampedVisual, false);
-  const shotSpeed = Math.max(0.05, (Number(spec.powerPct) / 100) * 0.88);
+  const shotSpeed = Math.max(0.05, (Number(spec.powerPct) / 100) * 1.35);
   updateTrajectoryPreview(
     activeDisc.x,
     activeDisc.z,
@@ -9998,7 +9998,7 @@ function fireEditorPrecisionShot(spec) {
   const rad = (editorStickyAim.angleDeg * Math.PI) / 180;
   const ux = Math.sin(rad);
   const uz = -Math.cos(rad);
-  const MAX_POWER = 0.88;
+  const MAX_POWER = 1.35;
   const shotSpeed = Math.max(
     0.05,
     (editorStickyAim.powerPct / 100) * MAX_POWER,
