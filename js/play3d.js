@@ -24,7 +24,7 @@ import {
   getRivalOverrides,
   setRivalOverrides,
   resetRivalOverrides,
-} from "./portraits.js?v=249";
+} from "./portraits.js?v=250";
 
 const container = document.getElementById("scene-container");
 const _elTurnDom = document.getElementById("hud-turn");
@@ -10395,7 +10395,54 @@ const tourPlayerSetup = document.getElementById("tour-player-setup");
 const tourPlayerPreview = document.getElementById("tour-player-preview");
 const playerNameInput = document.getElementById("player-name-input");
 const btnPlayerRandom = document.getElementById("btn-player-random");
+const btnPlayerSaveSlot = document.getElementById("btn-player-save-slot");
+const btnPlayerCopyJson = document.getElementById("btn-player-copy-json");
+const playerSavedBar = document.getElementById("player-saved-bar");
+const playerSavedSel = document.getElementById("player-saved-sel");
+const btnPlayerDelSlot = document.getElementById("btn-player-del-slot");
 const avatarCatTabs = document.getElementById("avatar-cat-tabs");
+
+const PLAYER_SAVED_AVATARS_KEY = "petanca3d_saved_avatars_v1";
+
+function loadSavedAvatarsList() {
+  try {
+    const raw = JSON.parse(
+      localStorage.getItem(PLAYER_SAVED_AVATARS_KEY) || "[]",
+    );
+    return Array.isArray(raw) ? raw : [];
+  } catch {
+    return [];
+  }
+}
+
+function saveSavedAvatarsList(list) {
+  try {
+    localStorage.setItem(PLAYER_SAVED_AVATARS_KEY, JSON.stringify(list));
+  } catch {}
+}
+
+function renderSavedAvatarsSelect() {
+  if (!playerSavedSel) return;
+  const list = loadSavedAvatarsList();
+  const prevVal = playerSavedSel.value;
+  playerSavedSel.innerHTML = "";
+  const defOpt = document.createElement("option");
+  defOpt.value = "";
+  defOpt.textContent = `— Avatares guardados (${list.length}) —`;
+  playerSavedSel.appendChild(defOpt);
+  list.forEach((av, idx) => {
+    const op = document.createElement("option");
+    op.value = String(idx);
+    op.textContent = av.name || `Avatar ${idx + 1}`;
+    playerSavedSel.appendChild(op);
+  });
+  if (prevVal !== "" && Number(prevVal) < list.length) {
+    playerSavedSel.value = prevVal;
+  }
+  if (btnPlayerDelSlot) {
+    btnPlayerDelSlot.disabled = !list.length || playerSavedSel.value === "";
+  }
+}
 const avatarOptionGrid = document.getElementById("avatar-option-grid");
 const avatarSubcontrols = document.getElementById("avatar-subcontrols");
 let activeAvatarCategory = "hairStyle";
@@ -10578,6 +10625,16 @@ function syncTourPlayerSetupUI() {
   if (btnPlayerRandom) {
     btnPlayerRandom.style.display = isRivalMode ? "none" : "";
   }
+  if (btnPlayerSaveSlot) {
+    btnPlayerSaveSlot.style.display = isRivalMode ? "none" : "";
+  }
+  if (btnPlayerCopyJson) {
+    btnPlayerCopyJson.style.display = !isRivalMode && isDevMode() ? "" : "none";
+  }
+  if (playerSavedBar) {
+    playerSavedBar.style.display = isRivalMode ? "none" : "flex";
+    if (!isRivalMode) renderSavedAvatarsSelect();
+  }
   if (btnDevRivalReset) {
     btnDevRivalReset.style.display = isRivalMode ? "" : "none";
   }
@@ -10603,6 +10660,78 @@ if (playerNameInput) {
     playerProfile.name = val || "Jugador";
     savePlayerProfile();
     updatePlayerMapMarker();
+  });
+}
+
+if (btnPlayerSaveSlot) {
+  btnPlayerSaveSlot.addEventListener("click", () => {
+    const list = loadSavedAvatarsList();
+    const saveName = getPlayerDisplayName();
+    const snapshot = { ...playerProfile, name: saveName };
+    const existingIdx = list.findIndex(
+      (a) => (a.name || "").toLowerCase() === saveName.toLowerCase(),
+    );
+    let selIdx;
+    if (existingIdx >= 0) {
+      list[existingIdx] = snapshot;
+      selIdx = existingIdx;
+    } else {
+      list.push(snapshot);
+      selIdx = list.length - 1;
+    }
+    saveSavedAvatarsList(list);
+    renderSavedAvatarsSelect();
+    if (playerSavedSel) playerSavedSel.value = String(selIdx);
+    if (btnPlayerDelSlot) btnPlayerDelSlot.disabled = false;
+    btnPlayerSaveSlot.textContent = "✓ Guardado";
+    setTimeout(() => {
+      btnPlayerSaveSlot.textContent = "💾 Guardar";
+    }, 1200);
+  });
+}
+
+if (playerSavedSel) {
+  playerSavedSel.addEventListener("change", () => {
+    const idx = playerSavedSel.value === "" ? -1 : Number(playerSavedSel.value);
+    const list = loadSavedAvatarsList();
+    if (btnPlayerDelSlot) {
+      btnPlayerDelSlot.disabled = !(idx >= 0 && idx < list.length);
+    }
+    if (idx >= 0 && list[idx]) {
+      Object.assign(playerProfile, list[idx]);
+      savePlayerProfile();
+      syncTourPlayerSetupUI();
+    }
+  });
+}
+
+if (btnPlayerDelSlot) {
+  btnPlayerDelSlot.addEventListener("click", () => {
+    const idx =
+      playerSavedSel && playerSavedSel.value !== ""
+        ? Number(playerSavedSel.value)
+        : -1;
+    const list = loadSavedAvatarsList();
+    if (idx < 0 || idx >= list.length) return;
+    list.splice(idx, 1);
+    saveSavedAvatarsList(list);
+    if (playerSavedSel) playerSavedSel.value = "";
+    renderSavedAvatarsSelect();
+  });
+}
+
+if (btnPlayerCopyJson) {
+  btnPlayerCopyJson.addEventListener("click", async () => {
+    const json = JSON.stringify(playerProfile, null, 2);
+    try {
+      await navigator.clipboard.writeText(json);
+      btnPlayerCopyJson.textContent = "✓ Copiado";
+      setTimeout(() => {
+        btnPlayerCopyJson.textContent = "📋 JSON";
+      }, 1500);
+    } catch {
+      window.prompt("Copia este JSON del personaje:", json);
+    }
   });
 }
 

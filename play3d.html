@@ -2340,7 +2340,15 @@
           <div class="tour-player-preview portrait-box portrait-static emo-reposo" id="tour-player-preview"></div>
           <div style="flex:1;display:flex;flex-direction:column;gap:4px;">
             <input type="text" id="player-name-input" maxlength="18" placeholder="Tu nombre..." />
-            <button type="button" class="hud-btn" id="btn-player-random" style="padding:3px 8px;font-size:0.74rem;align-self:flex-start;">🎲 Aleatorio</button>
+            <div style="display:flex;gap:4px;align-items:center;flex-wrap:wrap;">
+              <button type="button" class="hud-btn" id="btn-player-random" style="padding:3px 8px;font-size:0.74rem;">🎲 Aleatorio</button>
+              <button type="button" class="hud-btn" id="btn-player-save-slot" title="Guardar avatar con este nombre" style="padding:3px 8px;font-size:0.74rem;">💾 Guardar</button>
+              <button type="button" class="hud-btn" id="btn-player-copy-json" title="Copiar JSON del avatar (Dev)" style="display:none;padding:3px 8px;font-size:0.74rem;">📋 JSON</button>
+            </div>
+            <div id="player-saved-bar" style="display:flex;gap:4px;align-items:center;">
+              <select id="player-saved-sel" title="Avatares guardados" style="flex:1;min-width:0;padding:3px 6px;font-size:0.74rem;"><option value="">— Avatares guardados (0) —</option></select>
+              <button type="button" class="hud-btn" id="btn-player-del-slot" title="Borrar avatar seleccionado" style="padding:3px 7px;font-size:0.74rem;">🗑️</button>
+            </div>
           </div>
         </div>
         <div class="avatar-cat-tabs" id="avatar-cat-tabs"></div>
@@ -2480,6 +2488,6 @@
       }
     }
   </script>
-  <script type="module" src="js/play3d.js?v=249"></script>
+  <script type="module" src="js/play3d.js?v=250"></script>
 </body>
 </html>
