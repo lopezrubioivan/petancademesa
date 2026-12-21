@@ -8176,6 +8176,15 @@ function walkPlayerToWalker(walkerId) {
   }, 55);
 }
 
+const WALKER_DOT_COLORS = {
+  girasol: "#d4a24e",
+  raco: "#4b647d",
+  bendito: "#8c2f3f",
+  noupinet: "#23262b",
+  cafealba: "#dfb068",
+  playasangabriel: "#208b8f",
+};
+
 function renderWalkers() {
   if (!sgWalkersLayer) return;
   const now = performance.now();
@@ -8195,6 +8204,9 @@ function renderWalkers() {
     if (w._lastKnown !== known) {
       w._lastKnown = known;
       w.el.classList.toggle("is-unknown", !known);
+      w.el.style.background = !known
+        ? WALKER_DOT_COLORS[w.id] || "#4b525c"
+        : "";
       w.el.title = known
         ? `${STORY_BARS[w.id] ? STORY_BARS[w.id].rival : w.id} (pulsar para hablar)`
         : "Vecino de San Gabriel (pulsar para acercarse)";
