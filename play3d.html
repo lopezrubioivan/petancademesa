@@ -488,6 +488,25 @@
       border-bottom: 1px solid rgba(255, 255, 255, 0.1);
     }
 
+    .topbar-avatar-btn {
+      width: 34px;
+      height: 34px;
+      padding: 0;
+      border-radius: 50%;
+      border: 2px solid #f4c542;
+      background: #16221c;
+      overflow: hidden;
+      cursor: pointer;
+      flex-shrink: 0;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.45);
+    }
+
+    .topbar-avatar-btn svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
     .story-map-brand {
       display: flex;
       flex-wrap: wrap;
@@ -2212,6 +2231,7 @@
             </div>
           </div>
           <button type="button" class="hud-btn" id="btn-map-intro" title="Historia" aria-label="Historia" style="padding: 6px 10px;">❓</button>
+          <button type="button" class="topbar-avatar-btn portrait-box portrait-static emo-reposo" id="btn-map-player-avatar" title="Editar tu personaje" aria-label="Editar tu personaje"></button>
         </div>
       </div>
       <div class="story-map-body">
@@ -2483,6 +2503,6 @@
       }
     }
   </script>
-  <script type="module" src="js/play3d.js?v=264"></script>
+  <script type="module" src="js/play3d.js?v=265"></script>
 </body>
 </html>

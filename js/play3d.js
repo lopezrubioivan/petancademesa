@@ -238,7 +238,7 @@ function isDevMode() {
   } catch {}
   return isLocalDevHost();
 }
-const ENABLE_LIVING_MAP_AVATARS = true;
+const ENABLE_LIVING_MAP_AVATARS = false;
 
 const DAILY_INCOME = 3.0;
 const NIGHT_CLOSE_MIN = 22 * 60 + 30;
@@ -8362,6 +8362,12 @@ if (btnDevExportRivals) {
   });
 }
 
+const btnMapPlayerAvatar = document.getElementById("btn-map-player-avatar");
+if (btnMapPlayerAvatar) {
+  btnMapPlayerAvatar.addEventListener("click", () => {
+    openPlayerProfileEditor("player");
+  });
+}
 if (sgPlayerMarker) {
   sgPlayerMarker.addEventListener("pointerdown", (e) => {
     e.stopPropagation();
@@ -8388,8 +8394,14 @@ if (playerProfileModal) {
 }
 
 function updatePlayerMapMarker() {
-  if (!sgPlayerMarker) return;
   const pEmo = playerProfile.expression || "reposo";
+  if (btnMapPlayerAvatar) {
+    btnMapPlayerAvatar.classList.add("portrait-static");
+    setPortraitEmotion(btnMapPlayerAvatar, pEmo, 0, pEmo);
+    btnMapPlayerAvatar.innerHTML = buildPlayerAvatarSVG(playerProfile, 34);
+    btnMapPlayerAvatar.title = `${getPlayerDisplayName()} · Editar personaje`;
+  }
+  if (!sgPlayerMarker) return;
   sgPlayerMarker.classList.add("portrait-static");
   setPortraitEmotion(sgPlayerMarker, pEmo, 0, pEmo);
   if (!ENABLE_LIVING_MAP_AVATARS) {
@@ -10845,10 +10857,8 @@ if (btnPlayerRandom) {
 const WELCOME_TOUR_STEPS = [
   {
     target: null,
-    showProfile: ENABLE_LIVING_MAP_AVATARS,
-    text: ENABLE_LIVING_MAP_AVATARS
-      ? "¡Ey, bienvenido a <strong>San Gabriel</strong>! Soy <strong>Curtis</strong>. Antes de empezar, ¿cómo te llamas y qué pinta llevas? Aquí las tardes se resuelven sobre las mesas: <strong>el que pierde, paga la ronda</strong>."
-      : "¡Ey, bienvenido a <strong>San Gabriel</strong>, colega! Soy <strong>Curtis</strong>. Aquí las tardes se resuelven sobre las mesas de las terrazas: <strong>el que pierde, paga la ronda</strong>. Te enseño cómo va esto en un momento.",
+    showProfile: true,
+    text: "¡Ey, bienvenido a <strong>San Gabriel</strong>! Soy <strong>Curtis</strong>. Antes de empezar, ¿cómo te llamas y qué pinta llevas? Aquí las tardes se resuelven sobre las mesas: <strong>el que pierde, paga la ronda</strong>.",
   },
   {
     target: '.sg-icon-pin[data-bar-pin="girasol"]',
