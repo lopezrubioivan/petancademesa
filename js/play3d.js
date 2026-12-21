@@ -20,7 +20,7 @@ import {
   portraitSVG,
   buildPlayerAvatarSVG,
   PLAYER_AVATAR_CATALOG,
-} from "./portraits.js?v=225";
+} from "./portraits.js?v=226";
 
 const container = document.getElementById("scene-container");
 const _elTurnDom = document.getElementById("hud-turn");
@@ -599,7 +599,19 @@ function createRandomPlayerProfile(name = "Jugador") {
     hairStyle: pick(baseItems("hairStyle")).id,
     hairColor: pick(baseItems("hairColor")).id,
     shirt: pick(baseItems("shirt")).id,
+    bgColor: pick(baseItems("bgColor")).id,
+    noseType: pick(baseItems("noseType")).id,
+    noseScale: 1,
+    noseY: 0,
+    earType: pick(baseItems("earType")).id,
+    earScale: 1,
+    earY: 0,
+    mouthType: pick(baseItems("mouthType")).id,
+    mouthScale: 1,
+    mouthY: 0,
+    lipColor: pick(baseItems("lipColor")).id,
     glasses: pick(baseItems("glasses")).id,
+    glassesY: 0,
     facialHair: pick(baseItems("facialHair")).id,
     detail: pick(baseItems("detail")).id,
   };
@@ -618,10 +630,25 @@ function loadPlayerProfile() {
           : "Jugador",
       faceShape: raw.faceShape || "oval",
       skin: raw.skin || "#e8bc96",
-      hairStyle: raw.hairStyle === "curtis_bald" ? "half_bald" : (raw.hairStyle || "short"),
+      hairStyle:
+        raw.hairStyle === "curtis_bald"
+          ? "half_bald"
+          : raw.hairStyle || "short",
       hairColor: raw.hairColor || "#2c221e",
       shirt: raw.shirt || "#2f7d5b",
+      bgColor: raw.bgColor || "#171d1a",
+      noseType: raw.noseType || "soft",
+      noseScale: Number(raw.noseScale) || 1,
+      noseY: Number(raw.noseY) || 0,
+      earType: raw.earType || "normal",
+      earScale: Number(raw.earScale) || 1,
+      earY: Number(raw.earY) || 0,
+      mouthType: raw.mouthType || "smile",
+      mouthScale: Number(raw.mouthScale) || 1,
+      mouthY: Number(raw.mouthY) || 0,
+      lipColor: raw.lipColor || "#2a1915",
       glasses: raw.glasses || "none",
+      glassesY: Number(raw.glassesY) || 0,
       facialHair:
         raw.facialHair ||
         (["beard", "mustache", "nico_goatee", "sercongo_beard"].includes(
@@ -10017,6 +10044,7 @@ const playerNameInput = document.getElementById("player-name-input");
 const btnPlayerRandom = document.getElementById("btn-player-random");
 const avatarCatTabs = document.getElementById("avatar-cat-tabs");
 const avatarOptionGrid = document.getElementById("avatar-option-grid");
+const avatarSubcontrols = document.getElementById("avatar-subcontrols");
 let activeAvatarCategory = "hairStyle";
 
 function isAvatarOptionUnlocked(opt) {
@@ -10028,10 +10056,77 @@ function isAvatarOptionUnlocked(opt) {
   );
 }
 
+function renderAvatarSubcontrols(cat) {
+  if (!avatarSubcontrols) return;
+  const hasSub = Boolean(cat && (cat.colorKey || cat.scaleKey || cat.yKey));
+  if (!hasSub) {
+    avatarSubcontrols.style.display = "none";
+    avatarSubcontrols.innerHTML = "";
+    return;
+  }
+  avatarSubcontrols.style.display = "flex";
+  avatarSubcontrols.innerHTML = "";
+
+  if (cat.colorKey && PLAYER_AVATAR_CATALOG[cat.colorKey]) {
+    const colorCat = PLAYER_AVATAR_CATALOG[cat.colorKey];
+    const row = document.createElement("div");
+    row.className = "avatar-swatch-row";
+    const lbl = document.createElement("span");
+    lbl.textContent = `${colorCat.label}:`;
+    row.appendChild(lbl);
+    colorCat.items.forEach((cOpt) => {
+      const sw = document.createElement("button");
+      sw.type = "button";
+      sw.className = `avatar-swatch-btn${playerProfile[cat.colorKey] === cOpt.id ? " active" : ""}`;
+      sw.style.background = cOpt.id;
+      sw.title = cOpt.label;
+      sw.addEventListener("click", () => {
+        playerProfile[cat.colorKey] = cOpt.id;
+        savePlayerProfile();
+        syncTourPlayerSetupUI();
+      });
+      row.appendChild(sw);
+    });
+    avatarSubcontrols.appendChild(row);
+  }
+
+  const addSlider = (labelText, key, min, max, step, defVal) => {
+    const row = document.createElement("div");
+    row.className = "avatar-slider-row";
+    const lbl = document.createElement("span");
+    lbl.style.minWidth = "56px";
+    lbl.textContent = labelText;
+    const rng = document.createElement("input");
+    rng.type = "range";
+    rng.min = String(min);
+    rng.max = String(max);
+    rng.step = String(step);
+    rng.value = String(playerProfile[key] ?? defVal);
+    rng.addEventListener("input", () => {
+      playerProfile[key] = Number(rng.value);
+      savePlayerProfile();
+      if (tourPlayerPreview) {
+        tourPlayerPreview.innerHTML = buildPlayerAvatarSVG(playerProfile, 52);
+      }
+      updatePlayerMapMarker();
+    });
+    rng.addEventListener("change", () => {
+      renderAvatarEditorGrid();
+    });
+    row.appendChild(lbl);
+    row.appendChild(rng);
+    avatarSubcontrols.appendChild(row);
+  };
+
+  if (cat.scaleKey) addSlider("Tamaño", cat.scaleKey, 0.75, 1.3, 0.05, 1);
+  if (cat.yKey) addSlider("Posición", cat.yKey, -4, 4, 0.5, 0);
+}
+
 function renderAvatarEditorGrid() {
   if (!avatarCatTabs || !avatarOptionGrid) return;
   avatarCatTabs.innerHTML = "";
   Object.entries(PLAYER_AVATAR_CATALOG).forEach(([catKey, cat]) => {
+    if (cat.hiddenTab) return;
     const tab = document.createElement("button");
     tab.type = "button";
     tab.className = `avatar-cat-tab${activeAvatarCategory === catKey ? " active" : ""}`;
@@ -10070,6 +10165,7 @@ function renderAvatarEditorGrid() {
     });
     avatarOptionGrid.appendChild(card);
   });
+  renderAvatarSubcontrols(cat);
 }
 
 function syncTourPlayerSetupUI() {
@@ -10101,7 +10197,19 @@ if (btnPlayerRandom) {
     playerProfile.hairStyle = pick(unlockedItems("hairStyle")).id;
     playerProfile.hairColor = pick(unlockedItems("hairColor")).id;
     playerProfile.shirt = pick(unlockedItems("shirt")).id;
+    playerProfile.bgColor = pick(unlockedItems("bgColor")).id;
+    playerProfile.noseType = pick(unlockedItems("noseType")).id;
+    playerProfile.noseScale = 1;
+    playerProfile.noseY = 0;
+    playerProfile.earType = pick(unlockedItems("earType")).id;
+    playerProfile.earScale = 1;
+    playerProfile.earY = 0;
+    playerProfile.mouthType = pick(unlockedItems("mouthType")).id;
+    playerProfile.mouthScale = 1;
+    playerProfile.mouthY = 0;
+    playerProfile.lipColor = pick(unlockedItems("lipColor")).id;
     playerProfile.glasses = pick(unlockedItems("glasses")).id;
+    playerProfile.glassesY = 0;
     playerProfile.facialHair = pick(unlockedItems("facialHair")).id;
     playerProfile.detail = pick(unlockedItems("detail")).id;
     savePlayerProfile();

@@ -1158,6 +1158,52 @@
       font-size: 0.7rem;
     }
 
+    .avatar-subcontrols {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      padding: 6px 8px;
+      border-radius: 8px;
+      background: rgba(16, 20, 26, 0.75);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+    }
+
+    .avatar-swatch-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+      font-size: 0.72rem;
+      color: #cbd5e1;
+    }
+
+    .avatar-swatch-btn {
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      border: 2px solid rgba(255, 255, 255, 0.25);
+      cursor: pointer;
+      padding: 0;
+    }
+
+    .avatar-swatch-btn.active {
+      border-color: #f4c542;
+      box-shadow: 0 0 0 2px rgba(244, 197, 66, 0.45);
+    }
+
+    .avatar-slider-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.72rem;
+      color: #cbd5e1;
+    }
+
+    .avatar-slider-row input[type="range"] {
+      flex: 1;
+      accent-color: #f4c542;
+    }
+
     .friendship-pill {
       display: inline-flex;
       align-items: center;
@@ -2295,6 +2341,7 @@
         </div>
         <div class="avatar-cat-tabs" id="avatar-cat-tabs"></div>
         <div class="avatar-option-grid" id="avatar-option-grid"></div>
+        <div class="avatar-subcontrols" id="avatar-subcontrols" style="display: none;"></div>
       </div>
       <div class="map-tour-actions" style="flex-wrap: wrap;">
         <button type="button" class="hud-btn" id="btn-tour-skip">Saltar</button>
@@ -2418,6 +2465,6 @@
       }
     }
   </script>
-  <script type="module" src="js/play3d.js?v=225"></script>
+  <script type="module" src="js/play3d.js?v=226"></script>
 </body>
 </html>

@@ -391,8 +391,68 @@ export const PLAYER_AVATAR_CATALOG = {
       { id: '#6b4c7a', label: 'Ciruela' },
     ],
   },
+  bgColor: {
+    label: 'Fondo',
+    items: [
+      { id: '#171d1a', label: 'Oscuro' },
+      { id: '#203a43', label: 'Noche' },
+      { id: '#3d2434', label: 'Ciruela' },
+      { id: '#2a4228', label: 'Bosque' },
+      { id: '#4b3b24', label: 'Ocre' },
+      { id: '#e7dac8', label: 'Crema' },
+    ],
+  },
+  noseType: {
+    label: 'Nariz',
+    scaleKey: 'noseScale',
+    yKey: 'noseY',
+    items: [
+      { id: 'soft', label: 'Suave' },
+      { id: 'button', label: 'Botón' },
+      { id: 'sharp', label: 'Afilada' },
+      { id: 'wide', label: 'Ancha' },
+      { id: 'long', label: 'Larga' },
+    ],
+  },
+  earType: {
+    label: 'Orejas',
+    scaleKey: 'earScale',
+    yKey: 'earY',
+    items: [
+      { id: 'normal', label: 'Normales' },
+      { id: 'small', label: 'Pequeñas' },
+      { id: 'round', label: 'Redondas' },
+      { id: 'pointed', label: 'Puntiagudas' },
+      { id: 'earrings', label: 'Con aros' },
+    ],
+  },
+  mouthType: {
+    label: 'Boca',
+    scaleKey: 'mouthScale',
+    yKey: 'mouthY',
+    colorKey: 'lipColor',
+    items: [
+      { id: 'smile', label: 'Sonrisa' },
+      { id: 'soft', label: 'Suave' },
+      { id: 'smirk', label: 'Pícara' },
+      { id: 'full_lips', label: 'Labios' },
+      { id: 'cat', label: 'Definidos' },
+    ],
+  },
+  lipColor: {
+    label: 'Color labios',
+    hiddenTab: true,
+    items: [
+      { id: '#2a1915', label: 'Natural' },
+      { id: '#c85b5a', label: 'Coral' },
+      { id: '#a31f34', label: 'Carmín' },
+      { id: '#d9828b', label: 'Rosa' },
+      { id: '#7b2d3b', label: 'Vino' },
+    ],
+  },
   glasses: {
     label: 'Gafas',
+    yKey: 'glassesY',
     items: [
       { id: 'none', label: 'Sin gafas' },
       { id: 'round', label: 'Redondas' },
@@ -454,6 +514,18 @@ export function buildPlayerAvatarSVG(profile = {}, size = 48) {
   const hairColor = profile.hairColor || '#2c221e';
   const hairStyle = profile.hairStyle || 'short';
   const glasses = profile.glasses || 'none';
+  const glassesY = Number(profile.glassesY) || 0;
+  const noseType = profile.noseType || 'soft';
+  const noseScale = Number(profile.noseScale) || 1;
+  const noseY = Number(profile.noseY) || 0;
+  const earType = profile.earType || 'normal';
+  const earScale = Number(profile.earScale) || 1;
+  const earY = Number(profile.earY) || 0;
+  const mouthType = profile.mouthType || 'smile';
+  const mouthScale = Number(profile.mouthScale) || 1;
+  const mouthY = Number(profile.mouthY) || 0;
+  const lipColor = profile.lipColor || '#2a1915';
+  const bgColor = profile.bgColor || '#171d1a';
   const legacyAcc = profile.accessory || 'none';
   const facialHair =
     profile.facialHair ||
@@ -549,11 +621,60 @@ export function buildPlayerAvatarSVG(profile = {}, size = 48) {
     detailSvg = `<ellipse cx="34.5" cy="54" rx="5.2" ry="2.8" fill="#e67e7e" opacity="0.42"/><ellipse cx="65.5" cy="54" rx="5.2" ry="2.8" fill="#e67e7e" opacity="0.42"/>`;
   }
 
-  return `<svg viewBox="0 0 100 100" width="${size}" height="${size}" xmlns="http://www.w3.org/2000/svg">
+  let earLeft = '';
+  let earRight = '';
+  const lx = (29 - earOffset).toFixed(1);
+  const rx = (71 + earOffset).toFixed(1);
+  if (earType === 'small') {
+    earLeft = `<ellipse cx="${lx}" cy="49" rx="2.6" ry="4.4" fill="${skin}"/>`;
+    earRight = `<ellipse cx="${rx}" cy="49" rx="2.6" ry="4.4" fill="${skin}"/>`;
+  } else if (earType === 'round') {
+    earLeft = `<circle cx="${lx}" cy="49" r="4.5" fill="${skin}"/>`;
+    earRight = `<circle cx="${rx}" cy="49" r="4.5" fill="${skin}"/>`;
+  } else if (earType === 'pointed') {
+    earLeft = `<path d="M${lx} 43 L${(Number(lx) - 5.5).toFixed(1)} 40 L${(Number(lx) - 1.5).toFixed(1)} 54 Z" fill="${skin}"/>`;
+    earRight = `<path d="M${rx} 43 L${(Number(rx) + 5.5).toFixed(1)} 40 L${(Number(rx) + 1.5).toFixed(1)} 54 Z" fill="${skin}"/>`;
+  } else if (earType === 'earrings') {
+    earLeft = `<ellipse cx="${lx}" cy="49" rx="3.6" ry="6" fill="${skin}"/><circle cx="${(Number(lx) - 0.8).toFixed(1)}" cy="55.5" r="2.1" fill="none" stroke="#f4c542" stroke-width="1.3"/>`;
+    earRight = `<ellipse cx="${rx}" cy="49" rx="3.6" ry="6" fill="${skin}"/><circle cx="${(Number(rx) + 0.8).toFixed(1)}" cy="55.5" r="2.1" fill="none" stroke="#f4c542" stroke-width="1.3"/>`;
+  } else {
+    earLeft = `<ellipse cx="${lx}" cy="49" rx="3.6" ry="6" fill="${skin}"/>`;
+    earRight = `<ellipse cx="${rx}" cy="49" rx="3.6" ry="6" fill="${skin}"/>`;
+  }
+
+  let noseSvg = '';
+  if (noseType === 'button') {
+    noseSvg = `<ellipse cx="50" cy="52" rx="3.4" ry="2.4" fill="rgba(160,90,60,0.32)"/>`;
+  } else if (noseType === 'sharp') {
+    noseSvg = `<path d="M50 40 L53.5 54 L48 54.5 Z" fill="rgba(160,90,60,0.3)"/>`;
+  } else if (noseType === 'wide') {
+    noseSvg = `<path d="M50 44 L56 54.5 Q50 57.5 44 54.5 Z" fill="rgba(160,90,60,0.3)"/>`;
+  } else if (noseType === 'long') {
+    noseSvg = `<path d="M50 40 L54 57 Q50 59.5 46 57 Z" fill="rgba(160,90,60,0.3)"/>`;
+  } else {
+    noseSvg = `<path d="M50 43 L54 54 Q50 56 46 54 Z" fill="rgba(160,90,60,0.28)"/>`;
+  }
+
+  let mouthSvg = '';
+  if (mouthType === 'soft') {
+    mouthSvg = `<path d="M44.5 64.5 Q50 66.5 55.5 64.5" fill="none" stroke="${lipColor}" stroke-width="2.1" stroke-linecap="round"/>`;
+  } else if (mouthType === 'smirk') {
+    mouthSvg = `<path d="M43 65 Q51 67 57.5 61.5" fill="none" stroke="${lipColor}" stroke-width="2.3" stroke-linecap="round"/>`;
+  } else if (mouthType === 'full_lips') {
+    mouthSvg = `<path d="M42.5 64 Q46 61.2 50 62.6 Q54 61.2 57.5 64 Q54 68.5 50 68.5 Q46 68.5 42.5 64 Z" fill="${lipColor}"/><path d="M43.2 64 Q50 65.2 56.8 64" fill="none" stroke="rgba(255,255,255,0.28)" stroke-width="0.9"/>`;
+  } else if (mouthType === 'cat') {
+    mouthSvg = `<path d="M43 64 Q46.5 61 50 63 Q53.5 61 57 64 Q50 67.5 43 64 Z" fill="${lipColor}"/>`;
+  } else {
+    mouthSvg = `<path d="M43.5 64 Q50 69 56.5 64" fill="none" stroke="${lipColor}" stroke-width="2.3" stroke-linecap="round"/>`;
+  }
+
+  return `<svg viewBox="0 0 100 100" width="${size}" height="${size}" xmlns="http://www.w3.org/2000/svg" style="background:${bgColor};">
     ${hairBack}
     <path d="M16 98 Q24 76 50 76 Q76 76 84 98 Z" fill="${shirt}"/>
-    <ellipse cx="${(29 - earOffset).toFixed(1)}" cy="49" rx="3.6" ry="6" fill="${skin}"/>
-    <ellipse cx="${(71 + earOffset).toFixed(1)}" cy="49" rx="3.6" ry="6" fill="${skin}"/>
+    <g transform="translate(0, ${earY})">
+      <g transform="translate(${lx}, 49) scale(${earScale}) translate(${-lx}, -49)">${earLeft}</g>
+      <g transform="translate(${rx}, 49) scale(${earScale}) translate(${-rx}, -49)">${earRight}</g>
+    </g>
     <path d="${facePath}" fill="${skin}"/>
     ${hairFront}
     <g class="speaker-brows">
@@ -567,10 +688,10 @@ export function buildPlayerAvatarSVG(profile = {}, size = 48) {
       <circle cx="60.5" cy="43" r="2.1" fill="#1e1a18"/>
     </g>
     ${detailSvg}
-    ${glassesSvg}
+    <g transform="translate(0, ${glassesY})">${glassesSvg}</g>
     ${facialHairSvg}
-    <path d="M50 43 L54 54 Q50 56 46 54 Z" fill="rgba(160,90,60,0.28)"/>
-    <path d="M43.5 64 Q50 69 56.5 64" fill="none" stroke="#2a1915" stroke-width="2.3" stroke-linecap="round"/>
+    <g transform="translate(50, ${(50 + noseY).toFixed(1)}) scale(${noseScale}) translate(-50, -50)">${noseSvg}</g>
+    <g transform="translate(50, ${(64 + mouthY).toFixed(1)}) scale(${mouthScale}) translate(-50, -64)">${mouthSvg}</g>
   </svg>`;
 }
 
