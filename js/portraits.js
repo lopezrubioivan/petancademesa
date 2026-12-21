@@ -25,12 +25,14 @@ function mouthSVG(cx, cy, { rx = 5.4, ry = 3.0, fill = '#231815', halo = '', lip
 
   const uw = rx + 0.8;
   const uh = Number((uw * 0.62).toFixed(2));
+  const underArcPath = `M${cx - uw} ${cy + 0.4} A${uw} ${uh} 0 0 0 ${cx + uw} ${cy + 0.4} Z`;
+  const underClipId = `under-lip-${String(cx).replace('.', '_')}-${String(cy).replace('.', '_')}-${Math.round(uw * 10)}`;
   const underSkinArc = underBeardSkin
-    ? `<path class="mouth-under-skin" d="M${cx - uw} ${cy + 0.4} A${uw} ${uh} 0 0 0 ${cx + uw} ${cy + 0.4} Z" fill="${underBeardSkin}"/>`
+    ? `<defs><clipPath id="${underClipId}"><path class="mouth-under-skin" d="${underArcPath}"/></clipPath></defs><path class="mouth-under-skin" d="${underArcPath}" fill="${underBeardSkin}"/>`
     : '';
   const soulPatchSvg =
     underBeardSkin && soulPatchColor
-      ? `<polygon class="mouth-soul-patch" points="${cx - 3.4},${cy + 0.8} ${cx + 3.4},${cy + 0.8} ${cx},${(cy + 0.4 + uh).toFixed(2)}" fill="${soulPatchColor}" opacity="${soulPatchOpacity}"/>`
+      ? `<g clip-path="url(#${underClipId})"><polygon class="mouth-soul-patch" points="${cx - 3.8},${cy + 0.8} ${cx + 3.8},${cy + 0.8} ${cx},${(cy + 2.5 + uh * 1.4).toFixed(2)}" fill="${soulPatchColor}" opacity="${soulPatchOpacity}"/></g>`
       : '';
 
   return `<g class="speaker-mouth-wrap">
