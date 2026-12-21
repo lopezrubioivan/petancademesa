@@ -20,6 +20,7 @@ import {
   portraitSVG,
   buildPlayerAvatarSVG,
   PLAYER_AVATAR_CATALOG,
+  loadAllRivalOverrides,
   getRivalOverrides,
   setRivalOverrides,
   resetRivalOverrides,
@@ -8208,6 +8209,7 @@ const playerProfileModalBody = document.getElementById(
 const btnPlayerProfileSave = document.getElementById("btn-player-profile-save");
 const devEditorTargetSel = document.getElementById("dev-editor-target-sel");
 const btnDevRivalReset = document.getElementById("btn-dev-rival-reset");
+const btnDevExportRivals = document.getElementById("btn-dev-export-rivals");
 let editorTargetId = "player";
 let tourPlayerSetupHome = null;
 let tourPlayerSetupNext = null;
@@ -8268,6 +8270,20 @@ if (btnDevRivalReset) {
     if (editorTargetId === "player") return;
     resetRivalOverrides(editorTargetId);
     syncTourPlayerSetupUI();
+  });
+}
+if (btnDevExportRivals) {
+  btnDevExportRivals.addEventListener("click", async () => {
+    const json = JSON.stringify(loadAllRivalOverrides(), null, 2);
+    try {
+      await navigator.clipboard.writeText(json);
+      btnDevExportRivals.textContent = "✓ Copiado";
+      setTimeout(() => {
+        btnDevExportRivals.textContent = "📋 Copiar JSON";
+      }, 1800);
+    } catch {
+      window.prompt("Copia este JSON y pégamelo en el chat:", json);
+    }
   });
 }
 
@@ -10520,6 +10536,9 @@ function syncTourPlayerSetupUI() {
   }
   if (btnDevRivalReset) {
     btnDevRivalReset.style.display = isRivalMode ? "" : "none";
+  }
+  if (btnDevExportRivals) {
+    btnDevExportRivals.style.display = isRivalMode ? "" : "none";
   }
   if (tourPlayerPreview) {
     tourPlayerPreview.innerHTML = isRivalMode

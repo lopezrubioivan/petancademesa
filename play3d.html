@@ -932,6 +932,7 @@
       transform: translate(-50%, -50%);
       width: 34px;
       height: 34px;
+      padding: 0;
       border-radius: 50%;
       border: 2px solid rgba(255, 255, 255, 0.85);
       background: #1d232a;
@@ -2369,7 +2370,8 @@
         </select>
       </div>
       <div id="player-profile-modal-body" style="margin: 10px 0 14px;"></div>
-      <div class="story-actions" style="display:flex;gap:8px;justify-content:flex-end;">
+      <div class="story-actions" style="display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;">
+        <button type="button" class="hud-btn" id="btn-dev-export-rivals" style="display:none;">📋 Copiar JSON</button>
         <button type="button" class="hud-btn" id="btn-dev-rival-reset" style="display:none;">↺ Restaurar original</button>
         <button type="button" class="hud-btn" id="btn-player-profile-save" style="background: var(--boliche); font-weight: 700;">✓ Guardar</button>
       </div>
@@ -2477,6 +2479,6 @@
       }
     }
   </script>
-  <script type="module" src="js/play3d.js?v=230"></script>
+  <script type="module" src="js/play3d.js?v=231"></script>
 </body>
 </html>
