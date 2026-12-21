@@ -230,7 +230,7 @@ function isDevMode() {
   } catch {}
   return isLocalDevHost();
 }
-const ENABLE_LIVING_MAP_AVATARS = false;
+const ENABLE_LIVING_MAP_AVATARS = true;
 
 const DAILY_INCOME = 3.0;
 const NIGHT_CLOSE_MIN = 22 * 60 + 30;
