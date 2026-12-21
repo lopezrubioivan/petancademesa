@@ -6529,8 +6529,16 @@ function syncChairKnobUI() {
   chairPanTrack.setAttribute("aria-valuenow", String(Math.round(ratio * 100)));
 }
 
+const CAM_MODE_STORAGE_KEY = "petanca3d_cam_mode_v1";
+
 function setClassicCameraMode(enabled) {
   classicCameraMode = Boolean(enabled);
+  try {
+    localStorage.setItem(
+      CAM_MODE_STORAGE_KEY,
+      classicCameraMode ? "classic" : "3d",
+    );
+  } catch {}
   document.body.classList.toggle("classic-cam-mode", classicCameraMode);
   if (btnCamMode) {
     btnCamMode.textContent = classicCameraMode ? "🔝 Clásico" : "🎥 3D";
@@ -6548,6 +6556,12 @@ function setClassicCameraMode(enabled) {
     camTravelTarget = { ...saved3DCam };
   }
 }
+
+try {
+  if (localStorage.getItem(CAM_MODE_STORAGE_KEY) === "classic") {
+    setClassicCameraMode(true);
+  }
+} catch {}
 
 if (btnCamMode) {
   btnCamMode.addEventListener("click", () => {
