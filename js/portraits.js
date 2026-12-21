@@ -821,15 +821,36 @@ export function buildPlayerAvatarSVG(profile = {}, size = 48) {
     glassesSvg = `<path d="M27.5 39.5 Q37.5 37 48 40.5 L46 50.5 Q37 53 29.5 49.5 Z" fill="none" stroke="#111316" stroke-width="3" stroke-linejoin="round"/><path d="M52 40.5 Q62.5 37 72.5 39.5 L70.5 49.5 Q63 53 54 50.5 Z" fill="none" stroke="#111316" stroke-width="3" stroke-linejoin="round"/><line x1="47.5" y1="42" x2="52.5" y2="42" stroke="#111316" stroke-width="2.8"/>`;
   }
 
+  let bxL = 29.5;
+  let bxR = 70.5;
+  let by = 76.5;
+  let beardCurve = `Q32 76 50 78 Q68 76`;
+  if (faceShape === 'round') {
+    bxL = 26.5;
+    bxR = 73.5;
+    by = 77.5;
+    beardCurve = `Q29.5 76.5 50 78.5 Q70.5 76.5`;
+  } else if (faceShape === 'square') {
+    bxL = 27.8;
+    bxR = 72.2;
+    by = 76.5;
+    beardCurve = `L28.5 64 Q30 76 50 77.5 Q70 76 71.5 64`;
+  } else if (faceShape === 'chubby') {
+    bxL = 25.5;
+    bxR = 74.5;
+    by = 78.5;
+    beardCurve = `Q28.5 77.5 50 79.5 Q71.5 77.5`;
+  }
+
   let facialHairSvg = '';
   if (facialHair === 'beard') {
-    facialHairSvg = `<path d="M29.5 52 Q32 76 50 78 Q68 76 70.5 52 Q61 60 50 60 Q39 60 29.5 52 Z" fill="${facialHairColor}" opacity="0.88"/><ellipse cx="50" cy="65" rx="7.2" ry="4.5" fill="${skin}"/>`;
+    facialHairSvg = `<path d="M${bxL} 52 ${beardCurve} ${bxR} 52 Q61 60 50 60 Q39 60 ${bxL} 52 Z" fill="${facialHairColor}" opacity="0.88"/><ellipse cx="50" cy="65" rx="7.2" ry="4.5" fill="${skin}"/>`;
   } else if (facialHair === 'mustache') {
     facialHairSvg = `<path d="M38 58 Q44 54 50 57 Q56 54 62 58 Q56 61 50 59 Q44 61 38 58 Z" fill="${facialHairColor}"/>`;
   } else if (facialHair === 'nico_goatee') {
-    facialHairSvg = `<path d="M40 60 Q50 57.5 60 60 Q61.5 72 50 76.5 Q38.5 72 40 60 Z" fill="${facialHairColor}" opacity="0.86"/><ellipse cx="50" cy="66" rx="5.8" ry="3.8" fill="${skin}"/>`;
+    facialHairSvg = `<path d="M40 60 Q50 57.5 60 60 Q61.5 72 50 ${by} Q38.5 72 40 60 Z" fill="${facialHairColor}" opacity="0.86"/><ellipse cx="50" cy="66" rx="5.8" ry="3.8" fill="${skin}"/>`;
   } else if (facialHair === 'sercongo_beard') {
-    facialHairSvg = `<path d="M27.5 51 L27.5 59 C27.5 71 34 75.5 50 75.5 C66 75.5 72.5 71 72.5 59 L72.5 51 Q63 60 50 60 Q37 60 27.5 51 Z" fill="${facialHairColor}" opacity="0.88"/><path d="M37 58 Q50 56 63 58 Q65 71 60 80 Q55 84 50 84 Q45 84 40 80 Q35 71 37 58 Z" fill="${facialHairColor}"/><ellipse cx="50" cy="68.5" rx="7.6" ry="5" fill="${skin}"/>`;
+    facialHairSvg = `<path d="M${bxL} 51 L${bxL} 59 C${bxL} 71 ${bxL + 6} ${by} 50 ${by} C${bxR - 6} ${by} ${bxR} 71 ${bxR} 59 L${bxR} 51 Q63 60 50 60 Q37 60 ${bxL} 51 Z" fill="${facialHairColor}" opacity="0.88"/><path d="M37 58 Q50 56 63 58 Q65 71 60 80 Q55 84 50 84 Q45 84 40 80 Q35 71 37 58 Z" fill="${facialHairColor}"/><ellipse cx="50" cy="68.5" rx="7.6" ry="5" fill="${skin}"/>`;
   }
 
   const shirtSvg = renderShirtSVG(shirtStyle, shirt, skin);
