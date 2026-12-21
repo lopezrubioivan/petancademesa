@@ -1,5 +1,5 @@
 // Shared animated rival portraits (used by play3d.js and preview-personajes.html)
-function mouthSVG(cx, cy, { rx = 5.4, ry = 3.0, fill = '#231815', halo = '', lip = '', restLine = true } = {}) {
+function mouthSVG(cx, cy, { rx = 5.4, ry = 3.0, fill = '#231815', halo = '', lip = '', restLine = true, underBeardSkin = '', soulPatchColor = '' } = {}) {
   const w = rx * 1.15;
   const haloAttr = halo ? `stroke="${halo}" stroke-width="3.2" paint-order="stroke"` : '';
   const lipShapePath = lip
@@ -23,7 +23,15 @@ function mouthSVG(cx, cy, { rx = 5.4, ry = 3.0, fill = '#231815', halo = '', lip
   const smirkPath = `M${cx - w * 0.85} ${cy + 0.8} Q${cx + 0.8} ${cy + 1.8} ${cx + w} ${cy - 2.0}`;
   const tensePath = `M${cx - w} ${cy} Q${cx - w * 0.5} ${cy - 1.4} ${cx} ${cy} Q${cx + w * 0.5} ${cy + 1.4} ${cx + w} ${cy}`;
 
+  const underLipSvg = underBeardSkin
+    ? `<path d="M${cx - w * 1.15} ${cy + 0.5} A${w * 1.15} ${w * 0.95} 0 0 0 ${cx + w * 1.15} ${cy + 0.5} Z" fill="${underBeardSkin}"/>` +
+      (soulPatchColor
+        ? `<polygon points="${cx - 3.0},${cy + 0.8} ${cx + 3.0},${cy + 0.8} ${cx},${cy + 6.4}" fill="${soulPatchColor}"/>`
+        : '')
+    : '';
+
   return `<g class="speaker-mouth-wrap">
+    ${underLipSvg}
     <g class="mouth-shape mouth-talk">${talkContent}</g>
     ${restLine ? `<g class="mouth-shape mouth-rest">${haloStroke(restPath)}${lip ? lipShapePath : ''}<path d="${restPath}" fill="none" stroke="${fill}" stroke-width="${lip ? 1.7 : 2.1}" stroke-linecap="round"/></g>` : ''}
     <g class="mouth-shape mouth-smile">
@@ -96,7 +104,7 @@ export function renderShirtSVG(shirtStyle = 'tshirt', shirt = '#2f7d5b', skin = 
     return `<path d="M14 98 Q22 76 50 76 Q78 76 86 98 Z" fill="${shirt}"/><path d="M40 76 L50 93 L60 76 Z" fill="${skin}"/><path d="M36 76 L46 88 L41 75 Z" fill="rgba(255,255,255,0.28)"/><path d="M64 76 L54 88 L59 75 Z" fill="rgba(255,255,255,0.28)"/>`;
   }
   if (shirtStyle === 'striped') {
-    return `<path d="M14 98 Q22 76 50 76 Q78 76 86 98 Z" fill="${shirt}"/><path d="M21 84 H79 M17 90 H83 M15 96 H85" stroke="rgba(255,255,255,0.55)" stroke-width="2.4"/>`;
+    return `<path d="M14 98 Q22 76 50 76 Q78 76 86 98 Z" fill="${shirt}"/><path d="M23 84 H77 M19 90 H81 M17 96 H83" stroke="rgba(255,255,255,0.55)" stroke-width="2.4"/>`;
   }
   if (shirtStyle === 'hoodie') {
     return `<path d="M13 98 Q21 74 50 74 Q79 74 87 98 Z" fill="${shirt}"/><path d="M34 76 Q50 87 66 76 Q62 84 50 85 Q38 84 34 76 Z" fill="rgba(0,0,0,0.24)"/><line x1="45" y1="84" x2="44" y2="94" stroke="#f3efe6" stroke-width="1.5" stroke-linecap="round"/><line x1="55" y1="84" x2="56" y2="94" stroke="#f3efe6" stroke-width="1.5" stroke-linecap="round"/>`;
@@ -824,34 +832,34 @@ export function buildPlayerAvatarSVG(profile = {}, size = 48) {
   let bxL = 29.5;
   let bxR = 70.5;
   let by = 76.5;
-  let beardCurve = `Q32 76 50 78 Q68 76`;
+  let beardCurve = `Q32 76 50 78 Q68 76 ${bxR} 53`;
   if (faceShape === 'round') {
     bxL = 26.5;
     bxR = 73.5;
     by = 77.5;
-    beardCurve = `Q29.5 76.5 50 78.5 Q70.5 76.5`;
+    beardCurve = `Q29.5 76.5 50 78.5 Q70.5 76.5 ${bxR} 53`;
   } else if (faceShape === 'square') {
     bxL = 27.8;
     bxR = 72.2;
     by = 76.5;
-    beardCurve = `L28.5 64 Q30 76 50 77.5 Q70 76 71.5 64`;
+    beardCurve = `L28.5 64 Q30 76 50 77.5 Q70 76 71.5 64 L${bxR} 53`;
   } else if (faceShape === 'chubby') {
     bxL = 25.5;
     bxR = 74.5;
     by = 78.5;
-    beardCurve = `Q28.5 77.5 50 79.5 Q71.5 77.5`;
+    beardCurve = `Q28.5 77.5 50 79.5 Q71.5 77.5 ${bxR} 53`;
   }
 
   let facialHairSvg = '';
-  const beardTop = `C62 56.5 56 56.5 50 56.5 C44 56.5 38 56.5 ${bxL} 53`;
+  const beardTop = `Q50 56.5 ${bxL} 53`;
   if (facialHair === 'beard') {
-    facialHairSvg = `<path d="M${bxL} 53 ${beardCurve} ${bxR} 53 ${beardTop} Z" fill="${facialHairColor}" opacity="0.88"/><ellipse cx="50" cy="65" rx="7.2" ry="4.5" fill="${skin}"/>`;
+    facialHairSvg = `<path d="M${bxL} 53 ${beardCurve} ${beardTop} Z" fill="${facialHairColor}" opacity="0.88"/>`;
   } else if (facialHair === 'mustache') {
     facialHairSvg = `<path d="M38 58 Q44 54 50 57 Q56 54 62 58 Q56 61 50 59 Q44 61 38 58 Z" fill="${facialHairColor}"/>`;
   } else if (facialHair === 'nico_goatee') {
-    facialHairSvg = `<path d="M40 60 Q50 57.5 60 60 Q61.5 72 50 ${by} Q38.5 72 40 60 Z" fill="${facialHairColor}" opacity="0.86"/><ellipse cx="50" cy="66" rx="5.8" ry="3.8" fill="${skin}"/>`;
+    facialHairSvg = `<path d="M40 60 Q50 57.5 60 60 Q61.5 72 50 ${by} Q38.5 72 40 60 Z" fill="${facialHairColor}" opacity="0.86"/>`;
   } else if (facialHair === 'sercongo_beard') {
-    facialHairSvg = `<path d="M${bxL} 53 L${bxL} 59 C${bxL} 71 ${bxL + 6} ${by} 50 ${by} C${bxR - 6} ${by} ${bxR} 71 ${bxR} 59 L${bxR} 53 ${beardTop} Z" fill="${facialHairColor}" opacity="0.88"/><path d="M37 57.5 Q50 56 63 57.5 Q65 71 60 80 Q55 84 50 84 Q45 84 40 80 Q35 71 37 57.5 Z" fill="${facialHairColor}"/><ellipse cx="50" cy="68.5" rx="7.6" ry="5" fill="${skin}"/>`;
+    facialHairSvg = `<path d="M${bxL} 53 L${bxL} 59 C${bxL} 71 ${bxL + 6} ${by} 50 ${by} C${bxR - 6} ${by} ${bxR} 71 ${bxR} 59 L${bxR} 53 ${beardTop} Z" fill="${facialHairColor}" opacity="0.88"/><path d="M37 57.5 Q50 56 63 57.5 Q65 71 60 80 Q55 84 50 84 Q45 84 40 80 Q35 71 37 57.5 Z" fill="${facialHairColor}"/>`;
   }
 
   const shirtSvg = renderShirtSVG(shirtStyle, shirt, skin);
@@ -897,15 +905,19 @@ export function buildPlayerAvatarSVG(profile = {}, size = 48) {
     noseSvg = `<path d="M50 43 L54 54 Q50 56 46 54 Z" fill="rgba(160,90,60,0.28)"/>`;
   }
 
+  const hasFullBeard = ['beard', 'nico_goatee', 'sercongo_beard'].includes(facialHair);
+  const mouthOpts = hasFullBeard
+    ? { underBeardSkin: skin, soulPatchColor: facialHairColor }
+    : {};
   let mouthSvg = '';
   if (mouthType === 'dark_halo') {
-    mouthSvg = mouthSVG(50, 64, { rx: 5.4, ry: 3.1, fill: '#231815', halo: skin });
+    mouthSvg = mouthSVG(50, 64, { rx: 5.4, ry: 3.1, fill: '#231815', halo: skin, ...mouthOpts });
   } else if (mouthType === 'double_arch') {
-    mouthSvg = mouthSVG(50, 64, { rx: 4.1, ry: 1.8, fill: '#2b0f15', lip: lipColor });
+    mouthSvg = mouthSVG(50, 64, { rx: 4.1, ry: 1.8, fill: '#2b0f15', lip: lipColor, ...mouthOpts });
   } else if (mouthType === 'rosy') {
-    mouthSvg = mouthSVG(50, 64, { rx: 5.6, ry: 2.9, fill: lipColor === '#2a1915' ? '#c85b5a' : lipColor, restLine: false });
+    mouthSvg = mouthSVG(50, 64, { rx: 5.6, ry: 2.9, fill: lipColor === '#2a1915' ? '#c85b5a' : lipColor, restLine: false, ...mouthOpts });
   } else {
-    mouthSvg = mouthSVG(50, 64, { rx: 5.4, ry: 3.0, fill: '#231815' });
+    mouthSvg = mouthSVG(50, 64, { rx: 5.4, ry: 3.0, fill: '#231815', ...mouthOpts });
   }
 
   let hatSvg = '';
