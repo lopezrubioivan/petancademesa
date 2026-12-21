@@ -1602,24 +1602,7 @@ function buildCartaButtons(container, barId, rivalItem, onAfterSelect) {
         !isAdvTutorialFullyCompleted() &&
         !storyProgress.beatenBars.includes("noupinet")
       ) {
-        showRivalDialog({
-          badge: `🐙 ${barInfo.rival} · ${barInfo.name}`,
-          title: "¡Antes de echarnos la partida!",
-          html: "«¡Este juego mola una montoná! Antes de echarnos la partida, déjame que te explique cómo puedes <strong>rebotar en las bebidas</strong>, <strong>mover el boliche</strong> y <strong>hacer carambolas</strong>… ¡ya verás qué pasada!»",
-          emotion: "celebrar",
-          buttons: [
-            {
-              label: "🧠 Ir al Tutorial Avanzado",
-              primary: true,
-              onClick: () => {
-                cartaModal.classList.remove("open");
-                closeStoryMap();
-                startAdvancedTutorial(0, false);
-              },
-            },
-            { label: "Luego", primary: false },
-          ],
-        });
+        showNouPinetTutorialInvite(barInfo);
         return;
       }
       isStoryMode = true;
@@ -1828,6 +1811,12 @@ function selectMapBar(barId, openCard = true) {
     `
     : "";
 
+  const needsAdvTutorial =
+    unlocked &&
+    barId === "noupinet" &&
+    !isAdvTutorialFullyCompleted() &&
+    !storyProgress.beatenBars.includes("noupinet");
+
   sgBarDetailEl.innerHTML = `
     <div class="sg-bar-detail-head">
       <h3>${bar.icon} ${bar.name}</h3>
@@ -1842,17 +1831,37 @@ function selectMapBar(barId, openCard = true) {
     </div>
     ${rivalBoxHtml}
     ${
-      unlocked && rivalItem
-        ? `<div style="font-size:0.82rem; font-weight:700; color:#f6d57a; margin-top:2px;">${openNow ? "📋 La Carta (elige para empezar)" : `🌙 Cerrado ahora (abre a las ${opensAtStr})`}</div>
+      needsAdvTutorial
+        ? `<div style="padding:10px 12px; border-radius:10px; background:rgba(244,197,66,0.12); border:1px solid rgba(244,197,66,0.4); font-size:0.84rem; line-height:1.45;">
+             <strong>🐙 Sercongo:</strong> «¡Este juego mola una montoná! Antes de echarnos la partida en El Nou Pinet, completa el <strong>Tutorial Avanzado</strong>.»
+           </div>
+           <button type="button" class="hud-btn" id="btn-noupinet-start-tut" style="background:var(--boliche); font-weight:700;">🚀 Comenzar tutorial</button>`
+        : unlocked && rivalItem
+          ? `<div style="font-size:0.82rem; font-weight:700; color:#f6d57a; margin-top:2px;">${openNow ? "📋 La Carta (elige para empezar)" : `🌙 Cerrado ahora (abre a las ${opensAtStr})`}</div>
            <div class="carta-list" id="sg-bar-carta" style="margin:2px 0 0;"></div>`
-        : `<button type="button" class="hud-btn" disabled style="opacity: 0.55; cursor: not-allowed;">${
-            bar.comingSoon ? "🚧 Próximamente en San Gabriel" : unlockHint
-          }</button>`
+          : `<button type="button" class="hud-btn" disabled style="opacity: 0.55; cursor: not-allowed;">${
+              bar.comingSoon ? "🚧 Próximamente en San Gabriel" : unlockHint
+            }</button>`
     }
   `;
 
   const closeBtn = document.getElementById("btn-close-bar-detail");
   if (closeBtn) closeBtn.addEventListener("click", closeMapBarDetail);
+
+  if (needsAdvTutorial) {
+    const tutBtn = document.getElementById("btn-noupinet-start-tut");
+    if (tutBtn) {
+      tutBtn.addEventListener("click", () => {
+        cartaModal.classList.remove("open");
+        closeStoryMap();
+        startAdvancedTutorial(0, false);
+      });
+    }
+    if (openCard) {
+      showNouPinetTutorialInvite(bar);
+    }
+    return;
+  }
 
   if (unlocked && rivalItem) {
     const cartaContainer = document.getElementById("sg-bar-carta");
@@ -8013,6 +8022,28 @@ if (btnMapZoomOut)
   btnMapZoomOut.addEventListener("click", () => zoomSgMap(0.77));
 if (btnMapReset) btnMapReset.addEventListener("click", resetSgMapView);
 
+function showNouPinetTutorialInvite(barInfo = STORY_BARS.noupinet) {
+  showRivalDialog({
+    barId: "noupinet",
+    badge: `🐙 ${barInfo.rival} · ${barInfo.name}`,
+    title: "¡Antes de echarnos la partida!",
+    html: "«¡Este juego mola una montoná! Antes de poder jugar en El Nou Pinet, tienes que completar el <strong>Tutorial Avanzado</strong>: te enseñaré a <strong>rebotar en las bebidas</strong>, <strong>mover el boliche</strong> y <strong>hacer carambolas</strong>… ¡ya verás qué pasada!»",
+    emotion: "celebrar",
+    buttons: [
+      {
+        label: "🚀 Comenzar tutorial",
+        primary: true,
+        onClick: () => {
+          cartaModal.classList.remove("open");
+          closeStoryMap();
+          startAdvancedTutorial(0, false);
+        },
+      },
+      { label: "Luego", primary: false },
+    ],
+  });
+}
+
 function openCartaForBar(barId) {
   const barInfo = STORY_BARS[barId];
   if (!barInfo) return;
@@ -8021,25 +8052,7 @@ function openCartaForBar(barId) {
     !isAdvTutorialFullyCompleted() &&
     !storyProgress.beatenBars.includes("noupinet")
   ) {
-    showRivalDialog({
-      barId: "noupinet",
-      badge: `🐙 ${barInfo.rival} · ${barInfo.name}`,
-      title: "¡Antes de echarnos la partida!",
-      html: "«¡Este juego mola una montoná! Antes de poder jugar en El Nou Pinet, tienes que completar el <strong>Tutorial Avanzado</strong>: te enseñaré a <strong>rebotar en las bebidas</strong>, <strong>mover el boliche</strong> y <strong>hacer carambolas</strong>… ¡ya verás qué pasada!»",
-      emotion: "celebrar",
-      buttons: [
-        {
-          label: "🚀 Comenzar tutorial",
-          primary: true,
-          onClick: () => {
-            cartaModal.classList.remove("open");
-            closeStoryMap();
-            startAdvancedTutorial(0, false);
-          },
-        },
-        { label: "Luego", primary: false },
-      ],
-    });
+    showNouPinetTutorialInvite(barInfo);
     return;
   }
   const rivalItem = getDailyRivalOrder(barId);
