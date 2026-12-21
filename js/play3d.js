@@ -20,7 +20,10 @@ import {
   portraitSVG,
   buildPlayerAvatarSVG,
   PLAYER_AVATAR_CATALOG,
-} from "./portraits.js?v=229";
+  getRivalOverrides,
+  setRivalOverrides,
+  resetRivalOverrides,
+} from "./portraits.js?v=230";
 
 const container = document.getElementById("scene-container");
 const _elTurnDom = document.getElementById("hud-turn");
@@ -1514,7 +1517,15 @@ function refreshStoryUI() {
     btnWait.style.opacity = isNightClosed() ? "0.45" : "1";
   }
 
-  const btnDevTogglePlaces = document.getElementById("btn-dev-toggle-places");
+  const btnDevRivalsEditor = document.getElementById("btn-dev-rivals-editor");
+if (btnDevRivalsEditor) {
+  btnDevRivalsEditor.addEventListener("click", () => {
+    if (devMenuPopover) devMenuPopover.classList.remove("open");
+    activeAvatarCategory = "shirtStyle";
+    openPlayerProfileEditor("girasol");
+  });
+}
+const btnDevTogglePlaces = document.getElementById("btn-dev-toggle-places");
   if (btnDevTogglePlaces) {
     btnDevTogglePlaces.textContent = devShowAllPlaces
       ? "🗺️ Mostrar todos los lugares: SÍ"
@@ -8195,12 +8206,20 @@ const playerProfileModalBody = document.getElementById(
   "player-profile-modal-body",
 );
 const btnPlayerProfileSave = document.getElementById("btn-player-profile-save");
+const devEditorTargetSel = document.getElementById("dev-editor-target-sel");
+const btnDevRivalReset = document.getElementById("btn-dev-rival-reset");
+let editorTargetId = "player";
 let tourPlayerSetupHome = null;
 let tourPlayerSetupNext = null;
 
-function openPlayerProfileEditor() {
+function openPlayerProfileEditor(targetId = "player") {
   if (!playerProfileModal || !playerProfileModalBody || !tourPlayerSetup)
     return;
+  editorTargetId = isDevMode() ? targetId : "player";
+  if (devEditorTargetSel) {
+    devEditorTargetSel.style.display = isDevMode() ? "" : "none";
+    devEditorTargetSel.value = editorTargetId;
+  }
   if (!tourPlayerSetupHome) {
     tourPlayerSetupHome = tourPlayerSetup.parentElement;
     tourPlayerSetupNext = tourPlayerSetup.nextElementSibling;
@@ -8213,6 +8232,7 @@ function openPlayerProfileEditor() {
 
 function closePlayerProfileEditor() {
   if (!playerProfileModal) return;
+  editorTargetId = "player";
   playerProfileModal.classList.remove("open");
   if (tourPlayerSetup && tourPlayerSetupHome) {
     tourPlayerSetupHome.insertBefore(tourPlayerSetup, tourPlayerSetupNext);
@@ -8222,8 +8242,33 @@ function closePlayerProfileEditor() {
       WELCOME_TOUR_STEPS[welcomeTourIdx].showProfile;
     tourPlayerSetup.style.display = inProfileTourStep ? "flex" : "none";
   }
+  WALKER_STATE.forEach((w) => {
+    w._lastKnown = null;
+  });
+  renderWalkers();
   updatePlayerMapMarker();
+  updateRivalPortraits();
   refreshStoryUI();
+}
+
+if (devEditorTargetSel) {
+  devEditorTargetSel.addEventListener("change", () => {
+    editorTargetId = devEditorTargetSel.value || "player";
+    if (
+      editorTargetId !== "player" &&
+      !["shirtStyle", "bgColor"].includes(activeAvatarCategory)
+    ) {
+      activeAvatarCategory = "shirtStyle";
+    }
+    syncTourPlayerSetupUI();
+  });
+}
+if (btnDevRivalReset) {
+  btnDevRivalReset.addEventListener("click", () => {
+    if (editorTargetId === "player") return;
+    resetRivalOverrides(editorTargetId);
+    syncTourPlayerSetupUI();
+  });
 }
 
 if (sgPlayerMarker) {
@@ -8513,7 +8558,7 @@ function renderWalkers() {
         ? `${STORY_BARS[w.id] ? STORY_BARS[w.id].rival : w.id} (pulsar para hablar)`
         : "Vecino de San Gabriel (pulsar para acercarse)";
       w.el.innerHTML = known
-        ? `${getRivalPortraitSVG(30, w.id)}<span class="sg-walker-bubble" style="display:none;"></span>`
+        ? `${getRivalPortraitSVG(34, w.id)}<span class="sg-walker-bubble" style="display:none;"></span>`
         : `<span class="sg-walker-head" style="background:${colors.hair};"></span><span class="sg-walker-bubble" style="display:none;"></span>`;
     }
     w.el.style.left = `${w.x.toFixed(2)}%`;
@@ -8805,6 +8850,14 @@ if (btnDevAddCash) {
     storyProgress.wallet = Number((storyProgress.wallet + 10).toFixed(2));
     saveStoryProgress();
     refreshStoryUI();
+  });
+}
+const btnDevRivalsEditor = document.getElementById("btn-dev-rivals-editor");
+if (btnDevRivalsEditor) {
+  btnDevRivalsEditor.addEventListener("click", () => {
+    if (devMenuPopover) devMenuPopover.classList.remove("open");
+    activeAvatarCategory = "shirtStyle";
+    openPlayerProfileEditor("girasol");
   });
 }
 const btnDevTogglePlaces = document.getElementById("btn-dev-toggle-places");
@@ -10306,6 +10359,20 @@ function isAvatarOptionUnlocked(opt) {
   );
 }
 
+function getEditingAvatarProfile() {
+  if (editorTargetId === "player") return playerProfile;
+  return getRivalOverrides(editorTargetId);
+}
+
+function applyEditingAvatarPatch(patch) {
+  if (editorTargetId === "player") {
+    Object.assign(playerProfile, patch);
+    savePlayerProfile();
+  } else {
+    setRivalOverrides(editorTargetId, patch);
+  }
+}
+
 function renderAvatarSubcontrols(cat) {
   if (!avatarSubcontrols) return;
   const hasSub = Boolean(cat && (cat.colorKey || cat.scaleKey || cat.yKey));
@@ -10316,6 +10383,7 @@ function renderAvatarSubcontrols(cat) {
   }
   avatarSubcontrols.style.display = "flex";
   avatarSubcontrols.innerHTML = "";
+  const curProfile = getEditingAvatarProfile();
 
   if (cat.colorKey && PLAYER_AVATAR_CATALOG[cat.colorKey]) {
     const colorCat = PLAYER_AVATAR_CATALOG[cat.colorKey];
@@ -10327,18 +10395,19 @@ function renderAvatarSubcontrols(cat) {
     colorCat.items.forEach((cOpt) => {
       const sw = document.createElement("button");
       sw.type = "button";
-      sw.className = `avatar-swatch-btn${playerProfile[cat.colorKey] === cOpt.id ? " active" : ""}`;
+      sw.className = `avatar-swatch-btn${curProfile[cat.colorKey] === cOpt.id ? " active" : ""}`;
       sw.style.background = cOpt.id;
       sw.title = cOpt.label;
       sw.addEventListener("click", () => {
-        playerProfile[cat.colorKey] = cOpt.id;
-        savePlayerProfile();
+        applyEditingAvatarPatch({ [cat.colorKey]: cOpt.id });
         syncTourPlayerSetupUI();
       });
       row.appendChild(sw);
     });
     avatarSubcontrols.appendChild(row);
   }
+
+  if (editorTargetId !== "player") return;
 
   const addSlider = (labelText, key, min, max, step, defVal) => {
     const row = document.createElement("div");
@@ -10374,9 +10443,17 @@ function renderAvatarSubcontrols(cat) {
 
 function renderAvatarEditorGrid() {
   if (!avatarCatTabs || !avatarOptionGrid) return;
+  const isRivalMode = editorTargetId !== "player";
+  if (
+    isRivalMode &&
+    !["shirtStyle", "bgColor"].includes(activeAvatarCategory)
+  ) {
+    activeAvatarCategory = "shirtStyle";
+  }
   avatarCatTabs.innerHTML = "";
   Object.entries(PLAYER_AVATAR_CATALOG).forEach(([catKey, cat]) => {
     if (cat.hiddenTab) return;
+    if (isRivalMode && !["shirtStyle", "bgColor"].includes(catKey)) return;
     const tab = document.createElement("button");
     tab.type = "button";
     tab.className = `avatar-cat-tab${activeAvatarCategory === catKey ? " active" : ""}`;
@@ -10392,25 +10469,38 @@ function renderAvatarEditorGrid() {
   const cat =
     PLAYER_AVATAR_CATALOG[activeAvatarCategory] ||
     PLAYER_AVATAR_CATALOG.hairStyle;
+  const curProfile = getEditingAvatarProfile();
   cat.items.forEach((opt) => {
     const unlocked = isAvatarOptionUnlocked(opt);
-    const isActive = playerProfile[activeAvatarCategory] === opt.id;
+    const isActive = curProfile[activeAvatarCategory] === opt.id;
     const card = document.createElement("button");
     card.type = "button";
     card.className = `avatar-option-card${isActive ? " active" : ""}${unlocked ? "" : " locked"}`;
     card.title = unlocked
       ? opt.label
       : `${opt.label} · 🔒 ${opt.unlockLabel || "Desbloqueable"}`;
-    const previewProfile = { ...playerProfile, [activeAvatarCategory]: opt.id };
+    let previewHtml = "";
+    if (isRivalMode) {
+      if (activeAvatarCategory === "bgColor") {
+        previewHtml = `<div style="width:40px;height:40px;border-radius:50%;background:${opt.id};border:1px solid rgba(255,255,255,0.2);"></div>`;
+      } else {
+        previewHtml = `<svg viewBox="0 70 100 32" width="44" height="30" xmlns="http://www.w3.org/2000/svg">${buildPlayerAvatarSVG({ ...playerProfile, skin: "#e8bc96", shirtStyle: opt.id, shirt: curProfile.shirt || "#2f7d5b" }, 44).match(/<path d="M1[3-6][\s\S]*?(?=<g transform="translate\(0)/)?.[0] || ""}</svg>`;
+      }
+    } else {
+      const previewProfile = {
+        ...playerProfile,
+        [activeAvatarCategory]: opt.id,
+      };
+      previewHtml = buildPlayerAvatarSVG(previewProfile, 44);
+    }
     card.innerHTML = `
       ${unlocked ? "" : '<span class="avatar-option-lock">🔒</span>'}
-      ${buildPlayerAvatarSVG(previewProfile, 44)}
+      ${previewHtml}
       <span>${opt.label}</span>
     `;
     card.addEventListener("click", () => {
       if (!unlocked) return;
-      playerProfile[activeAvatarCategory] = opt.id;
-      savePlayerProfile();
+      applyEditingAvatarPatch({ [activeAvatarCategory]: opt.id });
       syncTourPlayerSetupUI();
     });
     avatarOptionGrid.appendChild(card);
@@ -10419,11 +10509,23 @@ function renderAvatarEditorGrid() {
 }
 
 function syncTourPlayerSetupUI() {
-  if (playerNameInput)
+  const isRivalMode = editorTargetId !== "player";
+  if (playerNameInput) {
+    playerNameInput.style.display = isRivalMode ? "none" : "";
     playerNameInput.value =
       playerProfile.name === "Jugador" ? "" : playerProfile.name;
-  if (tourPlayerPreview)
-    tourPlayerPreview.innerHTML = buildPlayerAvatarSVG(playerProfile, 84);
+  }
+  if (btnPlayerRandom) {
+    btnPlayerRandom.style.display = isRivalMode ? "none" : "";
+  }
+  if (btnDevRivalReset) {
+    btnDevRivalReset.style.display = isRivalMode ? "" : "none";
+  }
+  if (tourPlayerPreview) {
+    tourPlayerPreview.innerHTML = isRivalMode
+      ? getRivalPortraitSVG(84, editorTargetId)
+      : buildPlayerAvatarSVG(playerProfile, 84);
+  }
   renderAvatarEditorGrid();
   updatePlayerMapMarker();
 }

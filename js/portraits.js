@@ -49,14 +49,88 @@ function mouthSVG(cx, cy, { rx = 5.4, ry = 3.0, fill = '#231815', halo = '', lip
   </g>`;
 }
 
+const RIVAL_OVERRIDES_KEY = 'petanca3d_rival_overrides_v1';
+
+export function loadAllRivalOverrides() {
+  try {
+    const raw = JSON.parse(localStorage.getItem(RIVAL_OVERRIDES_KEY) || '{}');
+    return raw && typeof raw === 'object' ? raw : {};
+  } catch {
+    return {};
+  }
+}
+
+export function getRivalOverrides(barId) {
+  const all = loadAllRivalOverrides();
+  return all[barId] || {};
+}
+
+export function setRivalOverrides(barId, patch) {
+  if (!barId) return;
+  const all = loadAllRivalOverrides();
+  all[barId] = { ...(all[barId] || {}), ...patch };
+  try {
+    localStorage.setItem(RIVAL_OVERRIDES_KEY, JSON.stringify(all));
+  } catch {}
+}
+
+export function resetRivalOverrides(barId) {
+  if (!barId) return;
+  const all = loadAllRivalOverrides();
+  delete all[barId];
+  try {
+    localStorage.setItem(RIVAL_OVERRIDES_KEY, JSON.stringify(all));
+  } catch {}
+}
+
+export function renderShirtSVG(shirtStyle = 'tshirt', shirt = '#2f7d5b', skin = '#e8bc96') {
+  if (shirtStyle === 'polo') {
+    return `<path d="M14 98 Q22 76 50 76 Q78 76 86 98 Z" fill="${shirt}"/><path d="M37 76 L50 86 L63 76 L59 74 L50 81 L41 74 Z" fill="rgba(255,255,255,0.22)"/><line x1="50" y1="84" x2="50" y2="95" stroke="rgba(0,0,0,0.28)" stroke-width="1.6"/>`;
+  }
+  if (shirtStyle === 'shirt') {
+    return `<path d="M14 98 Q22 76 50 76 Q78 76 86 98 Z" fill="${shirt}"/><path d="M40 76 L50 93 L60 76 Z" fill="${skin}"/><path d="M36 76 L46 88 L41 75 Z" fill="rgba(255,255,255,0.28)"/><path d="M64 76 L54 88 L59 75 Z" fill="rgba(255,255,255,0.28)"/>`;
+  }
+  if (shirtStyle === 'striped') {
+    return `<path d="M14 98 Q22 76 50 76 Q78 76 86 98 Z" fill="${shirt}"/><path d="M21 84 H79 M17 90 H83 M15 96 H85" stroke="rgba(255,255,255,0.55)" stroke-width="2.4"/>`;
+  }
+  if (shirtStyle === 'hoodie') {
+    return `<path d="M13 98 Q21 74 50 74 Q79 74 87 98 Z" fill="${shirt}"/><path d="M34 76 Q50 87 66 76 Q62 84 50 85 Q38 84 34 76 Z" fill="rgba(0,0,0,0.24)"/><line x1="45" y1="84" x2="44" y2="94" stroke="#f3efe6" stroke-width="1.5" stroke-linecap="round"/><line x1="55" y1="84" x2="56" y2="94" stroke="#f3efe6" stroke-width="1.5" stroke-linecap="round"/>`;
+  }
+  if (shirtStyle === 'vneck') {
+    return `<path d="M14 98 Q22 76 50 76 Q78 76 86 98 Z" fill="${shirt}"/><path d="M40 76 L50 89 L60 76 Z" fill="${skin}"/>`;
+  }
+  return `<path d="M14 98 Q22 76 50 76 Q78 76 86 98 Z" fill="${shirt}"/>`;
+}
+
+function finalizeRivalPortraitSVG(svg, barId, skin = '#e8bc96') {
+  const ov = getRivalOverrides(barId);
+  let out = svg;
+  if (ov.bgColor) {
+    out = out.replace('<svg ', `<svg style="background:${ov.bgColor};" `);
+  }
+  if (ov.shirt || ov.shirtStyle) {
+    const customShirt = renderShirtSVG(
+      ov.shirtStyle || 'tshirt',
+      ov.shirt || '#2f7d5b',
+      skin,
+    );
+    out = out.replace(
+      /<!-- RIVAL_SHIRT_START -->[\s\S]*?<!-- RIVAL_SHIRT_END -->/,
+      customShirt,
+    );
+  }
+  return out;
+}
+
 export function portraitSVG(size = 92, barId = 'girasol') {
   if (barId === 'cafealba') {
     // Maribel "La Tejedora": wavy golden-blonde bob with silver roots, red cat-eye sunglasses, charcoal V-neck with crochet brooches
-    return `<svg viewBox="0 0 100 100" width="${size}" height="${size}" xmlns="http://www.w3.org/2000/svg">
+    return finalizeRivalPortraitSVG(`<svg viewBox="0 0 100 100" width="${size}" height="${size}" xmlns="http://www.w3.org/2000/svg">
       <!-- Wavy bob hair back volume -->
       <path d="M22 36 C16 26 24 12 50 11 C76 12 85 26 80 41 C85 50 84 61 76 66 C72 69 67 68 65 64 L35 64 C32 69 25 69 21 64 C16 58 17 46 22 36 Z" fill="#c28e48"/>
       <!-- Neck & charcoal V-neck shirt -->
       <path d="M40 67 L60 67 L63 86 L37 86 Z" fill="#e6b695"/>
+      <!-- RIVAL_SHIRT_START -->
       <path d="M8 98 Q18 75 39 74 L50 89 L61 74 Q82 75 92 98 Z" fill="#35383d"/>
       <path d="M39 74 L50 89 L61 74 L57 74 L50 84 L43 74 Z" fill="#282b30"/>
       <!-- Crochet brooches on shirt -->
@@ -69,6 +143,7 @@ export function portraitSVG(size = 92, barId = 'girasol') {
         <circle cx="29" cy="91" r="1.8" fill="#f3e6d8"/>
         <circle cx="31.8" cy="87.5" r="2.1" fill="#d84b4b"/>
       </g>
+      <!-- RIVAL_SHIRT_END -->
       <!-- Ears -->
       <ellipse cx="25" cy="50" rx="3.4" ry="5.2" fill="#e6b695"/>
       <ellipse cx="75" cy="50" rx="3.4" ry="5.2" fill="#e6b695"/>
@@ -107,15 +182,16 @@ export function portraitSVG(size = 92, barId = 'girasol') {
       <!-- Soft nose & warm coral-pink smile -->
       <path d="M50 44 L53.5 53 Q50 55.2 46.5 53 Z" fill="#dc9e7f"/>
       ${mouthSVG(50, 62.5, { rx: 5.8, ry: 2.9, fill: '#c85b5a' })}
-    </svg>`;
+    </svg>`, barId, '#f0c4a6');
   }
   if (barId === 'playasangabriel') {
     // Kai "El Olas": relaxed surfer, sun-bleached blonde hair, tanned skin, shell necklace, beach shirt
-    return `<svg viewBox="0 0 100 100" width="${size}" height="${size}" xmlns="http://www.w3.org/2000/svg">
+    return finalizeRivalPortraitSVG(`<svg viewBox="0 0 100 100" width="${size}" height="${size}" xmlns="http://www.w3.org/2000/svg">
       <!-- Long sun-bleached surfer hair back -->
       <path d="M22 36 C20 16 32 9 50 9 C68 9 80 16 78 36 L80 68 C75 72 70 72 67 66 L33 66 C30 72 25 72 20 68 Z" fill="#b98a44"/>
       <!-- Neck & open beach shirt -->
       <path d="M43 68 L57 68 L59 84 L41 84 Z" fill="#d99f72"/>
+      <!-- RIVAL_SHIRT_START -->
       <path d="M12 98 Q20 77 42 76 L50 90 L58 76 Q80 77 88 98 Z" fill="#208b8f"/>
       <path d="M41 76 L50 92 L59 76 Z" fill="#d99f72"/>
       <!-- Shell necklace -->
@@ -123,6 +199,7 @@ export function portraitSVG(size = 92, barId = 'girasol') {
       <circle cx="50" cy="80.5" r="2.0" fill="#f7f1e3"/>
       <circle cx="45.5" cy="79.2" r="1.4" fill="#f7f1e3"/>
       <circle cx="54.5" cy="79.2" r="1.4" fill="#f7f1e3"/>
+      <!-- RIVAL_SHIRT_END -->
       <!-- Ears -->
       <ellipse cx="28.5" cy="48.5" rx="3.4" ry="5.8" fill="#d99f72"/>
       <ellipse cx="71.5" cy="48.5" rx="3.4" ry="5.8" fill="#d99f72"/>
@@ -146,12 +223,12 @@ export function portraitSVG(size = 92, barId = 'girasol') {
       <!-- Nose -->
       <path d="M50 42.5 L54 54 Q50 56 46 54 Z" fill="#ce8d5d"/>
       ${mouthSVG(50, 62.5, { rx: 5.2, ry: 2.8, fill: '#281813' })}
-    </svg>`;
+    </svg>`, barId, '#e1aa7d');
   }
   if (barId === 'noupinet') {
     // Sercongo: slightly more oval wider face, side-parted curly hair, bigger Wayfarer glasses, higher eyes, longer nose, full mustache+goatee ring
-    return `<svg viewBox="0 0 100 100" width="${size}" height="${size}" xmlns="http://www.w3.org/2000/svg">
-      <path d="M10 98 Q18 76 50 76 Q82 76 90 98 Z" fill="#1e2226"/>
+    return finalizeRivalPortraitSVG(`<svg viewBox="0 0 100 100" width="${size}" height="${size}" xmlns="http://www.w3.org/2000/svg">
+      <!-- RIVAL_SHIRT_START --><path d="M10 98 Q18 76 50 76 Q82 76 90 98 Z" fill="#1e2226"/><!-- RIVAL_SHIRT_END -->
       <ellipse cx="25" cy="49" rx="4" ry="6.4" fill="#dba27b"/>
       <ellipse cx="75" cy="49" rx="4" ry="6.4" fill="#dba27b"/>
       <!-- Hair back cap so no background gap appears between hair and forehead -->
@@ -186,15 +263,16 @@ export function portraitSVG(size = 92, barId = 'girasol') {
       <path d="M50 43.5 L55.5 56 Q50 58.5 44.5 56 Z" fill="#d48d6d" stroke-linejoin="round"/>
       <!-- Animated mouth inside goatee circle -->
       ${mouthSVG(50, 68.5, { rx: 5.4, ry: 2.9, fill: '#221714', halo: '#e5b38d' })}
-    </svg>`;
+    </svg>`, barId, '#e5b38d');
   }
   if (barId === 'bendito') {
     // Valeria "La Marquesa": sleek dark-chestnut asymmetrical bob, pearl-and-gold earrings, tailored blazer over burgundy silk V-neck, winged eyeliner, crimson lips
-    return `<svg viewBox="0 0 100 100" width="${size}" height="${size}" xmlns="http://www.w3.org/2000/svg">
+    return finalizeRivalPortraitSVG(`<svg viewBox="0 0 100 100" width="${size}" height="${size}" xmlns="http://www.w3.org/2000/svg">
       <!-- Sleek bob hair back volume -->
       <path d="M23 36 C21 16 33 8 50 8 C68 8 79 17 78 39 C78 57 75 71 68 77 L31 77 C25 71 23 55 23 36 Z" fill="#231613"/>
       <!-- Graceful neck & silk blouse + tailored blazer lapels -->
       <path d="M43.5 69 L56.5 69 L58 84 L42 84 Z" fill="#e5b694"/>
+      <!-- RIVAL_SHIRT_START -->
       <path d="M14 98 Q22 78 43 77 L50 91 L57 77 Q78 78 86 98 Z" fill="#18151a"/>
       <path d="M42.5 77 L50 92 L57.5 77 Q50 80 42.5 77 Z" fill="#6e1b2e"/>
       <path d="M36 78 L47 94 L42.5 77 Z" fill="#28232b"/>
@@ -202,6 +280,7 @@ export function portraitSVG(size = 92, barId = 'girasol') {
       <!-- Delicate gold pendant necklace -->
       <path d="M43.5 77.5 Q50 84.5 56.5 77.5" fill="none" stroke="#e5c16c" stroke-width="1.1"/>
       <circle cx="50" cy="83.2" r="1.5" fill="#f3d689"/>
+      <!-- RIVAL_SHIRT_END -->
       <!-- Ears & pearl-gold drop earrings -->
       <ellipse cx="29" cy="48.5" rx="3.2" ry="5.4" fill="#e2ae8a"/>
       <ellipse cx="71" cy="48.5" rx="3.2" ry="5.4" fill="#e2ae8a"/>
@@ -239,12 +318,12 @@ export function portraitSVG(size = 92, barId = 'girasol') {
       <!-- Beauty mark & crimson-berry lipstick framing animated mouth -->
       <circle cx="60.5" cy="58.5" r="0.85" fill="#3a231d"/>
       ${mouthSVG(50, 63.0, { rx: 3.9, ry: 1.6, fill: '#2b0f15', lip: '#982235' })}
-    </svg>`;
+    </svg>`, barId, '#ecc09d');
   }
   if (barId === 'raco') {
     // Curtis "El Cultureta": bald shaved head, big dark Ray-Ban Wayfarer glasses, long thick scruffy salt-and-pepper beard
-    return `<svg viewBox="0 0 100 100" width="${size}" height="${size}" xmlns="http://www.w3.org/2000/svg">
-      <path d="M16 98 Q24 78 50 78 Q76 78 84 98 Z" fill="#23272c"/>
+    return finalizeRivalPortraitSVG(`<svg viewBox="0 0 100 100" width="${size}" height="${size}" xmlns="http://www.w3.org/2000/svg">
+      <!-- RIVAL_SHIRT_START --><path d="M16 98 Q24 78 50 78 Q76 78 84 98 Z" fill="#23272c"/><!-- RIVAL_SHIRT_END -->
       <ellipse cx="28.5" cy="46" rx="3.8" ry="6.4" fill="#dba47e"/>
       <ellipse cx="71.5" cy="46" rx="3.8" ry="6.4" fill="#dba47e"/>
       <ellipse cx="28.8" cy="46.5" rx="1.8" ry="3.2" fill="#c78c68"/>
@@ -279,11 +358,11 @@ export function portraitSVG(size = 92, barId = 'girasol') {
       <path d="M36 55 Q43 52 50 55 Q57 52 64 55 Q57 59 50 57 Q43 59 36 55 Z" fill="#5e5a56" opacity="0.65"/>
       <!-- Animated mouth -->
       ${mouthSVG(50, 61, { rx: 5.5, ry: 3.3, fill: '#211715' })}
-    </svg>`;
+    </svg>`, barId, '#e6b690');
   }
   // Default: Nico "Chicocalla"
-  return `<svg viewBox="0 0 100 100" width="${size}" height="${size}" xmlns="http://www.w3.org/2000/svg">
-    <path d="M18 98 Q24 76 50 76 Q76 76 82 98 Z" fill="#2d3237"/>
+  return finalizeRivalPortraitSVG(`<svg viewBox="0 0 100 100" width="${size}" height="${size}" xmlns="http://www.w3.org/2000/svg">
+    <!-- RIVAL_SHIRT_START --><path d="M18 98 Q24 76 50 76 Q76 76 82 98 Z" fill="#2d3237"/><!-- RIVAL_SHIRT_END -->
     <ellipse cx="29" cy="50" rx="3.8" ry="6.6" fill="#dba47e"/>
     <ellipse cx="71" cy="50" rx="3.8" ry="6.6" fill="#dba47e"/>
     <ellipse cx="29.3" cy="50.5" rx="1.8" ry="3.4" fill="#c78c68"/>
@@ -313,7 +392,7 @@ export function portraitSVG(size = 92, barId = 'girasol') {
     <path d="M43 74.5 Q50 79.5 57 74.5" fill="none" stroke="#c3beb9" stroke-width="1.4" stroke-linecap="round" opacity="0.75"/>
     <path d="M50 42 L56.5 55 Q50 57.5 43.5 55 Z" fill="#d68b6c" stroke="#c3795b" stroke-width="0.6" stroke-linejoin="round"/>
     ${mouthSVG(50, 65, { rx: 5.4, ry: 3.1, fill: '#231815', halo: '#e8bc96' })}
-  </svg>`;
+  </svg>`, barId, '#e8bc96');
 }
 
 export const PLAYER_AVATAR_CATALOG = {
@@ -669,18 +748,7 @@ export function buildPlayerAvatarSVG(profile = {}, size = 48) {
     facialHairSvg = `<path d="M27.5 51 L27.5 59 C27.5 71 34 75.5 50 75.5 C66 75.5 72.5 71 72.5 59 L72.5 51 Q63 60 50 60 Q37 60 27.5 51 Z" fill="${facialHairColor}" opacity="0.88"/><path d="M37 58 Q50 56 63 58 Q65 71 60 80 Q55 84 50 84 Q45 84 40 80 Q35 71 37 58 Z" fill="${facialHairColor}"/><ellipse cx="50" cy="68.5" rx="7.6" ry="5" fill="${skin}"/>`;
   }
 
-  let shirtSvg = `<path d="M16 98 Q24 76 50 76 Q76 76 84 98 Z" fill="${shirt}"/>`;
-  if (shirtStyle === 'polo') {
-    shirtSvg = `<path d="M16 98 Q24 76 50 76 Q76 76 84 98 Z" fill="${shirt}"/><path d="M37 76 L50 86 L63 76 L59 74 L50 81 L41 74 Z" fill="rgba(255,255,255,0.22)"/><line x1="50" y1="84" x2="50" y2="95" stroke="rgba(0,0,0,0.28)" stroke-width="1.6"/>`;
-  } else if (shirtStyle === 'shirt') {
-    shirtSvg = `<path d="M16 98 Q24 76 50 76 Q76 76 84 98 Z" fill="${shirt}"/><path d="M40 76 L50 93 L60 76 Z" fill="${skin}"/><path d="M36 76 L46 88 L41 75 Z" fill="rgba(255,255,255,0.28)"/><path d="M64 76 L54 88 L59 75 Z" fill="rgba(255,255,255,0.28)"/>`;
-  } else if (shirtStyle === 'striped') {
-    shirtSvg = `<path d="M16 98 Q24 76 50 76 Q76 76 84 98 Z" fill="${shirt}"/><path d="M23 84 H77 M19 90 H81 M17 96 H83" stroke="rgba(255,255,255,0.55)" stroke-width="2.4"/>`;
-  } else if (shirtStyle === 'hoodie') {
-    shirtSvg = `<path d="M15 98 Q22 74 50 74 Q78 74 85 98 Z" fill="${shirt}"/><path d="M34 76 Q50 87 66 76 Q62 84 50 85 Q38 84 34 76 Z" fill="rgba(0,0,0,0.24)"/><line x1="45" y1="84" x2="44" y2="94" stroke="#f3efe6" stroke-width="1.5" stroke-linecap="round"/><line x1="55" y1="84" x2="56" y2="94" stroke="#f3efe6" stroke-width="1.5" stroke-linecap="round"/>`;
-  } else if (shirtStyle === 'vneck') {
-    shirtSvg = `<path d="M16 98 Q24 76 50 76 Q76 76 84 98 Z" fill="${shirt}"/><path d="M40 76 L50 89 L60 76 Z" fill="${skin}"/>`;
-  }
+  const shirtSvg = renderShirtSVG(shirtStyle, shirt, skin);
 
   let detailSvg = '';
   if (detail === 'freckles') {

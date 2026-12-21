@@ -930,8 +930,8 @@
     .sg-walker {
       position: absolute;
       transform: translate(-50%, -50%);
-      width: 30px;
-      height: 30px;
+      width: 34px;
+      height: 34px;
       border-radius: 50%;
       border: 2px solid rgba(255, 255, 255, 0.85);
       background: #1d232a;
@@ -2208,6 +2208,7 @@
               <div class="dev-menu-sep"></div>
               <div class="dev-menu-section">Utilidades rápidas</div>
               <button type="button" class="dev-menu-action" id="btn-dev-add-cash">💶 +10,00 € de saldo</button>
+              <button type="button" class="dev-menu-action" id="btn-dev-rivals-editor">🎨 Editor de personajes (Dev)</button>
               <button type="button" class="dev-menu-action" id="btn-dev-toggle-places">🗺️ Mostrar todos los lugares: NO</button>
               <button type="button" class="dev-menu-action" id="btn-dev-unlock-all">🔓 Desbloquear todos los bares</button>
               <button type="button" class="dev-menu-action" id="btn-dev-reset-save">🔄 Reiniciar progreso y tour</button>
@@ -2355,11 +2356,21 @@
 
   <div class="modal-backdrop" id="player-profile-modal" role="dialog" aria-modal="true" aria-labelledby="player-profile-modal-title" style="z-index: 62;">
     <div class="modal-box story-modal-box" style="max-width: 480px;">
-      <div class="story-header">
-        <h2 id="player-profile-modal-title" style="margin: 0; font-size: 1.08rem;">🧑‍🎨 Editar tu personaje</h2>
+      <div class="story-header" style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+        <h2 id="player-profile-modal-title" style="margin: 0; font-size: 1.08rem;">🧑‍🎨 Editar personaje</h2>
+        <select id="dev-editor-target-sel" style="display:none;background:#14191e;color:#f0ede6;border:1px solid rgba(255,255,255,0.22);border-radius:7px;padding:4px 8px;font-size:0.78rem;">
+          <option value="player">🧑 Tu avatar</option>
+          <option value="girasol">🌻 Nico (El Girasol)</option>
+          <option value="raco">🍺 Curtis (El Racó)</option>
+          <option value="bendito">🍷 Valeria (El Bendito)</option>
+          <option value="noupinet">🐙 Sercongo (El Nou Pinet)</option>
+          <option value="cafealba">☕ Maribel (Café del Alba)</option>
+          <option value="playasangabriel">🏖️ Kai (Playa San Gabriel)</option>
+        </select>
       </div>
       <div id="player-profile-modal-body" style="margin: 10px 0 14px;"></div>
-      <div class="story-actions">
+      <div class="story-actions" style="display:flex;gap:8px;justify-content:flex-end;">
+        <button type="button" class="hud-btn" id="btn-dev-rival-reset" style="display:none;">↺ Restaurar original</button>
         <button type="button" class="hud-btn" id="btn-player-profile-save" style="background: var(--boliche); font-weight: 700;">✓ Guardar</button>
       </div>
     </div>
@@ -2466,6 +2477,6 @@
       }
     }
   </script>
-  <script type="module" src="js/play3d.js?v=229"></script>
+  <script type="module" src="js/play3d.js?v=230"></script>
 </body>
 </html>
