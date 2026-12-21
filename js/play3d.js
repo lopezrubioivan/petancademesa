@@ -7963,14 +7963,8 @@ function updatePlayerMapMarker() {
 
 function checkWalkDiscovery(px, py) {
   let newlyFound = false;
-  Object.entries(STORY_BARS).forEach(([id, bar]) => {
-    if (typeof bar.mapX !== "number") return;
-    if (Math.hypot(px - bar.mapX, py - bar.mapY) <= 13) {
-      if (discoverPlace(id)) newlyFound = true;
-    }
-  });
   Object.entries(LANDMARK_COORDS).forEach(([id, lm]) => {
-    if (Math.hypot(px - lm.x, py - lm.y) <= 14) {
+    if (Math.hypot(px - lm.x, py - lm.y) <= 7.5) {
       if (discoverPlace(id)) newlyFound = true;
     }
   });
@@ -8553,6 +8547,7 @@ if (btnDevResetSave) {
       localStorage.removeItem("petanca3d_intro_seen_v1");
       localStorage.removeItem(PLAYER_PROFILE_KEY);
       localStorage.removeItem(ADV_COMPLETED_STORAGE_KEY);
+      localStorage.removeItem(MET_WALKERS_KEY);
     } catch {}
     window.location.reload();
   });
