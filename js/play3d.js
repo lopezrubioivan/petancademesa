@@ -1,75 +1,89 @@
-import * as THREE from 'three';
-import { Reflector } from 'three/addons/objects/Reflector.js';
-import { OBSTACLE_R, TALL_NOSAUCER_R, ESPRESSO_R, CAN_R, QUINTO_R, TERCIO_R, VERMUT_R, TORTILLA_R, createDrinkObstacleGroup } from './drinks3d.js';
-import { ADV_DRINK_CATALOG, cloneDefaultAdvSteps, normalizeAdvStep } from './adv-tutorial-data.js';
-import { portraitSVG, buildPlayerAvatarSVG } from './portraits.js';
+import * as THREE from "three";
+import { Reflector } from "three/addons/objects/Reflector.js";
+import {
+  OBSTACLE_R,
+  TALL_NOSAUCER_R,
+  ESPRESSO_R,
+  CAN_R,
+  QUINTO_R,
+  TERCIO_R,
+  VERMUT_R,
+  TORTILLA_R,
+  createDrinkObstacleGroup,
+} from "./drinks3d.js";
+import {
+  ADV_DRINK_CATALOG,
+  cloneDefaultAdvSteps,
+  normalizeAdvStep,
+} from "./adv-tutorial-data.js";
+import { portraitSVG, buildPlayerAvatarSVG } from "./portraits.js";
 
-const container = document.getElementById('scene-container');
-const _elTurnDom = document.getElementById('hud-turn');
-const elTurn = _elTurnDom || { textContent: '' };
-const boxScorePlayer = document.getElementById('box-score-player');
-const boxScoreAI = document.getElementById('box-score-ai');
-const devHudControls = document.getElementById('dev-hud-controls');
-const btnExitMatch = document.getElementById('btn-exit-match');
-const confirmExitModal = document.getElementById('confirm-exit-modal');
-const btnExitCancel = document.getElementById('btn-exit-cancel');
-const btnExitConfirm = document.getElementById('btn-exit-confirm');
-const elScorePlayer = document.getElementById('score-player');
-const elScoreAI = document.getElementById('score-ai');
-const elLabelAI = document.getElementById('label-ai');
-const elPipsPlayer = document.getElementById('pips-player');
-const elPipsAI = document.getElementById('pips-ai');
+const container = document.getElementById("scene-container");
+const _elTurnDom = document.getElementById("hud-turn");
+const elTurn = _elTurnDom || { textContent: "" };
+const boxScorePlayer = document.getElementById("box-score-player");
+const boxScoreAI = document.getElementById("box-score-ai");
+const devHudControls = document.getElementById("dev-hud-controls");
+const btnExitMatch = document.getElementById("btn-exit-match");
+const confirmExitModal = document.getElementById("confirm-exit-modal");
+const btnExitCancel = document.getElementById("btn-exit-cancel");
+const btnExitConfirm = document.getElementById("btn-exit-confirm");
+const elScorePlayer = document.getElementById("score-player");
+const elScoreAI = document.getElementById("score-ai");
+const elLabelAI = document.getElementById("label-ai");
+const elPipsPlayer = document.getElementById("pips-player");
+const elPipsAI = document.getElementById("pips-ai");
 const elMsg = {
   get textContent() {
-    return rivalToastMsg ? rivalToastMsg.textContent : '';
+    return rivalToastMsg ? rivalToastMsg.textContent : "";
   },
   set textContent(val) {
     setRivalMessage(val);
   },
 };
-const btnRestartMatch = document.getElementById('btn-restart-match');
-const selectWinScore = document.getElementById('select-win-score');
-const rivalChoiceRow = document.getElementById('rival-choice-row');
-const btnBarMenu = document.getElementById('btn-bar-menu');
-const barDropdown = document.getElementById('bar-dropdown');
-const confirmBarModal = document.getElementById('confirm-bar-modal');
-const btnBarCancel = document.getElementById('btn-bar-cancel');
-const btnBarConfirm = document.getElementById('btn-bar-confirm');
-const btnStoryMode = document.getElementById('btn-story-mode');
-const hudWallet = document.getElementById('hud-wallet');
-const storyMapModal = document.getElementById('story-map-modal');
-const btnStoryClose = document.getElementById('btn-story-close');
-const btnMapTutorial = document.getElementById('btn-map-tutorial');
-const btnMapIntro = document.getElementById('btn-map-intro');
-const btnStoryStats = document.getElementById('btn-story-stats');
+const btnRestartMatch = document.getElementById("btn-restart-match");
+const selectWinScore = document.getElementById("select-win-score");
+const rivalChoiceRow = document.getElementById("rival-choice-row");
+const btnBarMenu = document.getElementById("btn-bar-menu");
+const barDropdown = document.getElementById("bar-dropdown");
+const confirmBarModal = document.getElementById("confirm-bar-modal");
+const btnBarCancel = document.getElementById("btn-bar-cancel");
+const btnBarConfirm = document.getElementById("btn-bar-confirm");
+const btnStoryMode = document.getElementById("btn-story-mode");
+const hudWallet = document.getElementById("hud-wallet");
+const storyMapModal = document.getElementById("story-map-modal");
+const btnStoryClose = document.getElementById("btn-story-close");
+const btnMapTutorial = document.getElementById("btn-map-tutorial");
+const btnMapIntro = document.getElementById("btn-map-intro");
+const btnStoryStats = document.getElementById("btn-story-stats");
 let hasEnteredGame = false;
-const storyStatsEl = document.getElementById('story-stats');
-const sgBarDetailEl = document.getElementById('sg-bar-detail');
-const cartaModal = document.getElementById('carta-modal');
-const cartaTitle = document.getElementById('carta-title');
-const cartaRivalInfo = document.getElementById('carta-rival-info');
-const cartaItemsEl = document.getElementById('carta-items');
-const btnCartaBack = document.getElementById('btn-carta-back');
-const storyResultModal = document.getElementById('story-result-modal');
-const storyResultTitle = document.getElementById('story-result-title');
-const storyResultText = document.getElementById('story-result-text');
-const btnResultMap = document.getElementById('btn-result-map');
-const btnResultRematch = document.getElementById('btn-result-rematch');
-const introModal = document.getElementById('intro-modal');
-const btnOpenIntro = document.getElementById('btn-open-intro');
-const btnIntroTutorial = document.getElementById('btn-intro-tutorial');
-const btnIntroAdvanced = document.getElementById('btn-intro-advanced');
-const btnIntroStory = document.getElementById('btn-intro-story');
-const introProgressBox = document.getElementById('intro-progress-box');
-const tutorialCard = document.getElementById('tutorial-card');
-const tutorialTopWrap = document.getElementById('tutorial-top-wrap');
-const tutorialBackdrop = document.getElementById('tutorial-backdrop');
-const tutorialAckRow = document.getElementById('tutorial-ack-row');
-const btnTutorialSolve = document.getElementById('btn-tutorial-solve');
-const btnTutorialSolveTop = document.getElementById('btn-tutorial-solve-top');
-const btnTutorialInfoTop = document.getElementById('btn-tutorial-info-top');
-const btnTutorialRepeatAdv = document.getElementById('btn-tutorial-repeat-adv');
-const tutorialSpeakerEl = document.getElementById('tutorial-speaker');
+const storyStatsEl = document.getElementById("story-stats");
+const sgBarDetailEl = document.getElementById("sg-bar-detail");
+const cartaModal = document.getElementById("carta-modal");
+const cartaTitle = document.getElementById("carta-title");
+const cartaRivalInfo = document.getElementById("carta-rival-info");
+const cartaItemsEl = document.getElementById("carta-items");
+const btnCartaBack = document.getElementById("btn-carta-back");
+const storyResultModal = document.getElementById("story-result-modal");
+const storyResultTitle = document.getElementById("story-result-title");
+const storyResultText = document.getElementById("story-result-text");
+const btnResultMap = document.getElementById("btn-result-map");
+const btnResultRematch = document.getElementById("btn-result-rematch");
+const introModal = document.getElementById("intro-modal");
+const btnOpenIntro = document.getElementById("btn-open-intro");
+const btnIntroTutorial = document.getElementById("btn-intro-tutorial");
+const btnIntroAdvanced = document.getElementById("btn-intro-advanced");
+const btnIntroStory = document.getElementById("btn-intro-story");
+const introProgressBox = document.getElementById("intro-progress-box");
+const tutorialCard = document.getElementById("tutorial-card");
+const tutorialTopWrap = document.getElementById("tutorial-top-wrap");
+const tutorialBackdrop = document.getElementById("tutorial-backdrop");
+const tutorialAckRow = document.getElementById("tutorial-ack-row");
+const btnTutorialSolve = document.getElementById("btn-tutorial-solve");
+const btnTutorialSolveTop = document.getElementById("btn-tutorial-solve-top");
+const btnTutorialInfoTop = document.getElementById("btn-tutorial-info-top");
+const btnTutorialRepeatAdv = document.getElementById("btn-tutorial-repeat-adv");
+const tutorialSpeakerEl = document.getElementById("tutorial-speaker");
 let isAdvDemoShot = false;
 let tutorialBouncedDrink = false;
 let inAdvancedTutorial = false;
@@ -77,8 +91,8 @@ let advSpeakTimer = null;
 let advTutorialSteps = cloneDefaultAdvSteps();
 let advSingleTestMode = false;
 let advEmbedMode = false;
-const ADV_COMPLETED_STORAGE_KEY = 'petanca3d_adv_completed_v1';
-const advStepNav = document.getElementById('adv-step-nav');
+const ADV_COMPLETED_STORAGE_KEY = "petanca3d_adv_completed_v1";
+const advStepNav = document.getElementById("adv-step-nav");
 
 function loadAdvCompletedSteps() {
   try {
@@ -96,33 +110,40 @@ function saveAdvCompletedStep(stepId) {
   if (!stepId || advCompletedSteps.includes(stepId)) return;
   advCompletedSteps.push(stepId);
   try {
-    localStorage.setItem(ADV_COMPLETED_STORAGE_KEY, JSON.stringify(advCompletedSteps));
+    localStorage.setItem(
+      ADV_COMPLETED_STORAGE_KEY,
+      JSON.stringify(advCompletedSteps),
+    );
   } catch (_) {}
 }
 
 function isAdvTutorialFullyCompleted() {
   const steps = cloneDefaultAdvSteps();
-  return steps.length > 0 && steps.every((s) => advCompletedSteps.includes(s.id));
+  return (
+    steps.length > 0 && steps.every((s) => advCompletedSteps.includes(s.id))
+  );
 }
 
 function renderAdvStepNav(activeIdx) {
   if (!advStepNav) return;
   if (!inAdvancedTutorial || advSingleTestMode) {
-    advStepNav.style.display = 'none';
+    advStepNav.style.display = "none";
     return;
   }
-  advStepNav.style.display = 'flex';
-  advStepNav.innerHTML = '';
+  advStepNav.style.display = "flex";
+  advStepNav.innerHTML = "";
   advTutorialSteps.forEach((step, idx) => {
     const done = advCompletedSteps.includes(step.id);
-    const btn = document.createElement('button');
-    btn.type = 'button';
-    btn.className = `adv-step-btn${idx === activeIdx ? ' active' : ''}${done ? ' completed' : ''}`;
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = `adv-step-btn${idx === activeIdx ? " active" : ""}${done ? " completed" : ""}`;
     btn.title = step.title || `Paso ${idx + 1}`;
-    btn.innerHTML = `<span>${idx + 1}</span>${done ? '<span class="adv-step-check">✓</span>' : ''}`;
-    btn.addEventListener('click', () => {
+    btn.innerHTML = `<span>${idx + 1}</span>${done ? '<span class="adv-step-check">✓</span>' : ""}`;
+    btn.addEventListener("click", () => {
       if (isMoving || isAdvDemoShot) return;
-      const wasDocked = Boolean(tutorialTopWrap && tutorialTopWrap.classList.contains('is-adv-docked'));
+      const wasDocked = Boolean(
+        tutorialTopWrap && tutorialTopWrap.classList.contains("is-adv-docked"),
+      );
       setupAdvStepByIndex(idx, false);
       if (wasDocked) dockTutorialCard();
     });
@@ -131,19 +152,19 @@ function renderAdvStepNav(activeIdx) {
 }
 let lastRecordedPlayerShot = null;
 let editorStickyAim = null;
-const btnTutorialAck = document.getElementById('btn-tutorial-ack');
-const tutorialBadge = document.getElementById('tutorial-badge');
-const tutorialTitle = document.getElementById('tutorial-title');
-const tutorialText = document.getElementById('tutorial-text');
-const tutorialActions = document.getElementById('tutorial-actions');
-const btnTutorialExit = document.getElementById('btn-tutorial-exit');
-const btnTutorialStory = document.getElementById('btn-tutorial-story');
-const tutorialHand = document.getElementById('tutorial-hand');
-const rivalToast = document.getElementById('rival-toast');
-const rivalToastAvatar = document.getElementById('rival-toast-avatar');
-const rivalToastName = document.getElementById('rival-toast-name');
-const rivalToastMsg = document.getElementById('rival-toast-msg');
-const btnRivalToggle = document.getElementById('btn-rival-toggle');
+const btnTutorialAck = document.getElementById("btn-tutorial-ack");
+const tutorialBadge = document.getElementById("tutorial-badge");
+const tutorialTitle = document.getElementById("tutorial-title");
+const tutorialText = document.getElementById("tutorial-text");
+const tutorialActions = document.getElementById("tutorial-actions");
+const btnTutorialExit = document.getElementById("btn-tutorial-exit");
+const btnTutorialStory = document.getElementById("btn-tutorial-story");
+const tutorialHand = document.getElementById("tutorial-hand");
+const rivalToast = document.getElementById("rival-toast");
+const rivalToastAvatar = document.getElementById("rival-toast-avatar");
+const rivalToastName = document.getElementById("rival-toast-name");
+const rivalToastMsg = document.getElementById("rival-toast-msg");
+const btnRivalToggle = document.getElementById("btn-rival-toggle");
 let tutorialStep = 0;
 let rivalDialogOpen = false;
 let tutorialAwaitingAck = false;
@@ -154,13 +175,15 @@ let tutorialWheelTimer = null;
 let tutorialStepTimer = null;
 let tutorialMovedDisc = false;
 
-const STORY_STORAGE_KEY = 'petanca3d_story_v1';
-const DEV_STORAGE_KEY = 'petanca3d_dev';
+const STORY_STORAGE_KEY = "petanca3d_story_v1";
+const DEV_STORAGE_KEY = "petanca3d_dev";
 const DEV_KEY_HASHES = [0x88fe6d23, 0x04ff3057, 0x399461c1]; // 'tocoto', 'tocotó', 'sercongo'
 
 function fnv1a32(str) {
   let h = 0x811c9dc5;
-  const clean = String(str || '').trim().toLowerCase();
+  const clean = String(str || "")
+    .trim()
+    .toLowerCase();
   for (let i = 0; i < clean.length; i++) {
     h ^= clean.charCodeAt(i);
     h = Math.imul(h, 0x01000193) >>> 0;
@@ -170,7 +193,11 @@ function fnv1a32(str) {
 
 function isLocalDevHost() {
   const host = window.location.hostname;
-  return host === 'localhost' || host === '127.0.0.1' || window.location.protocol === 'file:';
+  return (
+    host === "localhost" ||
+    host === "127.0.0.1" ||
+    window.location.protocol === "file:"
+  );
 }
 
 function isValidDevPass(str) {
@@ -179,19 +206,26 @@ function isValidDevPass(str) {
 
 // Bootstrap URL ?dev=... parameter if provided
 {
-  const devParam = new URLSearchParams(window.location.search).get('dev');
-  if (devParam === '0') {
-    try { localStorage.setItem(DEV_STORAGE_KEY, '0'); } catch {}
-  } else if (devParam && ((devParam === '1' && isLocalDevHost()) || isValidDevPass(devParam))) {
-    try { localStorage.setItem(DEV_STORAGE_KEY, '1'); } catch {}
+  const devParam = new URLSearchParams(window.location.search).get("dev");
+  if (devParam === "0") {
+    try {
+      localStorage.setItem(DEV_STORAGE_KEY, "0");
+    } catch {}
+  } else if (
+    devParam &&
+    ((devParam === "1" && isLocalDevHost()) || isValidDevPass(devParam))
+  ) {
+    try {
+      localStorage.setItem(DEV_STORAGE_KEY, "1");
+    } catch {}
   }
 }
 
 function isDevMode() {
   try {
     const saved = localStorage.getItem(DEV_STORAGE_KEY);
-    if (saved === '1') return true;
-    if (saved === '0') return false;
+    if (saved === "1") return true;
+    if (saved === "0") return false;
   } catch {}
   return isLocalDevHost();
 }
@@ -199,200 +233,379 @@ const ENABLE_LIVING_MAP_AVATARS = false;
 
 const DAILY_INCOME = 3.0;
 const NIGHT_CLOSE_MIN = 22 * 60 + 30;
-const STORY_ORDER = ['girasol', 'raco', 'bendito', 'noupinet', 'cafealba', 'playasangabriel'];
+const STORY_ORDER = [
+  "girasol",
+  "raco",
+  "bendito",
+  "noupinet",
+  "cafealba",
+  "playasangabriel",
+];
 const LANDMARK_COORDS = {
-  barranco: { x: 68.2, y: 22.0, label: '🌊 Barranco de las Ovejas' },
-  playa: { x: 88.8, y: 66.0, label: '🏖️ Playa San Gabriel' },
-  colegio: { x: 55.8, y: 17.6, label: '🏫 CEIP El Palmeral' },
-  iglesia: { x: 39.5, y: 49.0, label: '⛪ Iglesia · E. López Vidal' },
-  plaza: { x: 67.5, y: 62.9, label: '🌳 Pza. Paco Botella' },
-  cooperativa: { x: 54.2, y: 74.6, label: '🏠 Cooperativa' },
-  unide: { x: 26.2, y: 70.1, label: '🛒 Maxcop (Unide)' },
-  tunel: { x: 17.8, y: 62.6, label: '🚇 Vía subterránea' },
-  palmeral: { x: 39.0, y: 94.9, label: '🌴 El Palmeral' },
+  barranco: { x: 68.2, y: 22.0, label: "🌊 Barranco de las Ovejas" },
+  playa: { x: 88.8, y: 66.0, label: "🏖️ Playa San Gabriel" },
+  colegio: { x: 55.8, y: 17.6, label: "🏫 CEIP El Palmeral" },
+  iglesia: { x: 39.5, y: 49.0, label: "⛪ Iglesia · E. López Vidal" },
+  plaza: { x: 67.5, y: 62.9, label: "🌳 Pza. Paco Botella" },
+  cooperativa: { x: 54.2, y: 74.6, label: "🏠 Cooperativa" },
+  unide: { x: 26.2, y: 70.1, label: "🛒 Maxcop (Unide)" },
+  tunel: { x: 17.8, y: 62.6, label: "🚇 Vía subterránea" },
+  palmeral: { x: 39.0, y: 94.9, label: "🌴 El Palmeral" },
 };
 const STORY_BARS = {
   girasol: {
-    icon: '🌻',
-    name: 'Cafetería El Girasol',
-    address: 'Barrio de San Gabriel, Alicante',
+    icon: "🌻",
+    name: "Cafetería El Girasol",
+    address: "Barrio de San Gabriel, Alicante",
     lat: 38.3277736,
     lng: -0.515436,
     mapX: 25.7,
     mapY: 68.6,
     openFrom: 8 * 60 + 30,
     openTo: 12 * 60 + 30,
-    scheduleLabel: '08:30–12:30 (Mañana)',
+    scheduleLabel: "08:30–12:30 (Mañana)",
     rival: 'Nico "Chicocalla"',
-    rivalOrder: 'solo',
-    stars: '★☆☆',
-    quip: '«Tómate un café tranquilo, que aquí se viene a disfrutar.»',
-    desc: 'Mesa verde clásica de terraza con buen deslizamiento. Carta sencilla de mañana.',
-    ai: { spread: 0.72, knockChance: 0.25, knockThreshold: 0.65, speedJitter: 0.12, prepScale: 1.68, wobbleAmp: 0.19 },
+    rivalOrder: "solo",
+    stars: "★☆☆",
+    quip: "«Tómate un café tranquilo, que aquí se viene a disfrutar.»",
+    desc: "Mesa verde clásica de terraza con buen deslizamiento. Carta sencilla de mañana.",
+    ai: {
+      spread: 0.72,
+      knockChance: 0.25,
+      knockThreshold: 0.65,
+      speedJitter: 0.12,
+      prepScale: 1.68,
+      wobbleAmp: 0.19,
+    },
     menu: [
-      { id: 'solo', label: '☕ Café solo', price: 1.4, liquid: 0x2c1a10, foam: 0x8f5b38 },
-      { id: 'cortado', label: '🥛 Cortado', price: 1.5, liquid: 0x8b5a36, foam: 0xe8d4b8 },
-      { id: 'tiempo', label: '🧊 Café del tiempo', price: 1.8, liquid: 0x3b2314, foam: 0xcfe7f0 },
+      {
+        id: "solo",
+        label: "☕ Café solo",
+        price: 1.4,
+        liquid: 0x2c1a10,
+        foam: 0x8f5b38,
+      },
+      {
+        id: "cortado",
+        label: "🥛 Cortado",
+        price: 1.5,
+        liquid: 0x8b5a36,
+        foam: 0xe8d4b8,
+      },
+      {
+        id: "tiempo",
+        label: "🧊 Café del tiempo",
+        price: 1.8,
+        liquid: 0x3b2314,
+        foam: 0xcfe7f0,
+      },
     ],
   },
   raco: {
-    icon: '🍺',
-    name: 'Bar El Racó',
-    address: 'C/ San Gabriel, 21 · 03008 Alicante',
+    icon: "🍺",
+    name: "Bar El Racó",
+    address: "C/ San Gabriel, 21 · 03008 Alicante",
     lat: 38.3272221,
     lng: -0.5119933,
     mapX: 60.9,
     mapY: 64.5,
     openFrom: 8 * 60 + 30,
     openTo: 22 * 60 + 30,
-    scheduleLabel: '08:30–22:30 (Todo el día)',
+    scheduleLabel: "08:30–22:30 (Todo el día)",
     rival: 'Curtis "El Cultureta"',
-    rivalOrder: 'leche',
-    stars: '★★☆',
-    quip: '«Esto tiene más tensión que un fanzine de ciencia ficción madrileño de los setenta.»',
-    desc: 'Mesa compacta de madera desgastada. Carta más variada y rival más fino.',
-    ai: { spread: 0.4, knockChance: 0.58, knockThreshold: 0.88, speedJitter: 0.055, prepScale: 0.92, wobbleAmp: 0.1 },
+    rivalOrder: "leche",
+    stars: "★★☆",
+    quip: "«Esto tiene más tensión que un fanzine de ciencia ficción madrileño de los setenta.»",
+    desc: "Mesa compacta de madera desgastada. Carta más variada y rival más fino.",
+    ai: {
+      spread: 0.4,
+      knockChance: 0.58,
+      knockThreshold: 0.88,
+      speedJitter: 0.055,
+      prepScale: 0.92,
+      wobbleAmp: 0.1,
+    },
     menu: [
-      { id: 'leche', label: '☕ Café con leche', price: 1.8, liquid: 0xb68150, foam: 0xe8d4b8 },
-      { id: 'lata', label: '🥫 Lata de cerveza', price: 2.2, liquid: 0xd99b26, foam: 0xf7f2e4 },
-      { id: 'solo', label: '☕ Café solo', price: 1.4, liquid: 0x2c1a10, foam: 0x8f5b38 },
+      {
+        id: "leche",
+        label: "☕ Café con leche",
+        price: 1.8,
+        liquid: 0xb68150,
+        foam: 0xe8d4b8,
+      },
+      {
+        id: "lata",
+        label: "🥫 Lata de cerveza",
+        price: 2.2,
+        liquid: 0xd99b26,
+        foam: 0xf7f2e4,
+      },
+      {
+        id: "solo",
+        label: "☕ Café solo",
+        price: 1.4,
+        liquid: 0x2c1a10,
+        foam: 0x8f5b38,
+      },
     ],
   },
   cafealba: {
-    icon: '☕',
-    name: 'El Café del Alba',
-    address: 'C/ Armonía, 2 · 03008 Alicante',
+    icon: "☕",
+    name: "El Café del Alba",
+    address: "C/ Armonía, 2 · 03008 Alicante",
     lat: 38.3298438,
     lng: -0.5155117,
     mapX: 26.0,
     mapY: 39.7,
     openFrom: 17 * 60,
     openTo: 22 * 60 + 30,
-    scheduleLabel: '17:00–22:30 (Tarde/Noche)',
+    scheduleLabel: "17:00–22:30 (Tarde/Noche)",
     rival: 'Maribel "La Tejedora"',
-    rivalOrder: 'cortado',
-    stars: '★★☆',
-    quip: '«Siéntate, cielo, que mientras acabo este tapete te cuento un crimen real de los buenos.»',
-    desc: 'Café de tarde con mesa de nogal y mucha tertulia entre punto de cadeneta y misterio.',
-    ai: { spread: 0.36, knockChance: 0.62, knockThreshold: 0.9, speedJitter: 0.05, prepScale: 0.85, wobbleAmp: 0.09 },
+    rivalOrder: "cortado",
+    stars: "★★☆",
+    quip: "«Siéntate, cielo, que mientras acabo este tapete te cuento un crimen real de los buenos.»",
+    desc: "Café de tarde con mesa de nogal y mucha tertulia entre punto de cadeneta y misterio.",
+    ai: {
+      spread: 0.36,
+      knockChance: 0.62,
+      knockThreshold: 0.9,
+      speedJitter: 0.05,
+      prepScale: 0.85,
+      wobbleAmp: 0.09,
+    },
     menu: [
-      { id: 'cortado', label: '🥛 Cortado', price: 1.5, liquid: 0x8b5a36, foam: 0xe8d4b8 },
-      { id: 'leche', label: '☕ Café con leche', price: 1.8, liquid: 0xb68150, foam: 0xe8d4b8 },
-      { id: 'tortilla', label: '🥚 Pincho de tortilla', price: 2.4, liquid: 0xe2b84b, foam: 0xf4dc8d },
+      {
+        id: "cortado",
+        label: "🥛 Cortado",
+        price: 1.5,
+        liquid: 0x8b5a36,
+        foam: 0xe8d4b8,
+      },
+      {
+        id: "leche",
+        label: "☕ Café con leche",
+        price: 1.8,
+        liquid: 0xb68150,
+        foam: 0xe8d4b8,
+      },
+      {
+        id: "tortilla",
+        label: "🥚 Pincho de tortilla",
+        price: 2.4,
+        liquid: 0xe2b84b,
+        foam: 0xf4dc8d,
+      },
     ],
   },
   dandocana: {
-    icon: '🍻',
-    name: 'Dando Caña',
-    address: 'C/ de la Era, 11 · 03008 Alicante',
+    icon: "🍻",
+    name: "Dando Caña",
+    address: "C/ de la Era, 11 · 03008 Alicante",
     lat: 38.3303742,
     lng: -0.5147849,
     mapX: 29.5,
     mapY: 30.3,
     openFrom: 8 * 60 + 30,
     openTo: 22 * 60 + 30,
-    scheduleLabel: '08:30–22:30 (Todo el día)',
+    scheduleLabel: "08:30–22:30 (Todo el día)",
     comingSoon: true,
-    stars: '★★★',
-    desc: 'Próximamente en San Gabriel: nueva mesa y rival por descubrir.',
+    stars: "★★★",
+    desc: "Próximamente en San Gabriel: nueva mesa y rival por descubrir.",
   },
   petanca: {
-    icon: '🎯',
-    name: 'El Petanca',
-    address: 'Barrio de San Gabriel · 03008 Alicante',
+    icon: "🎯",
+    name: "El Petanca",
+    address: "Barrio de San Gabriel · 03008 Alicante",
     mapX: 64.7,
     mapY: 42.5,
     openFrom: 17 * 60,
     openTo: 22 * 60 + 30,
-    scheduleLabel: '17:00–22:30 (Tarde/Noche)',
+    scheduleLabel: "17:00–22:30 (Tarde/Noche)",
     comingSoon: true,
-    stars: '★★★',
-    desc: 'Próximamente en San Gabriel: nueva mesa y rival por descubrir.',
+    stars: "★★★",
+    desc: "Próximamente en San Gabriel: nueva mesa y rival por descubrir.",
   },
   playasangabriel: {
-    icon: '🏖️',
-    name: 'Playa San Gabriel',
-    address: 'Paseo Marítimo · 03008 Alicante',
+    icon: "🏖️",
+    name: "Playa San Gabriel",
+    address: "Paseo Marítimo · 03008 Alicante",
     mapX: 86.2,
     mapY: 66.2,
     openFrom: 8 * 60 + 30,
     openTo: 22 * 60 + 30,
-    scheduleLabel: '08:30–22:30 (Todo el día)',
+    scheduleLabel: "08:30–22:30 (Todo el día)",
     rival: 'Kai "El Olas"',
-    rivalOrder: 'lata',
-    stars: '★★★',
-    quip: '«Pasa, colega, rema esta ronda sobre la tabla que hoy hay buena marea.»',
-    desc: 'Chiringuito sobre arena de playa con tabla de surf adaptada y suave brisa marina.',
-    ai: { spread: 0.28, knockChance: 0.72, knockThreshold: 0.95, speedJitter: 0.04, prepScale: 0.72, wobbleAmp: 0.07 },
+    rivalOrder: "lata",
+    stars: "★★★",
+    quip: "«Pasa, colega, rema esta ronda sobre la tabla que hoy hay buena marea.»",
+    desc: "Chiringuito sobre arena de playa con tabla de surf adaptada y suave brisa marina.",
+    ai: {
+      spread: 0.28,
+      knockChance: 0.72,
+      knockThreshold: 0.95,
+      speedJitter: 0.04,
+      prepScale: 0.72,
+      wobbleAmp: 0.07,
+    },
     menu: [
-      { id: 'lata', label: '🥫 Clara fresquita', price: 2.0, liquid: 0xe6c34c, foam: 0xfaf7eb },
-      { id: 'tiempo', label: '🧊 Café del tiempo', price: 1.9, liquid: 0x3b2314, foam: 0xcfe7f0 },
-      { id: 'tercio', label: '🍺 Tercio frío', price: 2.6, liquid: 0xd99b26, foam: 0xf7f2e4 },
+      {
+        id: "lata",
+        label: "🥫 Clara fresquita",
+        price: 2.0,
+        liquid: 0xe6c34c,
+        foam: 0xfaf7eb,
+      },
+      {
+        id: "tiempo",
+        label: "🧊 Café del tiempo",
+        price: 1.9,
+        liquid: 0x3b2314,
+        foam: 0xcfe7f0,
+      },
+      {
+        id: "tercio",
+        label: "🍺 Tercio frío",
+        price: 2.6,
+        liquid: 0xd99b26,
+        foam: 0xf7f2e4,
+      },
     ],
   },
   noupinet: {
-    icon: '🐙',
-    name: 'El Nou Pinet',
-    address: 'Barrio de San Gabriel · 03008 Alicante',
+    icon: "🐙",
+    name: "El Nou Pinet",
+    address: "Barrio de San Gabriel · 03008 Alicante",
     mapX: 37.9,
     mapY: 72.4,
     openFrom: 12 * 60 + 30,
     openTo: 16 * 60 + 30,
-    scheduleLabel: '12:30–16:30 (Mediodía)',
-    rival: 'Sercongo',
-    rivalOrder: 'tercio',
-    stars: '★★★',
-    quip: '«¡Esto va a ser mejor que un Spiel des Jahres! ¡A ver quién domina el mosaico!»',
-    ai: { spread: 0.24, knockChance: 0.78, knockThreshold: 1.0, speedJitter: 0.03, prepScale: 0.58, wobbleAmp: 0.05 },
-    desc: 'Mesa redonda de mosaico con relieve real de teselas. El reto contra el creador del juego.',
+    scheduleLabel: "12:30–16:30 (Mediodía)",
+    rival: "Sercongo",
+    rivalOrder: "tercio",
+    stars: "★★★",
+    quip: "«¡Esto va a ser mejor que un Spiel des Jahres! ¡A ver quién domina el mosaico!»",
+    ai: {
+      spread: 0.24,
+      knockChance: 0.78,
+      knockThreshold: 1.0,
+      speedJitter: 0.03,
+      prepScale: 0.58,
+      wobbleAmp: 0.05,
+    },
+    desc: "Mesa redonda de mosaico con relieve real de teselas. El reto contra el creador del juego.",
     menu: [
-      { id: 'quinto', label: '🍺 Quinto', price: 1.8, liquid: 0xd99b26, foam: 0xf7f2e4 },
-      { id: 'tercio', label: '🍺 Tercio', price: 2.4, liquid: 0xd99b26, foam: 0xf7f2e4 },
-      { id: 'vermut', label: '🍷 Vermut', price: 3.0, liquid: 0x7d2318, foam: 0xb8523b },
-      { id: 'tortilla', label: '🥚 Pincho de tortilla', price: 2.2, liquid: 0xe2b84b, foam: 0xf4dc8d },
+      {
+        id: "quinto",
+        label: "🍺 Quinto",
+        price: 1.8,
+        liquid: 0xd99b26,
+        foam: 0xf7f2e4,
+      },
+      {
+        id: "tercio",
+        label: "🍺 Tercio",
+        price: 2.4,
+        liquid: 0xd99b26,
+        foam: 0xf7f2e4,
+      },
+      {
+        id: "vermut",
+        label: "🍷 Vermut",
+        price: 3.0,
+        liquid: 0x7d2318,
+        foam: 0xb8523b,
+      },
+      {
+        id: "tortilla",
+        label: "🥚 Pincho de tortilla",
+        price: 2.2,
+        liquid: 0xe2b84b,
+        foam: 0xf4dc8d,
+      },
     ],
   },
   bendito: {
-    icon: '🍷',
-    name: 'El Bendito',
-    address: 'C/ Ramón Gómez Sempere, 7 · 03008 Alicante',
+    icon: "🍷",
+    name: "El Bendito",
+    address: "C/ Ramón Gómez Sempere, 7 · 03008 Alicante",
     lat: 38.3277235,
     lng: -0.5172091,
     mapX: 37.9,
     mapY: 24.7,
     openFrom: 8 * 60 + 30,
     openTo: 22 * 60 + 30,
-    scheduleLabel: '08:30–22:30 (Todo el día)',
+    scheduleLabel: "08:30–22:30 (Todo el día)",
     rival: 'Valeria "La Marquesa"',
-    rivalOrder: 'vermut',
-    stars: '★★☆',
-    quip: '«Querido, en esta mesa la fuerza bruta es una vulgaridad; aquí todo es cuestión de tacto y elegancia.»',
-    desc: 'Mesa fenólica fina de canto negro sobre césped artificial: la más deslizante de todo San Gabriel.',
-    ai: { spread: 0.31, knockChance: 0.68, knockThreshold: 0.94, speedJitter: 0.04, prepScale: 0.75, wobbleAmp: 0.07 },
+    rivalOrder: "vermut",
+    stars: "★★☆",
+    quip: "«Querido, en esta mesa la fuerza bruta es una vulgaridad; aquí todo es cuestión de tacto y elegancia.»",
+    desc: "Mesa fenólica fina de canto negro sobre césped artificial: la más deslizante de todo San Gabriel.",
+    ai: {
+      spread: 0.31,
+      knockChance: 0.68,
+      knockThreshold: 0.94,
+      speedJitter: 0.04,
+      prepScale: 0.75,
+      wobbleAmp: 0.07,
+    },
     menu: [
-      { id: 'solo', label: '☕ Café solo', price: 1.4, liquid: 0x2c1a10, foam: 0x8f5b38 },
-      { id: 'cortado', label: '🥛 Cortado', price: 1.5, liquid: 0x8b5a36, foam: 0xe8d4b8 },
-      { id: 'quinto', label: '🍺 Quinto', price: 1.8, liquid: 0xd99b26, foam: 0xf7f2e4 },
-      { id: 'vermut', label: '🍷 Vermut', price: 2.8, liquid: 0x7d2318, foam: 0xb8523b },
+      {
+        id: "solo",
+        label: "☕ Café solo",
+        price: 1.4,
+        liquid: 0x2c1a10,
+        foam: 0x8f5b38,
+      },
+      {
+        id: "cortado",
+        label: "🥛 Cortado",
+        price: 1.5,
+        liquid: 0x8b5a36,
+        foam: 0xe8d4b8,
+      },
+      {
+        id: "quinto",
+        label: "🍺 Quinto",
+        price: 1.8,
+        liquid: 0xd99b26,
+        foam: 0xf7f2e4,
+      },
+      {
+        id: "vermut",
+        label: "🍷 Vermut",
+        price: 2.8,
+        liquid: 0x7d2318,
+        foam: 0xb8523b,
+      },
     ],
   },
 };
 
-const PLAYER_PROFILE_KEY = 'petanca3d_player_profile_v1';
+const PLAYER_PROFILE_KEY = "petanca3d_player_profile_v1";
 
 function loadPlayerProfile() {
   try {
-    const raw = JSON.parse(localStorage.getItem(PLAYER_PROFILE_KEY) || '{}');
+    const raw = JSON.parse(localStorage.getItem(PLAYER_PROFILE_KEY) || "{}");
     return {
-      name: typeof raw.name === 'string' && raw.name.trim() ? raw.name.trim() : 'Jugador',
-      skin: raw.skin || '#e8bc96',
-      hairStyle: raw.hairStyle || 'short',
-      hairColor: raw.hairColor || '#2c221e',
-      glasses: raw.glasses || 'none',
-      accessory: raw.accessory || 'none',
+      name:
+        typeof raw.name === "string" && raw.name.trim()
+          ? raw.name.trim()
+          : "Jugador",
+      skin: raw.skin || "#e8bc96",
+      hairStyle: raw.hairStyle || "short",
+      hairColor: raw.hairColor || "#2c221e",
+      glasses: raw.glasses || "none",
+      accessory: raw.accessory || "none",
     };
   } catch {
-    return { name: 'Jugador', skin: '#e8bc96', hairStyle: 'short', hairColor: '#2c221e', glasses: 'none', accessory: 'none' };
+    return {
+      name: "Jugador",
+      skin: "#e8bc96",
+      hairStyle: "short",
+      hairColor: "#2c221e",
+      glasses: "none",
+      accessory: "none",
+    };
   }
 }
 
@@ -405,21 +618,21 @@ function savePlayerProfile() {
 }
 
 function getPlayerDisplayName() {
-  return (playerProfile && playerProfile.name) || 'Jugador';
+  return (playerProfile && playerProfile.name) || "Jugador";
 }
 
 function formatGameTime(min) {
   const clamped = Math.max(0, Math.min(24 * 60 - 1, Math.round(min)));
-  const hh = String(Math.floor(clamped / 60)).padStart(2, '0');
-  const mm = String(clamped % 60).padStart(2, '0');
+  const hh = String(Math.floor(clamped / 60)).padStart(2, "0");
+  const mm = String(clamped % 60).padStart(2, "0");
   return `${hh}:${mm}`;
 }
 
 function getTimeBandLabel(min) {
-  if (min < 12 * 60 + 30) return 'Mañana';
-  if (min < 16 * 60 + 30) return 'Mediodía';
-  if (min <= NIGHT_CLOSE_MIN) return 'Tarde/Noche';
-  return 'Madrugada';
+  if (min < 12 * 60 + 30) return "Mañana";
+  if (min < 16 * 60 + 30) return "Mediodía";
+  if (min <= NIGHT_CLOSE_MIN) return "Tarde/Noche";
+  return "Madrugada";
 }
 
 function isNightClosed(min = storyProgress.timeMin) {
@@ -430,41 +643,79 @@ function isBarOpenAt(barId, min = storyProgress.timeMin) {
   const bar = STORY_BARS[barId];
   if (!bar || bar.comingSoon) return false;
   if (isNightClosed(min)) return false;
-  const from = typeof bar.openFrom === 'number' ? bar.openFrom : 8 * 60 + 30;
-  const to = typeof bar.openTo === 'number' ? bar.openTo : NIGHT_CLOSE_MIN;
+  const from = typeof bar.openFrom === "number" ? bar.openFrom : 8 * 60 + 30;
+  const to = typeof bar.openTo === "number" ? bar.openTo : NIGHT_CLOSE_MIN;
   return min >= from && min <= to;
 }
 
 function loadStoryProgress() {
   try {
-    const raw = JSON.parse(localStorage.getItem(STORY_STORAGE_KEY) || '{}');
-    const unlocked = Array.isArray(raw.unlockedBars) && raw.unlockedBars.length ? [...raw.unlockedBars] : ['girasol'];
+    const raw = JSON.parse(localStorage.getItem(STORY_STORAGE_KEY) || "{}");
+    const unlocked =
+      Array.isArray(raw.unlockedBars) && raw.unlockedBars.length
+        ? [...raw.unlockedBars]
+        : ["girasol"];
     const beaten = Array.isArray(raw.beatenBars) ? raw.beatenBars : [];
     for (let i = 0; i < STORY_ORDER.length - 1; i++) {
-      if (beaten.includes(STORY_ORDER[i]) && !unlocked.includes(STORY_ORDER[i + 1])) {
+      if (
+        beaten.includes(STORY_ORDER[i]) &&
+        !unlocked.includes(STORY_ORDER[i + 1])
+      ) {
         unlocked.push(STORY_ORDER[i + 1]);
       }
     }
-    const day = typeof raw.day === 'number' && raw.day >= 1 ? raw.day : 1;
-    const timeMin = typeof raw.timeMin === 'number' ? raw.timeMin : 9 * 60 + 30;
+    const day = typeof raw.day === "number" && raw.day >= 1 ? raw.day : 1;
+    const timeMin = typeof raw.timeMin === "number" ? raw.timeMin : 9 * 60 + 30;
     const playedToday = Boolean(raw.playedToday);
-    const wallet = typeof raw.wallet === 'number' ? raw.wallet : 15.0;
-    const saved = typeof raw.tabSaved === 'number' ? raw.tabSaved : 0;
-    const paid = typeof raw.tabPaid === 'number' ? raw.tabPaid : 0;
-    const discoveredPlaces = Array.isArray(raw.discoveredPlaces) && raw.discoveredPlaces.length ? [...raw.discoveredPlaces] : ['girasol'];
+    const wallet = typeof raw.wallet === "number" ? raw.wallet : 15.0;
+    const saved = typeof raw.tabSaved === "number" ? raw.tabSaved : 0;
+    const paid = typeof raw.tabPaid === "number" ? raw.tabPaid : 0;
+    const discoveredPlaces =
+      Array.isArray(raw.discoveredPlaces) && raw.discoveredPlaces.length
+        ? [...raw.discoveredPlaces]
+        : ["girasol"];
     const newPlaces = Array.isArray(raw.newPlaces) ? [...raw.newPlaces] : [];
-    const friendship = raw.friendship && typeof raw.friendship === 'object' ? { ...raw.friendship } : {};
-    return { unlockedBars: unlocked, beatenBars: beaten, day, timeMin, playedToday, wallet, tabSaved: saved, tabPaid: paid, discoveredPlaces, newPlaces, friendship };
+    const friendship =
+      raw.friendship && typeof raw.friendship === "object"
+        ? { ...raw.friendship }
+        : {};
+    return {
+      unlockedBars: unlocked,
+      beatenBars: beaten,
+      day,
+      timeMin,
+      playedToday,
+      wallet,
+      tabSaved: saved,
+      tabPaid: paid,
+      discoveredPlaces,
+      newPlaces,
+      friendship,
+    };
   } catch {
-    return { unlockedBars: ['girasol'], beatenBars: [], day: 1, timeMin: 9 * 60 + 30, playedToday: false, wallet: 15.0, tabSaved: 0, tabPaid: 0, discoveredPlaces: ['girasol'], newPlaces: [], friendship: {} };
+    return {
+      unlockedBars: ["girasol"],
+      beatenBars: [],
+      day: 1,
+      timeMin: 9 * 60 + 30,
+      playedToday: false,
+      wallet: 15.0,
+      tabSaved: 0,
+      tabPaid: 0,
+      discoveredPlaces: ["girasol"],
+      newPlaces: [],
+      friendship: {},
+    };
   }
 }
 
 function getFriendshipState(barId) {
-  const score = Number((storyProgress.friendship && storyProgress.friendship[barId]) || 0);
-  if (score >= 2) return { score, label: 'Amigo', cls: 'friend' };
-  if (score <= -2) return { score, label: 'Enemigo', cls: 'enemy' };
-  return { score, label: 'Neutro', cls: 'neutral' };
+  const score = Number(
+    (storyProgress.friendship && storyProgress.friendship[barId]) || 0,
+  );
+  if (score >= 2) return { score, label: "Amigo", cls: "friend" };
+  if (score <= -2) return { score, label: "Enemigo", cls: "enemy" };
+  return { score, label: "Neutro", cls: "neutral" };
 }
 
 function adjustFriendship(barId, delta) {
@@ -477,11 +728,13 @@ function adjustFriendship(barId, delta) {
 
 function discoverPlace(placeId) {
   if (!placeId) return false;
-  if (!Array.isArray(storyProgress.discoveredPlaces)) storyProgress.discoveredPlaces = ['girasol'];
+  if (!Array.isArray(storyProgress.discoveredPlaces))
+    storyProgress.discoveredPlaces = ["girasol"];
   if (!Array.isArray(storyProgress.newPlaces)) storyProgress.newPlaces = [];
   if (storyProgress.discoveredPlaces.includes(placeId)) return false;
   storyProgress.discoveredPlaces.push(placeId);
-  if (!storyProgress.newPlaces.includes(placeId)) storyProgress.newPlaces.push(placeId);
+  if (!storyProgress.newPlaces.includes(placeId))
+    storyProgress.newPlaces.push(placeId);
   saveStoryProgress();
   return true;
 }
@@ -489,9 +742,16 @@ function discoverPlace(placeId) {
 let storyProgress = loadStoryProgress();
 let isStoryMode = false;
 let activeStoryStake = null; // { barId, item, rivalItem }
-let selectedMapBarId = storyProgress.unlockedBars[storyProgress.unlockedBars.length - 1] || 'girasol';
+let selectedMapBarId =
+  storyProgress.unlockedBars[storyProgress.unlockedBars.length - 1] ||
+  "girasol";
 let WIN_SCORE = Number(selectWinScore && selectWinScore.value) || 11;
-const SG_BOUNDS = { minLat: 38.3258, maxLat: 38.3318, minLng: -0.5190, maxLng: -0.5105 };
+const SG_BOUNDS = {
+  minLat: 38.3258,
+  maxLat: 38.3318,
+  minLng: -0.519,
+  maxLng: -0.5105,
+};
 
 function saveStoryProgress() {
   try {
@@ -502,248 +762,328 @@ function saveStoryProgress() {
 const RIVAL_QUIPS = {
   girasol: {
     ai_good: [
-      '¿Has visto? Qué bueno soy, es justo lo que quería hacer… Bueno, en realidad apuntaba al otro lado, pero la física a veces perdona.',
-      '¡Toma ya! Un tiro magistral. Es irónico, lo digo porque ha sido pura suerte.',
+      "¿Has visto? Qué bueno soy, es justo lo que quería hacer… Bueno, en realidad apuntaba al otro lado, pero la física a veces perdona.",
+      "¡Toma ya! Un tiro magistral. Es irónico, lo digo porque ha sido pura suerte.",
     ],
     round_win_ai: [
-      '¡He sumado! Perdón, no quería ponerme por delante, se me ha escapado la fuerza justa.',
-      'Oye, pues he puntuado… seguro que en la siguiente ronda me remontas diez puntos seguidos.',
+      "¡He sumado! Perdón, no quería ponerme por delante, se me ha escapado la fuerza justa.",
+      "Oye, pues he puntuado… seguro que en la siguiente ronda me remontas diez puntos seguidos.",
     ],
     round_win_player: [
-      'Normal que sumes, ya estás mucho más preparado de lo que yo lo estaré nunca.',
-      'Qué bien tiras… yo es que ni calculando el rozamiento acierto así.',
+      "Normal que sumes, ya estás mucho más preparado de lo que yo lo estaré nunca.",
+      "Qué bien tiras… yo es que ni calculando el rozamiento acierto así.",
     ],
     round_tie: [
-      'Empate a cero… o sea, que hemos tirado doce fichas para quedarnos exactamente igual. Técnicamente eficiente no es.',
+      "Empate a cero… o sea, que hemos tirado doce fichas para quedarnos exactamente igual. Técnicamente eficiente no es.",
     ],
     boliche_out: [
-      '¡Uy, el boliche fuera! Son 5 puntos directos por reglamento, perdón si suena muy técnico.',
+      "¡Uy, el boliche fuera! Son 5 puntos directos por reglamento, perdón si suena muy técnico.",
     ],
   },
   raco: {
     ai_good: [
-      'Un tiro digno de un relato pulp checoslovaco de 1954 que nadie tradujo, tronco.',
-      'Pura balística retrofuturista, como en los tebeos de Bruguera que ya ni se encuentran.',
+      "Un tiro digno de un relato pulp checoslovaco de 1954 que nadie tradujo, tronco.",
+      "Pura balística retrofuturista, como en los tebeos de Bruguera que ya ni se encuentran.",
     ],
     round_win_ai: [
-      'Me la apunto para mi próxima novela corta de ciencia ficción en Lavapiés.',
-      'Como en las crónicas olvidadas de la Guerra de los Treinta Años, la posición manda.',
+      "Me la apunto para mi próxima novela corta de ciencia ficción en Lavapiés.",
+      "Como en las crónicas olvidadas de la Guerra de los Treinta Años, la posición manda.",
     ],
     round_win_player: [
-      'Oye, qué pulso. Me recuerdas a un ilustrador underground de los ochenta que solo conocíamos cuatro.',
-      'Chapeau. Te concedo la ronda como si firmaras un clásico de bolsillo.',
+      "Oye, qué pulso. Me recuerdas a un ilustrador underground de los ochenta que solo conocíamos cuatro.",
+      "Chapeau. Te concedo la ronda como si firmaras un clásico de bolsillo.",
     ],
     round_tie: [
-      'Tablas absolutas. Ni en un relato de Ray Bradbury habría un empate tan simétrico.',
+      "Tablas absolutas. Ni en un relato de Ray Bradbury habría un empate tan simétrico.",
     ],
     boliche_out: [
-      'Sacar el boliche de la línea de saque son 5 puntos directos. Ley marcial de terraza.',
+      "Sacar el boliche de la línea de saque son 5 puntos directos. Ley marcial de terraza.",
     ],
   },
   bendito: {
     ai_good: [
-      'Sutileza pura, querido. En una superficie tan rápida basta con una caricia de seda.',
-      '¿Lo ves? Sin esfuerzo ni estridencias. La clase también se nota deslizando madera.',
+      "Sutileza pura, querido. En una superficie tan rápida basta con una caricia de seda.",
+      "¿Lo ves? Sin esfuerzo ni estridencias. La clase también se nota deslizando madera.",
     ],
     round_win_ai: [
-      'Una ronda impecable. En El Bendito siempre triunfa quien sabe contener el impulso.',
-      'Delicado, preciso y definitivo. Brindemos por la geometría bien entendida.',
+      "Una ronda impecable. En El Bendito siempre triunfa quien sabe contener el impulso.",
+      "Delicado, preciso y definitivo. Brindemos por la geometría bien entendida.",
     ],
     round_win_player: [
-      'Mmm… admito que ese toque ha tenido cierto encanto. Muy bien medido.',
-      'Qué grata sorpresa. Pocos visitantes entienden tan pronto la delicadeza de esta mesa.',
+      "Mmm… admito que ese toque ha tenido cierto encanto. Muy bien medido.",
+      "Qué grata sorpresa. Pocos visitantes entienden tan pronto la delicadeza de esta mesa.",
     ],
     round_tie: [
-      'Equilibrio absoluto. Una simetría casi estética, ¿no te parece?',
+      "Equilibrio absoluto. Una simetría casi estética, ¿no te parece?",
     ],
     boliche_out: [
-      'El boliche al césped… qué falta de mesura. Son 5 puntos directos por reglamento.',
+      "El boliche al césped… qué falta de mesura. Son 5 puntos directos por reglamento.",
     ],
   },
   noupinet: {
     ai_good: [
-      '¡TOCOTÓ! Toma ya, pura optimización matemática digna de Reiner Knizia.',
-      '¡Brutal! Esto en un Spiel des Jahres se lleva el premio al mejor lanzamiento.',
+      "¡TOCOTÓ! Toma ya, pura optimización matemática digna de Reiner Knizia.",
+      "¡Brutal! Esto en un Spiel des Jahres se lleva el premio al mejor lanzamiento.",
     ],
     round_win_ai: [
-      '¡Vamos!! ¡Eso es leer la mesa, qué subidón! ¡Tocotó!',
-      '¡Suma y sigue! Como en los mejores eurogames de tablero, cada punto cuenta.',
+      "¡Vamos!! ¡Eso es leer la mesa, qué subidón! ¡Tocotó!",
+      "¡Suma y sigue! Como en los mejores eurogames de tablero, cada punto cuenta.",
     ],
     round_win_player: [
-      '¡Aaargh, qué rabia! ¡Si había calculado el rebote perfecto, no me lo creo!',
-      '¡Nooo! Me he precipitado por tirar tan rápido, ¡qué coraje me da!',
+      "¡Aaargh, qué rabia! ¡Si había calculado el rebote perfecto, no me lo creo!",
+      "¡Nooo! Me he precipitado por tirar tan rápido, ¡qué coraje me da!",
     ],
-    round_tie: [
-      '¡Empate a cero! ¡Qué tensión, esto parece la final de Essen!',
-    ],
+    round_tie: ["¡Empate a cero! ¡Qué tensión, esto parece la final de Essen!"],
     boliche_out: [
-      '¡El boliche fuera! ¡5 puntazos directos de reglamento, esto es épico!',
+      "¡El boliche fuera! ¡5 puntazos directos de reglamento, esto es épico!",
     ],
   },
   cafealba: {
     ai_good: [
-      '¡Ay, qué puntería! Esto tiene más giro que un episodio de crímenes mientras remato un tapete de cadeneta.',
-      '¡Uy, qué tiro más majo! Igual que cuando descubres al culpable en el minuto cuarenta del pódcast.',
+      "¡Ay, qué puntería! Esto tiene más giro que un episodio de crímenes mientras remato un tapete de cadeneta.",
+      "¡Uy, qué tiro más majo! Igual que cuando descubres al culpable en el minuto cuarenta del pódcast.",
     ],
     round_win_ai: [
-      '¡Puntito para la menda! Voy a ir tejiendo otra vuelta mientras recoges tus fichas, cielo.',
-      '¡Ay, perdona, pero es que la lana y el pulso hoy van solos!',
+      "¡Puntito para la menda! Voy a ir tejiendo otra vuelta mientras recoges tus fichas, cielo.",
+      "¡Ay, perdona, pero es que la lana y el pulso hoy van solos!",
     ],
     round_win_player: [
-      '¡Olé tú, {player}! Qué mano tienes, ni que hubieras visto mil documentales de estrategia.',
-      '¡Madre mía, me has dejado con el ganchillo en el aire! Qué bien tirado.',
+      "¡Olé tú, {player}! Qué mano tienes, ni que hubieras visto mil documentales de estrategia.",
+      "¡Madre mía, me has dejado con el ganchillo en el aire! Qué bien tirado.",
     ],
     round_tie: [
-      '¡Empate a cero! Esto es más misterioso que una desaparición en un pueblo costero.',
+      "¡Empate a cero! Esto es más misterioso que una desaparición en un pueblo costero.",
     ],
     boliche_out: [
-      '¡Hala, el boliche al suelo! Son 5 puntazos directos, vaya giro de guion.',
+      "¡Hala, el boliche al suelo! Son 5 puntazos directos, vaya giro de guion.",
     ],
   },
   playasangabriel: {
     ai_good: [
-      '¡Menudo tubo, colega! Eso ha entrado con la ola perfecta.',
-      'Remando suave y a la cresta, {player}, así se juega en la orilla.',
+      "¡Menudo tubo, colega! Eso ha entrado con la ola perfecta.",
+      "Remando suave y a la cresta, {player}, así se juega en la orilla.",
     ],
     round_win_ai: [
-      '¡Esta ola es mía! La marea viene a favor hoy en San Gabriel.',
-      'Buen set, colega, pero la tabla manda en la playa.',
+      "¡Esta ola es mía! La marea viene a favor hoy en San Gabriel.",
+      "Buen set, colega, pero la tabla manda en la playa.",
     ],
     round_win_player: [
-      '¡Brutal, {player}! Has surfeado la tabla mejor que nadie hoy.',
-      '¡Vaya wipeout me has metido! Respeto total a ese pulso.',
+      "¡Brutal, {player}! Has surfeado la tabla mejor que nadie hoy.",
+      "¡Vaya wipeout me has metido! Respeto total a ese pulso.",
     ],
     round_tie: [
-      'Mar en calma: empate a cero. Esperamos al siguiente set de olas.',
+      "Mar en calma: empate a cero. Esperamos al siguiente set de olas.",
     ],
     boliche_out: [
-      '¡Bomba! El boliche al agua: 5 puntos directos por reglamento de chiringuito.',
+      "¡Bomba! El boliche al agua: 5 puntos directos por reglamento de chiringuito.",
     ],
   },
 };
 
 const RIVAL_CALLOUTS = {
   girasol: {
-    turn_player_far: 'Tu ficha quedó más lejos… <strong>te toca tirar</strong> (perdón por recordarlo).',
-    turn_ai_far: 'Me toca a mí porque estoy más lejos… aunque me da un poco de apuro.',
-    draw_start: '<strong>Sorteo inicial:</strong> tira hacia el boliche a la vez que yo, sin presión.',
-    player_start: '<strong>Tu turno:</strong> arrastra hacia atrás para lanzar cuando quieras.',
-    ai_start: 'Voy yo primero… a ver si no la mando al suelo.',
-    tie: '¡Uy, están casi igual! Como hay dudas de cuál está más cerca, <strong>cambia el turno</strong>.',
-    player_empty: 'Te quedaste sin fichas… <strong>sigo tirando yo</strong>, a ver si no la lío.',
-    ai_empty: 'Me he quedado sin fichas ya… <strong>todo tuyo</strong>, seguro que sumas un montón.',
-    ai_throw: 'Allá va la mía… qué nervios.',
-    ai_draw_cedes: '¡Uy, quedé más cerca! Pero me da apuro… <strong>te cedo el primer tiro</strong>. Recuperamos fichas.',
-    ai_draw_starts: 'Quedé más cerca… por una vez <strong>empiezo yo</strong>, perdón. Recuperamos fichas.',
-    player_out_rival: '¡Uy, te la saqué de la mesa! Bueno, <strong>la recuperas en tu reserva</strong>. ',
-    ai_out_rival: '¡Me la has sacado! Menos mal que por ataque rival <strong>la recupero</strong>. ',
-    player_out_self: '¡Se te fue por el borde! <strong>Ficha eliminada</strong> por error propio. ',
-    ai_out_self: 'Me pasé de fuerza otra vez… <strong>ficha eliminada</strong> para mí. ',
-    boliche_ai_out: '¡Ay no, saqué el boliche! Por reglamento <strong>te anotas 5 puntos</strong> directos.',
-    boliche_player_out: '¡Sacaste el boliche! Perdón… creo que me anoto <strong>5 puntos directos</strong>.',
+    turn_player_far:
+      "Tu ficha quedó más lejos… <strong>te toca tirar</strong> (perdón por recordarlo).",
+    turn_ai_far:
+      "Me toca a mí porque estoy más lejos… aunque me da un poco de apuro.",
+    draw_start:
+      "<strong>Sorteo inicial:</strong> tira hacia el boliche a la vez que yo, sin presión.",
+    player_start:
+      "<strong>Tu turno:</strong> arrastra hacia atrás para lanzar cuando quieras.",
+    ai_start: "Voy yo primero… a ver si no la mando al suelo.",
+    tie: "¡Uy, están casi igual! Como hay dudas de cuál está más cerca, <strong>cambia el turno</strong>.",
+    player_empty:
+      "Te quedaste sin fichas… <strong>sigo tirando yo</strong>, a ver si no la lío.",
+    ai_empty:
+      "Me he quedado sin fichas ya… <strong>todo tuyo</strong>, seguro que sumas un montón.",
+    ai_throw: "Allá va la mía… qué nervios.",
+    ai_draw_cedes:
+      "¡Uy, quedé más cerca! Pero me da apuro… <strong>te cedo el primer tiro</strong>. Recuperamos fichas.",
+    ai_draw_starts:
+      "Quedé más cerca… por una vez <strong>empiezo yo</strong>, perdón. Recuperamos fichas.",
+    player_out_rival:
+      "¡Uy, te la saqué de la mesa! Bueno, <strong>la recuperas en tu reserva</strong>. ",
+    ai_out_rival:
+      "¡Me la has sacado! Menos mal que por ataque rival <strong>la recupero</strong>. ",
+    player_out_self:
+      "¡Se te fue por el borde! <strong>Ficha eliminada</strong> por error propio. ",
+    ai_out_self:
+      "Me pasé de fuerza otra vez… <strong>ficha eliminada</strong> para mí. ",
+    boliche_ai_out:
+      "¡Ay no, saqué el boliche! Por reglamento <strong>te anotas 5 puntos</strong> directos.",
+    boliche_player_out:
+      "¡Sacaste el boliche! Perdón… creo que me anoto <strong>5 puntos directos</strong>.",
   },
   raco: {
-    turn_player_far: 'Tu ficha queda más lejos: <strong>te toca lanzar</strong>, colega.',
-    turn_ai_far: 'Estoy más lejos del boliche; <strong>voy yo</strong>, a ver qué sale.',
-    draw_start: '<strong>Sorteo inicial:</strong> tiremos a la vez, como en un duelo de tebeo antiguo.',
-    player_start: '<strong>Tu turno:</strong> calcula bien la madera, que esto es más traicionero que un folletín pulp.',
-    ai_start: 'Abro yo la página. A ver cómo responde la mesa.',
-    tie: 'Ojo, están a la par… ante la duda de cuál queda más cerca, <strong>cambia el turno</strong>.',
-    player_empty: 'Te has quedado sin fichas, tronco… <strong>me toca rematar la ronda</strong>.',
-    ai_empty: 'Me he quedado sin fichas, tronco… <strong>todo tuyo</strong>, a ver cómo cierras el capítulo.',
-    ai_throw: 'Ahí va mi lanzamiento… ojo al efecto.',
-    ai_draw_cedes: 'Quedé más cerca, pero soy un caballero: <strong>te cedo el primer lanzamiento</strong>. Recogemos fichas.',
-    ai_draw_starts: 'Mi ficha quedó más cerca, así que <strong>abro yo la ronda</strong>. Recogemos fichas.',
-    player_out_rival: 'Te la expulsé de la mesa, colega: <strong>la recuperas en tu reserva</strong>. ',
-    ai_out_rival: 'Buen impacto, me la sacaste de la mesa… pero <strong>la recupero en mi reserva</strong>. ',
-    player_out_self: 'Te pasaste de fuerza, tronco: <strong>ficha eliminada</strong>. ',
-    ai_out_self: 'Mala lectura mía, se fue fuera: <strong>ficha eliminada</strong>. ',
-    boliche_ai_out: '¡Desastre! Saqué el boliche de la línea de saque: <strong>5 puntos para ti</strong>.',
-    boliche_player_out: 'Sacaste el boliche, colega: ley de terraza, <strong>me anoto 5 puntos</strong>.',
+    turn_player_far:
+      "Tu ficha queda más lejos: <strong>te toca lanzar</strong>, colega.",
+    turn_ai_far:
+      "Estoy más lejos del boliche; <strong>voy yo</strong>, a ver qué sale.",
+    draw_start:
+      "<strong>Sorteo inicial:</strong> tiremos a la vez, como en un duelo de tebeo antiguo.",
+    player_start:
+      "<strong>Tu turno:</strong> calcula bien la madera, que esto es más traicionero que un folletín pulp.",
+    ai_start: "Abro yo la página. A ver cómo responde la mesa.",
+    tie: "Ojo, están a la par… ante la duda de cuál queda más cerca, <strong>cambia el turno</strong>.",
+    player_empty:
+      "Te has quedado sin fichas, tronco… <strong>me toca rematar la ronda</strong>.",
+    ai_empty:
+      "Me he quedado sin fichas, tronco… <strong>todo tuyo</strong>, a ver cómo cierras el capítulo.",
+    ai_throw: "Ahí va mi lanzamiento… ojo al efecto.",
+    ai_draw_cedes:
+      "Quedé más cerca, pero soy un caballero: <strong>te cedo el primer lanzamiento</strong>. Recogemos fichas.",
+    ai_draw_starts:
+      "Mi ficha quedó más cerca, así que <strong>abro yo la ronda</strong>. Recogemos fichas.",
+    player_out_rival:
+      "Te la expulsé de la mesa, colega: <strong>la recuperas en tu reserva</strong>. ",
+    ai_out_rival:
+      "Buen impacto, me la sacaste de la mesa… pero <strong>la recupero en mi reserva</strong>. ",
+    player_out_self:
+      "Te pasaste de fuerza, tronco: <strong>ficha eliminada</strong>. ",
+    ai_out_self:
+      "Mala lectura mía, se fue fuera: <strong>ficha eliminada</strong>. ",
+    boliche_ai_out:
+      "¡Desastre! Saqué el boliche de la línea de saque: <strong>5 puntos para ti</strong>.",
+    boliche_player_out:
+      "Sacaste el boliche, colega: ley de terraza, <strong>me anoto 5 puntos</strong>.",
   },
   bendito: {
-    turn_player_far: 'Tu ficha ha quedado más retirada: <strong>es tu turno</strong>, procura hacerlo con estilo.',
-    turn_ai_far: 'Me encuentro más lejos del boliche; <strong>permíteme este tiro</strong>.',
-    draw_start: '<strong>Sorteo inicial:</strong> lancemos a la vez con suavidad; esta mesa no perdona las brusquedades.',
-    player_start: '<strong>Tu turno:</strong> desliza con delicadeza, querido, que este tablero vuela.',
-    ai_start: 'Abro yo la ronda. Un gesto leve bastará.',
-    tie: 'Difícil decidir cuál está más próxima; ante la duda, <strong>alternamos el turno</strong>.',
-    player_empty: 'Te has quedado sin fichas… <strong>permíteme clausurar la ronda</strong>.',
-    ai_empty: 'He agotado mis fichas… <strong>la mesa es toda tuya</strong>, veamos tu compostura.',
-    ai_throw: 'Con suavidad y temple… allá va.',
-    ai_draw_cedes: 'He quedado más cerca, pero la cortesía obliga: <strong>te cedo el primer lanzamiento</strong>.',
-    ai_draw_starts: 'Mi ficha ha quedado más próxima; <strong>tendré el placer de abrir la ronda</strong>.',
-    player_out_rival: 'Oh, te he desplazado al césped… por fortuna para ti, <strong>recuperas la ficha en tu reserva</strong>. ',
-    ai_out_rival: 'Un despeje audaz, sí… aunque por reglamento <strong>la ficha regresa a mi reserva</strong>. ',
-    player_out_self: 'Demasiado ímpetu para una mesa tan fina: <strong>ficha eliminada</strong>. ',
-    ai_out_self: 'Imperdonable… calculé una pizca de más y aquí nada frena: <strong>ficha eliminada</strong>. ',
-    boliche_ai_out: 'Qué desliz tan poco elegante por mi parte… saqué el boliche: <strong>5 puntos para ti</strong>.',
-    boliche_player_out: 'Has enviado el boliche al césped, querido: <strong>5 puntos directos a mi favor</strong>.',
+    turn_player_far:
+      "Tu ficha ha quedado más retirada: <strong>es tu turno</strong>, procura hacerlo con estilo.",
+    turn_ai_far:
+      "Me encuentro más lejos del boliche; <strong>permíteme este tiro</strong>.",
+    draw_start:
+      "<strong>Sorteo inicial:</strong> lancemos a la vez con suavidad; esta mesa no perdona las brusquedades.",
+    player_start:
+      "<strong>Tu turno:</strong> desliza con delicadeza, querido, que este tablero vuela.",
+    ai_start: "Abro yo la ronda. Un gesto leve bastará.",
+    tie: "Difícil decidir cuál está más próxima; ante la duda, <strong>alternamos el turno</strong>.",
+    player_empty:
+      "Te has quedado sin fichas… <strong>permíteme clausurar la ronda</strong>.",
+    ai_empty:
+      "He agotado mis fichas… <strong>la mesa es toda tuya</strong>, veamos tu compostura.",
+    ai_throw: "Con suavidad y temple… allá va.",
+    ai_draw_cedes:
+      "He quedado más cerca, pero la cortesía obliga: <strong>te cedo el primer lanzamiento</strong>.",
+    ai_draw_starts:
+      "Mi ficha ha quedado más próxima; <strong>tendré el placer de abrir la ronda</strong>.",
+    player_out_rival:
+      "Oh, te he desplazado al césped… por fortuna para ti, <strong>recuperas la ficha en tu reserva</strong>. ",
+    ai_out_rival:
+      "Un despeje audaz, sí… aunque por reglamento <strong>la ficha regresa a mi reserva</strong>. ",
+    player_out_self:
+      "Demasiado ímpetu para una mesa tan fina: <strong>ficha eliminada</strong>. ",
+    ai_out_self:
+      "Imperdonable… calculé una pizca de más y aquí nada frena: <strong>ficha eliminada</strong>. ",
+    boliche_ai_out:
+      "Qué desliz tan poco elegante por mi parte… saqué el boliche: <strong>5 puntos para ti</strong>.",
+    boliche_player_out:
+      "Has enviado el boliche al césped, querido: <strong>5 puntos directos a mi favor</strong>.",
   },
   noupinet: {
-    turn_player_far: '¡Venga, <strong>te toca tirar</strong>! Estás más lejos, ¡dale caña!',
-    turn_ai_far: '¡Voy yo! Estoy más lejos, ¡mira qué jugada voy a hacer!',
-    draw_start: '<strong>¡Sorteo inicial!</strong> ¡Tira ya hacia el boliche a la vez que yo, qué emoción!',
-    player_start: '<strong>¡Tu turno!</strong> ¡Vamos a ver ese pulso!',
-    ai_start: '¡Empiezo yo! ¡Sin pensar demasiado, puro instinto!',
-    tie: '¡Están pegadas a la misma distancia! Como hay dudas, <strong>cambia el turno</strong>.',
-    player_empty: '¡Sin fichas! <strong>Me toca rematar</strong>, ¡voy a por todas!',
-    ai_empty: '¡Me quedé sin fichas! <strong>Todo tuyo</strong>, ¡qué nervios!',
-    ai_throw: '¡Allá voy! ¡Fuerza justa y ángulo directo!',
-    ai_draw_cedes: '¡Quedé más cerca! Pero oye, <strong>te cedo el primer tiro</strong>, ¡a jugar!',
-    ai_draw_starts: '¡Más cerca! <strong>Abro yo la ronda</strong>, ¡Tocotó!',
-    player_out_rival: '¡Te la saqué! Pero ojo, <strong>la recuperas en tu reserva</strong>. ',
-    ai_out_rival: '¡Me la sacaste! ¡Qué golpe! Bueno, <strong>la recupero en mi reserva</strong>. ',
-    player_out_self: '¡Te pasaste de fuerza! <strong>Ficha eliminada</strong>. ',
-    ai_out_self: '¡Me cago en la leche, me pasé! <strong>Ficha eliminada</strong>, ¡qué rabia! ',
-    boliche_ai_out: '¡NOOO, saqué el boliche! ¡Qué fallo! <strong>5 puntos para ti</strong>.',
-    boliche_player_out: '¡Sacaste el boliche! ¡<strong>5 puntos directos</strong> para mí!',
+    turn_player_far:
+      "¡Venga, <strong>te toca tirar</strong>! Estás más lejos, ¡dale caña!",
+    turn_ai_far: "¡Voy yo! Estoy más lejos, ¡mira qué jugada voy a hacer!",
+    draw_start:
+      "<strong>¡Sorteo inicial!</strong> ¡Tira ya hacia el boliche a la vez que yo, qué emoción!",
+    player_start: "<strong>¡Tu turno!</strong> ¡Vamos a ver ese pulso!",
+    ai_start: "¡Empiezo yo! ¡Sin pensar demasiado, puro instinto!",
+    tie: "¡Están pegadas a la misma distancia! Como hay dudas, <strong>cambia el turno</strong>.",
+    player_empty:
+      "¡Sin fichas! <strong>Me toca rematar</strong>, ¡voy a por todas!",
+    ai_empty: "¡Me quedé sin fichas! <strong>Todo tuyo</strong>, ¡qué nervios!",
+    ai_throw: "¡Allá voy! ¡Fuerza justa y ángulo directo!",
+    ai_draw_cedes:
+      "¡Quedé más cerca! Pero oye, <strong>te cedo el primer tiro</strong>, ¡a jugar!",
+    ai_draw_starts: "¡Más cerca! <strong>Abro yo la ronda</strong>, ¡Tocotó!",
+    player_out_rival:
+      "¡Te la saqué! Pero ojo, <strong>la recuperas en tu reserva</strong>. ",
+    ai_out_rival:
+      "¡Me la sacaste! ¡Qué golpe! Bueno, <strong>la recupero en mi reserva</strong>. ",
+    player_out_self:
+      "¡Te pasaste de fuerza! <strong>Ficha eliminada</strong>. ",
+    ai_out_self:
+      "¡Me cago en la leche, me pasé! <strong>Ficha eliminada</strong>, ¡qué rabia! ",
+    boliche_ai_out:
+      "¡NOOO, saqué el boliche! ¡Qué fallo! <strong>5 puntos para ti</strong>.",
+    boliche_player_out:
+      "¡Sacaste el boliche! ¡<strong>5 puntos directos</strong> para mí!",
   },
   cafealba: {
-    turn_player_far: 'Estás más lejos, {player}: <strong>te toca lanzar</strong>, ¡suelta el punto!',
-    turn_ai_far: 'Uy, que estoy más lejos del boliche… <strong>voy yo</strong> mientras cuento puntos de cadeneta.',
-    draw_start: '<strong>Sorteo inicial:</strong> lancemos a la vez, que esto promete más que un especial de crímenes.',
-    player_start: '<strong>Tu turno, {player}:</strong> apunta con calma, que no hay prisa.',
-    ai_start: 'Empiezo yo la vuelta… ¡verás tú qué risa si me paso!',
-    tie: '¡Están igualitas! Como hay dudas de cuál está más cerca, <strong>cambia el turno</strong>.',
-    player_empty: 'Te quedaste sin fichas, cielo… <strong>remato yo la ronda</strong>.',
-    ai_empty: '¡Me quedé sin fichas! <strong>Toda la mesa para ti</strong>, ¡dale caña!',
-    ai_throw: 'Allá va… ¡como quien remata un ovillo!',
-    ai_draw_cedes: '¡Uy, quedé más cerca! Pero soy muy apañada y <strong>te cedo el primer tiro</strong>.',
-    ai_draw_starts: 'Quedé más cerca, así que <strong>abro yo</strong> mientras sigo con la labor.',
-    player_out_rival: '¡Ay, te la saqué sin querer! Bueno, <strong>la recuperas en tu reserva</strong>. ',
-    ai_out_rival: '¡Me la sacaste! Qué golpe de efecto, pero <strong>la recupero</strong>. ',
-    player_out_self: '¡Te pasaste de fuerza, cielo! <strong>Ficha eliminada</strong>. ',
-    ai_out_self: '¡Ay, qué despiste, por mirar el ovillo! <strong>Ficha eliminada</strong> para mí. ',
-    boliche_ai_out: '¡Madre mía, tiré el boliche! <strong>5 puntos para ti</strong> por reglamento.',
-    boliche_player_out: '¡Tiraste el boliche! Menudo crimen de ronda: <strong>5 puntos para mí</strong>.',
+    turn_player_far:
+      "Estás más lejos, {player}: <strong>te toca lanzar</strong>, ¡suelta el punto!",
+    turn_ai_far:
+      "Uy, que estoy más lejos del boliche… <strong>voy yo</strong> mientras cuento puntos de cadeneta.",
+    draw_start:
+      "<strong>Sorteo inicial:</strong> lancemos a la vez, que esto promete más que un especial de crímenes.",
+    player_start:
+      "<strong>Tu turno, {player}:</strong> apunta con calma, que no hay prisa.",
+    ai_start: "Empiezo yo la vuelta… ¡verás tú qué risa si me paso!",
+    tie: "¡Están igualitas! Como hay dudas de cuál está más cerca, <strong>cambia el turno</strong>.",
+    player_empty:
+      "Te quedaste sin fichas, cielo… <strong>remato yo la ronda</strong>.",
+    ai_empty:
+      "¡Me quedé sin fichas! <strong>Toda la mesa para ti</strong>, ¡dale caña!",
+    ai_throw: "Allá va… ¡como quien remata un ovillo!",
+    ai_draw_cedes:
+      "¡Uy, quedé más cerca! Pero soy muy apañada y <strong>te cedo el primer tiro</strong>.",
+    ai_draw_starts:
+      "Quedé más cerca, así que <strong>abro yo</strong> mientras sigo con la labor.",
+    player_out_rival:
+      "¡Ay, te la saqué sin querer! Bueno, <strong>la recuperas en tu reserva</strong>. ",
+    ai_out_rival:
+      "¡Me la sacaste! Qué golpe de efecto, pero <strong>la recupero</strong>. ",
+    player_out_self:
+      "¡Te pasaste de fuerza, cielo! <strong>Ficha eliminada</strong>. ",
+    ai_out_self:
+      "¡Ay, qué despiste, por mirar el ovillo! <strong>Ficha eliminada</strong> para mí. ",
+    boliche_ai_out:
+      "¡Madre mía, tiré el boliche! <strong>5 puntos para ti</strong> por reglamento.",
+    boliche_player_out:
+      "¡Tiraste el boliche! Menudo crimen de ronda: <strong>5 puntos para mí</strong>.",
   },
   playasangabriel: {
-    turn_player_far: 'Tu ficha va detrás en la ola, {player}: <strong>te toca remar</strong>.',
-    turn_ai_far: 'Estoy más lejos del boliche; <strong>me toca remar esta</strong>.',
-    draw_start: '<strong>Sorteo inicial:</strong> salimos juntos hacia el pico del boliche.',
-    player_start: '<strong>Tu turno, {player}:</strong> siente la brisa y suelta suave.',
-    ai_start: 'Abro la serie yo, a ver cómo corre la tabla hoy.',
-    tie: 'Empate en la orilla: como hay dudas de cuál está más cerca, <strong>cambia el turno</strong>.',
-    player_empty: 'Sin fichas, colega… <strong>cierro yo el set</strong>.',
-    ai_empty: 'Me quedé sin fichas… <strong>toda la playa para ti</strong>.',
-    ai_throw: 'Remando suave… allá va.',
-    ai_draw_cedes: 'Quedé más cerca, pero buen rollo: <strong>te cedo la primera ola</strong>.',
-    ai_draw_starts: 'Quedé en el pico, así que <strong>abro yo el set</strong>.',
-    player_out_rival: '¡Al agua con esa! Tranqui, <strong>la recuperas en tu reserva</strong>. ',
-    ai_out_rival: '¡Buen golpe! Al agua la mía, pero <strong>vuelve a mi reserva</strong>. ',
-    player_out_self: '¡Te pasaste de la tabla! <strong>Ficha eliminada</strong>. ',
-    ai_out_self: 'Me llevó la corriente… <strong>ficha eliminada</strong>. ',
-    boliche_ai_out: '¡Wipeout total! Saqué el boliche: <strong>5 puntos para ti</strong>.',
-    boliche_player_out: 'Sacaste el boliche de la tabla: <strong>5 puntos para mí</strong>.',
+    turn_player_far:
+      "Tu ficha va detrás en la ola, {player}: <strong>te toca remar</strong>.",
+    turn_ai_far:
+      "Estoy más lejos del boliche; <strong>me toca remar esta</strong>.",
+    draw_start:
+      "<strong>Sorteo inicial:</strong> salimos juntos hacia el pico del boliche.",
+    player_start:
+      "<strong>Tu turno, {player}:</strong> siente la brisa y suelta suave.",
+    ai_start: "Abro la serie yo, a ver cómo corre la tabla hoy.",
+    tie: "Empate en la orilla: como hay dudas de cuál está más cerca, <strong>cambia el turno</strong>.",
+    player_empty: "Sin fichas, colega… <strong>cierro yo el set</strong>.",
+    ai_empty: "Me quedé sin fichas… <strong>toda la playa para ti</strong>.",
+    ai_throw: "Remando suave… allá va.",
+    ai_draw_cedes:
+      "Quedé más cerca, pero buen rollo: <strong>te cedo la primera ola</strong>.",
+    ai_draw_starts:
+      "Quedé en el pico, así que <strong>abro yo el set</strong>.",
+    player_out_rival:
+      "¡Al agua con esa! Tranqui, <strong>la recuperas en tu reserva</strong>. ",
+    ai_out_rival:
+      "¡Buen golpe! Al agua la mía, pero <strong>vuelve a mi reserva</strong>. ",
+    player_out_self:
+      "¡Te pasaste de la tabla! <strong>Ficha eliminada</strong>. ",
+    ai_out_self: "Me llevó la corriente… <strong>ficha eliminada</strong>. ",
+    boliche_ai_out:
+      "¡Wipeout total! Saqué el boliche: <strong>5 puntos para ti</strong>.",
+    boliche_player_out:
+      "Sacaste el boliche de la tabla: <strong>5 puntos para mí</strong>.",
   },
 };
 
-function setPortraitEmotion(el, emotion = 'reposo', autoResetMs = 0, fallbackEmo = 'reposo') {
+function setPortraitEmotion(
+  el,
+  emotion = "reposo",
+  autoResetMs = 0,
+  fallbackEmo = "reposo",
+) {
   if (!el) return;
-  if (!el.classList.contains('portrait-box')) el.classList.add('portrait-box');
+  if (!el.classList.contains("portrait-box")) el.classList.add("portrait-box");
   for (const cls of [...el.classList]) {
-    if (cls.startsWith('emo-')) el.classList.remove(cls);
+    if (cls.startsWith("emo-")) el.classList.remove(cls);
   }
   el.classList.add(`emo-${emotion}`);
   if (el._emoTimer) {
@@ -759,15 +1099,20 @@ function setPortraitEmotion(el, emotion = 'reposo', autoResetMs = 0, fallbackEmo
 }
 
 function getCalloutEmotion(key, rId) {
-  if (key === 'ai_empty') return rId === 'girasol' ? 'triste' : 'nervioso';
-  if (key === 'ai_out_self') return rId === 'noupinet' ? 'enfadado' : 'triste';
-  if (key === 'player_out_rival' || key === 'player_out_self' || key === 'boliche_player_out') return 'burlon';
-  if (key === 'ai_out_rival' || key === 'boliche_ai_out') return 'sorprendido';
-  if (key === 'ai_draw_cedes') return 'guino';
-  if (key === 'ai_draw_starts') return 'alegre';
-  if (key === 'tie') return 'pensativo';
-  if (key === 'ai_throw') return 'hablar';
-  return 'hablar';
+  if (key === "ai_empty") return rId === "girasol" ? "triste" : "nervioso";
+  if (key === "ai_out_self") return rId === "noupinet" ? "enfadado" : "triste";
+  if (
+    key === "player_out_rival" ||
+    key === "player_out_self" ||
+    key === "boliche_player_out"
+  )
+    return "burlon";
+  if (key === "ai_out_rival" || key === "boliche_ai_out") return "sorprendido";
+  if (key === "ai_draw_cedes") return "guino";
+  if (key === "ai_draw_starts") return "alegre";
+  if (key === "tie") return "pensativo";
+  if (key === "ai_throw") return "hablar";
+  return "hablar";
 }
 
 function rivalCallout(key, fallback) {
@@ -776,21 +1121,27 @@ function rivalCallout(key, fallback) {
   const friend = getFriendshipState(rId);
   if (rivalToastAvatar && !inAdvancedTutorial && !tutorialStep) {
     let emo = getCalloutEmotion(key, rId);
-    let restEmo = 'reposo';
-    if (friend.cls === 'friend') {
-      restEmo = 'alegre';
-      if (key === 'player_start' || key === 'draw_start') emo = 'guino';
-    } else if (friend.cls === 'enemy') {
-      restEmo = 'enfadado';
-      if (key === 'player_start' || key === 'ai_start') emo = 'burlon';
+    let restEmo = "reposo";
+    if (friend.cls === "friend") {
+      restEmo = "alegre";
+      if (key === "player_start" || key === "draw_start") emo = "guino";
+    } else if (friend.cls === "enemy") {
+      restEmo = "enfadado";
+      if (key === "player_start" || key === "ai_start") emo = "burlon";
     }
     setPortraitEmotion(rivalToastAvatar, emo, 2400, restEmo);
   }
   let txt = (dict && dict[key]) || fallback;
   txt = String(txt).replace(/\{player\}/g, getPlayerDisplayName());
-  if ((key === 'player_start' || key === 'draw_start') && friend.cls === 'friend') {
+  if (
+    (key === "player_start" || key === "draw_start") &&
+    friend.cls === "friend"
+  ) {
     txt = `💚 <em>¡Qué alegría verte, ${getPlayerDisplayName()}!</em> ${txt}`;
-  } else if ((key === 'player_start' || key === 'draw_start') && friend.cls === 'enemy') {
+  } else if (
+    (key === "player_start" || key === "draw_start") &&
+    friend.cls === "enemy"
+  ) {
     txt = `💢 <em>A ver qué haces hoy, ${getPlayerDisplayName()}…</em> ${txt}`;
   }
   return txt;
@@ -807,69 +1158,84 @@ function exitAdvancedTutorialState() {
     clearTimeout(advSpeakTimer);
     advSpeakTimer = null;
   }
-  if (advStepNav) advStepNav.style.display = 'none';
-  if (tutorialTopWrap) tutorialTopWrap.classList.remove('is-adv-docked', 'is-speaking');
-  if (btnTutorialInfoTop) btnTutorialInfoTop.style.display = 'none';
-  if (btnTutorialRepeatAdv) btnTutorialRepeatAdv.style.display = 'none';
+  if (advStepNav) advStepNav.style.display = "none";
+  if (tutorialTopWrap)
+    tutorialTopWrap.classList.remove("is-adv-docked", "is-speaking");
+  if (btnTutorialInfoTop) btnTutorialInfoTop.style.display = "none";
+  if (btnTutorialRepeatAdv) btnTutorialRepeatAdv.style.display = "none";
 }
 
 function getAdvShortPrompt(stepCfg) {
-  if (!stepCfg || !stepCfg.html) return '👇 Ejecuta el tiro.';
-  const idxHand = stepCfg.html.indexOf('👇');
+  if (!stepCfg || !stepCfg.html) return "👇 Ejecuta el tiro.";
+  const idxHand = stepCfg.html.indexOf("👇");
   if (idxHand !== -1) {
     const rest = stepCfg.html
       .slice(idxHand)
-      .replace(/^👇\s*/, '')
-      .replace(/^((?:<[^>]+>)*)([a-záéíóúñ])/, (_, tags, ch) => tags + ch.toUpperCase());
+      .replace(/^👇\s*/, "")
+      .replace(
+        /^((?:<[^>]+>)*)([a-záéíóúñ])/,
+        (_, tags, ch) => tags + ch.toUpperCase(),
+      );
     return `👇 ${rest}`;
   }
   const parts = stepCfg.html.split(/<br\s*\/?>\s*<br\s*\/?>/i);
   return parts[parts.length - 1].trim();
 }
 
-function setAdvDockedBubbleText(html, emotion = 'hablar') {
+function setAdvDockedBubbleText(html, emotion = "hablar") {
   if (!tutorialText) return;
   tutorialText.innerHTML = html;
-  const speaker = document.getElementById('tutorial-speaker');
-  if (tutorialTopWrap && tutorialTopWrap.classList.contains('is-adv-docked')) {
-    tutorialTopWrap.classList.add('is-speaking');
-    setPortraitEmotion(speaker, emotion, 1900, 'reposo');
+  const speaker = document.getElementById("tutorial-speaker");
+  if (tutorialTopWrap && tutorialTopWrap.classList.contains("is-adv-docked")) {
+    tutorialTopWrap.classList.add("is-speaking");
+    setPortraitEmotion(speaker, emotion, 1900, "reposo");
     if (advSpeakTimer) clearTimeout(advSpeakTimer);
     advSpeakTimer = setTimeout(() => {
       advSpeakTimer = null;
-      if (tutorialTopWrap) tutorialTopWrap.classList.remove('is-speaking');
+      if (tutorialTopWrap) tutorialTopWrap.classList.remove("is-speaking");
     }, 1850);
   }
 }
 
 function updateRivalPortraits() {
-  const rId = inAdvancedTutorial || tutorialStep >= 101 ? 'noupinet' : tutorialStep >= 1 ? 'girasol' : getRivalBarId();
-  const speaker = document.getElementById('tutorial-speaker');
+  const rId =
+    inAdvancedTutorial || tutorialStep >= 101
+      ? "noupinet"
+      : tutorialStep >= 1
+        ? "girasol"
+        : getRivalBarId();
+  const speaker = document.getElementById("tutorial-speaker");
   if (speaker) speaker.innerHTML = getRivalPortraitSVG(92, rId);
   if (rivalToastAvatar) {
-    const oldSvg = rivalToastAvatar.querySelector('svg');
+    const oldSvg = rivalToastAvatar.querySelector("svg");
     if (oldSvg) oldSvg.remove();
-    rivalToastAvatar.insertAdjacentHTML('beforeend', getRivalPortraitSVG(42, rId));
+    rivalToastAvatar.insertAdjacentHTML(
+      "beforeend",
+      getRivalPortraitSVG(42, rId),
+    );
   }
 }
 
 function ensureRivalAvatar() {
-  if (!rivalToastAvatar || rivalToastAvatar.querySelector('svg')) return;
-  rivalToastAvatar.insertAdjacentHTML('beforeend', getRivalPortraitSVG(42, getRivalBarId()));
+  if (!rivalToastAvatar || rivalToastAvatar.querySelector("svg")) return;
+  rivalToastAvatar.insertAdjacentHTML(
+    "beforeend",
+    getRivalPortraitSVG(42, getRivalBarId()),
+  );
 }
 
 function setRivalMessage(html, isImportant = false) {
   if (!rivalToast || !rivalToastMsg || !rivalToastName) return;
   if (inAdvancedTutorial) {
-    rivalToast.classList.remove('visible');
+    rivalToast.classList.remove("visible");
     if (
       html &&
       !advEmbedMode &&
       tutorialTopWrap &&
-      tutorialTopWrap.classList.contains('is-adv-docked') &&
-      html !== 'Lanzamiento...' &&
-      html !== 'Lanzamiento de precisión...' &&
-      html !== 'Tutorial avanzado con Sercongo.'
+      tutorialTopWrap.classList.contains("is-adv-docked") &&
+      html !== "Lanzamiento..." &&
+      html !== "Lanzamiento de precisión..." &&
+      html !== "Tutorial avanzado con Sercongo."
     ) {
       setAdvDockedBubbleText(html);
     }
@@ -877,14 +1243,14 @@ function setRivalMessage(html, isImportant = false) {
   }
   ensureRivalAvatar();
   rivalToastName.textContent = getRivalName();
-  rivalToastMsg.innerHTML = html || '';
+  rivalToastMsg.innerHTML = html || "";
   if (tutorialStep || tutorialAwaitingAck) {
-    rivalToast.classList.remove('visible');
+    rivalToast.classList.remove("visible");
     return;
   }
-  rivalToast.classList.add('visible');
-  if (isImportant && rivalToast.classList.contains('minimized')) {
-    rivalToast.classList.add('has-unread');
+  rivalToast.classList.add("visible");
+  if (isImportant && rivalToast.classList.contains("minimized")) {
+    rivalToast.classList.add("has-unread");
   }
 }
 
@@ -896,36 +1262,48 @@ function showRivalComment(eventKey) {
   if (!barInfo || !pool || !pool.length) return;
   const text = pool[Math.floor(Math.random() * pool.length)];
   const emo =
-    eventKey === 'round_win_ai'
-      ? 'celebrar'
-      : eventKey === 'ai_good'
-        ? 'alegre'
-        : eventKey === 'round_tie'
-          ? 'pensativo'
-          : eventKey === 'boliche_out'
-            ? 'sorprendido'
-            : rId === 'noupinet'
-              ? 'enfadado'
-              : rId === 'girasol'
-                ? 'triste'
-                : 'sorprendido';
-  setPortraitEmotion(rivalToastAvatar, emo, 3000, getFriendshipState(rId).cls === 'friend' ? 'alegre' : getFriendshipState(rId).cls === 'enemy' ? 'enfadado' : 'reposo');
-  setRivalMessage(String(text).replace(/\{player\}/g, getPlayerDisplayName()), true);
+    eventKey === "round_win_ai"
+      ? "celebrar"
+      : eventKey === "ai_good"
+        ? "alegre"
+        : eventKey === "round_tie"
+          ? "pensativo"
+          : eventKey === "boliche_out"
+            ? "sorprendido"
+            : rId === "noupinet"
+              ? "enfadado"
+              : rId === "girasol"
+                ? "triste"
+                : "sorprendido";
+  setPortraitEmotion(
+    rivalToastAvatar,
+    emo,
+    3000,
+    getFriendshipState(rId).cls === "friend"
+      ? "alegre"
+      : getFriendshipState(rId).cls === "enemy"
+        ? "enfadado"
+        : "reposo",
+  );
+  setRivalMessage(
+    String(text).replace(/\{player\}/g, getPlayerDisplayName()),
+    true,
+  );
 }
 
 if (btnRivalToggle && rivalToast) {
-  btnRivalToggle.addEventListener('click', (e) => {
+  btnRivalToggle.addEventListener("click", (e) => {
     e.stopPropagation();
-    rivalToast.classList.add('minimized');
-    rivalToast.classList.remove('has-unread');
+    rivalToast.classList.add("minimized");
+    rivalToast.classList.remove("has-unread");
   });
 }
 if (rivalToastAvatar && rivalToast) {
-  rivalToastAvatar.addEventListener('click', () => {
-    if (rivalToast.classList.contains('minimized')) {
-      rivalToast.classList.remove('minimized', 'has-unread');
+  rivalToastAvatar.addEventListener("click", () => {
+    if (rivalToast.classList.contains("minimized")) {
+      rivalToast.classList.remove("minimized", "has-unread");
     } else {
-      rivalToast.classList.add('minimized');
+      rivalToast.classList.add("minimized");
     }
   });
 }
@@ -942,16 +1320,16 @@ function getDifficultyBarId() {
 
 function getRivalName() {
   const bar = STORY_BARS[getRivalBarId()];
-  return bar && bar.rival ? bar.rival : 'el rival';
+  return bar && bar.rival ? bar.rival : "el rival";
 }
 
 function getRivalShortName() {
   const full = getRivalName();
-  return full.split(' ')[0] || full;
+  return full.split(" ")[0] || full;
 }
 
 function formatEur(val) {
-  return `${val.toFixed(2).replace('.', ',')} €`;
+  return `${val.toFixed(2).replace(".", ",")} €`;
 }
 
 function setObstacleDrinkAppearance(playerItem, rivalItem) {
@@ -966,151 +1344,210 @@ function setObstacleDrinkAppearance(playerItem, rivalItem) {
   obstacleEnabled = true;
   const rItem = rivalItem || playerItem;
   const getDrinkType = (item) =>
-    item.id === 'solo'
-      ? 'espresso'
-      : item.id === 'lata'
-        ? 'can'
-        : item.id === 'quinto' || item.id === 'tercio'
-          ? 'bottle'
-          : item.id === 'vermut'
-            ? 'vermut'
-            : item.id === 'tortilla'
-              ? 'tortilla'
-              : 'tall';
+    item.id === "solo"
+      ? "espresso"
+      : item.id === "lata"
+        ? "can"
+        : item.id === "quinto" || item.id === "tercio"
+          ? "bottle"
+          : item.id === "vermut"
+            ? "vermut"
+            : item.id === "tortilla"
+              ? "tortilla"
+              : "tall";
   const getDrinkRadius = (item, type) =>
-    type === 'espresso'
+    type === "espresso"
       ? ESPRESSO_R
-      : type === 'can'
+      : type === "can"
         ? CAN_R
-        : item.id === 'quinto'
+        : item.id === "quinto"
           ? QUINTO_R
-          : item.id === 'tercio'
+          : item.id === "tercio"
             ? TERCIO_R
-            : type === 'vermut'
+            : type === "vermut"
               ? VERMUT_R
-              : type === 'tortilla'
+              : type === "tortilla"
                 ? TORTILLA_R
-                : item.id === 'tiempo' || item.id === 'hielo'
+                : item.id === "tiempo" || item.id === "hielo"
                   ? TALL_NOSAUCER_R
                   : OBSTACLE_R;
   const rType = getDrinkType(rItem);
   const pType = getDrinkType(playerItem);
   rivalDrink.setStyle(rType, rItem.liquid, rItem.foam, rItem.id);
   rivalObstacleR = getDrinkRadius(rItem, rType);
-  playerDrink.setStyle(pType, playerItem.liquid, playerItem.foam, playerItem.id);
+  playerDrink.setStyle(
+    pType,
+    playerItem.liquid,
+    playerItem.foam,
+    playerItem.id,
+  );
   playerObstacleR = getDrinkRadius(playerItem, pType);
   coffeeGroup.visible = true;
   playerCoffeeGroup.visible = true;
   positionDrinkObstacles();
   clearWetRings();
-  if (isColdDrink(rItem)) spawnWetRing(obstaclePos.x, obstaclePos.z, rivalObstacleR, 1.0, 'growing', isCoffeeRingDrink(rItem) ? 'coffee' : 'water');
-  if (isColdDrink(playerItem)) spawnWetRing(playerObstaclePos.x, playerObstaclePos.z, playerObstacleR, 1.0, 'growing', isCoffeeRingDrink(playerItem) ? 'coffee' : 'water');
+  if (isColdDrink(rItem))
+    spawnWetRing(
+      obstaclePos.x,
+      obstaclePos.z,
+      rivalObstacleR,
+      1.0,
+      "growing",
+      isCoffeeRingDrink(rItem) ? "coffee" : "water",
+    );
+  if (isColdDrink(playerItem))
+    spawnWetRing(
+      playerObstaclePos.x,
+      playerObstaclePos.z,
+      playerObstacleR,
+      1.0,
+      "growing",
+      isCoffeeRingDrink(playerItem) ? "coffee" : "water",
+    );
 }
 
 function refreshStoryUI() {
   const timeStr = `${formatGameTime(storyProgress.timeMin)} (${getTimeBandLabel(storyProgress.timeMin)})`;
   const summaryText = `📅 Día ${storyProgress.day} · 🕒 ${timeStr} · 💶 ${formatEur(storyProgress.wallet)}`;
   if (hudWallet) hudWallet.textContent = summaryText;
-  const btnFreeMode = document.getElementById('btn-free-mode');
+  const btnFreeMode = document.getElementById("btn-free-mode");
   if (btnFreeMode) {
-    const freeUnlocked = storyProgress.beatenBars.includes('noupinet') || isDevMode();
-    btnFreeMode.style.display = freeUnlocked ? '' : 'none';
+    const freeUnlocked =
+      storyProgress.beatenBars.includes("noupinet") || isDevMode();
+    btnFreeMode.style.display = freeUnlocked ? "" : "none";
   }
-  const devMenuWrap = document.getElementById('dev-menu-wrap');
+  const devMenuWrap = document.getElementById("dev-menu-wrap");
   if (devMenuWrap) {
-    devMenuWrap.style.display = isDevMode() ? 'inline-flex' : 'none';
+    devMenuWrap.style.display = isDevMode() ? "inline-flex" : "none";
   }
   if (devHudControls) {
-    devHudControls.style.display = isDevMode() ? 'inline-flex' : 'none';
+    devHudControls.style.display = isDevMode() ? "inline-flex" : "none";
   }
   if (btnStoryStats) btnStoryStats.textContent = `${summaryText} ▾`;
   storyStatsEl.innerHTML = `
     <div><strong>Jugador:</strong> ${getPlayerDisplayName()}</div>
-    <div><strong>Hora actual:</strong> 🕒 ${timeStr}${isNightClosed() ? ' · 🌙 Todo cerrado' : ''}</div>
-    <div><strong>Ingresos al dormir:</strong> +${formatEur(DAILY_INCOME)}/día ${storyProgress.playedToday || storyProgress.wallet < 1.4 ? '(✓ disponible)' : '(juega 1 partida hoy)'}</div>
+    <div><strong>Hora actual:</strong> 🕒 ${timeStr}${isNightClosed() ? " · 🌙 Todo cerrado" : ""}</div>
+    <div><strong>Ingresos al dormir:</strong> +${formatEur(DAILY_INCOME)}/día ${storyProgress.playedToday || storyProgress.wallet < 1.4 ? "(✓ disponible)" : "(juega 1 partida hoy)"}</div>
     <div><strong>Bares superados:</strong> ${storyProgress.beatenBars.length}/${STORY_ORDER.length}</div>
     <div><strong>🍻 Invitado:</strong> ${formatEur(storyProgress.tabSaved)} · <strong>🧾 Pagado:</strong> ${formatEur(storyProgress.tabPaid)}</div>
   `;
 
-  const btnSleep = document.getElementById('btn-map-sleep');
+  const btnSleep = document.getElementById("btn-map-sleep");
   if (btnSleep) {
     const night = isNightClosed();
-    btnSleep.textContent = night ? '🌙 ¡Todo cerrado! Irse a dormir' : '🌙 Irse a dormir';
-    btnSleep.style.background = night ? 'rgba(230, 80, 90, 0.55)' : 'rgba(54, 72, 128, 0.45)';
+    btnSleep.textContent = night
+      ? "🌙 ¡Todo cerrado! Irse a dormir"
+      : "🌙 Irse a dormir";
+    btnSleep.style.background = night
+      ? "rgba(230, 80, 90, 0.55)"
+      : "rgba(54, 72, 128, 0.45)";
   }
-  const btnWait = document.getElementById('btn-map-wait');
+  const btnWait = document.getElementById("btn-map-wait");
   if (btnWait) {
     btnWait.disabled = isNightClosed();
-    btnWait.style.opacity = isNightClosed() ? '0.45' : '1';
+    btnWait.style.opacity = isNightClosed() ? "0.45" : "1";
   }
 
-  document.querySelectorAll('.sg-landmark-pill[data-landmark-id]').forEach((el) => {
-    const lmId = el.getAttribute('data-landmark-id');
-    const vis = !ENABLE_LIVING_MAP_AVATARS || isDevMode() || (storyProgress.discoveredPlaces && storyProgress.discoveredPlaces.includes(lmId));
-    el.classList.toggle('is-hidden', !vis);
-  });
+  document
+    .querySelectorAll(".sg-landmark-pill[data-landmark-id]")
+    .forEach((el) => {
+      const lmId = el.getAttribute("data-landmark-id");
+      const vis =
+        !ENABLE_LIVING_MAP_AVATARS ||
+        isDevMode() ||
+        (storyProgress.discoveredPlaces &&
+          storyProgress.discoveredPlaces.includes(lmId));
+      el.classList.toggle("is-hidden", !vis);
+    });
 
-  document.querySelectorAll('[data-bar]').forEach((opt) => {
+  document.querySelectorAll("[data-bar]").forEach((opt) => {
     const id = opt.dataset.bar;
     const unlocked = storyProgress.unlockedBars.includes(id) || isDevMode();
     const cfg = BAR_CONFIGS[id];
     opt.disabled = !unlocked;
-    opt.classList.toggle('locked', !unlocked);
+    opt.classList.toggle("locked", !unlocked);
     opt.innerHTML = unlocked
       ? `<span>${cfg ? cfg.label : id}</span>`
       : `<span>${cfg ? cfg.label : id}</span><span>🔒</span>`;
-    opt.title = unlocked ? '' : 'Gana en el bar anterior (Modo Historia) para desbloquear';
+    opt.title = unlocked
+      ? ""
+      : "Gana en el bar anterior (Modo Historia) para desbloquear";
   });
 
   renderSanGabrielMarkers();
-  if (selectedMapBarId && sgBarDetailEl && sgBarDetailEl.classList.contains('open')) {
+  if (
+    selectedMapBarId &&
+    sgBarDetailEl &&
+    sgBarDetailEl.classList.contains("open")
+  ) {
     selectMapBar(selectedMapBarId, true);
   }
 }
 
 function renderSanGabrielMarkers() {
-  const layer = document.getElementById('sg-pins-layer');
+  const layer = document.getElementById("sg-pins-layer");
   if (!layer) return;
-  layer.innerHTML = '';
+  layer.innerHTML = "";
 
   Object.entries(STORY_BARS).forEach(([id, bar]) => {
-    const discovered = isDevMode() || (storyProgress.discoveredPlaces && storyProgress.discoveredPlaces.includes(id));
+    const discovered =
+      isDevMode() ||
+      (storyProgress.discoveredPlaces &&
+        storyProgress.discoveredPlaces.includes(id));
     if (!discovered) return;
-    const unlocked = !bar.comingSoon && (storyProgress.unlockedBars.includes(id) || isDevMode());
+    const unlocked =
+      !bar.comingSoon &&
+      (storyProgress.unlockedBars.includes(id) || isDevMode());
     const beaten = storyProgress.beatenBars.includes(id);
     const isSel = selectedMapBarId === id;
-    const isNew = Array.isArray(storyProgress.newPlaces) && storyProgress.newPlaces.includes(id);
+    const isNew =
+      Array.isArray(storyProgress.newPlaces) &&
+      storyProgress.newPlaces.includes(id);
     const isOpenNow = isBarOpenAt(id);
     const cls = [
-      'sg-icon-pin',
-      !unlocked ? 'locked' : '',
-      beaten ? 'beaten' : '',
-      isSel ? 'selected' : '',
+      "sg-icon-pin",
+      !unlocked ? "locked" : "",
+      beaten ? "beaten" : "",
+      isSel ? "selected" : "",
     ]
       .filter(Boolean)
-      .join(' ');
-    const badge = !unlocked ? '<span class="sg-icon-badge">🔒</span>' : beaten ? '<span class="sg-icon-badge">✓</span>' : '';
-    const newBadge = isNew ? '<span class="sg-pin-new-badge">Nuevo</span>' : '';
-    const closedBadge = unlocked && !isOpenNow ? '<span class="sg-pin-closed-badge">Cerrado</span>' : '';
+      .join(" ");
+    const badge = !unlocked
+      ? '<span class="sg-icon-badge">🔒</span>'
+      : beaten
+        ? '<span class="sg-icon-badge">✓</span>'
+        : "";
+    const newBadge = isNew ? '<span class="sg-pin-new-badge">Nuevo</span>' : "";
+    const closedBadge =
+      unlocked && !isOpenNow
+        ? '<span class="sg-pin-closed-badge">Cerrado</span>'
+        : "";
 
-    const leftPct = typeof bar.mapX === 'number'
-      ? bar.mapX
-      : ((bar.lng - SG_BOUNDS.minLng) / (SG_BOUNDS.maxLng - SG_BOUNDS.minLng)) * 100;
-    const topPct = typeof bar.mapY === 'number'
-      ? bar.mapY
-      : (1 - (bar.lat - SG_BOUNDS.minLat) / (SG_BOUNDS.maxLat - SG_BOUNDS.minLat)) * 100;
+    const leftPct =
+      typeof bar.mapX === "number"
+        ? bar.mapX
+        : ((bar.lng - SG_BOUNDS.minLng) /
+            (SG_BOUNDS.maxLng - SG_BOUNDS.minLng)) *
+          100;
+    const topPct =
+      typeof bar.mapY === "number"
+        ? bar.mapY
+        : (1 -
+            (bar.lat - SG_BOUNDS.minLat) /
+              (SG_BOUNDS.maxLat - SG_BOUNDS.minLat)) *
+          100;
 
-    const btn = document.createElement('button');
-    btn.type = 'button';
+    const btn = document.createElement("button");
+    btn.type = "button";
     btn.className = cls;
     btn.dataset.barPin = id;
     btn.style.left = `${leftPct.toFixed(2)}%`;
     btn.style.top = `${topPct.toFixed(2)}%`;
-    btn.title = `${bar.name}${bar.scheduleLabel ? ` (${bar.scheduleLabel})` : ''}`;
-    btn.setAttribute('aria-label', bar.name);
+    btn.title = `${bar.name}${bar.scheduleLabel ? ` (${bar.scheduleLabel})` : ""}`;
+    btn.setAttribute("aria-label", bar.name);
     btn.innerHTML = `${bar.icon}${badge}${newBadge}${closedBadge}`;
-    btn.addEventListener('click', () => {
-      if (typeof walkPlayerToAndSelectBar === 'function') {
+    btn.addEventListener("click", () => {
+      if (typeof walkPlayerToAndSelectBar === "function") {
         walkPlayerToAndSelectBar(id);
       } else {
         selectMapBar(id, true);
@@ -1131,7 +1568,8 @@ function getDailyRivalOrder(barId) {
   }
   const key = `${storyProgress.day}_${barId}`;
   if (!dailyRivalOrders[key]) {
-    dailyRivalOrders[key] = bar.menu[Math.floor(Math.random() * bar.menu.length)];
+    dailyRivalOrders[key] =
+      bar.menu[Math.floor(Math.random() * bar.menu.length)];
   }
   return dailyRivalOrders[key];
 }
@@ -1139,7 +1577,7 @@ function getDailyRivalOrder(barId) {
 function buildCartaButtons(container, barId, rivalItem, onAfterSelect) {
   const barInfo = STORY_BARS[barId];
   if (!container || !barInfo || !barInfo.menu) return;
-  container.innerHTML = '';
+  container.innerHTML = "";
 
   const barOpenNow = isBarOpenAt(barId);
   let anyAffordable = false;
@@ -1148,35 +1586,38 @@ function buildCartaButtons(container, barId, rivalItem, onAfterSelect) {
     const canAfford = storyProgress.wallet >= totalRound;
     if (canAfford) anyAffordable = true;
 
-    const btn = document.createElement('button');
-    btn.type = 'button';
-    btn.className = 'carta-item';
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "carta-item";
     btn.disabled = !canAfford || !barOpenNow;
-    if (!canAfford || !barOpenNow) btn.style.opacity = '0.45';
+    if (!canAfford || !barOpenNow) btn.style.opacity = "0.45";
     btn.innerHTML = `
       <span>${item.label} <small style="color:#aeb7c2;">(${formatEur(item.price)})</small></span>
-      <span class="carta-item-price">${barOpenNow ? `Ronda: ${formatEur(totalRound)}` : 'Cerrado'}</span>
+      <span class="carta-item-price">${barOpenNow ? `Ronda: ${formatEur(totalRound)}` : "Cerrado"}</span>
     `;
-    btn.addEventListener('click', () => {
+    btn.addEventListener("click", () => {
       if (!canAfford || !barOpenNow) return;
-      if (barId === 'noupinet' && !isAdvTutorialFullyCompleted() && !storyProgress.beatenBars.includes('noupinet')) {
+      if (
+        barId === "noupinet" &&
+        !isAdvTutorialFullyCompleted() &&
+        !storyProgress.beatenBars.includes("noupinet")
+      ) {
         showRivalDialog({
           badge: `🐙 ${barInfo.rival} · ${barInfo.name}`,
-          title: '¡Antes de echarnos la partida!',
-          html:
-            '«¡Este juego mola una montoná! Antes de echarnos la partida, déjame que te explique cómo puedes <strong>rebotar en las bebidas</strong>, <strong>mover el boliche</strong> y <strong>hacer carambolas</strong>… ¡ya verás qué pasada!»',
-          emotion: 'celebrar',
+          title: "¡Antes de echarnos la partida!",
+          html: "«¡Este juego mola una montoná! Antes de echarnos la partida, déjame que te explique cómo puedes <strong>rebotar en las bebidas</strong>, <strong>mover el boliche</strong> y <strong>hacer carambolas</strong>… ¡ya verás qué pasada!»",
+          emotion: "celebrar",
           buttons: [
             {
-              label: '🧠 Ir al Tutorial Avanzado',
+              label: "🧠 Ir al Tutorial Avanzado",
               primary: true,
               onClick: () => {
-                cartaModal.classList.remove('open');
+                cartaModal.classList.remove("open");
                 closeStoryMap();
                 startAdvancedTutorial(0, false);
               },
             },
-            { label: 'Luego', primary: false },
+            { label: "Luego", primary: false },
           ],
         });
         return;
@@ -1185,24 +1626,24 @@ function buildCartaButtons(container, barId, rivalItem, onAfterSelect) {
       customMatchConfig = null;
       activeStoryStake = { barId, item, rivalItem };
       hasEnteredGame = true;
-      cartaModal.classList.remove('open');
+      cartaModal.classList.remove("open");
       closeStoryMap();
       applyBarSelection(barId);
       setObstacleDrinkAppearance(item, rivalItem);
       updateHUD(
-        `Día ${storyProgress.day} · ${barInfo.name} · Ronda: ${item.label} + ${rivalItem.label} (${formatEur(totalRound)})`
+        `Día ${storyProgress.day} · ${barInfo.name} · Ronda: ${item.label} + ${rivalItem.label} (${formatEur(totalRound)})`,
       );
       if (onAfterSelect) onAfterSelect();
     });
     container.appendChild(btn);
   });
 
-  const practiceBtn = document.createElement('button');
-  practiceBtn.type = 'button';
-  practiceBtn.className = 'carta-item';
-  practiceBtn.style.borderStyle = 'dashed';
+  const practiceBtn = document.createElement("button");
+  practiceBtn.type = "button";
+  practiceBtn.className = "carta-item";
+  practiceBtn.style.borderStyle = "dashed";
   practiceBtn.innerHTML = `<span>🎲 Modo práctica <small style="color:#aeb7c2;">(sin pedir nada · no avanza el día)</small></span><span class="carta-item-price">Gratis</span>`;
-  practiceBtn.addEventListener('click', () => {
+  practiceBtn.addEventListener("click", () => {
     storyProgress.timeMin = Math.min(23 * 60 + 30, storyProgress.timeMin + 45);
     saveStoryProgress();
     isStoryMode = false;
@@ -1210,7 +1651,7 @@ function buildCartaButtons(container, barId, rivalItem, onAfterSelect) {
     activeStoryStake = null;
     setObstacleDrinkAppearance(null);
     hasEnteredGame = true;
-    cartaModal.classList.remove('open');
+    cartaModal.classList.remove("open");
     closeStoryMap();
     applyBarSelection(barId);
     updateHUD(`Modo práctica · ${barInfo.name}`);
@@ -1219,54 +1660,54 @@ function buildCartaButtons(container, barId, rivalItem, onAfterSelect) {
   container.appendChild(practiceBtn);
 
   if (!anyAffordable) {
-    const restBtn = document.createElement('button');
-    restBtn.type = 'button';
-    restBtn.className = 'carta-item';
-    restBtn.style.background = 'rgba(74, 159, 184, 0.25)';
+    const restBtn = document.createElement("button");
+    restBtn.type = "button";
+    restBtn.className = "carta-item";
+    restBtn.style.background = "rgba(74, 159, 184, 0.25)";
     restBtn.innerHTML = `<span>☀️ Pasar al día siguiente para cobrar ingresos</span><span class="carta-item-price">+${formatEur(DAILY_INCOME)}</span>`;
-    restBtn.addEventListener('click', () => passToNextDay(barId));
+    restBtn.addEventListener("click", () => passToNextDay(barId));
     container.appendChild(restBtn);
   }
 }
 
 const DAY_QUIPS = [
   {
-    barId: 'girasol',
-    text: '<strong>Nico:</strong> «Buenos días… he abierto la terraza un poco antes por si querías echar otra, pero sin presión, ¿eh?»',
+    barId: "girasol",
+    text: "<strong>Nico:</strong> «Buenos días… he abierto la terraza un poco antes por si querías echar otra, pero sin presión, ¿eh?»",
   },
   {
-    barId: 'raco',
-    text: '<strong>Curtis:</strong> «Otro día en San Gabriel, colega. Huele a café recién molido y a guion de novela negra.»',
+    barId: "raco",
+    text: "<strong>Curtis:</strong> «Otro día en San Gabriel, colega. Huele a café recién molido y a guion de novela negra.»",
   },
   {
-    barId: 'bendito',
-    text: '<strong>Valeria:</strong> «Un nuevo día en la terraza, querido. El vermut ya está frío y la mesa recién pulida.»',
+    barId: "bendito",
+    text: "<strong>Valeria:</strong> «Un nuevo día en la terraza, querido. El vermut ya está frío y la mesa recién pulida.»",
   },
   {
-    barId: 'noupinet',
-    text: '<strong>Sercongo:</strong> «¡Arriba ese ánimo, nuevo día en la mesa! Hoy toca remontar con estrategia pura, ¡Tocotó!»',
+    barId: "noupinet",
+    text: "<strong>Sercongo:</strong> «¡Arriba ese ánimo, nuevo día en la mesa! Hoy toca remontar con estrategia pura, ¡Tocotó!»",
   },
   {
-    barId: 'cafealba',
-    text: '<strong>Maribel:</strong> «¡Buenos días, cielo! Hoy tengo ovillo nuevo y un caso buenísimo para comentarte esta tarde.»',
+    barId: "cafealba",
+    text: "<strong>Maribel:</strong> «¡Buenos días, cielo! Hoy tengo ovillo nuevo y un caso buenísimo para comentarte esta tarde.»",
   },
   {
-    barId: 'playasangabriel',
-    text: '<strong>Kai:</strong> «¡Aloha por la mañana! Hay buena brisa en la orilla, pásate por el chiringuito cuando quieras.»',
+    barId: "playasangabriel",
+    text: "<strong>Kai:</strong> «¡Aloha por la mañana! Hay buena brisa en la orilla, pásate por el chiringuito cuando quieras.»",
   },
 ];
 
 let dayQuipIdx = 0;
 let dayTransitionActive = false;
 
-function passToNextDay(barId = selectedMapBarId || 'girasol') {
+function passToNextDay(barId = selectedMapBarId || "girasol") {
   if (dayTransitionActive) return;
   dayTransitionActive = true;
-  const overlay = document.getElementById('day-transition-overlay');
-  const titleEl = document.getElementById('day-transition-title');
-  const subEl = document.getElementById('day-transition-sub');
-  const avatarEl = document.getElementById('day-transition-avatar');
-  const msgEl = document.getElementById('day-transition-msg');
+  const overlay = document.getElementById("day-transition-overlay");
+  const titleEl = document.getElementById("day-transition-title");
+  const subEl = document.getElementById("day-transition-sub");
+  const avatarEl = document.getElementById("day-transition-avatar");
+  const msgEl = document.getElementById("day-transition-msg");
 
   const getsIncome = storyProgress.playedToday || storyProgress.wallet < 1.4;
   const gained = getsIncome ? DAILY_INCOME : 0;
@@ -1282,12 +1723,13 @@ function passToNextDay(barId = selectedMapBarId || 'girasol') {
   if (!overlay) {
     refreshStoryUI();
     selectMapBar(barId, false);
-    if (cartaModal.classList.contains('open')) openCartaForBar(barId);
+    if (cartaModal.classList.contains("open")) openCartaForBar(barId);
     dayTransitionActive = false;
     return;
   }
 
-  if (titleEl) titleEl.textContent = `☀️ Día ${storyProgress.day} en San Gabriel (08:30)`;
+  if (titleEl)
+    titleEl.textContent = `☀️ Día ${storyProgress.day} en San Gabriel (08:30)`;
   if (subEl) {
     subEl.textContent = getsIncome
       ? `+${formatEur(DAILY_INCOME)} en tu cartera (Saldo: ${formatEur(storyProgress.wallet)})`
@@ -1295,34 +1737,34 @@ function passToNextDay(barId = selectedMapBarId || 'girasol') {
   }
   if (avatarEl) {
     avatarEl.innerHTML = getRivalPortraitSVG(84, quip.barId);
-    const restEmo = quip.barId === 'bendito' ? 'guino' : 'alegre';
-    setPortraitEmotion(avatarEl, 'hablar', 2200, restEmo);
+    const restEmo = quip.barId === "bendito" ? "guino" : "alegre";
+    setPortraitEmotion(avatarEl, "hablar", 2200, restEmo);
   }
   if (msgEl) msgEl.innerHTML = quip.text;
 
-  overlay.classList.add('open');
+  overlay.classList.add("open");
 
-  const btnContinue = document.getElementById('btn-day-continue');
+  const btnContinue = document.getElementById("btn-day-continue");
   const finish = () => {
-    if (btnContinue) btnContinue.removeEventListener('click', finish);
+    if (btnContinue) btnContinue.removeEventListener("click", finish);
     refreshStoryUI();
-    if (cartaModal.classList.contains('open')) openCartaForBar(barId);
-    overlay.classList.remove('open');
+    if (cartaModal.classList.contains("open")) openCartaForBar(barId);
+    overlay.classList.remove("open");
     setTimeout(() => {
       dayTransitionActive = false;
     }, 460);
   };
 
   if (btnContinue) {
-    btnContinue.addEventListener('click', finish);
+    btnContinue.addEventListener("click", finish);
     setTimeout(() => btnContinue.focus(), 50);
   } else {
-    overlay.addEventListener('click', finish, { once: true });
+    overlay.addEventListener("click", finish, { once: true });
   }
 }
 
 function closeMapBarDetail() {
-  if (sgBarDetailEl) sgBarDetailEl.classList.remove('open');
+  if (sgBarDetailEl) sgBarDetailEl.classList.remove("open");
 }
 
 function selectMapBar(barId, openCard = true) {
@@ -1330,30 +1772,41 @@ function selectMapBar(barId, openCard = true) {
   const bar = STORY_BARS[barId];
   if (!bar) return;
 
-  if (Array.isArray(storyProgress.newPlaces) && storyProgress.newPlaces.includes(barId)) {
-    storyProgress.newPlaces = storyProgress.newPlaces.filter((x) => x !== barId);
+  if (
+    Array.isArray(storyProgress.newPlaces) &&
+    storyProgress.newPlaces.includes(barId)
+  ) {
+    storyProgress.newPlaces = storyProgress.newPlaces.filter(
+      (x) => x !== barId,
+    );
     saveStoryProgress();
   }
   renderSanGabrielMarkers();
 
-  const unlocked = !bar.comingSoon && (storyProgress.unlockedBars.includes(barId) || isDevMode());
+  const unlocked =
+    !bar.comingSoon &&
+    (storyProgress.unlockedBars.includes(barId) || isDevMode());
   const beaten = storyProgress.beatenBars.includes(barId);
   const openNow = isBarOpenAt(barId);
-  const opensAtStr = typeof bar.openFrom === 'number' ? formatGameTime(bar.openFrom) : '08:30';
+  const opensAtStr =
+    typeof bar.openFrom === "number" ? formatGameTime(bar.openFrom) : "08:30";
   const statusText = bar.comingSoon
-    ? '🔒 Próximamente'
+    ? "🔒 Próximamente"
     : !unlocked
-      ? '🔒 Bloqueado'
+      ? "🔒 Bloqueado"
       : !openNow
         ? `🕒 Cerrado (abre ${opensAtStr})`
         : beaten
-          ? '✓ Superado · Abierto'
-          : 'Abierto';
-  const pillCls = unlocked && openNow ? 'sg-status-pill' : 'sg-status-pill locked';
+          ? "✓ Superado · Abierto"
+          : "Abierto";
+  const pillCls =
+    unlocked && openNow ? "sg-status-pill" : "sg-status-pill locked";
 
   const idx = STORY_ORDER.indexOf(barId);
   const prevBar = idx > 0 ? STORY_BARS[STORY_ORDER[idx - 1]] : null;
-  const unlockHint = prevBar ? `🔒 Gana en ${prevBar.name} para desbloquear` : '🔒 Bloqueado';
+  const unlockHint = prevBar
+    ? `🔒 Gana en ${prevBar.name} para desbloquear`
+    : "🔒 Bloqueado";
   const rivalItem = unlocked ? getDailyRivalOrder(barId) : null;
   const friend = getFriendshipState(barId);
 
@@ -1368,12 +1821,12 @@ function selectMapBar(barId, openCard = true) {
             <strong>${bar.rival}</strong> <span style="color:#f4c542;">(${bar.stars})</span>
             <span class="friendship-pill ${friend.cls}">${friend.label}</span>
           </div>
-          ${rivalItem ? `<div><strong>Hoy pide:</strong> ${rivalItem.label} (${formatEur(rivalItem.price)})</div>` : ''}
-          ${bar.quip ? `<div style="color:#b8c2ce; font-style:italic; font-size:0.78rem; margin-top:2px;">${bar.quip}</div>` : ''}
+          ${rivalItem ? `<div><strong>Hoy pide:</strong> ${rivalItem.label} (${formatEur(rivalItem.price)})</div>` : ""}
+          ${bar.quip ? `<div style="color:#b8c2ce; font-style:italic; font-size:0.78rem; margin-top:2px;">${bar.quip}</div>` : ""}
         </div>
       </div>
     `
-    : '';
+    : "";
 
   sgBarDetailEl.innerHTML = `
     <div class="sg-bar-detail-head">
@@ -1384,29 +1837,29 @@ function selectMapBar(barId, openCard = true) {
       </div>
     </div>
     <div class="sg-bar-meta">
-      <div>📍 ${bar.address}${bar.scheduleLabel ? ` · 🕒 ${bar.scheduleLabel}` : ''}</div>
+      <div>📍 ${bar.address}${bar.scheduleLabel ? ` · 🕒 ${bar.scheduleLabel}` : ""}</div>
       <div>${bar.desc}</div>
     </div>
     ${rivalBoxHtml}
     ${
       unlocked && rivalItem
-        ? `<div style="font-size:0.82rem; font-weight:700; color:#f6d57a; margin-top:2px;">${openNow ? '📋 La Carta (elige para empezar)' : `🌙 Cerrado ahora (abre a las ${opensAtStr})`}</div>
+        ? `<div style="font-size:0.82rem; font-weight:700; color:#f6d57a; margin-top:2px;">${openNow ? "📋 La Carta (elige para empezar)" : `🌙 Cerrado ahora (abre a las ${opensAtStr})`}</div>
            <div class="carta-list" id="sg-bar-carta" style="margin:2px 0 0;"></div>`
         : `<button type="button" class="hud-btn" disabled style="opacity: 0.55; cursor: not-allowed;">${
-            bar.comingSoon ? '🚧 Próximamente en San Gabriel' : unlockHint
+            bar.comingSoon ? "🚧 Próximamente en San Gabriel" : unlockHint
           }</button>`
     }
   `;
 
-  const closeBtn = document.getElementById('btn-close-bar-detail');
-  if (closeBtn) closeBtn.addEventListener('click', closeMapBarDetail);
+  const closeBtn = document.getElementById("btn-close-bar-detail");
+  if (closeBtn) closeBtn.addEventListener("click", closeMapBarDetail);
 
   if (unlocked && rivalItem) {
-    const cartaContainer = document.getElementById('sg-bar-carta');
+    const cartaContainer = document.getElementById("sg-bar-carta");
     buildCartaButtons(cartaContainer, barId, rivalItem);
   }
   if (openCard) {
-    sgBarDetailEl.classList.add('open');
+    sgBarDetailEl.classList.add("open");
   }
 }
 
@@ -1417,11 +1870,19 @@ const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x16191d);
 scene.fog = new THREE.Fog(0x16191d, 16, 36);
 
-const camera = new THREE.PerspectiveCamera(46, window.innerWidth / window.innerHeight, 0.1, 100);
+const camera = new THREE.PerspectiveCamera(
+  46,
+  window.innerWidth / window.innerHeight,
+  0.1,
+  100,
+);
 let hasWebGL = true;
 let renderer;
 try {
-  renderer = new THREE.WebGLRenderer({ antialias: true, failIfMajorPerformanceCaveat: false });
+  renderer = new THREE.WebGLRenderer({
+    antialias: true,
+    failIfMajorPerformanceCaveat: false,
+  });
   renderer.setSize(window.innerWidth, window.innerHeight);
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
   renderer.shadowMap.enabled = true;
@@ -1429,10 +1890,13 @@ try {
   container.appendChild(renderer.domElement);
 } catch (err) {
   hasWebGL = false;
-  console.warn('WebGL no disponible en este visor; iniciando en modo mapa 2D:', err);
-  const fallbackCanvas = document.createElement('canvas');
-  fallbackCanvas.style.width = '100%';
-  fallbackCanvas.style.height = '100%';
+  console.warn(
+    "WebGL no disponible en este visor; iniciando en modo mapa 2D:",
+    err,
+  );
+  const fallbackCanvas = document.createElement("canvas");
+  fallbackCanvas.style.width = "100%";
+  fallbackCanvas.style.height = "100%";
   container.appendChild(fallbackCanvas);
   renderer = {
     domElement: fallbackCanvas,
@@ -1450,7 +1914,10 @@ scene.add(ambient);
 const sun = new THREE.DirectionalLight(0xfff3dc, 2.1);
 sun.position.set(5, 10, 8);
 sun.castShadow = true;
-const maxShadowSize = Math.min(4096, renderer.capabilities.maxTextureSize || 2048);
+const maxShadowSize = Math.min(
+  4096,
+  renderer.capabilities.maxTextureSize || 2048,
+);
 sun.shadow.mapSize.set(maxShadowSize, maxShadowSize);
 sun.shadow.bias = -0.0002;
 sun.shadow.normalBias = 0.003;
@@ -1473,14 +1940,14 @@ const envScene = new THREE.Scene();
 envScene.background = new THREE.Color(0x6e85a3);
 const sunDisc = new THREE.Mesh(
   new THREE.CircleGeometry(3.2, 32),
-  new THREE.MeshBasicMaterial({ color: 0xfff8eb, side: THREE.DoubleSide })
+  new THREE.MeshBasicMaterial({ color: 0xfff8eb, side: THREE.DoubleSide }),
 );
 sunDisc.position.set(5, 10, 8);
 sunDisc.lookAt(0, 0, 0);
 envScene.add(sunDisc);
 const skyPanel = new THREE.Mesh(
   new THREE.PlaneGeometry(32, 16),
-  new THREE.MeshBasicMaterial({ color: 0xffe4bd, side: THREE.DoubleSide })
+  new THREE.MeshBasicMaterial({ color: 0xffe4bd, side: THREE.DoubleSide }),
 );
 skyPanel.position.set(4, 12, 10);
 skyPanel.lookAt(0, 0, 0);
@@ -1502,7 +1969,7 @@ function paintGirasolCornerStar(ctx, size) {
   ctx.rotate(Math.PI / 2);
 
   // 5-pointed amber-gold star outline facing inward toward the table
-  ctx.strokeStyle = 'rgba(232, 168, 72, 0.94)';
+  ctx.strokeStyle = "rgba(232, 168, 72, 0.94)";
   ctx.lineWidth = 3.4;
   ctx.beginPath();
   const outerR = 18;
@@ -1518,25 +1985,25 @@ function paintGirasolCornerStar(ctx, size) {
   ctx.closePath();
   ctx.stroke();
 
-  ctx.fillStyle = 'rgba(248, 250, 248, 0.92)';
-  ctx.font = '800 23px Outfit, sans-serif';
-  ctx.textAlign = 'center';
-  ctx.fillText('ESTRELLA', 0, 5);
-  ctx.font = '700 10px Outfit, sans-serif';
-  ctx.fillText('DEL BAR', 0, 18);
+  ctx.fillStyle = "rgba(248, 250, 248, 0.92)";
+  ctx.font = "800 23px Outfit, sans-serif";
+  ctx.textAlign = "center";
+  ctx.fillText("ESTRELLA", 0, 5);
+  ctx.font = "700 10px Outfit, sans-serif";
+  ctx.fillText("DEL BAR", 0, 18);
   ctx.restore();
 }
 
 function makeGirasolTableTextures() {
   const size = 1024;
-  const c = document.createElement('canvas');
+  const c = document.createElement("canvas");
   c.width = size;
   c.height = size;
-  const ctx = c.getContext('2d');
+  const ctx = c.getContext("2d");
 
-  ctx.fillStyle = '#30614b';
+  ctx.fillStyle = "#30614b";
   ctx.fillRect(0, 0, size, size);
-  paintTableOverlay(ctx, size, 'rgba(232, 244, 236, 0.28)');
+  paintTableOverlay(ctx, size, "rgba(232, 244, 236, 0.28)");
   paintGirasolCornerStar(ctx, size);
 
   const map = new THREE.CanvasTexture(c);
@@ -1549,28 +2016,28 @@ function makeGirasolTableTextures() {
   const img = new Image();
   img.onload = () => {
     ctx.drawImage(img, 0, 0, size, size);
-    paintTableOverlay(ctx, size, 'rgba(232, 244, 236, 0.28)');
+    paintTableOverlay(ctx, size, "rgba(232, 244, 236, 0.28)");
     paintGirasolCornerStar(ctx, size);
     map.needsUpdate = true;
     bumpMap.image = img;
     bumpMap.needsUpdate = true;
   };
-  img.src = 'assets/table3d-girasol.jpg';
+  img.src = "assets/table3d-girasol.jpg";
 
   return { map, bumpMap };
 }
 
 function paintRacoTableGraphics(ctx, size) {
-  const ink = document.createElement('canvas');
+  const ink = document.createElement("canvas");
   ink.width = size;
   ink.height = size;
-  const ictx = ink.getContext('2d');
+  const ictx = ink.getContext("2d");
 
-  const inkColor = 'rgba(38, 27, 20, 0.82)';
+  const inkColor = "rgba(38, 27, 20, 0.82)";
   ictx.strokeStyle = inkColor;
   ictx.fillStyle = inkColor;
-  ictx.lineJoin = 'round';
-  ictx.lineCap = 'round';
+  ictx.lineJoin = "round";
+  ictx.lineCap = "round";
 
   // 1. Left-edge vertical eco/wood certification stamp
   ictx.save();
@@ -1604,10 +2071,10 @@ function paintRacoTableGraphics(ctx, size) {
   ictx.translate(0, sh * 0.14);
   ictx.rotate(-Math.PI / 2);
   ictx.font = `600 ${Math.round(size * 0.0085)}px Outfit, sans-serif`;
-  ictx.textAlign = 'center';
-  ictx.textBaseline = 'middle';
-  ictx.fillText('100% MADERA CERTIFICADA', 0, -sw * 0.18);
-  ictx.fillText('BOSQUES SOSTENIBLES', 0, sw * 0.18);
+  ictx.textAlign = "center";
+  ictx.textBaseline = "middle";
+  ictx.fillText("100% MADERA CERTIFICADA", 0, -sw * 0.18);
+  ictx.fillText("BOSQUES SOSTENIBLES", 0, sw * 0.18);
   ictx.restore();
   ictx.restore();
 
@@ -1635,13 +2102,13 @@ function paintRacoTableGraphics(ctx, size) {
 
   // 3. Giant outlined "Heineken" wordmark along right edge (reading bottom-to-top)
   ictx.save();
-  ictx.translate(size * 0.935, size * 0.50);
+  ictx.translate(size * 0.935, size * 0.5);
   ictx.rotate(-Math.PI / 2);
   ictx.font = `900 ${Math.round(size * 0.165)}px "Outfit", "Arial Black", sans-serif`;
-  ictx.textAlign = 'center';
-  ictx.textBaseline = 'middle';
+  ictx.textAlign = "center";
+  ictx.textBaseline = "middle";
   ictx.lineWidth = 2.8;
-  ictx.strokeText('Heineken', 0, 0);
+  ictx.strokeText("Heineken", 0, 0);
   ictx.restore();
 
   // Tiny ® mark near top of wordmark
@@ -1653,9 +2120,9 @@ function paintRacoTableGraphics(ctx, size) {
   ictx.stroke();
   ictx.rotate(-Math.PI / 2);
   ictx.font = `700 ${Math.round(size * 0.012)}px sans-serif`;
-  ictx.textAlign = 'center';
-  ictx.textBaseline = 'middle';
-  ictx.fillText('R', 0, 0);
+  ictx.textAlign = "center";
+  ictx.textBaseline = "middle";
+  ictx.fillText("R", 0, 0);
   ictx.restore();
 
   // 4. Center-right 5-pointed hollow-ribbon star pointing left
@@ -1701,24 +2168,24 @@ function paintRacoTableGraphics(ctx, size) {
   ictx.translate(size * 0.785, size * 0.595);
   ictx.rotate(-Math.PI / 2);
   ictx.font = `800 ${Math.round(size * 0.032)}px "Outfit", sans-serif`;
-  ictx.textAlign = 'center';
-  ictx.textBaseline = 'middle';
+  ictx.textAlign = "center";
+  ictx.textBaseline = "middle";
   ictx.lineWidth = 1.6;
-  ictx.strokeText('EST.', 0, 0);
+  ictx.strokeText("EST.", 0, 0);
   ictx.restore();
 
   ictx.save();
   ictx.translate(size * 0.768, size * 0.39);
   ictx.rotate(-Math.PI / 2);
   ictx.font = `800 ${Math.round(size * 0.032)}px "Outfit", sans-serif`;
-  ictx.textAlign = 'center';
-  ictx.textBaseline = 'middle';
+  ictx.textAlign = "center";
+  ictx.textBaseline = "middle";
   ictx.lineWidth = 1.6;
-  ictx.strokeText('1873', 0, 0);
+  ictx.strokeText("1873", 0, 0);
   ictx.restore();
 
   // 6. Erode ink with deterministic scratches & corner wear so it looks genuinely weathered
-  ictx.globalCompositeOperation = 'destination-out';
+  ictx.globalCompositeOperation = "destination-out";
   let seed = 4217;
   const rand = () => {
     seed = (seed * 16807) % 2147483647;
@@ -1739,7 +2206,7 @@ function paintRacoTableGraphics(ctx, size) {
   }
   // Extra scuffing near bottom-right corner (matching photo 2)
   for (let i = 0; i < 95; i++) {
-    const sx = size * (0.70 + rand() * 0.29);
+    const sx = size * (0.7 + rand() * 0.29);
     const sy = size * (0.72 + rand() * 0.27);
     const r = 4 + rand() * 16;
     ictx.fillStyle = `rgba(0,0,0,${0.14 + rand() * 0.32})`;
@@ -1751,10 +2218,10 @@ function paintRacoTableGraphics(ctx, size) {
   ctx.save();
   ctx.drawImage(ink, 0, 0);
   // Subtle pale surface scuff scratches on the laminate itself (catches light)
-  ctx.strokeStyle = 'rgba(248, 240, 226, 0.14)';
+  ctx.strokeStyle = "rgba(248, 240, 226, 0.14)";
   for (let i = 0; i < 110; i++) {
     const sx = size * (0.55 + rand() * 0.43);
-    const sy = size * (0.58 + rand() * 0.40);
+    const sy = size * (0.58 + rand() * 0.4);
     const len = 18 + rand() * 65;
     const ang = -0.7 + (rand() - 0.5) * 1.1;
     ctx.lineWidth = 0.8 + rand() * 1.4;
@@ -1768,12 +2235,12 @@ function paintRacoTableGraphics(ctx, size) {
 
 function makeRacoTableTextures() {
   const size = 1024;
-  const c = document.createElement('canvas');
+  const c = document.createElement("canvas");
   c.width = size;
   c.height = size;
-  const ctx = c.getContext('2d');
+  const ctx = c.getContext("2d");
 
-  ctx.fillStyle = '#b99c79';
+  ctx.fillStyle = "#b99c79";
   ctx.fillRect(0, 0, size, size);
   paintRacoTableGraphics(ctx, size);
 
@@ -1792,20 +2259,20 @@ function makeRacoTableTextures() {
     bumpMap.image = img;
     bumpMap.needsUpdate = true;
   };
-  img.src = 'assets/table3d-raco.jpg';
+  img.src = "assets/table3d-raco.jpg";
 
   return { map, bumpMap };
 }
 
 function makeBenditoTableTextures() {
   const size = 1024;
-  const c = document.createElement('canvas');
+  const c = document.createElement("canvas");
   c.width = size;
   c.height = size;
-  const ctx = c.getContext('2d');
+  const ctx = c.getContext("2d");
 
   // Warm light-oak / bleached ash HPL fallback before texture image loads
-  ctx.fillStyle = '#bf9e7f';
+  ctx.fillStyle = "#bf9e7f";
   ctx.fillRect(0, 0, size, size);
 
   const map = new THREE.CanvasTexture(c);
@@ -1822,20 +2289,20 @@ function makeBenditoTableTextures() {
     bumpMap.image = img;
     bumpMap.needsUpdate = true;
   };
-  img.src = 'assets/table3d-bendito.jpg';
+  img.src = "assets/table3d-bendito.jpg";
 
   return { map, bumpMap };
 }
 
 function makeTurfFloorTextures() {
-  const map = texLoader.load('assets/floor-turf.jpg');
+  const map = texLoader.load("assets/floor-turf.jpg");
   map.wrapS = THREE.RepeatWrapping;
   map.wrapT = THREE.RepeatWrapping;
   map.repeat.set(9, 9);
   map.anisotropy = 8;
   map.colorSpace = THREE.SRGBColorSpace;
 
-  const bumpMap = texLoader.load('assets/floor-turf.jpg');
+  const bumpMap = texLoader.load("assets/floor-turf.jpg");
   bumpMap.wrapS = THREE.RepeatWrapping;
   bumpMap.wrapT = THREE.RepeatWrapping;
   bumpMap.repeat.set(9, 9);
@@ -1846,16 +2313,19 @@ function makeTurfFloorTextures() {
 
 function makeSandFloorTextures() {
   const size = 512;
-  const c = document.createElement('canvas');
+  const c = document.createElement("canvas");
   c.width = size;
   c.height = size;
-  const ctx = c.getContext('2d');
-  ctx.fillStyle = '#e5cf9d';
+  const ctx = c.getContext("2d");
+  ctx.fillStyle = "#e5cf9d";
   ctx.fillRect(0, 0, size, size);
   for (let i = 0; i < 6000; i++) {
     const x = Math.random() * size;
     const y = Math.random() * size;
-    ctx.fillStyle = Math.random() > 0.5 ? 'rgba(255, 245, 220, 0.35)' : 'rgba(176, 146, 92, 0.28)';
+    ctx.fillStyle =
+      Math.random() > 0.5
+        ? "rgba(255, 245, 220, 0.35)"
+        : "rgba(176, 146, 92, 0.28)";
     ctx.fillRect(x, y, 2, 2);
   }
   const map = new THREE.CanvasTexture(c);
@@ -1868,17 +2338,18 @@ function makeSandFloorTextures() {
 
 function makeCafeAlbaTableTextures() {
   const size = 1024;
-  const c = document.createElement('canvas');
+  const c = document.createElement("canvas");
   c.width = size;
   c.height = size;
-  const ctx = c.getContext('2d');
-  ctx.fillStyle = '#6c4732';
+  const ctx = c.getContext("2d");
+  ctx.fillStyle = "#6c4732";
   ctx.fillRect(0, 0, size, size);
   for (let y = 0; y < size; y += 6) {
-    ctx.fillStyle = y % 12 === 0 ? 'rgba(42, 24, 16, 0.14)' : 'rgba(140, 96, 68, 0.12)';
+    ctx.fillStyle =
+      y % 12 === 0 ? "rgba(42, 24, 16, 0.14)" : "rgba(140, 96, 68, 0.12)";
     ctx.fillRect(0, y, size, 3);
   }
-  paintTableOverlay(ctx, size, 'rgba(255, 232, 198, 0.22)');
+  paintTableOverlay(ctx, size, "rgba(255, 232, 198, 0.22)");
   const map = new THREE.CanvasTexture(c);
   map.anisotropy = 8;
   map.colorSpace = THREE.SRGBColorSpace;
@@ -1887,22 +2358,23 @@ function makeCafeAlbaTableTextures() {
 
 function makeBeachTableTextures() {
   const size = 1024;
-  const c = document.createElement('canvas');
+  const c = document.createElement("canvas");
   c.width = size;
   c.height = size;
-  const ctx = c.getContext('2d');
+  const ctx = c.getContext("2d");
   // Sun-bleached driftwood + classic surfboard turquoise/coral racing stripes
-  ctx.fillStyle = '#dfd1b6';
+  ctx.fillStyle = "#dfd1b6";
   ctx.fillRect(0, 0, size, size);
   for (let i = 0; i < 8; i++) {
-    ctx.fillStyle = i % 2 === 0 ? 'rgba(196, 174, 138, 0.22)' : 'rgba(248, 240, 224, 0.22)';
+    ctx.fillStyle =
+      i % 2 === 0 ? "rgba(196, 174, 138, 0.22)" : "rgba(248, 240, 224, 0.22)";
     ctx.fillRect(0, i * (size / 8), size, size / 8);
   }
-  ctx.fillStyle = 'rgba(32, 139, 143, 0.72)';
+  ctx.fillStyle = "rgba(32, 139, 143, 0.72)";
   ctx.fillRect(size * 0.43, 0, size * 0.08, size);
-  ctx.fillStyle = 'rgba(232, 110, 84, 0.72)';
+  ctx.fillStyle = "rgba(232, 110, 84, 0.72)";
   ctx.fillRect(size * 0.52, 0, size * 0.035, size);
-  paintTableOverlay(ctx, size, 'rgba(28, 86, 94, 0.26)');
+  paintTableOverlay(ctx, size, "rgba(28, 86, 94, 0.26)");
   const map = new THREE.CanvasTexture(c);
   map.anisotropy = 8;
   map.colorSpace = THREE.SRGBColorSpace;
@@ -1911,14 +2383,14 @@ function makeBeachTableTextures() {
 
 function makeStoneTableTextures() {
   const size = 1024;
-  const c = document.createElement('canvas');
+  const c = document.createElement("canvas");
   c.width = size;
   c.height = size;
-  const ctx = c.getContext('2d');
+  const ctx = c.getContext("2d");
 
-  ctx.fillStyle = '#dcd5c7';
+  ctx.fillStyle = "#dcd5c7";
   ctx.fillRect(0, 0, size, size);
-  paintTableOverlay(ctx, size, 'rgba(110, 78, 36, 0.3)');
+  paintTableOverlay(ctx, size, "rgba(110, 78, 36, 0.3)");
 
   const map = new THREE.CanvasTexture(c);
   map.anisotropy = 8;
@@ -1930,39 +2402,39 @@ function makeStoneTableTextures() {
   const img = new Image();
   img.onload = () => {
     ctx.drawImage(img, 0, 0, size, size);
-    paintTableOverlay(ctx, size, 'rgba(110, 78, 36, 0.3)');
+    paintTableOverlay(ctx, size, "rgba(110, 78, 36, 0.3)");
     map.needsUpdate = true;
     bumpMap.image = img;
     bumpMap.needsUpdate = true;
   };
-  img.src = 'assets/table3d-albedo.jpg';
+  img.src = "assets/table3d-albedo.jpg";
 
   return { map, bumpMap };
 }
 
 function makeMetalTableTextures() {
   const size = 1024;
-  const c = document.createElement('canvas');
+  const c = document.createElement("canvas");
   c.width = size;
   c.height = size;
-  const ctx = c.getContext('2d');
+  const ctx = c.getContext("2d");
 
   // Smooth brushed silver-aluminum terrace tabletop matching the reference photo
   const grad = ctx.createLinearGradient(0, 0, size, size);
-  grad.addColorStop(0, '#d6dbe0');
-  grad.addColorStop(0.5, '#cbd0d6');
-  grad.addColorStop(1, '#d3d8de');
+  grad.addColorStop(0, "#d6dbe0");
+  grad.addColorStop(0.5, "#cbd0d6");
+  grad.addColorStop(1, "#d3d8de");
   ctx.fillStyle = grad;
   ctx.fillRect(0, 0, size, size);
 
   // Fine horizontal brushed aluminum grain
   for (let y = 0; y < size; y += 2) {
     const bright = (y * 13) % 7 === 0;
-    ctx.fillStyle = bright ? 'rgba(255,255,255,0.08)' : 'rgba(60,68,78,0.04)';
+    ctx.fillStyle = bright ? "rgba(255,255,255,0.08)" : "rgba(60,68,78,0.04)";
     ctx.fillRect(0, y, size, 1);
   }
 
-  paintTableOverlay(ctx, size, 'rgba(30, 34, 40, 0.3)');
+  paintTableOverlay(ctx, size, "rgba(30, 34, 40, 0.3)");
   const map = new THREE.CanvasTexture(c);
   map.anisotropy = 8;
   map.colorSpace = THREE.SRGBColorSpace;
@@ -1971,14 +2443,14 @@ function makeMetalTableTextures() {
 
 function makeWoodPlanksTableTextures() {
   const size = 1024;
-  const c = document.createElement('canvas');
+  const c = document.createElement("canvas");
   c.width = size;
   c.height = size;
-  const ctx = c.getContext('2d');
+  const ctx = c.getContext("2d");
 
-  ctx.fillStyle = '#a87849';
+  ctx.fillStyle = "#a87849";
   ctx.fillRect(0, 0, size, size);
-  paintTableOverlay(ctx, size, 'rgba(248, 236, 214, 0.34)');
+  paintTableOverlay(ctx, size, "rgba(248, 236, 214, 0.34)");
 
   const map = new THREE.CanvasTexture(c);
   map.anisotropy = 8;
@@ -1994,7 +2466,7 @@ function makeWoodPlanksTableTextures() {
   const img = new Image();
   img.onload = () => {
     ctx.drawImage(img, 0, 0, size, size);
-    paintTableOverlay(ctx, size, 'rgba(248, 236, 214, 0.34)');
+    paintTableOverlay(ctx, size, "rgba(248, 236, 214, 0.34)");
     map.needsUpdate = true;
 
     sideMap.image = img;
@@ -2003,16 +2475,16 @@ function makeWoodPlanksTableTextures() {
     bumpMap.image = img;
     bumpMap.needsUpdate = true;
   };
-  img.src = 'assets/table3d-wood.jpg';
+  img.src = "assets/table3d-wood.jpg";
 
   return { map, sideMap, bumpMap };
 }
 
 function makeWoodTexture(baseColor, grainColor, alpha = 0.24) {
-  const c = document.createElement('canvas');
+  const c = document.createElement("canvas");
   c.width = 512;
   c.height = 512;
-  const ctx = c.getContext('2d');
+  const ctx = c.getContext("2d");
   ctx.fillStyle = baseColor;
   ctx.fillRect(0, 0, 512, 512);
 
@@ -2023,7 +2495,14 @@ function makeWoodTexture(baseColor, grainColor, alpha = 0.24) {
     ctx.beginPath();
     ctx.moveTo(0, y);
     const wave = (Math.random() - 0.5) * 18;
-    ctx.bezierCurveTo(170, y + wave, 340, y - wave, 512, y + (Math.random() - 0.5) * 10);
+    ctx.bezierCurveTo(
+      170,
+      y + wave,
+      340,
+      y - wave,
+      512,
+      y + (Math.random() - 0.5) * 10,
+    );
     ctx.stroke();
   }
   const tex = new THREE.CanvasTexture(c);
@@ -2035,16 +2514,61 @@ function makeWoodTexture(baseColor, grainColor, alpha = 0.24) {
    TABLE & ENVIRONMENT MESHES
    ========================================================= */
 const BAR_CONFIGS = {
-  girasol: { size: 10.0, friction: 0.897, round: false, label: '🌻 El Girasol' },
-  raco: { size: 9.2, friction: 0.895, round: false, label: '🍺 El Racó' },
-  bendito: { size: 9.75, friction: 0.905, round: false, label: '🍷 El Bendito' },
-  noupinet: { size: 10.6, friction: 0.858, round: true, label: '🐙 El Nou Pinet' },
-  cafealba: { size: 9.8, friction: 0.892, round: false, label: '☕ El Café del Alba' },
-  playasangabriel: { size: 10.2, friction: 0.874, round: false, label: '🏖️ Playa San Gabriel' },
-  stone: { size: 10.8, friction: 0.896, round: false, label: '🪨 Terraza Piedra' },
-  metal: { size: 9.2, friction: 0.914, round: false, label: '🪩 Aluminio de Bar' },
-  wood: { size: 12.0, friction: 0.882, round: false, label: '🪵 Madera Rústica' },
-  mosaic: { size: 10.6, friction: 0.858, round: true, label: '🎨 Mosaico Redonda' },
+  girasol: {
+    size: 10.0,
+    friction: 0.897,
+    round: false,
+    label: "🌻 El Girasol",
+  },
+  raco: { size: 9.2, friction: 0.895, round: false, label: "🍺 El Racó" },
+  bendito: {
+    size: 9.75,
+    friction: 0.905,
+    round: false,
+    label: "🍷 El Bendito",
+  },
+  noupinet: {
+    size: 10.6,
+    friction: 0.858,
+    round: true,
+    label: "🐙 El Nou Pinet",
+  },
+  cafealba: {
+    size: 9.8,
+    friction: 0.892,
+    round: false,
+    label: "☕ El Café del Alba",
+  },
+  playasangabriel: {
+    size: 10.2,
+    friction: 0.874,
+    round: false,
+    label: "🏖️ Playa San Gabriel",
+  },
+  stone: {
+    size: 10.8,
+    friction: 0.896,
+    round: false,
+    label: "🪨 Terraza Piedra",
+  },
+  metal: {
+    size: 9.2,
+    friction: 0.914,
+    round: false,
+    label: "🪩 Aluminio de Bar",
+  },
+  wood: {
+    size: 12.0,
+    friction: 0.882,
+    round: false,
+    label: "🪵 Madera Rústica",
+  },
+  mosaic: {
+    size: 10.6,
+    friction: 0.858,
+    round: true,
+    label: "🎨 Mosaico Redonda",
+  },
 };
 
 const DISC_R = 0.25;
@@ -2052,15 +2576,21 @@ const DISC_H = 0.12;
 const BOLICHE_R = 0.36;
 const BOLICHE_H = 0.15;
 const SAQUE = DISC_R * 2; // 0.50 ("a una ficha de distancia del borde de la mesa")
-const FLOOR_Y = -9.6;     // Real bar-table height (~equal to table width)
+const FLOOR_Y = -9.6; // Real bar-table height (~equal to table width)
 
-let currentBar = 'girasol';
+let currentBar = "girasol";
 let isRoundTable = false;
 let TABLE_SIZE = BAR_CONFIGS.girasol.size;
 let HALF = TABLE_SIZE / 2;
 let PLAY_HALF = HALF - SAQUE;
 
-function createBeveledTableGeometry(size, thickness, cornerR = 0.28, bevel = 0.07, bevelSegments = 5) {
+function createBeveledTableGeometry(
+  size,
+  thickness,
+  cornerR = 0.28,
+  bevel = 0.07,
+  bevelSegments = 5,
+) {
   const innerHalf = size / 2 - bevel;
   const r = Math.min(cornerR, innerHalf * 0.4);
   const shape = new THREE.Shape();
@@ -2131,13 +2661,33 @@ function createBeveledTableGeometry(size, thickness, cornerR = 0.28, bevel = 0.0
     const totalBevel = bevelVerts.length / 3;
     let writeIdx = g1.start;
     for (let j = 0; j < totalSide; j++, writeIdx++) {
-      pos.setXYZ(writeIdx, sideVerts[j * 3], sideVerts[j * 3 + 1], sideVerts[j * 3 + 2]);
-      norm.setXYZ(writeIdx, sideNorms[j * 3], sideNorms[j * 3 + 1], sideNorms[j * 3 + 2]);
+      pos.setXYZ(
+        writeIdx,
+        sideVerts[j * 3],
+        sideVerts[j * 3 + 1],
+        sideVerts[j * 3 + 2],
+      );
+      norm.setXYZ(
+        writeIdx,
+        sideNorms[j * 3],
+        sideNorms[j * 3 + 1],
+        sideNorms[j * 3 + 2],
+      );
       uv.setXY(writeIdx, sideUvs[j * 2], sideUvs[j * 2 + 1]);
     }
     for (let j = 0; j < totalBevel; j++, writeIdx++) {
-      pos.setXYZ(writeIdx, bevelVerts[j * 3], bevelVerts[j * 3 + 1], bevelVerts[j * 3 + 2]);
-      norm.setXYZ(writeIdx, bevelNorms[j * 3], bevelNorms[j * 3 + 1], bevelNorms[j * 3 + 2]);
+      pos.setXYZ(
+        writeIdx,
+        bevelVerts[j * 3],
+        bevelVerts[j * 3 + 1],
+        bevelVerts[j * 3 + 2],
+      );
+      norm.setXYZ(
+        writeIdx,
+        bevelNorms[j * 3],
+        bevelNorms[j * 3 + 1],
+        bevelNorms[j * 3 + 2],
+      );
       uv.setXY(writeIdx, bevelUvs[j * 2], bevelUvs[j * 2 + 1]);
     }
     pos.needsUpdate = true;
@@ -2187,31 +2737,46 @@ function makeMosaicTableTextures() {
     bump.needsUpdate = true;
 
     // Sample luminance heightmap once (256x256) for O(1) real-time joint/tile physics
-    const c = document.createElement('canvas');
+    const c = document.createElement("canvas");
     c.width = MOSAIC_HM_SIZE;
     c.height = MOSAIC_HM_SIZE;
-    const ctx = c.getContext('2d');
+    const ctx = c.getContext("2d");
     ctx.drawImage(img, 0, 0, MOSAIC_HM_SIZE, MOSAIC_HM_SIZE);
     const data = ctx.getImageData(0, 0, MOSAIC_HM_SIZE, MOSAIC_HM_SIZE).data;
     const hm = new Float32Array(MOSAIC_HM_SIZE * MOSAIC_HM_SIZE);
     for (let i = 0; i < hm.length; i++) {
       const idx = i * 4;
-      hm[i] = (0.299 * data[idx] + 0.587 * data[idx + 1] + 0.114 * data[idx + 2]) / 255;
+      hm[i] =
+        (0.299 * data[idx] + 0.587 * data[idx + 1] + 0.114 * data[idx + 2]) /
+        255;
     }
     mosaicHeightMap = hm;
   };
-  img.src = 'assets/table3d-mosaic.jpg';
+  img.src = "assets/table3d-mosaic.jpg";
 
   return { map: tex, bumpMap: bump };
 }
 
 function sampleMosaicGradient(worldX, worldZ) {
   if (!mosaicHeightMap) return { gx: 0, gz: 0, seam: 0 };
-  const u = Math.max(1, Math.min(MOSAIC_HM_SIZE - 2, Math.round((worldX / TABLE_SIZE + 0.5) * (MOSAIC_HM_SIZE - 1))));
-  const v = Math.max(1, Math.min(MOSAIC_HM_SIZE - 2, Math.round((worldZ / TABLE_SIZE + 0.5) * (MOSAIC_HM_SIZE - 1))));
+  const u = Math.max(
+    1,
+    Math.min(
+      MOSAIC_HM_SIZE - 2,
+      Math.round((worldX / TABLE_SIZE + 0.5) * (MOSAIC_HM_SIZE - 1)),
+    ),
+  );
+  const v = Math.max(
+    1,
+    Math.min(
+      MOSAIC_HM_SIZE - 2,
+      Math.round((worldZ / TABLE_SIZE + 0.5) * (MOSAIC_HM_SIZE - 1)),
+    ),
+  );
   const i = v * MOSAIC_HM_SIZE + u;
   const gx = mosaicHeightMap[i + 1] - mosaicHeightMap[i - 1];
-  const gz = mosaicHeightMap[i + MOSAIC_HM_SIZE] - mosaicHeightMap[i - MOSAIC_HM_SIZE];
+  const gz =
+    mosaicHeightMap[i + MOSAIC_HM_SIZE] - mosaicHeightMap[i - MOSAIC_HM_SIZE];
   const seam = Math.min(1, Math.hypot(gx, gz) * 4.5);
   return { gx, gz, seam };
 }
@@ -2238,7 +2803,11 @@ function createRoundTableGeometry(diameter, thickness = 0.34, bevel = 0.055) {
   const pos = geo.attributes.position;
   const uv = geo.attributes.uv;
   for (let i = 0; i < pos.count; i++) {
-    uv.setXY(i, pos.getX(i) / diameter + 0.5, 1 - (pos.getZ(i) / diameter + 0.5));
+    uv.setXY(
+      i,
+      pos.getX(i) / diameter + 0.5,
+      1 - (pos.getZ(i) / diameter + 0.5),
+    );
   }
   uv.needsUpdate = true;
   geo.computeVertexNormals();
@@ -2267,7 +2836,11 @@ const tableTopMat = new THREE.MeshPhysicalMaterial({
   transparent: true,
   opacity: 0.85,
 });
-const tableMesh = new THREE.Mesh(tableGeo, [tableTopMat, tableSideMat, tableBevelMat]);
+const tableMesh = new THREE.Mesh(tableGeo, [
+  tableTopMat,
+  tableSideMat,
+  tableBevelMat,
+]);
 tableMesh.castShadow = true;
 tableMesh.receiveShadow = true;
 scene.add(tableMesh);
@@ -2297,7 +2870,10 @@ const tableReflector = hasWebGL
       textureHeight: 512,
       color: 0x3b6e56,
     })
-  : new THREE.Mesh(mirrorGeo, new THREE.MeshBasicMaterial({ color: 0x3b6e56, visible: false }));
+  : new THREE.Mesh(
+      mirrorGeo,
+      new THREE.MeshBasicMaterial({ color: 0x3b6e56, visible: false }),
+    );
 tableReflector.rotation.x = -Math.PI / 2;
 tableReflector.position.y = -0.004;
 scene.add(tableReflector);
@@ -2315,10 +2891,14 @@ function rebuildMetalLegs(tableSize) {
         new THREE.Vector3(sx * inner, -0.18, sz * (edge - 0.12)),
         new THREE.Vector3(sx * (edge - 0.35), -0.3, sz * (edge - 0.12)),
         new THREE.Vector3(sx * (edge - 0.12), -0.95, sz * (edge - 0.12)),
-        new THREE.Vector3(sx * (edge - 0.12), FLOOR_Y + 0.08, sz * (edge - 0.12)),
+        new THREE.Vector3(
+          sx * (edge - 0.12),
+          FLOOR_Y + 0.08,
+          sz * (edge - 0.12),
+        ),
       ],
       sx * (edge - 0.12),
-      sz * (edge - 0.12)
+      sz * (edge - 0.12),
     );
 
     addTubeWithFoot(
@@ -2326,10 +2906,14 @@ function rebuildMetalLegs(tableSize) {
         new THREE.Vector3(sx * (edge + 0.14), -0.18, sz * inner),
         new THREE.Vector3(sx * (edge + 0.14), -0.3, sz * (edge - 0.35)),
         new THREE.Vector3(sx * (edge + 0.14), -0.95, sz * (edge - 0.12)),
-        new THREE.Vector3(sx * (edge + 0.14), FLOOR_Y + 0.08, sz * (edge - 0.12)),
+        new THREE.Vector3(
+          sx * (edge + 0.14),
+          FLOOR_Y + 0.08,
+          sz * (edge - 0.12),
+        ),
       ],
       sx * (edge + 0.14),
-      sz * (edge - 0.12)
+      sz * (edge - 0.12),
     );
   }
 }
@@ -2349,7 +2933,7 @@ function rebuildGirasolLegs(tableSize) {
     // Full-depth upper crossbar spanning nearly the entire tabletop depth
     const bar = new THREE.Mesh(
       new THREE.CylinderGeometry(0.085, 0.085, topZ * 2, 12),
-      girasolLegMat
+      girasolLegMat,
     );
     bar.rotation.x = Math.PI / 2;
     bar.position.set(sx * topX, -0.15, 0);
@@ -2358,10 +2942,17 @@ function rebuildGirasolLegs(tableSize) {
     for (const sz of [-1, 1]) {
       const curve = new THREE.CatmullRomCurve3([
         new THREE.Vector3(sx * topX, -0.15, sz * topZ),
-        new THREE.Vector3(sx * (topX + 0.22), FLOOR_Y * 0.45, sz * (topZ + 0.22)),
+        new THREE.Vector3(
+          sx * (topX + 0.22),
+          FLOOR_Y * 0.45,
+          sz * (topZ + 0.22),
+        ),
         new THREE.Vector3(sx * botX, FLOOR_Y + 0.04, sz * botZ),
       ]);
-      const leg = new THREE.Mesh(new THREE.TubeGeometry(curve, 16, 0.095, 12, false), girasolLegMat);
+      const leg = new THREE.Mesh(
+        new THREE.TubeGeometry(curve, 16, 0.095, 12, false),
+        girasolLegMat,
+      );
       girasolLegsGroup.add(leg);
     }
   }
@@ -2379,7 +2970,7 @@ function rebuildMosaicLegs(tableSize) {
 
   const ring = new THREE.Mesh(
     new THREE.TorusGeometry(midR, 0.08, 10, 32),
-    mosaicIronMat
+    mosaicIronMat,
   );
   ring.rotation.x = Math.PI / 2;
   ring.position.y = FLOOR_Y * 0.45;
@@ -2394,7 +2985,10 @@ function rebuildMosaicLegs(tableSize) {
       new THREE.Vector3(ca * midR, FLOOR_Y * 0.45, sa * midR),
       new THREE.Vector3(ca * botR, FLOOR_Y + 0.05, sa * botR),
     ]);
-    const leg = new THREE.Mesh(new THREE.TubeGeometry(curve, 20, 0.09, 10, false), mosaicIronMat);
+    const leg = new THREE.Mesh(
+      new THREE.TubeGeometry(curve, 20, 0.09, 10, false),
+      mosaicIronMat,
+    );
     mosaicLegsGroup.add(leg);
   }
 }
@@ -2409,13 +3003,23 @@ function rebuildRacoLegs(tableSize) {
   for (const [sx, sz] of corners) {
     const curve = new THREE.CatmullRomCurve3([
       new THREE.Vector3(sx * topInset, -0.15, sz * topInset),
-      new THREE.Vector3(sx * ((topInset + botInset) * 0.5), FLOOR_Y * 0.45, sz * ((topInset + botInset) * 0.5)),
+      new THREE.Vector3(
+        sx * ((topInset + botInset) * 0.5),
+        FLOOR_Y * 0.45,
+        sz * ((topInset + botInset) * 0.5),
+      ),
       new THREE.Vector3(sx * botInset, FLOOR_Y + 0.05, sz * botInset),
     ]);
-    const leg = new THREE.Mesh(new THREE.TubeGeometry(curve, 16, 0.085, 10, false), racoLegMat);
+    const leg = new THREE.Mesh(
+      new THREE.TubeGeometry(curve, 16, 0.085, 10, false),
+      racoLegMat,
+    );
     racoLegsGroup.add(leg);
 
-    const foot = new THREE.Mesh(new THREE.CylinderGeometry(0.095, 0.1, 0.08, 12), racoLegMat);
+    const foot = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.095, 0.1, 0.08, 12),
+      racoLegMat,
+    );
     foot.position.set(sx * botInset, FLOOR_Y + 0.04, sz * botInset);
     racoLegsGroup.add(foot);
   }
@@ -2430,7 +3034,7 @@ function rebuildBenditoLegs(tableSize) {
   // Underneath: recessed matte-black square-tube steel perimeter apron frame + 4 square-section corner legs.
   const slabBottomY = -0.12;
   const railW = 0.22;
-  const railH = 0.30;
+  const railH = 0.3;
   const frameOuterHalf = tableSize / 2 - 0.22;
   const railCenterOffset = frameOuterHalf - railW / 2;
   const railSpanLong = frameOuterHalf * 2;
@@ -2438,13 +3042,19 @@ function rebuildBenditoLegs(tableSize) {
   const railY = slabBottomY - railH / 2;
 
   for (const sz of [-1, 1]) {
-    const railX = new THREE.Mesh(new THREE.BoxGeometry(railSpanLong, railH, railW), benditoLegMat);
+    const railX = new THREE.Mesh(
+      new THREE.BoxGeometry(railSpanLong, railH, railW),
+      benditoLegMat,
+    );
     railX.position.set(0, railY, sz * railCenterOffset);
     railX.castShadow = true;
     benditoLegsGroup.add(railX);
   }
   for (const sx of [-1, 1]) {
-    const railZ = new THREE.Mesh(new THREE.BoxGeometry(railW, railH, railSpanInner), benditoLegMat);
+    const railZ = new THREE.Mesh(
+      new THREE.BoxGeometry(railW, railH, railSpanInner),
+      benditoLegMat,
+    );
     railZ.position.set(sx * railCenterOffset, railY, 0);
     railZ.castShadow = true;
     benditoLegsGroup.add(railZ);
@@ -2456,19 +3066,29 @@ function rebuildBenditoLegs(tableSize) {
   const upAxis = new THREE.Vector3(0, 1, 0);
 
   for (const [sx, sz] of corners) {
-    const pTop = new THREE.Vector3(sx * topOff, slabBottomY - 0.04, sz * topOff);
+    const pTop = new THREE.Vector3(
+      sx * topOff,
+      slabBottomY - 0.04,
+      sz * topOff,
+    );
     const pBot = new THREE.Vector3(sx * botOff, FLOOR_Y + 0.06, sz * botOff);
     const dir = new THREE.Vector3().subVectors(pTop, pBot);
     const len = dir.length();
     const mid = new THREE.Vector3().addVectors(pTop, pBot).multiplyScalar(0.5);
 
-    const leg = new THREE.Mesh(new THREE.BoxGeometry(legW, len, legW), benditoLegMat);
+    const leg = new THREE.Mesh(
+      new THREE.BoxGeometry(legW, len, legW),
+      benditoLegMat,
+    );
     leg.position.copy(mid);
     leg.quaternion.setFromUnitVectors(upAxis, dir.normalize());
     leg.castShadow = true;
     benditoLegsGroup.add(leg);
 
-    const cap = new THREE.Mesh(new THREE.BoxGeometry(legW + 0.02, 0.08, legW + 0.02), rubberFootMat);
+    const cap = new THREE.Mesh(
+      new THREE.BoxGeometry(legW + 0.02, 0.08, legW + 0.02),
+      rubberFootMat,
+    );
     cap.position.set(sx * botOff, FLOOR_Y + 0.04, sz * botOff);
     benditoLegsGroup.add(cap);
   }
@@ -2491,21 +3111,48 @@ function setBarStyle(style) {
     ? createRoundTableGeometry(TABLE_SIZE, 0.34, 0.055)
     : createBeveledTableGeometry(
         TABLE_SIZE,
-        style === 'bendito' ? 0.12 : style === 'girasol' || style === 'raco' ? 0.16 : style === 'metal' ? 0.18 : 0.34,
-        style === 'bendito' ? 0.055 : style === 'girasol' ? 0.1 : style === 'raco' ? 0.34 : 0.22,
-        style === 'bendito' ? 0.016 : style === 'girasol' ? 0.032 : style === 'raco' ? 0.042 : 0.055,
-        style === 'girasol' ? 1 : style === 'bendito' ? 2 : style === 'raco' ? 3 : 5
+        style === "bendito"
+          ? 0.12
+          : style === "girasol" || style === "raco"
+            ? 0.16
+            : style === "metal"
+              ? 0.18
+              : 0.34,
+        style === "bendito"
+          ? 0.055
+          : style === "girasol"
+            ? 0.1
+            : style === "raco"
+              ? 0.34
+              : 0.22,
+        style === "bendito"
+          ? 0.016
+          : style === "girasol"
+            ? 0.032
+            : style === "raco"
+              ? 0.042
+              : 0.055,
+        style === "girasol"
+          ? 1
+          : style === "bendito"
+            ? 2
+            : style === "raco"
+              ? 3
+              : 5,
       );
   tableReflector.geometry.dispose();
-  tableReflector.geometry = createRoundedPlaneGeometry(TABLE_SIZE - 0.1, style === 'girasol' ? 0.1 : style === 'bendito' ? 0.055 : 0.22);
+  tableReflector.geometry = createRoundedPlaneGeometry(
+    TABLE_SIZE - 0.1,
+    style === "girasol" ? 0.1 : style === "bendito" ? 0.055 : 0.22,
+  );
   rebuildMetalLegs(TABLE_SIZE);
   rebuildGirasolLegs(TABLE_SIZE);
   rebuildMosaicLegs(TABLE_SIZE);
   rebuildRacoLegs(TABLE_SIZE);
   rebuildBenditoLegs(TABLE_SIZE);
-  benditoLegsGroup.visible = style === 'bendito';
+  benditoLegsGroup.visible = style === "bendito";
 
-  if (style === 'girasol') {
+  if (style === "girasol") {
     tableTopMat.map = girasolTex.map;
     tableTopMat.bumpMap = girasolTex.bumpMap;
     tableTopMat.bumpScale = 0.005;
@@ -2532,7 +3179,7 @@ function setBarStyle(style) {
     girasolLegsGroup.visible = true;
     mosaicLegsGroup.visible = false;
     racoLegsGroup.visible = false;
-  } else if (style === 'raco') {
+  } else if (style === "raco") {
     if (!racoTex) racoTex = makeRacoTableTextures();
     tableTopMat.map = racoTex.map;
     tableTopMat.bumpMap = racoTex.bumpMap;
@@ -2560,7 +3207,7 @@ function setBarStyle(style) {
     girasolLegsGroup.visible = false;
     mosaicLegsGroup.visible = false;
     racoLegsGroup.visible = true;
-  } else if (style === 'bendito') {
+  } else if (style === "bendito") {
     if (!benditoTex) benditoTex = makeBenditoTableTextures();
     tableTopMat.map = benditoTex.map;
     tableTopMat.bumpMap = benditoTex.bumpMap;
@@ -2589,7 +3236,7 @@ function setBarStyle(style) {
     girasolLegsGroup.visible = false;
     mosaicLegsGroup.visible = false;
     racoLegsGroup.visible = false;
-  } else if (style === 'cafealba') {
+  } else if (style === "cafealba") {
     if (!cafeAlbaTex) cafeAlbaTex = makeCafeAlbaTableTextures();
     tableTopMat.map = cafeAlbaTex.map;
     tableTopMat.bumpMap = cafeAlbaTex.bumpMap;
@@ -2615,7 +3262,7 @@ function setBarStyle(style) {
     girasolLegsGroup.visible = false;
     mosaicLegsGroup.visible = false;
     racoLegsGroup.visible = true;
-  } else if (style === 'playasangabriel') {
+  } else if (style === "playasangabriel") {
     if (!beachTex) beachTex = makeBeachTableTextures();
     tableTopMat.map = beachTex.map;
     tableTopMat.bumpMap = beachTex.bumpMap;
@@ -2641,7 +3288,7 @@ function setBarStyle(style) {
     girasolLegsGroup.visible = false;
     mosaicLegsGroup.visible = false;
     racoLegsGroup.visible = true;
-  } else if (style === 'mosaic' || style === 'noupinet') {
+  } else if (style === "mosaic" || style === "noupinet") {
     if (!mosaicTex) mosaicTex = makeMosaicTableTextures();
     tableTopMat.map = mosaicTex.map;
     tableTopMat.bumpMap = mosaicTex.bumpMap;
@@ -2667,7 +3314,7 @@ function setBarStyle(style) {
     girasolLegsGroup.visible = false;
     mosaicLegsGroup.visible = true;
     racoLegsGroup.visible = false;
-  } else if (style === 'metal') {
+  } else if (style === "metal") {
     if (!metalTex) metalTex = makeMetalTableTextures();
     tableTopMat.map = metalTex.map;
     tableTopMat.bumpMap = null;
@@ -2692,7 +3339,7 @@ function setBarStyle(style) {
     girasolLegsGroup.visible = false;
     mosaicLegsGroup.visible = false;
     racoLegsGroup.visible = false;
-  } else if (style === 'wood') {
+  } else if (style === "wood") {
     if (!woodTableTex) woodTableTex = makeWoodPlanksTableTextures();
     tableTopMat.map = woodTableTex.map;
     tableTopMat.bumpMap = woodTableTex.bumpMap;
@@ -2753,14 +3400,14 @@ function setBarStyle(style) {
   tableBevelMat.needsUpdate = true;
 
   // Switch ground floor between El Bendito's grass, Playa San Gabriel's sand, and dark bar floor
-  if (style === 'bendito') {
+  if (style === "bendito") {
     if (!turfFloorTex) turfFloorTex = makeTurfFloorTextures();
     floorMesh.material.map = turfFloorTex.map;
     floorMesh.material.bumpMap = turfFloorTex.bumpMap;
     floorMesh.material.bumpScale = 0.05;
     floorMesh.material.color.setHex(0xffffff);
     floorMesh.material.roughness = 0.9;
-  } else if (style === 'playasangabriel') {
+  } else if (style === "playasangabriel") {
     if (!sandFloorTex) sandFloorTex = makeSandFloorTextures();
     floorMesh.material.map = sandFloorTex.map;
     floorMesh.material.bumpMap = sandFloorTex.bumpMap;
@@ -2779,8 +3426,24 @@ function setBarStyle(style) {
   clearWetRings();
   if (obstacleEnabled && activeStoryStake) {
     const rItem = activeStoryStake.rivalItem || activeStoryStake.item;
-    if (isColdDrink(rItem)) spawnWetRing(obstaclePos.x, obstaclePos.z, rivalObstacleR, 1.0, 'growing', isCoffeeRingDrink(rItem) ? 'coffee' : 'water');
-    if (isColdDrink(activeStoryStake.item)) spawnWetRing(playerObstaclePos.x, playerObstaclePos.z, playerObstacleR, 1.0, 'growing', isCoffeeRingDrink(activeStoryStake.item) ? 'coffee' : 'water');
+    if (isColdDrink(rItem))
+      spawnWetRing(
+        obstaclePos.x,
+        obstaclePos.z,
+        rivalObstacleR,
+        1.0,
+        "growing",
+        isCoffeeRingDrink(rItem) ? "coffee" : "water",
+      );
+    if (isColdDrink(activeStoryStake.item))
+      spawnWetRing(
+        playerObstaclePos.x,
+        playerObstaclePos.z,
+        playerObstacleR,
+        1.0,
+        "growing",
+        isCoffeeRingDrink(activeStoryStake.item) ? "coffee" : "water",
+      );
   }
 }
 
@@ -2805,10 +3468,17 @@ function positionDrinkObstacles() {
 }
 
 // Square table pedestal column + flat square base plate (for stone & wood tables)
-const legMat = new THREE.MeshStandardMaterial({ color: 0x222428, roughness: 0.65, metalness: 0.15 });
+const legMat = new THREE.MeshStandardMaterial({
+  color: 0x222428,
+  roughness: 0.65,
+  metalness: 0.15,
+});
 const legGroup = new THREE.Group();
 const colHeight = Math.abs(FLOOR_Y) - 0.25;
-const legColumn = new THREE.Mesh(new THREE.BoxGeometry(0.75, colHeight, 0.75), legMat);
+const legColumn = new THREE.Mesh(
+  new THREE.BoxGeometry(0.75, colHeight, 0.75),
+  legMat,
+);
 legColumn.position.y = FLOOR_Y / 2 - 0.1;
 legGroup.add(legColumn);
 
@@ -2821,7 +3491,11 @@ scene.add(legGroup);
 
 // 2 splayed double-leg side frames (for El Girasol)
 const girasolLegsGroup = new THREE.Group();
-const girasolLegMat = new THREE.MeshStandardMaterial({ color: 0x1e2522, roughness: 0.55, metalness: 0.25 });
+const girasolLegMat = new THREE.MeshStandardMaterial({
+  color: 0x1e2522,
+  roughness: 0.55,
+  metalness: 0.25,
+});
 rebuildGirasolLegs(TABLE_SIZE);
 girasolLegsGroup.visible = true;
 scene.add(girasolLegsGroup);
@@ -2833,7 +3507,10 @@ const chromeMat = new THREE.MeshStandardMaterial({
   metalness: 0.88,
   roughness: 0.18,
 });
-const rubberFootMat = new THREE.MeshStandardMaterial({ color: 0x1a1c1e, roughness: 0.85 });
+const rubberFootMat = new THREE.MeshStandardMaterial({
+  color: 0x1a1c1e,
+  roughness: 0.85,
+});
 const corners = [
   [-1, -1],
   [1, -1],
@@ -2843,10 +3520,16 @@ const corners = [
 
 function addTubeWithFoot(points, footX, footZ) {
   const curve = new THREE.CatmullRomCurve3(points);
-  const tube = new THREE.Mesh(new THREE.TubeGeometry(curve, 22, 0.125, 14, false), chromeMat);
+  const tube = new THREE.Mesh(
+    new THREE.TubeGeometry(curve, 22, 0.125, 14, false),
+    chromeMat,
+  );
   metalLegsGroup.add(tube);
 
-  const foot = new THREE.Mesh(new THREE.CylinderGeometry(0.135, 0.135, 0.1, 16), rubberFootMat);
+  const foot = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.135, 0.135, 0.1, 16),
+    rubberFootMat,
+  );
   foot.position.set(footX, FLOOR_Y + 0.05, footZ);
   metalLegsGroup.add(foot);
 }
@@ -2856,13 +3539,21 @@ metalLegsGroup.visible = false;
 scene.add(metalLegsGroup);
 
 const mosaicLegsGroup = new THREE.Group();
-const mosaicIronMat = new THREE.MeshStandardMaterial({ color: 0x1b1d20, roughness: 0.55, metalness: 0.45 });
+const mosaicIronMat = new THREE.MeshStandardMaterial({
+  color: 0x1b1d20,
+  roughness: 0.55,
+  metalness: 0.45,
+});
 rebuildMosaicLegs(TABLE_SIZE);
 mosaicLegsGroup.visible = false;
 scene.add(mosaicLegsGroup);
 
 const racoLegsGroup = new THREE.Group();
-const racoLegMat = new THREE.MeshStandardMaterial({ color: 0x1d1f22, roughness: 0.58, metalness: 0.25 });
+const racoLegMat = new THREE.MeshStandardMaterial({
+  color: 0x1d1f22,
+  roughness: 0.58,
+  metalness: 0.25,
+});
 rebuildRacoLegs(TABLE_SIZE);
 racoLegsGroup.visible = false;
 scene.add(racoLegsGroup);
@@ -2870,7 +3561,7 @@ scene.add(racoLegsGroup);
 // Subtle ground floor (switches to artificial grass in El Bendito)
 const floorMesh = new THREE.Mesh(
   new THREE.CircleGeometry(24, 48),
-  new THREE.MeshStandardMaterial({ color: 0x1c1f24, roughness: 0.95 })
+  new THREE.MeshStandardMaterial({ color: 0x1c1f24, roughness: 0.95 }),
 );
 floorMesh.rotation.x = -Math.PI / 2;
 floorMesh.position.y = FLOOR_Y;
@@ -2881,7 +3572,11 @@ scene.add(floorMesh);
 const texLoader = new THREE.TextureLoader();
 
 const benditoLegsGroup = new THREE.Group();
-const benditoLegMat = new THREE.MeshStandardMaterial({ color: 0x181a1d, roughness: 0.52, metalness: 0.32 });
+const benditoLegMat = new THREE.MeshStandardMaterial({
+  color: 0x181a1d,
+  roughness: 0.52,
+  metalness: 0.32,
+});
 rebuildBenditoLegs(TABLE_SIZE);
 benditoLegsGroup.visible = false;
 scene.add(benditoLegsGroup);
@@ -2892,9 +3587,9 @@ function loadDiscTexture(path) {
   return tex;
 }
 
-const texDiscLight = loadDiscTexture('assets/disc-light.jpg');
-const texDiscDark = loadDiscTexture('assets/disc-dark.jpg');
-const texDiscBoliche = loadDiscTexture('assets/disc-boliche.jpg');
+const texDiscLight = loadDiscTexture("assets/disc-light.jpg");
+const texDiscDark = loadDiscTexture("assets/disc-dark.jpg");
+const texDiscBoliche = loadDiscTexture("assets/disc-boliche.jpg");
 
 const matLight = new THREE.MeshStandardMaterial({
   map: texDiscLight,
@@ -2925,11 +3620,21 @@ function createBeveledDiscGeometry(radius, height, bevel = 0.042) {
   const pts = [new THREE.Vector2(0, -halfH), new THREE.Vector2(innerR, -halfH)];
   for (let i = 1; i <= 4; i++) {
     const a = -Math.PI / 2 + (i / 4) * (Math.PI / 2);
-    pts.push(new THREE.Vector2(innerR + Math.cos(a) * bevel, -halfH + bevel + Math.sin(a) * bevel));
+    pts.push(
+      new THREE.Vector2(
+        innerR + Math.cos(a) * bevel,
+        -halfH + bevel + Math.sin(a) * bevel,
+      ),
+    );
   }
   for (let i = 0; i <= 4; i++) {
     const a = (i / 4) * (Math.PI / 2);
-    pts.push(new THREE.Vector2(innerR + Math.cos(a) * bevel, halfH - bevel + Math.sin(a) * bevel));
+    pts.push(
+      new THREE.Vector2(
+        innerR + Math.cos(a) * bevel,
+        halfH - bevel + Math.sin(a) * bevel,
+      ),
+    );
   }
   pts.push(new THREE.Vector2(0, halfH));
   const geo = new THREE.LatheGeometry(pts, 44);
@@ -2964,7 +3669,11 @@ scene.add(closestRingMesh);
 
 // Tutorial Step 3 placement target ring on the línea de saque
 const tutorialTargetGroup = new THREE.Group();
-const tutorialTargetRingGeo = new THREE.RingGeometry(DISC_R + 0.08, DISC_R + 0.14, 48);
+const tutorialTargetRingGeo = new THREE.RingGeometry(
+  DISC_R + 0.08,
+  DISC_R + 0.14,
+  48,
+);
 tutorialTargetRingGeo.rotateX(-Math.PI / 2);
 const tutorialTargetRingMat = new THREE.MeshBasicMaterial({
   color: 0xf8e294,
@@ -2972,7 +3681,10 @@ const tutorialTargetRingMat = new THREE.MeshBasicMaterial({
   opacity: 0.72,
   depthWrite: false,
 });
-const tutorialTargetRing = new THREE.Mesh(tutorialTargetRingGeo, tutorialTargetRingMat);
+const tutorialTargetRing = new THREE.Mesh(
+  tutorialTargetRingGeo,
+  tutorialTargetRingMat,
+);
 tutorialTargetRing.position.y = 0.012;
 tutorialTargetRing.renderOrder = 4;
 tutorialTargetGroup.add(tutorialTargetRing);
@@ -2985,7 +3697,10 @@ const tutorialTargetFillMat = new THREE.MeshBasicMaterial({
   opacity: 0.07,
   depthWrite: false,
 });
-const tutorialTargetFill = new THREE.Mesh(tutorialTargetFillGeo, tutorialTargetFillMat);
+const tutorialTargetFill = new THREE.Mesh(
+  tutorialTargetFillGeo,
+  tutorialTargetFillMat,
+);
 tutorialTargetFill.position.y = 0.01;
 tutorialTargetFill.renderOrder = 4;
 tutorialTargetGroup.add(tutorialTargetFill);
@@ -3013,7 +3728,7 @@ const tutorialShotRingMat = new THREE.MeshBasicMaterial({
       5,
       1,
       i * stepAngle,
-      dashAngle
+      dashAngle,
     );
     segGeo.rotateX(-Math.PI / 2);
     const segMesh = new THREE.Mesh(segGeo, tutorialShotRingMat);
@@ -3022,7 +3737,11 @@ const tutorialShotRingMat = new THREE.MeshBasicMaterial({
     tutorialShotTargetGroup.add(segMesh);
   }
 }
-tutorialShotTargetGroup.position.set(TUTORIAL_SHOT_TARGET.x, 0, TUTORIAL_SHOT_TARGET.z);
+tutorialShotTargetGroup.position.set(
+  TUTORIAL_SHOT_TARGET.x,
+  0,
+  TUTORIAL_SHOT_TARGET.z,
+);
 tutorialShotTargetGroup.visible = false;
 scene.add(tutorialShotTargetGroup);
 
@@ -3030,8 +3749,14 @@ scene.add(tutorialShotTargetGroup);
 let rivalObstacleR = OBSTACLE_R;
 let playerObstacleR = OBSTACLE_R;
 let obstacleEnabled = false;
-const obstaclePos = { x: -(HALF - OBSTACLE_R - 0.25), z: -(HALF - OBSTACLE_R - 0.25) };
-const playerObstaclePos = { x: HALF - OBSTACLE_R - 0.25, z: HALF - OBSTACLE_R - 0.25 };
+const obstaclePos = {
+  x: -(HALF - OBSTACLE_R - 0.25),
+  z: -(HALF - OBSTACLE_R - 0.25),
+};
+const playerObstaclePos = {
+  x: HALF - OBSTACLE_R - 0.25,
+  z: HALF - OBSTACLE_R - 0.25,
+};
 
 const rivalDrink = createDrinkObstacleGroup(texLoader);
 const coffeeGroup = rivalDrink.group;
@@ -3158,10 +3883,20 @@ trajOutlineGeo.rotateX(-Math.PI / 2);
 const trajDotGeo = new THREE.CircleGeometry(0.036, 12);
 trajDotGeo.rotateX(-Math.PI / 2);
 for (let i = 0; i < TRAJ_DOT_COUNT; i++) {
-  const oMat = new THREE.MeshBasicMaterial({ color: 0x101216, transparent: true, opacity: 0.65, depthWrite: false });
+  const oMat = new THREE.MeshBasicMaterial({
+    color: 0x101216,
+    transparent: true,
+    opacity: 0.65,
+    depthWrite: false,
+  });
   const oMesh = new THREE.Mesh(trajOutlineGeo, oMat);
   oMesh.renderOrder = 5;
-  const dMat = new THREE.MeshBasicMaterial({ color: 0xffe27a, transparent: true, opacity: 0.9, depthWrite: false });
+  const dMat = new THREE.MeshBasicMaterial({
+    color: 0xffe27a,
+    transparent: true,
+    opacity: 0.9,
+    depthWrite: false,
+  });
   const dMesh = new THREE.Mesh(trajDotGeo, dMat);
   dMesh.renderOrder = 6;
   oMesh.visible = false;
@@ -3170,9 +3905,18 @@ for (let i = 0; i < TRAJ_DOT_COUNT; i++) {
   trajGroup.add(dMesh);
   trajDots.push({ oMesh, oMat, dMesh, dMat });
 }
-const trajEndRingGeo = new THREE.RingGeometry(DISC_R - 0.025, DISC_R + 0.045, 32);
+const trajEndRingGeo = new THREE.RingGeometry(
+  DISC_R - 0.025,
+  DISC_R + 0.045,
+  32,
+);
 trajEndRingGeo.rotateX(-Math.PI / 2);
-const trajEndRingMat = new THREE.MeshBasicMaterial({ color: 0xffe27a, transparent: true, opacity: 0.78, depthWrite: false });
+const trajEndRingMat = new THREE.MeshBasicMaterial({
+  color: 0xffe27a,
+  transparent: true,
+  opacity: 0.78,
+  depthWrite: false,
+});
 const trajEndRing = new THREE.Mesh(trajEndRingGeo, trajEndRingMat);
 trajEndRing.renderOrder = 6;
 trajEndRing.visible = false;
@@ -3180,7 +3924,12 @@ trajGroup.add(trajEndRing);
 
 const trajHitRingGeo = new THREE.RingGeometry(DISC_R + 0.04, DISC_R + 0.11, 32);
 trajHitRingGeo.rotateX(-Math.PI / 2);
-const trajHitRingMat = new THREE.MeshBasicMaterial({ color: 0x5bc0ff, transparent: true, opacity: 0.85, depthWrite: false });
+const trajHitRingMat = new THREE.MeshBasicMaterial({
+  color: 0x5bc0ff,
+  transparent: true,
+  opacity: 0.85,
+  depthWrite: false,
+});
 const trajHitRing = new THREE.Mesh(trajHitRingGeo, trajHitRingMat);
 trajHitRing.renderOrder = 6;
 trajHitRing.visible = false;
@@ -3191,14 +3940,14 @@ trajGroup.visible = false;
 scene.add(trajGroup);
 
 function getAimAssistLevel() {
-  if (tutorialStep || inAdvancedTutorial) return 'full';
+  if (tutorialStep || inAdvancedTutorial) return "full";
   if (!isStoryMode && customMatchConfig && customMatchConfig.assistLevel) {
     return customMatchConfig.assistLevel;
   }
   const diffId = getDifficultyBarId();
-  if (diffId === 'girasol') return 'full';
-  if (diffId === 'raco') return 'medium';
-  return 'short';
+  if (diffId === "girasol") return "full";
+  if (diffId === "raco") return "medium";
+  return "short";
 }
 
 function updateAimDashesVisual(len, hue, pullRatio = 0, showRear = false) {
@@ -3263,7 +4012,7 @@ function updateAimDashesVisual(len, hue, pullRatio = 0, showRear = false) {
 }
 
 function updateTrajectoryPreview(sx, sz, dx, dz, power, assistLevel) {
-  if (!assistLevel || assistLevel === 'short' || power <= 0.02) {
+  if (!assistLevel || assistLevel === "short" || power <= 0.02) {
     trajGroup.visible = false;
     return;
   }
@@ -3279,9 +4028,21 @@ function updateTrajectoryPreview(sx, sz, dx, dz, power, assistLevel) {
   let vz = dz * power;
   const obsList = obstacleEnabled
     ? [
-        { x: obstaclePos.x, z: obstaclePos.z, r: rivalObstacleR, kind: 'drink' },
+        {
+          x: obstaclePos.x,
+          z: obstaclePos.z,
+          r: rivalObstacleR,
+          kind: "drink",
+        },
         ...(playerCoffeeGroup.visible
-          ? [{ x: playerObstaclePos.x, z: playerObstaclePos.z, r: playerObstacleR, kind: 'drink' }]
+          ? [
+              {
+                x: playerObstaclePos.x,
+                z: playerObstaclePos.z,
+                r: playerObstacleR,
+                kind: "drink",
+              },
+            ]
           : []),
       ]
     : [];
@@ -3289,7 +4050,7 @@ function updateTrajectoryPreview(sx, sz, dx, dz, power, assistLevel) {
   const points = [];
   let hitPoint = null;
   let offTable = false;
-  const maxFrames = assistLevel === 'medium' ? 22 : 120;
+  const maxFrames = assistLevel === "medium" ? 22 : 120;
   let sampleDistAccum = 0;
   let prevX = x;
   let prevZ = z;
@@ -3305,12 +4066,14 @@ function updateTrajectoryPreview(sx, sz, dx, dz, power, assistLevel) {
         vx *= ns / spd;
         vz *= ns / spd;
       }
-      const isOff = isRoundTable ? Math.hypot(x, z) > HALF : Math.abs(x) > HALF || Math.abs(z) > HALF;
+      const isOff = isRoundTable
+        ? Math.hypot(x, z) > HALF
+        : Math.abs(x) > HALF || Math.abs(z) > HALF;
       if (isOff) {
         offTable = true;
         break;
       }
-      if (assistLevel === 'full') {
+      if (assistLevel === "full") {
         // Drink bounce prediction
         for (const o of obsList) {
           const odx = x - o.x;
@@ -3326,7 +4089,8 @@ function updateTrajectoryPreview(sx, sz, dx, dz, power, assistLevel) {
             if (vn < 0) {
               vx -= 1.72 * vn * nx;
               vz -= 1.72 * vn * nz;
-              if (!hitPoint) hitPoint = { x: o.x, z: o.z, r: o.r, color: 0x5bc0ff };
+              if (!hitPoint)
+                hitPoint = { x: o.x, z: o.z, r: o.r, color: 0x5bc0ff };
             }
           }
         }
@@ -3353,7 +4117,7 @@ function updateTrajectoryPreview(sx, sz, dx, dz, power, assistLevel) {
                   x: d.x,
                   z: d.z,
                   r: d.r,
-                  color: d.type === 'boliche' ? 0xf4c542 : 0xff7b72,
+                  color: d.type === "boliche" ? 0xf4c542 : 0xff7b72,
                 };
               }
             }
@@ -3382,7 +4146,10 @@ function updateTrajectoryPreview(sx, sz, dx, dz, power, assistLevel) {
       slot.dMesh.visible = true;
       slot.oMesh.position.set(p.x, 0, p.z);
       slot.dMesh.position.set(p.x, 0.001, p.z);
-      const tFade = assistLevel === 'medium' ? Math.max(0.15, 1 - i / Math.max(1, points.length)) : 0.9;
+      const tFade =
+        assistLevel === "medium"
+          ? Math.max(0.15, 1 - i / Math.max(1, points.length))
+          : 0.9;
       slot.dMat.color.setHex(p.deflected ? 0x7ce0ff : 0xffe27a);
       slot.dMat.opacity = tFade * 0.92;
       slot.oMat.opacity = tFade * 0.65;
@@ -3392,7 +4159,7 @@ function updateTrajectoryPreview(sx, sz, dx, dz, power, assistLevel) {
     }
   }
 
-  if (assistLevel === 'full' && !offTable) {
+  if (assistLevel === "full" && !offTable) {
     trajEndRing.visible = true;
     trajEndRing.position.set(x, 0.002, z);
     trajEndRingMat.color.setHex(hitPoint ? 0x7ce0ff : 0xffe27a);
@@ -3400,7 +4167,7 @@ function updateTrajectoryPreview(sx, sz, dx, dz, power, assistLevel) {
     trajEndRing.visible = false;
   }
 
-  if (assistLevel === 'full' && hitPoint) {
+  if (assistLevel === "full" && hitPoint) {
     trajHitRing.visible = true;
     trajHitRing.position.set(hitPoint.x, 0.002, hitPoint.z);
     const s = (hitPoint.r + 0.08) / (DISC_R + 0.08);
@@ -3435,8 +4202,8 @@ function predictSlideDistance(speed, friction = FRICTION) {
 let discs = [];
 let reserve = { player: 6, ai: 6 };
 let matchScore = { player: 0, ai: 0 };
-let turn = 'player';
-let lastShooter = 'player';
+let turn = "player";
+let lastShooter = "player";
 let activeDisc = null;
 let discSpawnAnim = null;
 let isMoving = false;
@@ -3446,25 +4213,25 @@ let waitingDrawChoice = false;
 let aiTimeout = null;
 
 // Camera orbit & zoom state
-let camYaw = 0;       // radians around Y
-let camPitch = 0.56;  // elevation angle
-let camZoom = 1.0;    // 0.55 (zoom in) .. 1.6 (zoom out)
+let camYaw = 0; // radians around Y
+let camPitch = 0.56; // elevation angle
+let camZoom = 1.0; // 0.55 (zoom in) .. 1.6 (zoom out)
 let camTravelTarget = null; // { yaw, pitch, zoom } when auto-traveling
 let savedPlayerCam = null;
-let discRatio = 0;    // -1..1
+let discRatio = 0; // -1..1
 const keys = { left: false, right: false };
 
 let discContactShadowTex = null;
 function getDiscContactShadowTexture() {
   if (discContactShadowTex) return discContactShadowTex;
-  const c = document.createElement('canvas');
+  const c = document.createElement("canvas");
   c.width = 64;
   c.height = 64;
-  const ctx = c.getContext('2d');
+  const ctx = c.getContext("2d");
   const g = ctx.createRadialGradient(32, 32, 6, 32, 32, 31);
-  g.addColorStop(0, 'rgba(0, 0, 0, 0.42)');
-  g.addColorStop(0.62, 'rgba(0, 0, 0, 0.24)');
-  g.addColorStop(1, 'rgba(0, 0, 0, 0)');
+  g.addColorStop(0, "rgba(0, 0, 0, 0.42)");
+  g.addColorStop(0.62, "rgba(0, 0, 0, 0.24)");
+  g.addColorStop(1, "rgba(0, 0, 0, 0)");
   ctx.fillStyle = g;
   ctx.fillRect(0, 0, 64, 64);
   discContactShadowTex = new THREE.CanvasTexture(c);
@@ -3473,10 +4240,11 @@ function getDiscContactShadowTexture() {
 }
 
 function createDiscMesh(type) {
-  const h = type === 'boliche' ? BOLICHE_H : DISC_H;
-  const r = type === 'boliche' ? BOLICHE_R : DISC_R;
-  const mat = type === 'boliche' ? matBoliche : type === 'player' ? matLight : matDark;
-  const geo = type === 'boliche' ? geoBolicheDisc : geoPlayerDisc;
+  const h = type === "boliche" ? BOLICHE_H : DISC_H;
+  const r = type === "boliche" ? BOLICHE_R : DISC_R;
+  const mat =
+    type === "boliche" ? matBoliche : type === "player" ? matLight : matDark;
+  const geo = type === "boliche" ? geoBolicheDisc : geoPlayerDisc;
   const mesh = new THREE.Mesh(geo, mat);
   mesh.castShadow = true;
   mesh.receiveShadow = true;
@@ -3529,7 +4297,7 @@ function spawnFallingDisc(d, keepVelocity = false) {
   const speed = keepVelocity ? Math.hypot(d.vx, d.vz) : 0;
   fallingDiscs.push({
     mesh: d.mesh,
-    halfH: d.type === 'boliche' ? BOLICHE_H / 2 : DISC_H / 2,
+    halfH: d.type === "boliche" ? BOLICHE_H / 2 : DISC_H / 2,
     vx,
     vy,
     vz,
@@ -3628,15 +4396,19 @@ let wetRingTex = null;
 let lastWetTick = performance.now();
 
 function isColdDrink(item) {
-  return Boolean(item && ['lata', 'tiempo', 'hielo', 'quinto', 'tercio'].includes(item.id));
+  return Boolean(
+    item && ["lata", "tiempo", "hielo", "quinto", "tercio"].includes(item.id),
+  );
 }
 
 function isCoffeeRingDrink(item) {
-  return Boolean(item && (item.id === 'tiempo' || item.id === 'hielo'));
+  return Boolean(item && (item.id === "tiempo" || item.id === "hielo"));
 }
 
 function isHotDrink(item) {
-  return Boolean(item && ['solo', 'cortado', 'leche', 'carajillo'].includes(item.id));
+  return Boolean(
+    item && ["solo", "cortado", "leche", "carajillo"].includes(item.id),
+  );
 }
 
 let steamTex = null;
@@ -3645,14 +4417,14 @@ let nextSteamRivalAt = 0;
 let nextSteamPlayerAt = 0;
 
 function makeSteamTexture() {
-  const c = document.createElement('canvas');
+  const c = document.createElement("canvas");
   c.width = 64;
   c.height = 64;
-  const ctx = c.getContext('2d');
+  const ctx = c.getContext("2d");
   const g = ctx.createRadialGradient(32, 32, 2, 32, 32, 30);
-  g.addColorStop(0, 'rgba(255, 252, 246, 0.72)');
-  g.addColorStop(0.45, 'rgba(246, 244, 240, 0.28)');
-  g.addColorStop(1, 'rgba(246, 244, 240, 0)');
+  g.addColorStop(0, "rgba(255, 252, 246, 0.72)");
+  g.addColorStop(0.45, "rgba(246, 244, 240, 0.28)");
+  g.addColorStop(1, "rgba(246, 244, 240, 0)");
   ctx.fillStyle = g;
   ctx.fillRect(0, 0, 64, 64);
   const tex = new THREE.CanvasTexture(c);
@@ -3677,7 +4449,11 @@ function spawnSteamPuff(x, y, z) {
     depthWrite: false,
   });
   const sprite = new THREE.Sprite(mat);
-  sprite.position.set(x + (Math.random() - 0.5) * 0.14, y, z + (Math.random() - 0.5) * 0.14);
+  sprite.position.set(
+    x + (Math.random() - 0.5) * 0.14,
+    y,
+    z + (Math.random() - 0.5) * 0.14,
+  );
   const s0 = 0.22 + Math.random() * 0.08;
   sprite.scale.set(s0, s0, 1);
   scene.add(sprite);
@@ -3703,14 +4479,30 @@ function stepDrinkSteam(dtSec) {
   if (obstacleEnabled && activeStoryStake) {
     const rItem = activeStoryStake.rivalItem || activeStoryStake.item;
     if (coffeeGroup.visible && isHotDrink(rItem) && now >= nextSteamRivalAt) {
-      const sy = rItem.id === 'solo' ? 0.62 : 1.5;
+      const sy = rItem.id === "solo" ? 0.62 : 1.5;
       spawnSteamPuff(coffeeGroup.position.x, sy, coffeeGroup.position.z);
-      nextSteamRivalAt = now + (Math.random() < 0.35 ? 380 + Math.random() * 320 : 1200 + Math.random() * 1900);
+      nextSteamRivalAt =
+        now +
+        (Math.random() < 0.35
+          ? 380 + Math.random() * 320
+          : 1200 + Math.random() * 1900);
     }
-    if (playerCoffeeGroup.visible && isHotDrink(activeStoryStake.item) && now >= nextSteamPlayerAt) {
-      const sy = activeStoryStake.item.id === 'solo' ? 0.62 : 1.5;
-      spawnSteamPuff(playerCoffeeGroup.position.x, sy, playerCoffeeGroup.position.z);
-      nextSteamPlayerAt = now + (Math.random() < 0.35 ? 380 + Math.random() * 320 : 1200 + Math.random() * 1900);
+    if (
+      playerCoffeeGroup.visible &&
+      isHotDrink(activeStoryStake.item) &&
+      now >= nextSteamPlayerAt
+    ) {
+      const sy = activeStoryStake.item.id === "solo" ? 0.62 : 1.5;
+      spawnSteamPuff(
+        playerCoffeeGroup.position.x,
+        sy,
+        playerCoffeeGroup.position.z,
+      );
+      nextSteamPlayerAt =
+        now +
+        (Math.random() < 0.35
+          ? 380 + Math.random() * 320
+          : 1200 + Math.random() * 1900);
     }
   }
   if (!steamPuffs.length) return;
@@ -3741,9 +4533,16 @@ function clearWetRings() {
   clearSteamPuffs();
 }
 
-function spawnWetRing(x, z, r, initialStrength = 0, state = 'growing', ringStyle = 'water') {
+function spawnWetRing(
+  x,
+  z,
+  r,
+  initialStrength = 0,
+  state = "growing",
+  ringStyle = "water",
+) {
   if (!wetRingTex) {
-    wetRingTex = texLoader.load('assets/wet-ring.jpg');
+    wetRingTex = texLoader.load("assets/wet-ring.jpg");
     wetRingTex.colorSpace = THREE.SRGBColorSpace;
   }
   const ringR = Math.max(0.42, Math.min(0.62, r * 0.9));
@@ -3759,14 +4558,15 @@ function spawnWetRing(x, z, r, initialStrength = 0, state = 'growing', ringStyle
     x = Math.max(-edgeLimit, Math.min(edgeLimit, x));
     z = Math.max(-edgeLimit, Math.min(edgeLimit, z));
   }
-  const isCoffee = ringStyle === 'coffee';
+  const isCoffee = ringStyle === "coffee";
   const maxOpacity = isCoffee ? 0.85 : 0.72;
   const fadeSec = isCoffee ? 65.0 : 22.0;
   const existing = wetRings.find((w) => Math.hypot(w.x - x, w.z - z) < 0.25);
   if (existing) {
     existing.state = state;
     existing.strength = Math.max(existing.strength, initialStrength);
-    existing.mat.opacity = (existing.maxOpacity || maxOpacity) * existing.strength;
+    existing.mat.opacity =
+      (existing.maxOpacity || maxOpacity) * existing.strength;
     return;
   }
   const planeSize = ringR * 2.5 * (0.94 + Math.random() * 0.12);
@@ -3787,13 +4587,26 @@ function spawnWetRing(x, z, r, initialStrength = 0, state = 'growing', ringStyle
         blending: THREE.AdditiveBlending,
         depthWrite: false,
       });
-  const mesh = new THREE.Mesh(new THREE.PlaneGeometry(planeSize, planeSize), mat);
+  const mesh = new THREE.Mesh(
+    new THREE.PlaneGeometry(planeSize, planeSize),
+    mat,
+  );
   mesh.rotation.x = -Math.PI / 2;
   mesh.rotation.z = Math.random() * Math.PI * 2;
   mesh.position.set(x, 0.004, z);
   scene.add(mesh);
 
-  wetRings.push({ x, z, r: ringR, mesh, mat, strength: initialStrength, state, maxOpacity, fadeSec });
+  wetRings.push({
+    x,
+    z,
+    r: ringR,
+    mesh,
+    mat,
+    strength: initialStrength,
+    state,
+    maxOpacity,
+    fadeSec,
+  });
   while (wetRings.length > MAX_WET_RINGS) {
     const oldest = wetRings.shift();
     scene.remove(oldest.mesh);
@@ -3807,12 +4620,12 @@ function stepWetRings() {
   if (!wetRings.length) return;
   const kept = [];
   for (const w of wetRings) {
-    if (w.state === 'growing') {
+    if (w.state === "growing") {
       w.strength = Math.min(1, w.strength + dtSec / 9.0);
     } else {
       w.strength = Math.max(0, w.strength - dtSec / (w.fadeSec || 22.0));
     }
-    if (w.state === 'fading' && w.strength <= 0.01) {
+    if (w.state === "fading" && w.strength <= 0.01) {
       scene.remove(w.mesh);
     } else {
       w.mat.opacity = (w.maxOpacity || 0.72) * w.strength;
@@ -3845,11 +4658,11 @@ function getLaunchCoords(team, ratio) {
   if (isRoundTable) {
     const angle = ratio * ROUND_LAUNCH_SPREAD;
     const x = Math.sin(angle) * PLAY_HALF;
-    const z = (team === 'player' ? 1 : -1) * Math.cos(angle) * PLAY_HALF;
+    const z = (team === "player" ? 1 : -1) * Math.cos(angle) * PLAY_HALF;
     return { x, z };
   }
   const limit = HALF - DISC_R - 0.03;
-  return { x: ratio * limit, z: team === 'player' ? PLAY_HALF : -PLAY_HALF };
+  return { x: ratio * limit, z: team === "player" ? PLAY_HALF : -PLAY_HALF };
 }
 
 function getActiveDrinkObstacles() {
@@ -3859,7 +4672,11 @@ function getActiveDrinkObstacles() {
     list.push({ x: obstaclePos.x, z: obstaclePos.z, r: rivalObstacleR });
   }
   if (playerCoffeeGroup.visible) {
-    list.push({ x: playerObstaclePos.x, z: playerObstaclePos.z, r: playerObstacleR });
+    list.push({
+      x: playerObstaclePos.x,
+      z: playerObstaclePos.z,
+      r: playerObstacleR,
+    });
   }
   return list;
 }
@@ -3929,10 +4746,10 @@ function finishDiscSpawnAnim() {
 
 function startDiscSpawnAnim(team, targetX, targetZ) {
   if (!activeDisc || !activeDisc.mesh) return;
-  const startZ = team === 'player' ? PLAY_HALF + 2.1 : -(PLAY_HALF + 2.1);
+  const startZ = team === "player" ? PLAY_HALF + 2.1 : -(PLAY_HALF + 2.1);
   const startX = targetX * 0.35;
   const startY = DISC_H / 2 + 1.05;
-  const tiltStart = team === 'player' ? -0.34 : 0.34;
+  const tiltStart = team === "player" ? -0.34 : 0.34;
   activeDisc.mesh.position.set(startX, startY, startZ);
   activeDisc.mesh.rotation.x = tiltStart;
   activeDisc.mesh.scale.setScalar(0.8);
@@ -3950,14 +4767,16 @@ function startDiscSpawnAnim(team, targetX, targetZ) {
 
 function animateReserveTake(team) {
   requestAnimationFrame(() => {
-    if (document.body.classList.contains('map-screen-open')) return;
-    const container = team === 'player' ? elPipsPlayer : elPipsAI;
+    if (document.body.classList.contains("map-screen-open")) return;
+    const container = team === "player" ? elPipsPlayer : elPipsAI;
     if (!container) return;
     const barRect = container.getBoundingClientRect();
     if (!barRect.width && !barRect.height) return;
 
-    const remainingPips = container.querySelectorAll('.pip:not(.pip-elim)');
-    const lastPip = remainingPips.length ? remainingPips[remainingPips.length - 1] : null;
+    const remainingPips = container.querySelectorAll(".pip:not(.pip-elim)");
+    const lastPip = remainingPips.length
+      ? remainingPips[remainingPips.length - 1]
+      : null;
     const pipSize = window.innerWidth <= 640 ? 20 : 24;
 
     let leftPx = barRect.left + barRect.width / 2 - pipSize / 2;
@@ -3968,9 +4787,9 @@ function animateReserveTake(team) {
       topPx = r.top;
     }
 
-    const ghost = document.createElement('span');
-    ghost.className = `pip ${team === 'player' ? 'pip-reserve-player' : 'pip-reserve-ai'} pip-leaving ${
-      team === 'player' ? 'pip-leaving-player' : 'pip-leaving-ai'
+    const ghost = document.createElement("span");
+    ghost.className = `pip ${team === "player" ? "pip-reserve-player" : "pip-reserve-ai"} pip-leaving ${
+      team === "player" ? "pip-leaving-player" : "pip-leaving-ai"
     }`;
     ghost.style.left = `${leftPx}px`;
     ghost.style.top = `${topPx}px`;
@@ -3981,7 +4800,7 @@ function animateReserveTake(team) {
     const cleanup = () => {
       if (ghost.parentNode) ghost.parentNode.removeChild(ghost);
     };
-    ghost.addEventListener('animationend', cleanup, { once: true });
+    ghost.addEventListener("animationend", cleanup, { once: true });
     setTimeout(cleanup, 420);
   });
 }
@@ -4002,7 +4821,7 @@ function startDraw() {
   closestRingMesh.visible = false;
 
   // Boliche in center
-  const bMesh = createDiscMesh('boliche');
+  const bMesh = createDiscMesh("boliche");
   discs.push({
     x: 0,
     z: 0,
@@ -4010,23 +4829,23 @@ function startDraw() {
     vz: 0,
     r: BOLICHE_R,
     mass: 1.8,
-    type: 'boliche',
+    type: "boliche",
     hitBy: null,
     mesh: bMesh,
   });
 
   reserve = { player: 6, ai: 6 };
-  turn = 'player';
-  lastShooter = 'player';
+  turn = "player";
+  lastShooter = "player";
   roundOver = false;
   isMoving = false;
   isDrawPhase = true;
   waitingDrawChoice = false;
 
   // Spawn player's draw disc AND AI's draw disc simultaneously on their líneas de saque
-  discRatio = findSafeLaunchRatio('player', discRatio);
-  const { x: px, z: pz } = getLaunchCoords('player', discRatio);
-  const pMesh = createDiscMesh('player');
+  discRatio = findSafeLaunchRatio("player", discRatio);
+  const { x: px, z: pz } = getLaunchCoords("player", discRatio);
+  const pMesh = createDiscMesh("player");
   pMesh.position.set(px, DISC_H / 2, pz);
   activeDisc = {
     x: px,
@@ -4035,15 +4854,15 @@ function startDraw() {
     vz: 0,
     r: DISC_R,
     mass: 1,
-    type: 'player',
-    hitBy: 'player',
+    type: "player",
+    hitBy: "player",
     mesh: pMesh,
   };
-  startDiscSpawnAnim('player', px, pz);
+  startDiscSpawnAnim("player", px, pz);
 
-  const aiDrawRatio = findSafeLaunchRatio('ai', (Math.random() - 0.5) * 1.1);
-  const { x: aiStartX, z: aiStartZ } = getLaunchCoords('ai', aiDrawRatio);
-  const aMesh = createDiscMesh('ai');
+  const aiDrawRatio = findSafeLaunchRatio("ai", (Math.random() - 0.5) * 1.1);
+  const { x: aiStartX, z: aiStartZ } = getLaunchCoords("ai", aiDrawRatio);
+  const aMesh = createDiscMesh("ai");
   aMesh.position.set(aiStartX, DISC_H / 2, aiStartZ);
   discs.push({
     x: aiStartX,
@@ -4052,21 +4871,21 @@ function startDraw() {
     vz: 0,
     r: DISC_R,
     mass: 1,
-    type: 'ai',
-    hitBy: 'ai',
+    type: "ai",
+    hitBy: "ai",
     mesh: aMesh,
   });
 
-  elTurn.textContent = 'Sorteo inicial';
+  elTurn.textContent = "Sorteo inicial";
   updateHUD(
     rivalCallout(
-      'draw_start',
-      `Sorteo: lanza tu ficha hacia el boliche a la vez que ${getRivalShortName()} para decidir quién empieza.`
-    )
+      "draw_start",
+      `Sorteo: lanza tu ficha hacia el boliche a la vez que ${getRivalShortName()} para decidir quién empieza.`,
+    ),
   );
 }
 
-function startRound(openingTeam = 'player') {
+function startRound(openingTeam = "player") {
   if (aiTimeout) {
     clearTimeout(aiTimeout);
     aiTimeout = null;
@@ -4081,7 +4900,7 @@ function startRound(openingTeam = 'player') {
   }
 
   // Boliche in center
-  const bMesh = createDiscMesh('boliche');
+  const bMesh = createDiscMesh("boliche");
   discs.push({
     x: 0,
     z: 0,
@@ -4089,7 +4908,7 @@ function startRound(openingTeam = 'player') {
     vz: 0,
     r: BOLICHE_R,
     mass: 1.8,
-    type: 'boliche',
+    type: "boliche",
     hitBy: null,
     mesh: bMesh,
   });
@@ -4103,9 +4922,12 @@ function startRound(openingTeam = 'player') {
 
   spawnShooterDisc();
   updateHUD(
-    turn === 'player'
-      ? rivalCallout('player_start', 'Tu turno: arrastra hacia atrás para apuntar y soltar el golpe.')
-      : rivalCallout('ai_start', `Turno de ${getRivalShortName()}...`)
+    turn === "player"
+      ? rivalCallout(
+          "player_start",
+          "Tu turno: arrastra hacia atrás para apuntar y soltar el golpe.",
+        )
+      : rivalCallout("ai_start", `Turno de ${getRivalShortName()}...`),
   );
 
   if (tutorialStep === 5) {
@@ -4119,7 +4941,7 @@ function spawnShooterDisc() {
   if (roundOver) return;
 
   if (reserve[turn] <= 0) {
-    const other = turn === 'player' ? 'ai' : 'player';
+    const other = turn === "player" ? "ai" : "player";
     if (reserve[other] <= 0) {
       finishRoundByScoring();
       return;
@@ -4128,11 +4950,11 @@ function spawnShooterDisc() {
   }
 
   let launchRatio = 0;
-  if (turn === 'player') {
-    discRatio = findSafeLaunchRatio('player', discRatio);
+  if (turn === "player") {
+    discRatio = findSafeLaunchRatio("player", discRatio);
     launchRatio = discRatio;
   } else {
-    launchRatio = findSafeLaunchRatio('ai', 0);
+    launchRatio = findSafeLaunchRatio("ai", 0);
   }
 
   const { x, z } = getLaunchCoords(turn, launchRatio);
@@ -4152,11 +4974,11 @@ function spawnShooterDisc() {
   };
 
   startDiscSpawnAnim(turn, x, z);
-  renderDiscPips(elPipsPlayer, 'player');
-  renderDiscPips(elPipsAI, 'ai');
+  renderDiscPips(elPipsPlayer, "player");
+  renderDiscPips(elPipsAI, "ai");
   animateReserveTake(turn);
 
-  if (turn === 'ai') {
+  if (turn === "ai") {
     beginAIPrep(launchRatio);
   }
 }
@@ -4183,21 +5005,31 @@ function determineNextTurn() {
     return;
   }
   if (reserve.player === 0) {
-    turn = 'ai';
+    turn = "ai";
     spawnShooterDisc();
-    updateHUD(rivalCallout('player_empty', `Sin fichas: sigue lanzando ${getRivalShortName()}.`));
+    updateHUD(
+      rivalCallout(
+        "player_empty",
+        `Sin fichas: sigue lanzando ${getRivalShortName()}.`,
+      ),
+    );
     return;
   }
   if (reserve.ai === 0) {
-    turn = 'player';
+    turn = "player";
     spawnShooterDisc();
-    updateHUD(rivalCallout('ai_empty', `${getRivalShortName()} se quedó sin fichas: tu turno.`));
+    updateHUD(
+      rivalCallout(
+        "ai_empty",
+        `${getRivalShortName()} se quedó sin fichas: tu turno.`,
+      ),
+    );
     return;
   }
 
-  const boliche = discs.find((d) => d.type === 'boliche');
-  const pDiscs = discs.filter((d) => d.type === 'player');
-  const aDiscs = discs.filter((d) => d.type === 'ai');
+  const boliche = discs.find((d) => d.type === "boliche");
+  const pDiscs = discs.filter((d) => d.type === "player");
+  const aDiscs = discs.filter((d) => d.type === "ai");
 
   let bestPDisc = null;
   let bestP = Infinity;
@@ -4220,27 +5052,38 @@ function determineNextTurn() {
 
   clearTieGuide3D();
   if (Math.abs(bestP - bestA) < 0.03) {
-    turn = lastShooter === 'player' ? 'ai' : 'player';
+    turn = lastShooter === "player" ? "ai" : "player";
     spawnShooterDisc();
     showTieGuide3D(boliche, bestPDisc, bestADisc);
     const tieMsg = rivalCallout(
-      'tie',
-      '¡Están a la misma distancia! Como hay dudas de cuál está más cerca, <strong>cambia el turno</strong>.'
+      "tie",
+      "¡Están a la misma distancia! Como hay dudas de cuál está más cerca, <strong>cambia el turno</strong>.",
     );
     updateHUD(tieMsg);
     if (rivalToast && !tutorialStep && !inAdvancedTutorial) {
-      rivalToast.classList.remove('minimized', 'has-unread');
+      rivalToast.classList.remove("minimized", "has-unread");
       setRivalMessage(tieMsg, true);
-      if (rivalToastAvatar) setPortraitEmotion(rivalToastAvatar, 'pensativo', 2800, 'reposo');
+      if (rivalToastAvatar)
+        setPortraitEmotion(rivalToastAvatar, "pensativo", 2800, "reposo");
     }
   } else if (bestP > bestA) {
-    turn = 'player';
+    turn = "player";
     spawnShooterDisc();
-    updateHUD(rivalCallout('turn_player_far', 'Tu mejor ficha está más lejos: te toca lanzar.'));
+    updateHUD(
+      rivalCallout(
+        "turn_player_far",
+        "Tu mejor ficha está más lejos: te toca lanzar.",
+      ),
+    );
   } else {
-    turn = 'ai';
+    turn = "ai";
     spawnShooterDisc();
-    updateHUD(rivalCallout('turn_ai_far', `${getRivalShortName()} está más lejos del boliche: le toca lanzar.`));
+    updateHUD(
+      rivalCallout(
+        "turn_ai_far",
+        `${getRivalShortName()} está más lejos del boliche: le toca lanzar.`,
+      ),
+    );
   }
 }
 
@@ -4254,25 +5097,37 @@ function finishRoundByScoring() {
   clearReveal3D();
   clearTieGuide3D();
 
-  const boliche = discs.find((d) => d.type === 'boliche');
+  const boliche = discs.find((d) => d.type === "boliche");
   const pItems = discs
-    .filter((d) => d.type === 'player')
+    .filter((d) => d.type === "player")
     .map((disc) => ({ disc, dist: distToBoliche(disc, boliche) }))
     .sort((a, b) => a.dist - b.dist);
   const aItems = discs
-    .filter((d) => d.type === 'ai')
+    .filter((d) => d.type === "ai")
     .map((disc) => ({ disc, dist: distToBoliche(disc, boliche) }))
     .sort((a, b) => a.dist - b.dist);
 
   const revealQueue = [];
-  while (pItems.length && aItems.length && Math.abs(pItems[0].dist - aItems[0].dist) < 0.03) {
+  while (
+    pItems.length &&
+    aItems.length &&
+    Math.abs(pItems[0].dist - aItems[0].dist) < 0.03
+  ) {
     const p = pItems.shift();
     const a = aItems.shift();
-    revealQueue.push({ disc: p.disc, color: 0xff5b69, msg: 'Empate de distancia: ficha anulada.' });
-    revealQueue.push({ disc: a.disc, color: 0xff5b69, msg: 'Empate de distancia: ficha anulada.' });
+    revealQueue.push({
+      disc: p.disc,
+      color: 0xff5b69,
+      msg: "Empate de distancia: ficha anulada.",
+    });
+    revealQueue.push({
+      disc: a.disc,
+      color: 0xff5b69,
+      msg: "Empate de distancia: ficha anulada.",
+    });
   }
 
-  let finalMsg = 'Fin de ronda: empate (0 puntos).';
+  let finalMsg = "Fin de ronda: empate (0 puntos).";
   let nextStarter = lastShooter;
 
   if (pItems.length && (!aItems.length || pItems[0].dist < aItems[0].dist)) {
@@ -4290,13 +5145,16 @@ function finishRoundByScoring() {
       revealQueue.push({
         disc: aItems[0].disc,
         color: 0xffd27d,
-        msg: 'Mi ficha más cercana (marca el límite de puntuación).',
+        msg: "Mi ficha más cercana (marca el límite de puntuación).",
       });
     }
     matchScore.player += pts;
-    nextStarter = 'player';
-    finalMsg = `¡Fin de ronda! Te anotas <strong>${pts} ${pts === 1 ? 'punto' : 'puntos'}</strong>.`;
-  } else if (aItems.length && (!pItems.length || aItems[0].dist < pItems[0].dist)) {
+    nextStarter = "player";
+    finalMsg = `¡Fin de ronda! Te anotas <strong>${pts} ${pts === 1 ? "punto" : "puntos"}</strong>.`;
+  } else if (
+    aItems.length &&
+    (!pItems.length || aItems[0].dist < pItems[0].dist)
+  ) {
     const rival = pItems.length ? pItems[0].dist : Infinity;
     const scoring = aItems.filter((item) => item.dist < rival);
     const pts = scoring.length;
@@ -4311,21 +5169,24 @@ function finishRoundByScoring() {
       revealQueue.push({
         disc: pItems[0].disc,
         color: 0xffd27d,
-        msg: 'Tu ficha más cercana (marca el límite de puntuación).',
+        msg: "Tu ficha más cercana (marca el límite de puntuación).",
       });
     }
     matchScore.ai += pts;
-    nextStarter = 'ai';
-    finalMsg = `Fin de ronda: me anoto <strong>${pts} ${pts === 1 ? 'punto' : 'puntos'}</strong>.`;
+    nextStarter = "ai";
+    finalMsg = `Fin de ronda: me anoto <strong>${pts} ${pts === 1 ? "punto" : "puntos"}</strong>.`;
   }
 
   if (matchScore.player >= WIN_SCORE || matchScore.ai >= WIN_SCORE) {
-    const winner = matchScore.player >= WIN_SCORE ? '¡Has ganado la partida!' : '¡He ganado la partida!';
+    const winner =
+      matchScore.player >= WIN_SCORE
+        ? "¡Has ganado la partida!"
+        : "¡He ganado la partida!";
     finalMsg += ` ${winner}`;
   }
 
-  elTurn.textContent = 'Recuento de puntos';
-  elMsg.textContent = 'Voy midiendo distancias desde el boliche...';
+  elTurn.textContent = "Recuento de puntos";
+  elMsg.textContent = "Voy midiendo distancias desde el boliche...";
 
   // Smooth camera traveling to an elevated, centered overview before revealing scoring discs
   savedPlayerCam = { yaw: camYaw, pitch: camPitch, zoom: camZoom };
@@ -4336,18 +5197,22 @@ function finishRoundByScoring() {
     ringGeo.rotateX(-Math.PI / 2);
     const ring = new THREE.Mesh(
       ringGeo,
-      new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.9 })
+      new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.9 }),
     );
     ring.position.set(disc.x, 0.015, disc.z);
     scene.add(ring);
     revealMeshes.push(ring);
 
     const rad = Math.hypot(disc.x - boliche.x, disc.z - boliche.z);
-    const bRingGeo = new THREE.RingGeometry(Math.max(0.05, rad - 0.025), rad + 0.025, 64);
+    const bRingGeo = new THREE.RingGeometry(
+      Math.max(0.05, rad - 0.025),
+      rad + 0.025,
+      64,
+    );
     bRingGeo.rotateX(-Math.PI / 2);
     const bRing = new THREE.Mesh(
       bRingGeo,
-      new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.35 })
+      new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.35 }),
     );
     bRing.position.set(boliche.x, 0.01, boliche.z);
     scene.add(bRing);
@@ -4362,25 +5227,31 @@ function finishRoundByScoring() {
       elMsg.textContent = next.msg;
       revealTimer = setTimeout(stepReveal, 800);
     } else {
-      elTurn.textContent = 'Ronda terminada';
+      elTurn.textContent = "Ronda terminada";
       updateHUD(finalMsg);
       if (isStoryMode) {
-        if (pItems.length && (!aItems.length || pItems[0].dist < aItems[0].dist)) {
-          showRivalComment('round_win_player');
-        } else if (aItems.length && (!pItems.length || aItems[0].dist < pItems[0].dist)) {
-          showRivalComment('round_win_ai');
+        if (
+          pItems.length &&
+          (!aItems.length || pItems[0].dist < aItems[0].dist)
+        ) {
+          showRivalComment("round_win_player");
+        } else if (
+          aItems.length &&
+          (!pItems.length || aItems[0].dist < pItems[0].dist)
+        ) {
+          showRivalComment("round_win_ai");
         } else {
-          showRivalComment('round_tie');
+          showRivalComment("round_tie");
         }
       }
       if (tutorialStep === 10) {
         tutorialStep = 0;
         if (tutorialBadge && tutorialTitle && tutorialText && tutorialActions) {
-          tutorialBadge.textContent = '🎓 Chicocalla · Fin del tutorial';
-          tutorialTitle.textContent = '¡Ya me das mil vueltas!';
+          tutorialBadge.textContent = "🎓 Chicocalla · Fin del tutorial";
+          tutorialTitle.textContent = "¡Ya me das mil vueltas!";
           tutorialText.innerHTML =
-            '✅ Madre mía… <strong>ya estás mucho más preparado de lo que yo lo estaré nunca</strong>. Gana quien llegue a <strong>11 puntos</strong> (o <strong>5</strong> si el rival saca el boliche). Cuando quieras, nos vemos en <strong>El Girasol</strong>… aunque me vas a barrer.';
-          tutorialActions.style.display = 'flex';
+            "✅ Madre mía… <strong>ya estás mucho más preparado de lo que yo lo estaré nunca</strong>. Gana quien llegue a <strong>11 puntos</strong> (o <strong>5</strong> si el rival saca el boliche). Cuando quieras, nos vemos en <strong>El Girasol</strong>… aunque me vas a barrer.";
+          tutorialActions.style.display = "flex";
         }
         return;
       }
@@ -4388,40 +5259,43 @@ function finishRoundByScoring() {
         const rName = getRivalShortName();
         const roundSpeech =
           pItems.length && (!aItems.length || pItems[0].dist < aItems[0].dist)
-            ? currentBar === 'girasol'
+            ? currentBar === "girasol"
               ? `<strong>${finalMsg}</strong><br>Ya estás mucho más preparado de lo que yo lo estaré nunca…`
               : `<strong>${finalMsg}</strong><br>Buen pulso en esta ronda. Seguimos.`
-            : aItems.length && (!pItems.length || aItems[0].dist < pItems[0].dist)
-              ? currentBar === 'girasol'
+            : aItems.length &&
+                (!pItems.length || aItems[0].dist < pItems[0].dist)
+              ? currentBar === "girasol"
                 ? `<strong>${finalMsg}</strong><br>¡Oye, pues he puntuado! Seguro que en la siguiente me remontas diez seguidos.`
                 : `<strong>${finalMsg}</strong><br>La geometría de la mesa dicta sentencia.`
               : `<strong>${finalMsg}</strong><br>Tablas absolutas en esta ronda.`;
-        const playerWonRound = pItems.length && (!aItems.length || pItems[0].dist < aItems[0].dist);
-        const aiWonRound = aItems.length && (!pItems.length || aItems[0].dist < pItems[0].dist);
+        const playerWonRound =
+          pItems.length && (!aItems.length || pItems[0].dist < aItems[0].dist);
+        const aiWonRound =
+          aItems.length && (!pItems.length || aItems[0].dist < pItems[0].dist);
         const roundEmo = playerWonRound
-          ? currentBar === 'noupinet'
-            ? 'enfadado'
-            : currentBar === 'girasol'
-              ? 'triste'
-              : 'sorprendido'
+          ? currentBar === "noupinet"
+            ? "enfadado"
+            : currentBar === "girasol"
+              ? "triste"
+              : "sorprendido"
           : aiWonRound
-            ? 'celebrar'
-            : 'pensativo';
+            ? "celebrar"
+            : "pensativo";
         showRivalDialog({
           badge: `💬 ${getRivalName()}`,
-          title: 'Fin de ronda',
+          title: "Fin de ronda",
           html: roundSpeech,
           emotion: roundEmo,
           buttons: [
             {
-              label: 'Siguiente ronda',
+              label: "Siguiente ronda",
               primary: true,
               onClick: () => startRound(nextStarter),
             },
           ],
         });
       } else {
-        handleMatchEnd(matchScore.player >= WIN_SCORE ? 'player' : 'ai');
+        handleMatchEnd(matchScore.player >= WIN_SCORE ? "player" : "ai");
       }
     }
   }
@@ -4432,7 +5306,7 @@ function finishRoundByScoring() {
 let aiPrep = null;
 
 function simulateSercongoCandidate(endRatio, targetX, targetZ, speedScale) {
-  const start = getLaunchCoords('ai', endRatio);
+  const start = getLaunchCoords("ai", endRatio);
   const dx = targetX - start.x;
   const dz = targetZ - start.z;
   const dist = Math.hypot(dx, dz) || 1;
@@ -4456,7 +5330,7 @@ function simulateSercongoCandidate(endRatio, targetX, targetZ, speedScale) {
     vz: (dz / dist) * v0,
     r: DISC_R,
     mass: 1,
-    type: 'ai',
+    type: "ai",
     alive: true,
     isShooter: true,
   };
@@ -4478,7 +5352,9 @@ function simulateSercongoCandidate(endRatio, targetX, targetZ, speedScale) {
           d.vz *= sc;
           if (newSpd > 0.002) moving = true;
         }
-        const off = isRoundTable ? Math.hypot(d.x, d.z) > HALF : Math.abs(d.x) > HALF || Math.abs(d.z) > HALF;
+        const off = isRoundTable
+          ? Math.hypot(d.x, d.z) > HALF
+          : Math.abs(d.x) > HALF || Math.abs(d.z) > HALF;
         if (off) {
           d.alive = false;
           d.vx = 0;
@@ -4521,35 +5397,49 @@ function simulateSercongoCandidate(endRatio, targetX, targetZ, speedScale) {
     if (!moving) break;
   }
 
-  const bol = sim.find((d) => d.type === 'boliche');
+  const bol = sim.find((d) => d.type === "boliche");
   if (!bol || !bol.alive || isOutsideSaque(bol)) return -100;
 
-  const pAlive = sim.filter((d) => d.type === 'player' && d.alive && !isOutsideSaque(d));
-  const aAlive = sim.filter((d) => d.type === 'ai' && d.alive && !isOutsideSaque(d));
-  const bestP = pAlive.length ? Math.min(...pAlive.map((d) => Math.hypot(d.x - bol.x, d.z - bol.z))) : 5.0;
-  const bestA = aAlive.length ? Math.min(...aAlive.map((d) => Math.hypot(d.x - bol.x, d.z - bol.z))) : 5.0;
+  const pAlive = sim.filter(
+    (d) => d.type === "player" && d.alive && !isOutsideSaque(d),
+  );
+  const aAlive = sim.filter(
+    (d) => d.type === "ai" && d.alive && !isOutsideSaque(d),
+  );
+  const bestP = pAlive.length
+    ? Math.min(...pAlive.map((d) => Math.hypot(d.x - bol.x, d.z - bol.z)))
+    : 5.0;
+  const bestA = aAlive.length
+    ? Math.min(...aAlive.map((d) => Math.hypot(d.x - bol.x, d.z - bol.z)))
+    : 5.0;
   const shooterAlive = shooter.alive && !isOutsideSaque(shooter);
 
   let score = (bestP - bestA) * 3.0;
   if (bestA < bestP) score += 2.5;
   if (!shooterAlive) score -= 2.2;
   // Bonus for knocking player discs out or far away, and tucking behind boliche
-  score += (discs.filter((d) => d.type === 'player').length - pAlive.length) * 1.4;
-  if (shooterAlive && shooter.z < bol.z && Math.abs(shooter.x - bol.x) < 0.75) score += 0.65;
+  score +=
+    (discs.filter((d) => d.type === "player").length - pAlive.length) * 1.4;
+  if (shooterAlive && shooter.z < bol.z && Math.abs(shooter.x - bol.x) < 0.75)
+    score += 0.65;
   return score;
 }
 
 function chooseSercongoShot(boliche, pDiscs, closestPlayer, aiCfg) {
-  const safeOrigin = findSafeLaunchRatio('ai', 0);
+  const safeOrigin = findSafeLaunchRatio("ai", 0);
   const rawRatios = [-0.78, -0.4, 0, 0.4, 0.78];
   const candidateRatios = rawRatios.filter(
-    (r) => Math.abs(clampLaunchRatioStep('ai', safeOrigin, r) - r) <= 0.05
+    (r) => Math.abs(clampLaunchRatioStep("ai", safeOrigin, r) - r) <= 0.05,
   );
   if (!candidateRatios.length) candidateRatios.push(safeOrigin);
 
-  const aDiscs = discs.filter((d) => d.type === 'ai');
-  const bestA = aDiscs.length ? Math.min(...aDiscs.map((d) => distToBoliche(d, boliche))) : Infinity;
-  const bestP = pDiscs.length ? Math.min(...pDiscs.map((d) => distToBoliche(d, boliche))) : Infinity;
+  const aDiscs = discs.filter((d) => d.type === "ai");
+  const bestA = aDiscs.length
+    ? Math.min(...aDiscs.map((d) => distToBoliche(d, boliche)))
+    : Infinity;
+  const bestP = pDiscs.length
+    ? Math.min(...pDiscs.map((d) => distToBoliche(d, boliche)))
+    : Infinity;
   const aiCurrentlyWinning = bestA + 0.03 < bestP;
 
   // 1. Evaluate displacing threatening/scoring rival discs (or high-value caroms)
@@ -4557,7 +5447,13 @@ function chooseSercongoShot(boliche, pDiscs, closestPlayer, aiCfg) {
     const sortedP = [...pDiscs]
       .sort((a, b) => distToBoliche(a, boliche) - distToBoliche(b, boliche))
       .slice(0, 2);
-    const cutOffsets = [0, -0.35 * DISC_R, 0.35 * DISC_R, -0.6 * DISC_R, 0.6 * DISC_R];
+    const cutOffsets = [
+      0,
+      -0.35 * DISC_R,
+      0.35 * DISC_R,
+      -0.6 * DISC_R,
+      0.6 * DISC_R,
+    ];
     const speeds = [1.16, 1.28];
 
     let bestPlan = null;
@@ -4565,12 +5461,13 @@ function chooseSercongoShot(boliche, pDiscs, closestPlayer, aiCfg) {
       const pDist = distToBoliche(targetP, boliche);
       if (pDist > 2.4) continue;
       // Skip distant rival discs that are not scoring unless we have no close AI disc
-      const isScoringThreat = pDist <= bestA + 0.12 || (bestA > 1.6 && pDist < 1.65);
+      const isScoringThreat =
+        pDist <= bestA + 0.12 || (bestA > 1.6 && pDist < 1.65);
       if (aiCurrentlyWinning && pDist > bestA + 0.25) continue;
       if (!isScoringThreat) continue;
 
       for (const ratio of candidateRatios) {
-        const launch = getLaunchCoords('ai', ratio);
+        const launch = getLaunchCoords("ai", ratio);
         const bdx = targetP.x - launch.x;
         const bdz = targetP.z - launch.z;
         const blen = Math.hypot(bdx, bdz) || 1;
@@ -4602,11 +5499,17 @@ function chooseSercongoShot(boliche, pDiscs, closestPlayer, aiCfg) {
   // 2. Prioritize drawing close to the boliche (or tucking behind a shield)
   let drawX = boliche.x + (Math.random() > 0.5 ? 0.24 : -0.24);
   let drawZ = boliche.z - 0.34;
-  if (!aiCurrentlyWinning && pDiscs.length && closestPlayer && distToBoliche(closestPlayer, boliche) < 1.6) {
+  if (
+    !aiCurrentlyWinning &&
+    pDiscs.length &&
+    closestPlayer &&
+    distToBoliche(closestPlayer, boliche) < 1.6
+  ) {
     drawX = boliche.x + (Math.random() > 0.5 ? 0.28 : -0.28);
     drawZ = boliche.z - 0.42;
   }
-  const endRatio = candidateRatios[Math.floor(Math.random() * candidateRatios.length)];
+  const endRatio =
+    candidateRatios[Math.floor(Math.random() * candidateRatios.length)];
   return {
     endRatio,
     targetX: drawX + (Math.random() - 0.5) * aiCfg.spread * 0.22,
@@ -4615,13 +5518,15 @@ function chooseSercongoShot(boliche, pDiscs, closestPlayer, aiCfg) {
   };
 }
 
-function beginAIPrep(startRatio = findSafeLaunchRatio('ai', 0)) {
-  if (roundOver || turn !== 'ai' || !activeDisc) return;
+function beginAIPrep(startRatio = findSafeLaunchRatio("ai", 0)) {
+  if (roundOver || turn !== "ai" || !activeDisc) return;
 
-  const boliche = discs.find((d) => d.type === 'boliche');
-  const pDiscs = discs.filter((d) => d.type === 'player');
+  const boliche = discs.find((d) => d.type === "boliche");
+  const pDiscs = discs.filter((d) => d.type === "player");
   const closestPlayer = pDiscs.length
-    ? pDiscs.reduce((best, d) => (distToBoliche(d, boliche) < distToBoliche(best, boliche) ? d : best))
+    ? pDiscs.reduce((best, d) =>
+        distToBoliche(d, boliche) < distToBoliche(best, boliche) ? d : best,
+      )
     : null;
 
   const diffId = getDifficultyBarId();
@@ -4637,7 +5542,7 @@ function beginAIPrep(startRatio = findSafeLaunchRatio('ai', 0)) {
   let targetZ = boliche.z + (Math.random() - 0.5) * aiCfg.spread;
   let speedScale = 1 + (Math.random() - 0.5) * aiCfg.speedJitter;
 
-  if (diffId === 'noupinet') {
+  if (diffId === "noupinet") {
     const plan = chooseSercongoShot(boliche, pDiscs, closestPlayer, aiCfg);
     endRatio = plan.endRatio;
     targetX = plan.targetX;
@@ -4656,18 +5561,28 @@ function beginAIPrep(startRatio = findSafeLaunchRatio('ai', 0)) {
 
   // Occasionally reposition AI's own drink along its throw edge if it blocks the shooting line
   if (obstacleEnabled && !tutorialStep && !inAdvancedTutorial) {
-    const launch = getLaunchCoords('ai', endRatio);
+    const launch = getLaunchCoords("ai", endRatio);
     const ldx = targetX - launch.x;
     const ldz = targetZ - launch.z;
     const lLenSq = ldx * ldx + ldz * ldz;
     if (lLenSq > 0.01) {
-      const tProj = Math.max(0, Math.min(1, ((obstaclePos.x - launch.x) * ldx + (obstaclePos.z - launch.z) * ldz) / lLenSq));
+      const tProj = Math.max(
+        0,
+        Math.min(
+          1,
+          ((obstaclePos.x - launch.x) * ldx +
+            (obstaclePos.z - launch.z) * ldz) /
+            lLenSq,
+        ),
+      );
       const px = launch.x + tProj * ldx;
       const pz = launch.z + tProj * ldz;
       const distToLine = Math.hypot(obstaclePos.x - px, obstaclePos.z - pz);
       if (distToLine < rivalObstacleR + DISC_R * 1.4 && Math.random() < 0.72) {
         const edgeMax = HALF - rivalObstacleR - 0.18;
-        const candidates = [-0.82, -0.55, 0.55, 0.82].sort(() => Math.random() - 0.5);
+        const candidates = [-0.82, -0.55, 0.55, 0.82].sort(
+          () => Math.random() - 0.5,
+        );
         for (const c of candidates) {
           let nx = c * edgeMax;
           let nz = -edgeMax;
@@ -4676,15 +5591,31 @@ function beginAIPrep(startRatio = findSafeLaunchRatio('ai', 0)) {
             nx = Math.cos(ang) * edgeMax;
             nz = Math.sin(ang) * edgeMax;
           }
-          const clearLine = Math.hypot(nx - px, nz - pz) > rivalObstacleR + DISC_R * 1.7;
-          const clearDiscs = !discs.some((d) => Math.hypot(nx - d.x, nz - d.z) < rivalObstacleR + d.r + 0.12);
+          const clearLine =
+            Math.hypot(nx - px, nz - pz) > rivalObstacleR + DISC_R * 1.7;
+          const clearDiscs = !discs.some(
+            (d) => Math.hypot(nx - d.x, nz - d.z) < rivalObstacleR + d.r + 0.12,
+          );
           if (clearLine && clearDiscs) {
+            wetRings = wetRings.filter((w) => {
+              if (w.state === "growing" && Math.hypot(w.x - obstaclePos.x, w.z - obstaclePos.z) < 0.35) {
+                w.state = "fading";
+              }
+              return true;
+            });
             obstaclePos.x = nx;
             obstaclePos.z = nz;
             coffeeGroup.position.set(nx, 0, nz);
-            if (activeStoryStake && isColdDrink(RIVAL_DRINKS[getRivalBarId()])) {
-              const rItem = RIVAL_DRINKS[getRivalBarId()];
-              spawnWetRing(nx, nz, rivalObstacleR, 0, 'growing', isCoffeeRingDrink(rItem) ? 'coffee' : 'water');
+            const rItem = activeStoryStake && (activeStoryStake.rivalItem || activeStoryStake.item);
+            if (rItem && isColdDrink(rItem)) {
+              spawnWetRing(
+                nx,
+                nz,
+                rivalObstacleR,
+                0,
+                "growing",
+                isCoffeeRingDrink(rItem) ? "coffee" : "water",
+              );
             }
             break;
           }
@@ -4693,19 +5624,24 @@ function beginAIPrep(startRatio = findSafeLaunchRatio('ai', 0)) {
     }
   }
 
-  endRatio = clampLaunchRatioStep('ai', startRatio, endRatio);
+  endRatio = clampLaunchRatioStep("ai", startRatio, endRatio);
   const nudge = (Math.random() > 0.5 ? 1 : -1) * (0.25 + Math.random() * 0.25);
-  const midRatio = clampLaunchRatioStep('ai', startRatio, Math.max(-1.0, Math.min(1.0, endRatio + nudge)));
-  endRatio = clampLaunchRatioStep('ai', midRatio, endRatio);
+  const midRatio = clampLaunchRatioStep(
+    "ai",
+    startRatio,
+    Math.max(-1.0, Math.min(1.0, endRatio + nudge)),
+  );
+  endRatio = clampLaunchRatioStep("ai", midRatio, endRatio);
 
   const prepScale = aiCfg.prepScale || 1.0;
   const wobbleAmp = aiCfg.wobbleAmp || 0.12;
 
   if (rivalToastAvatar && !inAdvancedTutorial && !tutorialStep) {
-    setPortraitEmotion(rivalToastAvatar, 'pensativo');
+    setPortraitEmotion(rivalToastAvatar, "pensativo");
   }
   aiPrep = {
-    startTime: performance.now() + (discSpawnAnim ? discSpawnAnim.duration + 20 : 0),
+    startTime:
+      performance.now() + (discSpawnAnim ? discSpawnAnim.duration + 20 : 0),
     startRatio,
     midRatio,
     endRatio,
@@ -4720,21 +5656,26 @@ function beginAIPrep(startRatio = findSafeLaunchRatio('ai', 0)) {
 }
 
 function stepAIPrep() {
-  if (!aiPrep || roundOver || (!aiPrep.side && turn !== 'ai') || !activeDisc) return;
+  if (!aiPrep || roundOver || (!aiPrep.side && turn !== "ai") || !activeDisc)
+    return;
   const elapsed = (performance.now() - aiPrep.startTime) / 1000;
   if (elapsed < 0) return;
-  const prepSide = aiPrep.side || 'ai';
+  const prepSide = aiPrep.side || "ai";
 
   if (elapsed < aiPrep.t1) {
     const t = elapsed / aiPrep.t1;
     const ease = 1 - Math.pow(1 - t, 2);
     const r0 = aiPrep.startRatio ?? 0;
-    const { x, z } = getLaunchCoords(prepSide, r0 + (aiPrep.midRatio - r0) * ease);
+    const { x, z } = getLaunchCoords(
+      prepSide,
+      r0 + (aiPrep.midRatio - r0) * ease,
+    );
     activeDisc.x = x;
     activeDisc.z = z;
     activeDisc.mesh.position.x = x;
     activeDisc.mesh.position.z = z;
-    activeDisc.mesh.position.y = DISC_H / 2 + 0.16 * Math.sin(t * Math.PI * 0.85);
+    activeDisc.mesh.position.y =
+      DISC_H / 2 + 0.16 * Math.sin(t * Math.PI * 0.85);
     return;
   }
 
@@ -4759,7 +5700,14 @@ function stepAIPrep() {
     const dist = Math.hypot(dx, dz);
     const baseAngle = Math.atan2(-dx, -dz);
     const wobble = Math.sin(p * Math.PI * 3.0) * aiPrep.wobbleAmp * (1 - p);
-    const powerRatio = Math.min(1, Math.max(0.2, (dist / (TABLE_SIZE * 0.95)) * (0.75 + 0.25 * p + Math.sin(p * Math.PI * 2) * 0.08)));
+    const powerRatio = Math.min(
+      1,
+      Math.max(
+        0.2,
+        (dist / (TABLE_SIZE * 0.95)) *
+          (0.75 + 0.25 * p + Math.sin(p * Math.PI * 2) * 0.08),
+      ),
+    );
 
     aimGroup.visible = true;
     aimGroup.position.set(activeDisc.x, 0.02, activeDisc.z);
@@ -4780,8 +5728,8 @@ function stepAIPrep() {
 }
 
 function launchPreparedAIShot(plan) {
-  if (roundOver || (!plan.side && turn !== 'ai') || !activeDisc) return;
-  const prepSide = plan.side || 'ai';
+  if (roundOver || (!plan.side && turn !== "ai") || !activeDisc) return;
+  const prepSide = plan.side || "ai";
   const { x: startX, z: startZ } = getLaunchCoords(prepSide, plan.endRatio);
   activeDisc.x = startX;
   activeDisc.z = startZ;
@@ -4789,30 +5737,30 @@ function launchPreparedAIShot(plan) {
 
   const dx = plan.targetX - activeDisc.x;
   const dz = plan.targetZ - activeDisc.z;
-  const dist = Math.hypot(dx, dz);
+  const dist = Math.hypot(dx, dz) || 1;
   const v0 = speedForDistance(dist, FRICTION, plan.speedScale);
 
   clearTieGuide3D();
 
   activeDisc.vx = (dx / dist) * v0;
   activeDisc.vz = (dz / dist) * v0;
-  if (prepSide === 'player') {
+  if (prepSide === "player") {
     reserve.player = Math.max(0, reserve.player - 1);
-    lastShooter = 'player';
+    lastShooter = "player";
   } else {
     reserve.ai -= 1;
-    lastShooter = 'ai';
+    lastShooter = "ai";
   }
   discs.push(activeDisc);
   activeDisc = null;
   isMoving = true;
-  updateHUD(rivalCallout('ai_throw', `${getRivalShortName()} lanza...`));
+  updateHUD(rivalCallout("ai_throw", `${getRivalShortName()} lanza...`));
 }
 
 function resolveDraw() {
-  const boliche = discs.find((d) => d.type === 'boliche');
-  const pDisc = discs.find((d) => d.type === 'player');
-  const aDisc = discs.find((d) => d.type === 'ai');
+  const boliche = discs.find((d) => d.type === "boliche");
+  const pDisc = discs.find((d) => d.type === "player");
+  const aDisc = discs.find((d) => d.type === "ai");
 
   const pOut = !pDisc || isOutsideSaque(pDisc);
   const aOut = !aDisc || isOutsideSaque(aDisc);
@@ -4820,9 +5768,10 @@ function resolveDraw() {
   const aDist = aOut ? Infinity : distToBoliche(aDisc, boliche);
 
   if (Math.abs(pDist - aDist) < 0.04 || (pOut && aOut)) {
-    updateHUD('Empate en el sorteo: ¡repetimos el lanzamiento!');
+    updateHUD("Empate en el sorteo: ¡repetimos el lanzamiento!");
     if (tutorialStep === 5 && tutorialText) {
-      tutorialText.innerHTML = '🤝 <strong>¡Empate en el sorteo!</strong> Repetimos el lanzamiento simultáneo hacia el boliche.';
+      tutorialText.innerHTML =
+        "🤝 <strong>¡Empate en el sorteo!</strong> Repetimos el lanzamiento simultáneo hacia el boliche.";
     }
     aiTimeout = setTimeout(startDraw, 1500);
     return;
@@ -4830,53 +5779,67 @@ function resolveDraw() {
 
   if (pDist < aDist) {
     waitingDrawChoice = true;
-    elTurn.textContent = 'Ganaste el sorteo';
+    elTurn.textContent = "Ganaste el sorteo";
     const rName = getRivalShortName();
     const drawSpeech =
-      currentBar === 'girasol'
-        ? 'Vaya tiro… has quedado más cerca del boliche. <strong>¿Quién empieza lanzando?</strong> (Lo habitual es cedérmelo a mí, aunque seguro que me ganas igual).'
-        : 'Buen pulso, tu ficha está más cerca del boliche. <strong>Te toca decidir quién abre la ronda</strong> (lo habitual es ceder al rival).';
+      currentBar === "girasol"
+        ? "Vaya tiro… has quedado más cerca del boliche. <strong>¿Quién empieza lanzando?</strong> (Lo habitual es cedérmelo a mí, aunque seguro que me ganas igual)."
+        : "Buen pulso, tu ficha está más cerca del boliche. <strong>Te toca decidir quién abre la ronda</strong> (lo habitual es ceder al rival).";
     if (tutorialStep === 5 && tutorialText) {
       tutorialText.innerHTML =
-        '🎯 <strong>¡Quedaste más cerca del boliche!</strong> Ahora decides quién realiza el primer lanzamiento (habitualmente se cede el turno al rival).';
+        "🎯 <strong>¡Quedaste más cerca del boliche!</strong> Ahora decides quién realiza el primer lanzamiento (habitualmente se cede el turno al rival).";
       if (rivalChoiceRow) {
-        rivalChoiceRow.innerHTML = '';
-        rivalChoiceRow.style.display = 'flex';
-        const b1 = document.createElement('button');
-        b1.type = 'button';
-        b1.className = 'hud-btn';
-        b1.style.background = 'var(--boliche)';
+        rivalChoiceRow.innerHTML = "";
+        rivalChoiceRow.style.display = "flex";
+        const b1 = document.createElement("button");
+        b1.type = "button";
+        b1.className = "hud-btn";
+        b1.style.background = "var(--boliche)";
         b1.textContent = `Ceder a ${rName} (habitual)`;
-        b1.addEventListener('click', () => startRound('ai'));
-        const b2 = document.createElement('button');
-        b2.type = 'button';
-        b2.className = 'hud-btn';
-        b2.textContent = 'Empiezo yo';
-        b2.addEventListener('click', () => startRound('player'));
+        b1.addEventListener("click", () => startRound("ai"));
+        const b2 = document.createElement("button");
+        b2.type = "button";
+        b2.className = "hud-btn";
+        b2.textContent = "Empiezo yo";
+        b2.addEventListener("click", () => startRound("player"));
         rivalChoiceRow.appendChild(b1);
         rivalChoiceRow.appendChild(b2);
       }
     } else {
       showRivalDialog({
         badge: `🎯 Sorteo · ${getRivalName()}`,
-        title: '¡Quedaste más cerca!',
+        title: "¡Quedaste más cerca!",
         html: drawSpeech,
         buttons: [
-          { label: `Ceder a ${rName} (habitual)`, primary: true, onClick: () => startRound('ai') },
-          { label: 'Empiezo yo', primary: false, onClick: () => startRound('player') },
+          {
+            label: `Ceder a ${rName} (habitual)`,
+            primary: true,
+            onClick: () => startRound("ai"),
+          },
+          {
+            label: "Empiezo yo",
+            primary: false,
+            onClick: () => startRound("player"),
+          },
         ],
       });
     }
   } else {
     // AI won the draw and habitually cedes the first throw to the opponent
     const aiCedes = Math.random() < 0.85;
-    const starter = aiCedes ? 'player' : 'ai';
+    const starter = aiCedes ? "player" : "ai";
     const rName = getRivalShortName();
     elTurn.textContent = `Sorteo para ${rName}`;
     updateHUD(
       aiCedes
-        ? rivalCallout('ai_draw_cedes', `${rName} quedó más cerca y te cede el primer lanzamiento. Recuperando fichas...`)
-        : rivalCallout('ai_draw_starts', `${rName} quedó más cerca y decide empezar lanzando. Recuperando fichas...`)
+        ? rivalCallout(
+            "ai_draw_cedes",
+            `${rName} quedó más cerca y te cede el primer lanzamiento. Recuperando fichas...`,
+          )
+        : rivalCallout(
+            "ai_draw_starts",
+            `${rName} quedó más cerca y decide empezar lanzando. Recuperando fichas...`,
+          ),
     );
     if (tutorialStep === 5 && tutorialText) {
       tutorialText.innerHTML = aiCedes
@@ -4892,17 +5855,20 @@ function resolveOutOfBounds() {
     shotFallenDiscs = [];
     const kept = [];
     for (const d of discs) {
-      if (d.type !== 'boliche' && isOutsideSaque(d)) {
+      if (d.type !== "boliche" && isOutsideSaque(d)) {
         spawnFallingDisc(d, false);
       } else {
         kept.push(d);
       }
     }
     discs = kept;
-    const pDisc = discs.find((d) => d.type === 'player');
+    const pDisc = discs.find((d) => d.type === "player");
     const landedInTarget =
       pDisc &&
-      Math.hypot(pDisc.x - TUTORIAL_SHOT_TARGET.x, pDisc.z - TUTORIAL_SHOT_TARGET.z) <= TUTORIAL_SHOT_TARGET.r;
+      Math.hypot(
+        pDisc.x - TUTORIAL_SHOT_TARGET.x,
+        pDisc.z - TUTORIAL_SHOT_TARGET.z,
+      ) <= TUTORIAL_SHOT_TARGET.r;
 
     if (landedInTarget) {
       tutorialShotTargetGroup.visible = false;
@@ -4915,57 +5881,63 @@ function resolveOutOfBounds() {
         discs = discs.filter((d) => d !== pDisc);
       }
       reserve.player = 6;
-      turn = 'player';
+      turn = "player";
       discRatio = 0;
       spawnShooterDisc();
-      updateHUD('¡Casi! Intenta dejar tu ficha dentro del círculo amarillo.');
+      updateHUD("¡Casi! Intenta dejar tu ficha dentro del círculo amarillo.");
       setTimeout(updateTutorialHand, 60);
     }
     return;
   }
   if (tutorialStep === 6) {
     shotFallenDiscs = [];
-    const boliche = discs.find((d) => d.type === 'boliche');
+    const boliche = discs.find((d) => d.type === "boliche");
     const kept = [];
     for (const d of discs) {
-      if (d.type !== 'boliche' && isOutsideSaque(d)) {
+      if (d.type !== "boliche" && isOutsideSaque(d)) {
         spawnFallingDisc(d, false);
       } else {
         kept.push(d);
       }
     }
     discs = kept;
-    const pDiscs = discs.filter((d) => d.type === 'player');
-    const aDiscs = discs.filter((d) => d.type === 'ai');
-    const bestP = pDiscs.length ? Math.min(...pDiscs.map((d) => distToBoliche(d, boliche))) : Infinity;
-    const bestA = aDiscs.length ? Math.min(...aDiscs.map((d) => distToBoliche(d, boliche))) : Infinity;
+    const pDiscs = discs.filter((d) => d.type === "player");
+    const aDiscs = discs.filter((d) => d.type === "ai");
+    const bestP = pDiscs.length
+      ? Math.min(...pDiscs.map((d) => distToBoliche(d, boliche)))
+      : Infinity;
+    const bestA = aDiscs.length
+      ? Math.min(...aDiscs.map((d) => distToBoliche(d, boliche)))
+      : Infinity;
 
     if (bestP < bestA) {
       elTurn.textContent = `Turno para ${getRivalShortName()}`;
-      updateHUD(`¡Superaste a ${getRivalShortName()}! El turno pasa ahora al rival.`);
+      updateHUD(
+        `¡Superaste a ${getRivalShortName()}! El turno pasa ahora al rival.`,
+      );
       tutorialStep = 0;
       completeAndAdvanceTutorial(7, 1100, () => setupTutorialStep7Knock(false));
     } else if (reserve.player > 0) {
-      turn = 'player';
+      turn = "player";
       spawnShooterDisc();
-      updateHUD('Sigues más lejos del boliche: te vuelve a tocar.');
+      updateHUD("Sigues más lejos del boliche: te vuelve a tocar.");
       if (tutorialText) {
         tutorialText.innerHTML =
-          'La ficha negra sigue más cerca del boliche, así que <strong>te vuelve a tocar a ti</strong>. 👇 <strong>Lanza otra ficha más cerca</strong>.';
+          "La ficha negra sigue más cerca del boliche, así que <strong>te vuelve a tocar a ti</strong>. 👇 <strong>Lanza otra ficha más cerca</strong>.";
       }
     } else {
-      updateHUD('Se acabaron las fichas: reiniciando escenario de turnos...');
+      updateHUD("Se acabaron las fichas: reiniciando escenario de turnos...");
       aiTimeout = setTimeout(setupTutorialStep6, 1400);
     }
     return;
   }
   if (tutorialStep === 7) {
     shotFallenDiscs = [];
-    const bolicheOnTable = discs.find((d) => d.type === 'boliche');
+    const bolicheOnTable = discs.find((d) => d.type === "boliche");
     const bolicheFell = !bolicheOnTable || isOutsideSaque(bolicheOnTable);
     const kept = [];
     for (const d of discs) {
-      if (d.type !== 'boliche' && isOutsideSaque(d)) {
+      if (d.type !== "boliche" && isOutsideSaque(d)) {
         spawnFallingDisc(d, false);
       } else {
         kept.push(d);
@@ -4973,10 +5945,16 @@ function resolveOutOfBounds() {
     }
     discs = kept;
 
-    const pDiscs = discs.filter((d) => d.type === 'player');
-    const aDiscs = discs.filter((d) => d.type === 'ai');
-    const bestP = bolicheOnTable && pDiscs.length ? Math.min(...pDiscs.map((d) => distToBoliche(d, bolicheOnTable))) : Infinity;
-    const bestA = bolicheOnTable && aDiscs.length ? Math.min(...aDiscs.map((d) => distToBoliche(d, bolicheOnTable))) : Infinity;
+    const pDiscs = discs.filter((d) => d.type === "player");
+    const aDiscs = discs.filter((d) => d.type === "ai");
+    const bestP =
+      bolicheOnTable && pDiscs.length
+        ? Math.min(...pDiscs.map((d) => distToBoliche(d, bolicheOnTable)))
+        : Infinity;
+    const bestA =
+      bolicheOnTable && aDiscs.length
+        ? Math.min(...aDiscs.map((d) => distToBoliche(d, bolicheOnTable)))
+        : Infinity;
 
     if (!bolicheFell && tutorialHitRival && bestP < bestA) {
       tutorialHitRival = false;
@@ -4985,23 +5963,23 @@ function resolveOutOfBounds() {
       completeAndAdvanceTutorial(8, 1100, setupTutorialStep8SelfOut);
     } else {
       const reason = bolicheFell
-        ? '¡Sacaste el boliche! Aparta la ficha negra sin sacar el boliche.'
+        ? "¡Sacaste el boliche! Aparta la ficha negra sin sacar el boliche."
         : !tutorialHitRival
-          ? '¡No golpeaste la ficha negra! Apunta hacia ella para desplazarla.'
-          : 'La golpeaste, pero tu ficha no quedó más cerca del boliche. ¡Repite!';
+          ? "¡No golpeaste la ficha negra! Apunta hacia ella para desplazarla."
+          : "La golpeaste, pero tu ficha no quedó más cerca del boliche. ¡Repite!";
       setupTutorialStep7Knock(true);
       updateHUD(reason);
     }
     return;
   }
   if (tutorialStep === 8) {
-    const pFell = shotFallenDiscs.some((d) => d.type === 'player');
+    const pFell = shotFallenDiscs.some((d) => d.type === "player");
     shotFallenDiscs = [];
     let pCrossedSaque = pFell;
     const kept = [];
     for (const d of discs) {
-      if (d.type !== 'boliche' && isOutsideSaque(d)) {
-        if (d.type === 'player') pCrossedSaque = true;
+      if (d.type !== "boliche" && isOutsideSaque(d)) {
+        if (d.type === "player") pCrossedSaque = true;
         spawnFallingDisc(d, false);
       } else {
         kept.push(d);
@@ -5010,22 +5988,26 @@ function resolveOutOfBounds() {
     discs = kept;
     if (pCrossedSaque) {
       tutorialStep = 0;
-      updateHUD('¡Ficha eliminada por error propio! Mira el punto rojo arriba.');
+      updateHUD(
+        "¡Ficha eliminada por error propio! Mira el punto rojo arriba.",
+      );
       completeAndAdvanceTutorial(9, 1200, setupTutorialStep9RivalOut);
     } else {
       setupTutorialStep8SelfOut(true);
-      updateHUD('¡Te quedaste corto! Tira con más fuerza para cruzar la línea de saque.');
+      updateHUD(
+        "¡Te quedaste corto! Tira con más fuerza para cruzar la línea de saque.",
+      );
     }
     return;
   }
   if (tutorialStep === 9) {
-    const aFell = shotFallenDiscs.some((d) => d.type === 'ai');
+    const aFell = shotFallenDiscs.some((d) => d.type === "ai");
     shotFallenDiscs = [];
     let aCrossedSaque = aFell;
     const kept = [];
     for (const d of discs) {
-      if (d.type !== 'boliche' && isOutsideSaque(d)) {
-        if (d.type === 'ai') aCrossedSaque = true;
+      if (d.type !== "boliche" && isOutsideSaque(d)) {
+        if (d.type === "ai") aCrossedSaque = true;
         spawnFallingDisc(d, false);
       } else {
         kept.push(d);
@@ -5036,11 +6018,13 @@ function resolveOutOfBounds() {
       reserve.ai += 1;
       tutorialTargetGroup.visible = false;
       tutorialStep = 0;
-      updateHUD('¡Expulsada por ataque rival! La ficha vuelve a su reserva.');
+      updateHUD("¡Expulsada por ataque rival! La ficha vuelve a su reserva.");
       completeAndAdvanceTutorial(10, 1250, setupTutorialStep10);
     } else {
       setupTutorialStep9RivalOut(true);
-      updateHUD('¡Casi! Golpea la ficha negra con fuerza para sacarla de la mesa.');
+      updateHUD(
+        "¡Casi! Golpea la ficha negra con fuerza para sacarla de la mesa.",
+      );
     }
     return;
   }
@@ -5048,7 +6032,7 @@ function resolveOutOfBounds() {
     const demoStep = tutorialStep;
     const idx = demoStep - 101;
     isAdvDemoShot = false;
-    updateHUD('🎬 ¡Así lo resuelve Sercongo! Ahora inténtalo tú.');
+    updateHUD("🎬 ¡Así lo resuelve Sercongo! Ahora inténtalo tú.");
     aiTimeout = setTimeout(() => {
       aiTimeout = null;
       if (tutorialStep !== demoStep) return;
@@ -5066,13 +6050,13 @@ function resolveOutOfBounds() {
     if (advEmbedMode && window.parent && window.parent !== window) {
       window.parent.postMessage(
         {
-          type: 'adv-editor-shot-result',
+          type: "adv-editor-shot-result",
           stepIndex: idx,
           passed: outcome.passed,
           message: outcome.message,
           shot: lastRecordedPlayerShot,
         },
-        '*'
+        "*",
       );
     }
 
@@ -5080,7 +6064,7 @@ function resolveOutOfBounds() {
       updateHUD(
         outcome.passed
           ? `✅ ${outcome.message} (Modo prueba: preparando nuevo intento…)`
-          : `❌ ${outcome.message}`
+          : `❌ ${outcome.message}`,
       );
       aiTimeout = setTimeout(() => {
         aiTimeout = null;
@@ -5093,49 +6077,57 @@ function resolveOutOfBounds() {
       saveAdvCompletedStep(advTutorialSteps[idx].id);
       renderAdvStepNav(idx);
       updateHUD();
-      setAdvDockedBubbleText(outcome.message, 'celebrar');
+      setAdvDockedBubbleText(outcome.message, "celebrar");
       const nextIdx = idx + 1;
       if (nextIdx < advTutorialSteps.length) {
         tutorialStep = 0;
-        completeAndAdvanceTutorial(101 + nextIdx, 1250, () => setupAdvStepByIndex(nextIdx, false));
+        completeAndAdvanceTutorial(101 + nextIdx, 1250, () =>
+          setupAdvStepByIndex(nextIdx, false),
+        );
       } else {
         tutorialStep = 0;
         if (tutorialCard && tutorialBadge) {
-          tutorialBadge.textContent = '✓ ¡Tocotó!';
-          tutorialCard.classList.add('is-done');
+          tutorialBadge.textContent = "✓ ¡Tocotó!";
+          tutorialCard.classList.add("is-done");
         }
         if (tutorialStepTimer) clearTimeout(tutorialStepTimer);
         tutorialStepTimer = setTimeout(() => {
           tutorialStepTimer = null;
           tutorialShotTargetGroup.visible = false;
           setObstacleDrinkAppearance(null);
-          if (btnTutorialSolveTop) btnTutorialSolveTop.style.display = 'none';
-          if (btnTutorialInfoTop) btnTutorialInfoTop.style.display = 'none';
-          if (btnTutorialSolve) btnTutorialSolve.style.display = 'none';
-          if (rivalToast) rivalToast.classList.remove('visible');
+          if (btnTutorialSolveTop) btnTutorialSolveTop.style.display = "none";
+          if (btnTutorialInfoTop) btnTutorialInfoTop.style.display = "none";
+          if (btnTutorialSolve) btnTutorialSolve.style.display = "none";
+          if (rivalToast) rivalToast.classList.remove("visible");
           updateRivalPortraits();
-          if (tutorialCard && tutorialBadge && tutorialTitle && tutorialText && tutorialActions) {
+          if (
+            tutorialCard &&
+            tutorialBadge &&
+            tutorialTitle &&
+            tutorialText &&
+            tutorialActions
+          ) {
             tutorialAwaitingAck = true;
             if (tutorialTopWrap) {
-              tutorialTopWrap.classList.remove('is-adv-docked', 'is-speaking');
-              tutorialTopWrap.classList.add('is-centered');
+              tutorialTopWrap.classList.remove("is-adv-docked", "is-speaking");
+              tutorialTopWrap.classList.add("is-centered");
             }
-            if (tutorialBackdrop) tutorialBackdrop.classList.add('open');
-            if (tutorialAckRow) tutorialAckRow.style.display = 'none';
-            tutorialBadge.textContent = '🐙 Sercongo · ¡Tocotó!';
-            tutorialTitle.textContent = '¡Tutorial avanzado completado!';
+            if (tutorialBackdrop) tutorialBackdrop.classList.add("open");
+            if (tutorialAckRow) tutorialAckRow.style.display = "none";
+            tutorialBadge.textContent = "🐙 Sercongo · ¡Tocotó!";
+            tutorialTitle.textContent = "¡Tutorial avanzado completado!";
             tutorialText.innerHTML =
-              '¡Brutal! Ya dominas todas las técnicas avanzadas del repertorio de Sercongo: jugar con los elementos de la mesa, mover el boliche, romper el cerco y encadenar carambolas. ¡Pura estrategia de terraza!';
-            tutorialCard.classList.remove('is-done', 'is-leaving');
-            if (btnTutorialRepeatAdv) btnTutorialRepeatAdv.style.display = '';
-            tutorialActions.style.display = 'flex';
-            tutorialCard.style.display = 'flex';
+              "¡Brutal! Ya dominas todas las técnicas avanzadas del repertorio de Sercongo: jugar con los elementos de la mesa, mover el boliche, romper el cerco y encadenar carambolas. ¡Pura estrategia de terraza!";
+            tutorialCard.classList.remove("is-done", "is-leaving");
+            if (btnTutorialRepeatAdv) btnTutorialRepeatAdv.style.display = "";
+            tutorialActions.style.display = "flex";
+            tutorialCard.style.display = "flex";
           }
         }, 1150);
       }
     } else {
       setupAdvStepByIndex(idx, true);
-      setAdvDockedBubbleText(outcome.message, 'celebrar');
+      setAdvDockedBubbleText(outcome.message, "celebrar");
     }
     return;
   }
@@ -5145,8 +6137,8 @@ function resolveOutOfBounds() {
     resolveDraw();
     return;
   }
-  const bolicheOnTable = discs.find((d) => d.type === 'boliche');
-  const bolicheFell = shotFallenDiscs.find((d) => d.type === 'boliche');
+  const bolicheOnTable = discs.find((d) => d.type === "boliche");
+  const bolicheFell = shotFallenDiscs.find((d) => d.type === "boliche");
   if (bolicheFell || (bolicheOnTable && isOutsideSaque(bolicheOnTable))) {
     roundOver = true;
     if (bolicheOnTable) {
@@ -5154,22 +6146,32 @@ function resolveOutOfBounds() {
       spawnFallingDisc(bolicheOnTable, false);
     }
     shotFallenDiscs = [];
-    const winner = lastShooter === 'player' ? 'ai' : 'player';
+    const winner = lastShooter === "player" ? "ai" : "player";
     matchScore[winner] += 5;
-    elTurn.textContent = 'Boliche fuera';
-    showRivalComment('boliche_out');
+    elTurn.textContent = "Boliche fuera";
+    showRivalComment("boliche_out");
     const bMsg =
-      winner === 'player'
-        ? rivalCallout('boliche_ai_out', `¡${getRivalShortName()} sacó el boliche! <strong>Te anotas 5 puntos</strong> directos.`)
-        : rivalCallout('boliche_player_out', `¡Sacaste el boliche! <strong>${getRivalShortName()} se anota 5 puntos</strong> directos.`);
+      winner === "player"
+        ? rivalCallout(
+            "boliche_ai_out",
+            `¡${getRivalShortName()} sacó el boliche! <strong>Te anotas 5 puntos</strong> directos.`,
+          )
+        : rivalCallout(
+            "boliche_player_out",
+            `¡Sacaste el boliche! <strong>${getRivalShortName()} se anota 5 puntos</strong> directos.`,
+          );
     updateHUD(bMsg);
     if (matchScore.player < WIN_SCORE && matchScore.ai < WIN_SCORE) {
       showRivalDialog({
         badge: `⚠️ Boliche fuera · ${getRivalName()}`,
-        title: '¡5 puntos directos!',
+        title: "¡5 puntos directos!",
         html: bMsg,
         buttons: [
-          { label: 'Siguiente ronda', primary: true, onClick: () => startRound(winner) },
+          {
+            label: "Siguiente ronda",
+            primary: true,
+            onClick: () => startRound(winner),
+          },
         ],
       });
     } else {
@@ -5179,12 +6181,12 @@ function resolveOutOfBounds() {
   }
 
   const kept = [];
-  let note = '';
+  let note = "";
   const allOut = [...shotFallenDiscs];
   shotFallenDiscs = [];
 
   for (const d of discs) {
-    if (d.type !== 'boliche' && isOutsideSaque(d)) {
+    if (d.type !== "boliche" && isOutsideSaque(d)) {
       spawnFallingDisc(d, false);
       allOut.push(d);
     } else {
@@ -5194,26 +6196,44 @@ function resolveOutOfBounds() {
   discs = kept;
 
   for (const d of allOut) {
-    if (d.type === 'boliche') continue;
+    if (d.type === "boliche") continue;
     if (d.hitBy && d.hitBy !== d.type) {
       reserve[d.type] += 1;
       note =
-        d.type === 'player'
-          ? rivalCallout('player_out_rival', 'Tu ficha salió por impacto rival: ¡recuperada! ')
-          : rivalCallout('ai_out_rival', `Ficha de ${getRivalShortName()} expulsada: la recupera. `);
+        d.type === "player"
+          ? rivalCallout(
+              "player_out_rival",
+              "Tu ficha salió por impacto rival: ¡recuperada! ",
+            )
+          : rivalCallout(
+              "ai_out_rival",
+              `Ficha de ${getRivalShortName()} expulsada: la recupera. `,
+            );
     } else {
       note =
-        d.type === 'player'
-          ? rivalCallout('player_out_self', 'Tu ficha salió por error propio: eliminada. ')
-          : rivalCallout('ai_out_self', `${getRivalShortName()} se pasó de fuerza: ficha eliminada. `);
+        d.type === "player"
+          ? rivalCallout(
+              "player_out_self",
+              "Tu ficha salió por error propio: eliminada. ",
+            )
+          : rivalCallout(
+              "ai_out_self",
+              `${getRivalShortName()} se pasó de fuerza: ficha eliminada. `,
+            );
     }
   }
 
   determineNextTurn();
-  const boliche = discs.find((d) => d.type === 'boliche');
-  const aDisc = discs.find((d) => d.type === 'ai' && d.hitBy === 'ai');
-  if (lastShooter === 'ai' && boliche && aDisc && distToBoliche(aDisc, boliche) < 0.32 && Math.random() < 0.6) {
-    showRivalComment('ai_good');
+  const boliche = discs.find((d) => d.type === "boliche");
+  const aDisc = discs.find((d) => d.type === "ai" && d.hitBy === "ai");
+  if (
+    lastShooter === "ai" &&
+    boliche &&
+    aDisc &&
+    distToBoliche(aDisc, boliche) < 0.32 &&
+    Math.random() < 0.6
+  ) {
+    showRivalComment("ai_good");
   }
   if (note && !roundOver) {
     elMsg.textContent = note + elMsg.textContent;
@@ -5261,7 +6281,10 @@ function stepPhysics() {
       // Cold-drink condensation rings on the table add extra water drag proportional to wetness
       if (wetRings.length) {
         for (const w of wetRings) {
-          if (w.strength > 0.12 && Math.hypot(d.x - w.x, d.z - w.z) < w.r + d.r * 0.4) {
+          if (
+            w.strength > 0.12 &&
+            Math.hypot(d.x - w.x, d.z - w.z) < w.r + d.r * 0.4
+          ) {
             const wetBrake = Math.pow(1 - 0.045 * w.strength, dt);
             d.vx *= wetBrake;
             d.vz *= wetBrake;
@@ -5270,7 +6293,7 @@ function stepPhysics() {
       }
 
       // On Playa San Gabriel, a gentle coastal breeze slightly nudges fast-sliding discs
-      if (currentBar === 'playasangabriel' && spdBefore > 0.03) {
+      if (currentBar === "playasangabriel" && spdBefore > 0.03) {
         d.vx += 0.00055 * dt;
       }
 
@@ -5321,7 +6344,8 @@ function stepPhysics() {
             b.hitBy = lastShooter;
             if (
               tutorialStep === 7 &&
-              ((a.type === 'player' && b.type === 'ai') || (a.type === 'ai' && b.type === 'player'))
+              ((a.type === "player" && b.type === "ai") ||
+                (a.type === "ai" && b.type === "player"))
             ) {
               tutorialHitRival = true;
             }
@@ -5334,7 +6358,15 @@ function stepPhysics() {
     if (obstacleEnabled) {
       const obsList = [
         { x: obstaclePos.x, z: obstaclePos.z, r: rivalObstacleR },
-        ...(playerCoffeeGroup.visible ? [{ x: playerObstaclePos.x, z: playerObstaclePos.z, r: playerObstacleR }] : []),
+        ...(playerCoffeeGroup.visible
+          ? [
+              {
+                x: playerObstaclePos.x,
+                z: playerObstaclePos.z,
+                r: playerObstacleR,
+              },
+            ]
+          : []),
       ];
       for (const obs of obsList) {
         for (const d of discs) {
@@ -5349,7 +6381,8 @@ function stepPhysics() {
             d.z = obs.z + nz * minDist;
             const vn = d.vx * nx + d.vz * nz;
             if (vn < 0) {
-              if (tutorialStep >= 101 && d.type === 'player') tutorialBouncedDrink = true;
+              if (tutorialStep >= 101 && d.type === "player")
+                tutorialBouncedDrink = true;
               const restitution = 0.72;
               d.vx -= (1 + restitution) * vn * nx;
               d.vz -= (1 + restitution) * vn * nz;
@@ -5361,7 +6394,7 @@ function stepPhysics() {
   }
 
   for (const d of discs) {
-    const baseY = d.type === 'boliche' ? BOLICHE_H / 2 : DISC_H / 2;
+    const baseY = d.type === "boliche" ? BOLICHE_H / 2 : DISC_H / 2;
     if (Math.hypot(d.vx, d.vz) < MIN_SPEED) {
       d.vx = 0;
       d.vz = 0;
@@ -5381,14 +6414,14 @@ function stepPhysics() {
 }
 
 function updateClosestIndicator() {
-  const boliche = discs.find((d) => d.type === 'boliche');
-  const played = discs.filter((d) => d.type !== 'boliche');
+  const boliche = discs.find((d) => d.type === "boliche");
+  const played = discs.filter((d) => d.type !== "boliche");
   if (!boliche || !played.length || isMoving) {
     closestRingMesh.visible = false;
     return;
   }
   const best = played.reduce((minD, d) =>
-    distToBoliche(d, boliche) < distToBoliche(minD, boliche) ? d : minD
+    distToBoliche(d, boliche) < distToBoliche(minD, boliche) ? d : minD,
   );
   closestRingMesh.position.x = best.x;
   closestRingMesh.position.z = best.z;
@@ -5396,28 +6429,39 @@ function updateClosestIndicator() {
 }
 
 function renderDiscPips(container, team) {
-  const activeCount = activeDisc && activeDisc.type === team && !isDrawPhase ? 1 : 0;
+  const activeCount =
+    activeDisc && activeDisc.type === team && !isDrawPhase ? 1 : 0;
   const left = Math.max(0, reserve[team] - activeCount);
-  const onTable = isDrawPhase ? 0 : discs.filter((d) => d.type === team).length + activeCount;
+  const onTable = isDrawPhase
+    ? 0
+    : discs.filter((d) => d.type === team).length + activeCount;
   const eliminated = isDrawPhase ? 0 : Math.max(0, 6 - left - onTable);
 
-  const reserveCls = team === 'player' ? 'pip-reserve-player' : 'pip-reserve-ai';
-  let html = '';
-  for (let i = 0; i < left; i++) html += `<span class="pip ${reserveCls}" title="En reserva"></span>`;
-  for (let i = 0; i < eliminated; i++) html += `<span class="pip ${reserveCls} pip-elim" title="Eliminada"></span>`;
+  const reserveCls =
+    team === "player" ? "pip-reserve-player" : "pip-reserve-ai";
+  let html = "";
+  for (let i = 0; i < left; i++)
+    html += `<span class="pip ${reserveCls}" title="En reserva"></span>`;
+  for (let i = 0; i < eliminated; i++)
+    html += `<span class="pip ${reserveCls} pip-elim" title="Eliminada"></span>`;
   container.innerHTML = html;
 }
 
 function updateHUD(msg) {
   elScorePlayer.textContent = matchScore.player;
   elScoreAI.textContent = matchScore.ai;
-  renderDiscPips(elPipsPlayer, 'player');
-  renderDiscPips(elPipsAI, 'ai');
+  renderDiscPips(elPipsPlayer, "player");
+  renderDiscPips(elPipsAI, "ai");
   const activeTurn = !roundOver && !isDrawPhase && !waitingDrawChoice;
-  if (boxScorePlayer) boxScorePlayer.classList.toggle('is-turn', activeTurn && turn === 'player');
-  if (boxScoreAI) boxScoreAI.classList.toggle('is-turn', activeTurn && turn === 'ai');
+  if (boxScorePlayer)
+    boxScorePlayer.classList.toggle("is-turn", activeTurn && turn === "player");
+  if (boxScoreAI)
+    boxScoreAI.classList.toggle("is-turn", activeTurn && turn === "ai");
   if (activeTurn) {
-    elTurn.textContent = turn === 'player' ? 'Tu turno (Claras)' : `Turno: ${getRivalShortName()} (Oscuras)`;
+    elTurn.textContent =
+      turn === "player"
+        ? "Tu turno (Claras)"
+        : `Turno: ${getRivalShortName()} (Oscuras)`;
   }
   if (msg) elMsg.textContent = msg;
 }
@@ -5434,7 +6478,7 @@ const groundPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
 function screenToTable(clientX, clientY) {
   const ndc = new THREE.Vector2(
     (clientX / window.innerWidth) * 2 - 1,
-    -(clientY / window.innerHeight) * 2 + 1
+    -(clientY / window.innerHeight) * 2 + 1,
   );
   raycaster.setFromCamera(ndc, camera);
   const hit = new THREE.Vector3();
@@ -5460,9 +6504,9 @@ let saved3DCam = { yaw: 0, pitch: 0.62, zoom: 1.0 };
 const camPanLook = new THREE.Vector3();
 let lastAimVec = { dx: 0, dz: 0, power: 0 };
 
-const btnCamMode = document.getElementById('btn-cam-mode');
-const chairPanTrack = document.getElementById('chair-pan-track');
-const chairPanKnob = document.getElementById('chair-pan-knob');
+const btnCamMode = document.getElementById("btn-cam-mode");
+const chairPanTrack = document.getElementById("chair-pan-track");
+const chairPanKnob = document.getElementById("chair-pan-knob");
 
 function getChairPanMax() {
   return Math.max(2.5, HALF * 0.85);
@@ -5473,18 +6517,22 @@ function syncChairKnobUI() {
   const maxPan = getChairPanMax();
   const ratio = Math.max(-1, Math.min(1, camPanTarget / maxPan));
   chairPanKnob.style.left = `${50 + ratio * 38}%`;
-  chairPanTrack.setAttribute('aria-valuenow', String(Math.round(ratio * 100)));
+  chairPanTrack.setAttribute("aria-valuenow", String(Math.round(ratio * 100)));
 }
 
 function setClassicCameraMode(enabled) {
   classicCameraMode = Boolean(enabled);
-  document.body.classList.toggle('classic-cam-mode', classicCameraMode);
+  document.body.classList.toggle("classic-cam-mode", classicCameraMode);
   if (btnCamMode) {
-    btnCamMode.textContent = classicCameraMode ? '🔝 Clásico' : '🎥 3D';
+    btnCamMode.textContent = classicCameraMode ? "🔝 Clásico" : "🎥 3D";
   }
   if (classicCameraMode) {
     saved3DCam = { yaw: camYaw, pitch: camPitch, zoom: camZoom };
-    camTravelTarget = { yaw: 0, pitch: 1.54, zoom: Math.max(0.85, Math.min(1.3, camZoom)) };
+    camTravelTarget = {
+      yaw: 0,
+      pitch: 1.54,
+      zoom: Math.max(0.85, Math.min(1.3, camZoom)),
+    };
     camPanTarget = 0;
     syncChairKnobUI();
   } else {
@@ -5493,7 +6541,7 @@ function setClassicCameraMode(enabled) {
 }
 
 if (btnCamMode) {
-  btnCamMode.addEventListener('click', () => {
+  btnCamMode.addEventListener("click", () => {
     setClassicCameraMode(!classicCameraMode);
   });
 }
@@ -5508,13 +6556,13 @@ if (chairPanTrack) {
     camPanTarget = clamped * getChairPanMax();
     syncChairKnobUI();
   };
-  chairPanTrack.addEventListener('pointerdown', (e) => {
+  chairPanTrack.addEventListener("pointerdown", (e) => {
     e.stopPropagation();
     chairDragging = true;
     chairPanTrack.setPointerCapture(e.pointerId);
     updateChairFromClientX(e.clientX);
   });
-  chairPanTrack.addEventListener('pointermove', (e) => {
+  chairPanTrack.addEventListener("pointermove", (e) => {
     if (!chairDragging) return;
     e.stopPropagation();
     updateChairFromClientX(e.clientX);
@@ -5526,9 +6574,9 @@ if (chairPanTrack) {
       chairPanTrack.releasePointerCapture(e.pointerId);
     } catch (_) {}
   };
-  chairPanTrack.addEventListener('pointerup', endChairDrag);
-  chairPanTrack.addEventListener('pointercancel', endChairDrag);
-  chairPanTrack.addEventListener('dblclick', (e) => {
+  chairPanTrack.addEventListener("pointerup", endChairDrag);
+  chairPanTrack.addEventListener("pointercancel", endChairDrag);
+  chairPanTrack.addEventListener("dblclick", (e) => {
     e.stopPropagation();
     camPanTarget = 0;
     syncChairKnobUI();
@@ -5568,14 +6616,16 @@ function setDiscLateralX(worldX) {
   if (isRoundTable) {
     const limit = Math.sin(ROUND_LAUNCH_SPREAD) * PLAY_HALF;
     const clamped = Math.max(-limit, Math.min(limit, worldX));
-    targetRatio = Math.asin(Math.max(-1, Math.min(1, clamped / PLAY_HALF))) / ROUND_LAUNCH_SPREAD;
+    targetRatio =
+      Math.asin(Math.max(-1, Math.min(1, clamped / PLAY_HALF))) /
+      ROUND_LAUNCH_SPREAD;
   } else {
     const limit = HALF - DISC_R - 0.03;
     const clamped = Math.max(-limit, Math.min(limit, worldX));
     targetRatio = clamped / limit;
   }
-  discRatio = clampLaunchRatioStep('player', discRatio, targetRatio);
-  const coords = getLaunchCoords('player', discRatio);
+  discRatio = clampLaunchRatioStep("player", discRatio, targetRatio);
+  const coords = getLaunchCoords("player", discRatio);
   activeDisc.x = coords.x;
   activeDisc.z = coords.z;
   activeDisc.mesh.position.x = coords.x;
@@ -5591,12 +6641,15 @@ function setDiscLateralX(worldX) {
       aimGroup.position.set(activeDisc.x, 0.02, activeDisc.z);
     }
     if (window.parent && window.parent !== window) {
-      window.parent.postMessage({ type: 'adv-editor-disc-slid', posRatio: pRatio }, '*');
+      window.parent.postMessage(
+        { type: "adv-editor-disc-slid", posRatio: pRatio },
+        "*",
+      );
     }
   }
 }
 
-renderer.domElement.addEventListener('pointerdown', (e) => {
+renderer.domElement.addEventListener("pointerdown", (e) => {
   activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
   renderer.domElement.setPointerCapture(e.pointerId);
 
@@ -5608,50 +6661,57 @@ renderer.domElement.addEventListener('pointerdown', (e) => {
     const pts = Array.from(activePointers.values());
     pinchStartDist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
     pinchStartZoom = camZoom;
-    dragMode = 'pinch';
+    dragMode = "pinch";
     aimGroup.visible = false;
     return;
   }
 
   if (tutorialAwaitingAck || rivalDialogOpen) return;
-  const canPlay = !roundOver && !isMoving && !waitingDrawChoice && turn === 'player' && activeDisc;
+  const canPlay =
+    !roundOver &&
+    !isMoving &&
+    !waitingDrawChoice &&
+    turn === "player" &&
+    activeDisc;
 
   if (canPlay) {
     const ndc = new THREE.Vector2(
       (e.clientX / window.innerWidth) * 2 - 1,
-      -(e.clientY / window.innerHeight) * 2 + 1
+      -(e.clientY / window.innerHeight) * 2 + 1,
     );
     raycaster.setFromCamera(ndc, camera);
 
     // Direct hit on the player's ready disc
     const discHits = raycaster.intersectObject(activeDisc.mesh, false);
     const hit = screenToTable(e.clientX, e.clientY);
-    const discDist = hit ? Math.hypot(hit.x - activeDisc.x, hit.z - activeDisc.z) : Infinity;
+    const discDist = hit
+      ? Math.hypot(hit.x - activeDisc.x, hit.z - activeDisc.z)
+      : Infinity;
     if (discHits.length > 0 || discDist <= DISC_R * 1.35) {
       if (tutorialStep === 1) {
         activePointers.delete(e.pointerId);
         showTutorialReminder(
-          '¡Aún no puedes tocar ni lanzar la ficha! Primero <strong>mueve la cámara</strong> arrastrando sobre la mesa o el fondo.'
+          "¡Aún no puedes tocar ni lanzar la ficha! Primero <strong>mueve la cámara</strong> arrastrando sobre la mesa o el fondo.",
         );
         return;
       }
       if (tutorialStep === 2) {
         activePointers.delete(e.pointerId);
         showTutorialReminder(
-          '¡Aún no toca tocar la ficha! Primero prueba a <strong>hacer zoom</strong> con la rueda del ratón o pellizcando la pantalla.'
+          "¡Aún no toca tocar la ficha! Primero prueba a <strong>hacer zoom</strong> con la rueda del ratón o pellizcando la pantalla.",
         );
         return;
       }
-      if (tutorialHand) tutorialHand.style.display = 'none';
+      if (tutorialHand) tutorialHand.style.display = "none";
       finishDiscSpawnAnim();
       if (tutorialStep === 3) {
-        dragMode = 'slide';
+        dragMode = "slide";
         dragStartPx = { x: e.clientX, y: e.clientY };
         slideOffset = hit ? activeDisc.x - hit.x : 0;
-        elMsg.textContent = 'Modo mover ficha: desliza lateralmente y suelta.';
+        elMsg.textContent = "Modo mover ficha: desliza lateralmente y suelta.";
         return;
       }
-      dragMode = tutorialStep === 4 ? 'aim' : 'disc-pending';
+      dragMode = tutorialStep === 4 ? "aim" : "disc-pending";
       dragStartPx = { x: e.clientX, y: e.clientY };
       dragCurrPx = { x: e.clientX, y: e.clientY };
       slideOffset = hit ? activeDisc.x - hit.x : 0;
@@ -5660,9 +6720,10 @@ renderer.domElement.addEventListener('pointerdown', (e) => {
       if (tutorialStep !== 4) {
         holdTimer = setTimeout(() => {
           holdTimer = null;
-          if (dragMode === 'disc-pending' && activeDisc) {
-            dragMode = 'slide';
-            elMsg.textContent = 'Modo mover ficha: desliza lateralmente y suelta.';
+          if (dragMode === "disc-pending" && activeDisc) {
+            dragMode = "slide";
+            elMsg.textContent =
+              "Modo mover ficha: desliza lateralmente y suelta.";
           }
         }, 380);
       }
@@ -5671,10 +6732,13 @@ renderer.domElement.addEventListener('pointerdown', (e) => {
 
     // Dragging only the player's own drink along the player's edge during player's turn
     if (obstacleEnabled && !tutorialStep && hit && playerCoffeeGroup.visible) {
-      if (Math.hypot(hit.x - playerObstaclePos.x, hit.z - playerObstaclePos.z) <= playerObstacleR * 1.15) {
-        dragMode = 'obstacle';
+      if (
+        Math.hypot(hit.x - playerObstaclePos.x, hit.z - playerObstaclePos.z) <=
+        playerObstacleR * 1.15
+      ) {
+        dragMode = "obstacle";
         draggedObstacle = {
-          key: 'player',
+          key: "player",
           pos: playerObstaclePos,
           group: playerCoffeeGroup,
           r: playerObstacleR,
@@ -5684,16 +6748,21 @@ renderer.domElement.addEventListener('pointerdown', (e) => {
         playerCoffeeGroup.position.y = 0.08;
         // Any growing ring under the lifted drink starts evaporating (or disappears if barely formed)
         wetRings = wetRings.filter((w) => {
-          if (w.state === 'growing' && Math.hypot(w.x - playerObstaclePos.x, w.z - playerObstaclePos.z) < 0.35) {
+          if (
+            w.state === "growing" &&
+            Math.hypot(w.x - playerObstaclePos.x, w.z - playerObstaclePos.z) <
+              0.35
+          ) {
             if (w.strength < 0.1) {
               scene.remove(w.mesh);
               return false;
             }
-            w.state = 'fading';
+            w.state = "fading";
           }
           return true;
         });
-        elMsg.textContent = 'Mueve tu consumición por el borde de tu línea de tiro y suelta.';
+        elMsg.textContent =
+          "Mueve tu consumición por el borde de tu línea de tiro y suelta.";
         return;
       }
     }
@@ -5705,20 +6774,23 @@ renderer.domElement.addEventListener('pointerdown', (e) => {
     return;
   }
   camTravelTarget = null;
-  dragMode = 'orbit';
+  dragMode = "orbit";
   orbitStart = { x: e.clientX, y: e.clientY, yaw: camYaw, pitch: camPitch };
-  if (tutorialHand) tutorialHand.style.display = 'none';
+  if (tutorialHand) tutorialHand.style.display = "none";
 });
 
-renderer.domElement.addEventListener('pointermove', (e) => {
+renderer.domElement.addEventListener("pointermove", (e) => {
   if (!activePointers.has(e.pointerId)) return;
   activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
 
-  if (dragMode === 'pinch' && activePointers.size >= 2) {
+  if (dragMode === "pinch" && activePointers.size >= 2) {
     const pts = Array.from(activePointers.values());
     const dist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
     if (pinchStartDist > 10) {
-      const nextZoom = Math.max(0.55, Math.min(1.6, pinchStartZoom * (pinchStartDist / dist)));
+      const nextZoom = Math.max(
+        0.55,
+        Math.min(1.6, pinchStartZoom * (pinchStartDist / dist)),
+      );
       if (tutorialStep === 2 && Math.abs(nextZoom - camZoom) > 0.01) {
         tutorialZoomed = true;
       }
@@ -5727,7 +6799,7 @@ renderer.domElement.addEventListener('pointermove', (e) => {
     return;
   }
 
-  if (dragMode === 'disc-pending' && activeDisc) {
+  if (dragMode === "disc-pending" && activeDisc) {
     const dx = e.clientX - dragStartPx.x;
     const dy = e.clientY - dragStartPx.y;
     if (Math.hypot(dx, dy) >= 8) {
@@ -5737,22 +6809,22 @@ renderer.domElement.addEventListener('pointermove', (e) => {
       }
       // Predominantly horizontal along the edge => slide position; pulling back => aim & shoot
       if (Math.abs(dx) > Math.abs(dy) * 1.4) {
-        dragMode = 'slide';
+        dragMode = "slide";
       } else {
-        dragMode = 'aim';
+        dragMode = "aim";
       }
     } else {
       return;
     }
   }
 
-  if (dragMode === 'aim' && activeDisc) {
+  if (dragMode === "aim" && activeDisc) {
     dragCurrPx = { x: e.clientX, y: e.clientY };
     lastAimVec = computeAimFromScreenDrag();
 
     if (lastAimVec.power > 0.02) {
       const assistLevel = getAimAssistLevel();
-      const maxDashLen = assistLevel === 'short' ? 3.0 : 4.2;
+      const maxDashLen = assistLevel === "short" ? 3.0 : 4.2;
       const len = 0.65 + lastAimVec.ratio * maxDashLen;
       aimGroup.visible = true;
       aimGroup.position.set(activeDisc.x, 0.02, activeDisc.z);
@@ -5761,12 +6833,19 @@ renderer.domElement.addEventListener('pointermove', (e) => {
       // Hue shifts smoothly from green (0.30, soft) -> amber (0.12, medium) -> red (0.0, max power)
       const hue = 0.3 * (1 - lastAimVec.ratio);
       updateAimDashesVisual(len, hue, lastAimVec.ratio, true);
-      updateTrajectoryPreview(activeDisc.x, activeDisc.z, lastAimVec.dx, lastAimVec.dz, lastAimVec.power, assistLevel);
+      updateTrajectoryPreview(
+        activeDisc.x,
+        activeDisc.z,
+        lastAimVec.dx,
+        lastAimVec.dz,
+        lastAimVec.power,
+        assistLevel,
+      );
     } else {
       aimGroup.visible = false;
       trajGroup.visible = false;
     }
-  } else if (dragMode === 'slide' && activeDisc) {
+  } else if (dragMode === "slide" && activeDisc) {
     if (tutorialStep === 3 && dragStartPx) {
       const dx = e.clientX - dragStartPx.x;
       const dy = e.clientY - dragStartPx.y;
@@ -5776,7 +6855,7 @@ renderer.domElement.addEventListener('pointermove', (e) => {
         tutorialMovedDisc = false;
         setDiscLateralX(0);
         showTutorialReminder(
-          '¡Todavía no toca lanzar! Primero <strong>desliza la ficha lateralmente</strong> por la línea de saque.'
+          "¡Todavía no toca lanzar! Primero <strong>desliza la ficha lateralmente</strong> por la línea de saque.",
         );
         return;
       }
@@ -5785,14 +6864,15 @@ renderer.domElement.addEventListener('pointermove', (e) => {
     if (hit) {
       setDiscLateralX(hit.x + slideOffset);
       if (tutorialStep === 3 && activeDisc) {
-        const inside = Math.abs(activeDisc.x - tutorialSlideTargetX) <= DISC_R * 1.15;
+        const inside =
+          Math.abs(activeDisc.x - tutorialSlideTargetX) <= DISC_R * 1.15;
         tutorialMovedDisc = inside;
         const col = inside ? 0x64d98a : 0xf4c542;
         tutorialTargetRingMat.color.setHex(col);
         tutorialTargetFillMat.color.setHex(col);
       }
     }
-  } else if (dragMode === 'obstacle' && draggedObstacle) {
+  } else if (dragMode === "obstacle" && draggedObstacle) {
     const hit = screenToTable(e.clientX, e.clientY);
     if (hit) {
       const r = draggedObstacle.r;
@@ -5800,22 +6880,30 @@ renderer.domElement.addEventListener('pointermove', (e) => {
       let nx = hit.x;
       let nz = edgeMax;
       if (isRoundTable) {
-        const ang = Math.max(0.18, Math.min(Math.PI - 0.18, Math.atan2(Math.max(0.1, hit.z), hit.x)));
+        const ang = Math.max(
+          0.18,
+          Math.min(Math.PI - 0.18, Math.atan2(Math.max(0.1, hit.z), hit.x)),
+        );
         nx = Math.cos(ang) * edgeMax;
         nz = Math.sin(ang) * edgeMax;
       } else {
         nx = Math.max(-edgeMax, Math.min(edgeMax, hit.x));
         nz = edgeMax;
       }
-      const hitsDisc = discs.some((d) => Math.hypot(nx - d.x, nz - d.z) < r + d.r + 0.08);
-      const hitsActive = activeDisc && Math.hypot(nx - activeDisc.x, nz - activeDisc.z) < r + activeDisc.r + 0.08;
+      const hitsDisc = discs.some(
+        (d) => Math.hypot(nx - d.x, nz - d.z) < r + d.r + 0.08,
+      );
+      const hitsActive =
+        activeDisc &&
+        Math.hypot(nx - activeDisc.x, nz - activeDisc.z) <
+          r + activeDisc.r + 0.08;
       if (!hitsDisc && !hitsActive) {
         draggedObstacle.pos.x = nx;
         draggedObstacle.pos.z = nz;
         draggedObstacle.group.position.set(nx, 0.08, nz);
       }
     }
-  } else if (dragMode === 'orbit' && orbitStart) {
+  } else if (dragMode === "orbit" && orbitStart) {
     const dx = e.clientX - orbitStart.x;
     const dy = e.clientY - orbitStart.y;
     camYaw = Math.max(-0.95, Math.min(0.95, orbitStart.yaw - dx * 0.0065));
@@ -5833,7 +6921,7 @@ function endPointer(e) {
     holdTimer = null;
   }
 
-  if (dragMode === 'aim' && activeDisc) {
+  if (dragMode === "aim" && activeDisc) {
     aimGroup.visible = false;
     if (lastAimVec.power > 0.05) {
       activeDisc.vx = lastAimVec.dx * lastAimVec.power;
@@ -5845,17 +6933,26 @@ function endPointer(e) {
         enabled: true,
         endRatio: Math.round(discRatio * 100) / 100,
         midRatio: Math.round(discRatio * 0.45 * 100) / 100,
-        targetX: Math.round((activeDisc.x + (activeDisc.vx / shotSpeed) * shotDist) * 100) / 100,
-        targetZ: Math.round((activeDisc.z + (activeDisc.vz / shotSpeed) * shotDist) * 100) / 100,
-        speedScale: Math.round((shotSpeed / speedForDistance(shotDist, FRICTION, 1)) * 100) / 100,
+        targetX:
+          Math.round(
+            (activeDisc.x + (activeDisc.vx / shotSpeed) * shotDist) * 100,
+          ) / 100,
+        targetZ:
+          Math.round(
+            (activeDisc.z + (activeDisc.vz / shotSpeed) * shotDist) * 100,
+          ) / 100,
+        speedScale:
+          Math.round(
+            (shotSpeed / speedForDistance(shotDist, FRICTION, 1)) * 100,
+          ) / 100,
       };
-      lastShooter = 'player';
+      lastShooter = "player";
       discs.push(activeDisc);
       activeDisc = null;
 
       if (isDrawPhase) {
-        const aiDraw = discs.find((d) => d.type === 'ai');
-        const boliche = discs.find((d) => d.type === 'boliche');
+        const aiDraw = discs.find((d) => d.type === "ai");
+        const boliche = discs.find((d) => d.type === "boliche");
         if (aiDraw && boliche) {
           const tx = boliche.x + (Math.random() - 0.5) * 0.7;
           const tz = boliche.z + (Math.random() - 0.5) * 0.7;
@@ -5867,40 +6964,48 @@ function endPointer(e) {
           aiDraw.vz = (dz / dist) * v0;
         }
         isMoving = true;
-        updateHUD('¡Lanzamiento simultáneo del sorteo!');
+        updateHUD("¡Lanzamiento simultáneo del sorteo!");
       } else {
         reserve.player -= 1;
         isMoving = true;
-        updateHUD('Lanzamiento...');
+        updateHUD("Lanzamiento...");
       }
     }
   }
 
-  if (dragMode === 'orbit' && tutorialStep === 1 && tutorialOrbited) {
+  if (dragMode === "orbit" && tutorialStep === 1 && tutorialOrbited) {
     tutorialOrbited = false;
     tutorialStep = 0;
     completeAndAdvanceTutorial(2, 850);
   }
-  if (dragMode === 'pinch' && tutorialStep === 2 && tutorialZoomed) {
+  if (dragMode === "pinch" && tutorialStep === 2 && tutorialZoomed) {
     tutorialZoomed = false;
     tutorialStep = 0;
     completeAndAdvanceTutorial(3, 850);
   }
-  if (dragMode === 'slide' && tutorialStep === 3) {
+  if (dragMode === "slide" && tutorialStep === 3) {
     if (tutorialMovedDisc) {
       tutorialMovedDisc = false;
       tutorialStep = 0;
       tutorialTargetGroup.visible = false;
       completeAndAdvanceTutorial(4, 850);
     } else {
-      elMsg.textContent = '¡Casi! Coloca la ficha justo dentro del círculo amarillo objetivo.';
+      elMsg.textContent =
+        "¡Casi! Coloca la ficha justo dentro del círculo amarillo objetivo.";
     }
   }
 
-  if (dragMode === 'obstacle' && draggedObstacle) {
+  if (dragMode === "obstacle" && draggedObstacle) {
     draggedObstacle.group.position.y = 0;
     if (activeStoryStake && isColdDrink(activeStoryStake.item)) {
-      spawnWetRing(draggedObstacle.pos.x, draggedObstacle.pos.z, draggedObstacle.r, 0, 'growing', isCoffeeRingDrink(activeStoryStake.item) ? 'coffee' : 'water');
+      spawnWetRing(
+        draggedObstacle.pos.x,
+        draggedObstacle.pos.z,
+        draggedObstacle.r,
+        0,
+        "growing",
+        isCoffeeRingDrink(activeStoryStake.item) ? "coffee" : "water",
+      );
     }
     draggedObstacle = null;
   }
@@ -5912,11 +7017,11 @@ function endPointer(e) {
   }
 }
 
-renderer.domElement.addEventListener('pointerup', endPointer);
-renderer.domElement.addEventListener('pointercancel', endPointer);
+renderer.domElement.addEventListener("pointerup", endPointer);
+renderer.domElement.addEventListener("pointercancel", endPointer);
 
 renderer.domElement.addEventListener(
-  'wheel',
+  "wheel",
   (e) => {
     e.preventDefault();
     if (tutorialAwaitingAck || rivalDialogOpen) return;
@@ -5932,31 +7037,34 @@ renderer.domElement.addEventListener(
       }, 420);
     }
   },
-  { passive: false }
+  { passive: false },
 );
 
-window.addEventListener('keydown', (e) => {
-  if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') keys.left = true;
-  if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') keys.right = true;
+window.addEventListener("keydown", (e) => {
+  if (e.key === "ArrowLeft" || e.key === "a" || e.key === "A") keys.left = true;
+  if (e.key === "ArrowRight" || e.key === "d" || e.key === "D")
+    keys.right = true;
 });
-window.addEventListener('keyup', (e) => {
-  if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') keys.left = false;
-  if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') keys.right = false;
+window.addEventListener("keyup", (e) => {
+  if (e.key === "ArrowLeft" || e.key === "a" || e.key === "A")
+    keys.left = false;
+  if (e.key === "ArrowRight" || e.key === "d" || e.key === "D")
+    keys.right = false;
 });
 
-if (btnRestartMatch) btnRestartMatch.addEventListener('click', startMatch);
+if (btnRestartMatch) btnRestartMatch.addEventListener("click", startMatch);
 
 if (selectWinScore) {
-  selectWinScore.addEventListener('change', () => {
+  selectWinScore.addEventListener("change", () => {
     WIN_SCORE = Number(selectWinScore.value) || 11;
-    elMsg.textContent = `Puntuación objetivo cambiada a ${WIN_SCORE} ${WIN_SCORE === 1 ? 'punto' : 'puntos'}.`;
+    elMsg.textContent = `Puntuación objetivo cambiada a ${WIN_SCORE} ${WIN_SCORE === 1 ? "punto" : "puntos"}.`;
   });
 }
 
-btnBarMenu.addEventListener('click', (e) => {
+btnBarMenu.addEventListener("click", (e) => {
   e.stopPropagation();
-  const isOpen = barDropdown.classList.toggle('open');
-  btnBarMenu.setAttribute('aria-expanded', String(isOpen));
+  const isOpen = barDropdown.classList.toggle("open");
+  btnBarMenu.setAttribute("aria-expanded", String(isOpen));
 });
 
 let pendingBarStyle = null;
@@ -5966,15 +7074,15 @@ function isMatchInProgress() {
   if (reserve.player < 6 || reserve.ai < 6) return true;
   if (!isDrawPhase && !roundOver) return true;
   // In draw phase, check if a throw is already moving or finished
-  const pDraw = discs.find((d) => d.type === 'player');
+  const pDraw = discs.find((d) => d.type === "player");
   if (isDrawPhase && (isMoving || pDraw)) return true;
   return false;
 }
 
 function applyBarSelection(style) {
   if (!storyProgress.unlockedBars.includes(style) && !isDevMode()) return;
-  document.querySelectorAll('[data-bar]').forEach((b) => {
-    b.classList.toggle('active', b.dataset.bar === style);
+  document.querySelectorAll("[data-bar]").forEach((b) => {
+    b.classList.toggle("active", b.dataset.bar === style);
   });
   setBarStyle(style);
   startMatch();
@@ -5989,10 +7097,13 @@ function handleMatchEnd(winner) {
   let recommendedNext = null;
 
   storyProgress.playedToday = true;
-  storyProgress.timeMin = Math.min(23 * 60 + 30, (storyProgress.timeMin || 570) + 90);
+  storyProgress.timeMin = Math.min(
+    23 * 60 + 30,
+    (storyProgress.timeMin || 570) + 90,
+  );
 
-  let rivalQuote = '';
-  if (winner === 'player') {
+  let rivalQuote = "";
+  if (winner === "player") {
     const tip = Math.max(0.5, Number((totalRound * 0.25).toFixed(2)));
     storyProgress.tabSaved += totalRound;
     storyProgress.wallet = Number((storyProgress.wallet + tip).toFixed(2));
@@ -6009,54 +7120,74 @@ function handleMatchEnd(winner) {
       if (discoverPlace(nextId)) recommendedNext = nextId;
     }
     // Also recommend an undiscovered landmark or side bar on victory
-    const extraRecs = { girasol: 'plaza', raco: 'cafealba', bendito: 'playasangabriel', noupinet: 'playa' };
-    if (extraRecs[barId] && discoverPlace(extraRecs[barId]) && !recommendedNext) {
+    const extraRecs = {
+      girasol: "plaza",
+      raco: "cafealba",
+      bendito: "playasangabriel",
+      noupinet: "playa",
+    };
+    if (
+      extraRecs[barId] &&
+      discoverPlace(extraRecs[barId]) &&
+      !recommendedNext
+    ) {
       recommendedNext = extraRecs[barId];
     }
 
     const recName = recommendedNext
-      ? (STORY_BARS[recommendedNext] ? STORY_BARS[recommendedNext].name : LANDMARK_COORDS[recommendedNext]?.label)
+      ? STORY_BARS[recommendedNext]
+        ? STORY_BARS[recommendedNext].name
+        : LANDMARK_COORDS[recommendedNext]?.label
       : null;
-    const recLine = recName ? ` Por cierto, tendrías que pasarte por <strong>${recName}</strong>.` : '';
+    const recLine = recName
+      ? ` Por cierto, tendrías que pasarte por <strong>${recName}</strong>.`
+      : "";
 
-    if (barId === 'noupinet') {
+    if (barId === "noupinet") {
       rivalQuote =
-        '¡TOCOTÓ! ¡Me has derrotado en mi propia mesa, qué partidaza! Si ya dominas el digital… <strong>el siguiente paso es conseguir el juego físico</strong> de Petanca de Mesa para echarlas en la terraza de verdad. ¡Y ojo, aún quedan locales por el barrio!' + recLine;
-      storyResultTitle.textContent = '🏆 ¡Campeón de San Gabriel!';
+        "¡TOCOTÓ! ¡Me has derrotado en mi propia mesa, qué partidaza! Si ya dominas el digital… <strong>el siguiente paso es conseguir el juego físico</strong> de Petanca de Mesa para echarlas en la terraza de verdad. ¡Y ojo, aún quedan locales por el barrio!" +
+        recLine;
+      storyResultTitle.textContent = "🏆 ¡Campeón de San Gabriel!";
       storyResultText.innerHTML =
         `¡Has derrotado a <strong>Sercongo</strong> en ${barInfo.name}! (${barInfo.rival} paga la ronda: <strong>${formatEur(totalRound)}</strong> + propina <strong>+${formatEur(tip)}</strong>).` +
         `<br><br>🪵 <strong>¿El siguiente paso?</strong> Hazte con el <strong>juego físico de Petanca de Mesa</strong> para jugar sobre mesas reales.` +
         `<br>🎨 <strong>¡Nuevo modo desbloqueado!</strong> Ya tienes disponible el <strong>Modo Libre</strong> en el mapa para elegir rival, mesa y dificultad.`;
     } else {
       rivalQuote =
-        (barId === 'girasol'
-          ? 'Madre mía… me has dado un repaso. Bueno, invito yo y quédate las vueltas.'
-          : barId === 'bendito'
-            ? 'Bravo, querido… has domado la mesa más rápida del barrio con una delicadeza exquisita. Quédate el cambio.'
-            : barId === 'cafealba'
-              ? '¡Olé tú, cielo! Ni en mis pódcasts de misterio hay un giro tan bueno. Toma una propinilla por la partida.'
-              : barId === 'playasangabriel'
-                ? '¡Menudo tubo me has colado, colega! Toma unas monedas del chiringuito, te las has ganado.'
-                : 'Me has dejado tieso, tronco. Eso merece aparecer en un fanzine madrileño. Invito yo y quédate las vueltas.') + recLine;
+        (barId === "girasol"
+          ? "Madre mía… me has dado un repaso. Bueno, invito yo y quédate las vueltas."
+          : barId === "bendito"
+            ? "Bravo, querido… has domado la mesa más rápida del barrio con una delicadeza exquisita. Quédate el cambio."
+            : barId === "cafealba"
+              ? "¡Olé tú, cielo! Ni en mis pódcasts de misterio hay un giro tan bueno. Toma una propinilla por la partida."
+              : barId === "playasangabriel"
+                ? "¡Menudo tubo me has colado, colega! Toma unas monedas del chiringuito, te las has ganado."
+                : "Me has dejado tieso, tronco. Eso merece aparecer en un fanzine madrileño. Invito yo y quédate las vueltas.") +
+        recLine;
       storyResultTitle.textContent = `🏆 ¡Victoria en ${barInfo.name}!`;
       storyResultText.innerHTML =
         `${barInfo.rival} paga la ronda completa: tú (<strong>${item.label}</strong>) + él (<strong>${rivalItem.label}</strong>) = <strong>${formatEur(totalRound)}</strong>, y te deja <strong>+${formatEur(tip)} de propina</strong>.` +
         `<br><br>📅 <strong>Día ${storyProgress.day}</strong> · 🕒 ${formatGameTime(storyProgress.timeMin)} · Cartera: <strong>${formatEur(storyProgress.wallet)}</strong>.` +
-        (unlockedNext ? `<br>🔓 <strong>¡Nuevo bar desbloqueado en San Gabriel: ${BAR_CONFIGS[unlockedNext].label}!</strong>` : '');
+        (unlockedNext
+          ? `<br>🔓 <strong>¡Nuevo bar desbloqueado en San Gabriel: ${BAR_CONFIGS[unlockedNext].label}!</strong>`
+          : "");
     }
   } else {
-    storyProgress.wallet = Math.max(0, Number((storyProgress.wallet - totalRound).toFixed(2)));
+    storyProgress.wallet = Math.max(
+      0,
+      Number((storyProgress.wallet - totalRound).toFixed(2)),
+    );
     storyProgress.tabPaid += totalRound;
     rivalQuote =
-      barId === 'girasol'
-        ? '¡¿He ganado?! Es decir… ¡claro que he ganado, todo calculado al milímetro! (Por favor no te enfades).'
-        : barId === 'bendito'
-          ? 'La sutileza siempre se impone sobre el césped de El Bendito, querido. Acepto tu invitación con mucho gusto.'
-          : barId === 'cafealba'
-            ? '¡Ay, pues te gané mientras remataba el tapete! Gracias por la ronda, cielo.'
-            : barId === 'playasangabriel'
-              ? '¡Buena remada, colega, pero esta ola era mía! Gracias por la ronda.'
-              : 'Victoria pura de manual pulp, chaval. Como en un relato olvidado de los años cincuenta. Gracias por la ronda.';
+      barId === "girasol"
+        ? "¡¿He ganado?! Es decir… ¡claro que he ganado, todo calculado al milímetro! (Por favor no te enfades)."
+        : barId === "bendito"
+          ? "La sutileza siempre se impone sobre el césped de El Bendito, querido. Acepto tu invitación con mucho gusto."
+          : barId === "cafealba"
+            ? "¡Ay, pues te gané mientras remataba el tapete! Gracias por la ronda, cielo."
+            : barId === "playasangabriel"
+              ? "¡Buena remada, colega, pero esta ola era mía! Gracias por la ronda."
+              : "Victoria pura de manual pulp, chaval. Como en un relato olvidado de los años cincuenta. Gracias por la ronda.";
     storyResultTitle.textContent = `🧾 Derrota en ${barInfo.name}`;
     storyResultText.innerHTML =
       `Pagas la ronda completa: tú (<strong>${item.label}</strong>) + ${barInfo.rival} (<strong>${rivalItem.label}</strong>) = <strong>-${formatEur(totalRound)}</strong>.` +
@@ -6067,24 +7198,27 @@ function handleMatchEnd(winner) {
   saveStoryProgress();
   refreshStoryUI();
   const matchEmotion =
-    winner === 'player'
-      ? barId === 'noupinet'
-        ? 'enfadado'
-        : barId === 'girasol'
-          ? 'triste'
-          : 'sorprendido'
-      : 'celebrar';
+    winner === "player"
+      ? barId === "noupinet"
+        ? "enfadado"
+        : barId === "girasol"
+          ? "triste"
+          : "sorprendido"
+      : "celebrar";
   setTimeout(() => {
     showRivalDialog({
       badge: `💬 ${barInfo.rival}`,
-      title: winner === 'player' ? '¡Has ganado la partida!' : `${getRivalShortName()} gana la partida`,
+      title:
+        winner === "player"
+          ? "¡Has ganado la partida!"
+          : `${getRivalShortName()} gana la partida`,
       html: rivalQuote,
       emotion: matchEmotion,
       buttons: [
         {
-          label: 'Ver resumen de partida',
+          label: "Ver resumen de partida",
           primary: true,
-          onClick: () => storyResultModal.classList.add('open'),
+          onClick: () => storyResultModal.classList.add("open"),
         },
       ],
     });
@@ -6094,9 +7228,9 @@ function handleMatchEnd(winner) {
 function openStoryMap() {
   exitAdvancedTutorialState();
   refreshStoryUI();
-  document.body.classList.add('map-screen-open');
-  if (btnStoryClose) btnStoryClose.style.display = hasEnteredGame ? '' : 'none';
-  storyMapModal.classList.add('open');
+  document.body.classList.add("map-screen-open");
+  if (btnStoryClose) btnStoryClose.style.display = hasEnteredGame ? "" : "none";
+  storyMapModal.classList.add("open");
   resetSgMapView();
   requestAnimationFrame(() => resetSgMapView());
   updatePlayerMapMarker();
@@ -6107,12 +7241,12 @@ function closeStoryMap() {
   stopMapWalkers();
   stopPlayerWalk();
   closeMapBarDetail();
-  storyMapModal.classList.remove('open');
-  document.body.classList.remove('map-screen-open');
+  storyMapModal.classList.remove("open");
+  document.body.classList.remove("map-screen-open");
 }
 
-const sgMapWrap = document.getElementById('sg-map-wrap');
-const sgMapStage = document.getElementById('sg-map-stage');
+const sgMapWrap = document.getElementById("sg-map-wrap");
+const sgMapStage = document.getElementById("sg-map-stage");
 let sgMapZoom = 1.28;
 let sgMapPanX = 0;
 let sgMapPanY = 0;
@@ -6130,7 +7264,7 @@ function applySgMapTransform() {
   sgMapPanX = Math.max(minX, Math.min(0, sgMapPanX));
   sgMapPanY = Math.max(minY, Math.min(0, sgMapPanY));
   sgMapStage.style.transform = `translate(${sgMapPanX}px, ${sgMapPanY}px) scale(${sgMapZoom})`;
-  sgMapStage.style.setProperty('--pin-inv', (1 / sgMapZoom).toFixed(3));
+  sgMapStage.style.setProperty("--pin-inv", (1 / sgMapZoom).toFixed(3));
 }
 
 function resetSgMapView() {
@@ -6156,8 +7290,14 @@ function zoomSgMap(factor, anchorX, anchorY) {
 }
 
 if (sgMapWrap) {
-  sgMapWrap.addEventListener('pointerdown', (e) => {
-    if (e.target.closest('.sg-icon-pin') || e.target.closest('.sg-map-controls') || e.target.closest('.sg-map-bottom-bar') || e.target.closest('.sg-walker')) return;
+  sgMapWrap.addEventListener("pointerdown", (e) => {
+    if (
+      e.target.closest(".sg-icon-pin") ||
+      e.target.closest(".sg-map-controls") ||
+      e.target.closest(".sg-map-bottom-bar") ||
+      e.target.closest(".sg-walker")
+    )
+      return;
     sgMapPointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
     sgMapWrap.setPointerCapture(e.pointerId);
     if (sgMapPointers.size === 2) {
@@ -6166,10 +7306,16 @@ if (sgMapWrap) {
       sgPinchStartZoom = sgMapZoom;
       sgDragStart = null;
     } else if (sgMapPointers.size === 1) {
-      sgDragStart = { x: e.clientX, y: e.clientY, px: sgMapPanX, py: sgMapPanY, moved: false };
+      sgDragStart = {
+        x: e.clientX,
+        y: e.clientY,
+        px: sgMapPanX,
+        py: sgMapPanY,
+        moved: false,
+      };
     }
   });
-  sgMapWrap.addEventListener('pointermove', (e) => {
+  sgMapWrap.addEventListener("pointermove", (e) => {
     if (!sgMapPointers.has(e.pointerId)) return;
     sgMapPointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
     if (sgMapPointers.size >= 2 && sgPinchStartDist > 10) {
@@ -6178,7 +7324,10 @@ if (sgMapWrap) {
       const rect = sgMapWrap.getBoundingClientRect();
       const midX = (pts[0].x + pts[1].x) * 0.5 - rect.left;
       const midY = (pts[0].y + pts[1].y) * 0.5 - rect.top;
-      const targetZoom = Math.max(1.0, Math.min(3.5, sgPinchStartZoom * (dist / sgPinchStartDist)));
+      const targetZoom = Math.max(
+        1.0,
+        Math.min(3.5, sgPinchStartZoom * (dist / sgPinchStartDist)),
+      );
       zoomSgMap(targetZoom / sgMapZoom, midX, midY);
       return;
     }
@@ -6197,81 +7346,202 @@ if (sgMapWrap) {
     sgMapPointers.delete(e.pointerId);
     sgDragStart = null;
   };
-  sgMapWrap.addEventListener('pointerup', endSgDrag);
-  sgMapWrap.addEventListener('pointercancel', endSgDrag);
+  sgMapWrap.addEventListener("pointerup", endSgDrag);
+  sgMapWrap.addEventListener("pointercancel", endSgDrag);
   sgMapWrap.addEventListener(
-    'wheel',
+    "wheel",
     (e) => {
       e.preventDefault();
       const rect = sgMapWrap.getBoundingClientRect();
-      zoomSgMap(e.deltaY < 0 ? 1.2 : 0.84, e.clientX - rect.left, e.clientY - rect.top);
+      zoomSgMap(
+        e.deltaY < 0 ? 1.2 : 0.84,
+        e.clientX - rect.left,
+        e.clientY - rect.top,
+      );
     },
-    { passive: false }
+    { passive: false },
   );
 }
 
-const btnMapWait = document.getElementById('btn-map-wait');
-const btnMapSleep = document.getElementById('btn-map-sleep');
+const btnMapWait = document.getElementById("btn-map-wait");
+const btnMapSleep = document.getElementById("btn-map-sleep");
 if (btnMapWait) {
-  btnMapWait.addEventListener('click', () => {
+  btnMapWait.addEventListener("click", () => {
     if (isNightClosed()) return;
-    storyProgress.timeMin = Math.min(23 * 60, (storyProgress.timeMin || 570) + 120);
+    storyProgress.timeMin = Math.min(
+      23 * 60,
+      (storyProgress.timeMin || 570) + 120,
+    );
     saveStoryProgress();
     refreshStoryUI();
   });
 }
 if (btnMapSleep) {
-  btnMapSleep.addEventListener('click', () => {
-    passToNextDay(selectedMapBarId || 'girasol');
+  btnMapSleep.addEventListener("click", () => {
+    passToNextDay(selectedMapBarId || "girasol");
   });
 }
 
 // Living map: strolling neighborhood rivals, player avatar movement, progressive discovery & street encounters
-const sgWalkersLayer = document.getElementById('sg-walkers-layer');
-const sgPlayerMarker = document.getElementById('sg-player-marker');
-const encounterModal = document.getElementById('encounter-modal');
-const encounterAvatar = document.getElementById('encounter-avatar');
-const encounterTitle = document.getElementById('encounter-title');
-const encounterFriendPill = document.getElementById('encounter-friendship');
-const encounterText = document.getElementById('encounter-text');
-const encounterChoices = document.getElementById('encounter-choices');
+const sgWalkersLayer = document.getElementById("sg-walkers-layer");
+const sgPlayerMarker = document.getElementById("sg-player-marker");
+const encounterModal = document.getElementById("encounter-modal");
+const encounterAvatar = document.getElementById("encounter-avatar");
+const encounterTitle = document.getElementById("encounter-title");
+const encounterFriendPill = document.getElementById("encounter-friendship");
+const encounterText = document.getElementById("encounter-text");
+const encounterChoices = document.getElementById("encounter-choices");
 
 const SG_STREET_NODES = {
-  a0: [16.5, 52.5], a1: [21.5, 46.2], a2: [26.0, 40.2], a3: [30.2, 34.8], a4: [34.8, 29.3], a5: [38.5, 24.8], a6: [44.5, 17.5], a7: [51.5, 9.5],
-  b0: [22.2, 57.8], b1: [27.2, 51.8], b2: [32.8, 45.2], b3: [38.8, 38.5], b4: [44.2, 32.2], b5: [50.2, 25.0], b6: [56.5, 17.8],
-  c0: [26.8, 63.0], c1: [32.5, 56.5], c2: [38.2, 50.0], c3: [44.2, 43.2], c4: [49.8, 36.8], c5: [55.8, 29.8], c6: [61.2, 23.5],
-  d0: [31.8, 68.2], d1: [37.8, 61.5], d2: [43.5, 55.0], d3: [49.5, 48.2], d4: [55.2, 41.8], d5: [61.2, 34.8], d6: [66.5, 29.0],
-  e0: [38.0, 74.0], e1: [44.0, 67.2], e2: [49.8, 60.5], e3: [55.8, 53.8], e4: [61.5, 47.2], e5: [66.8, 41.2], e6: [72.0, 35.2],
-  s0: [25.7, 68.6], s0a: [20.8, 61.2], s1: [31.2, 74.8], s2: [38.0, 78.8], s3: [44.5, 81.2], s4: [52.8, 79.2], s4a: [49.5, 72.5], s5: [60.5, 72.0], s6: [61.8, 64.5], s6a: [56.5, 62.5],
-  p0: [67.2, 62.8], p1: [71.8, 53.5], p1a: [68.2, 48.5], p2: [76.5, 43.5], p3: [73.5, 57.5], p4: [79.5, 60.5], p5: [86.2, 66.2],
+  a0: [16.5, 52.5],
+  a1: [21.5, 46.2],
+  a2: [26.0, 40.2],
+  a3: [30.2, 34.8],
+  a4: [34.8, 29.3],
+  a5: [38.5, 24.8],
+  a6: [44.5, 17.5],
+  a7: [51.5, 9.5],
+  b0: [22.2, 57.8],
+  b1: [27.2, 51.8],
+  b2: [32.8, 45.2],
+  b3: [38.8, 38.5],
+  b4: [44.2, 32.2],
+  b5: [50.2, 25.0],
+  b6: [56.5, 17.8],
+  c0: [26.8, 63.0],
+  c1: [32.5, 56.5],
+  c2: [38.2, 50.0],
+  c3: [44.2, 43.2],
+  c4: [49.8, 36.8],
+  c5: [55.8, 29.8],
+  c6: [61.2, 23.5],
+  d0: [31.8, 68.2],
+  d1: [37.8, 61.5],
+  d2: [43.5, 55.0],
+  d3: [49.5, 48.2],
+  d4: [55.2, 41.8],
+  d5: [61.2, 34.8],
+  d6: [66.5, 29.0],
+  e0: [38.0, 74.0],
+  e1: [44.0, 67.2],
+  e2: [49.8, 60.5],
+  e3: [55.8, 53.8],
+  e4: [61.5, 47.2],
+  e5: [66.8, 41.2],
+  e6: [72.0, 35.2],
+  s0: [25.7, 68.6],
+  s0a: [20.8, 61.2],
+  s1: [31.2, 74.8],
+  s2: [38.0, 78.8],
+  s3: [44.5, 81.2],
+  s4: [52.8, 79.2],
+  s4a: [49.5, 72.5],
+  s5: [60.5, 72.0],
+  s6: [61.8, 64.5],
+  s6a: [56.5, 62.5],
+  p0: [67.2, 62.8],
+  p1: [71.8, 53.5],
+  p1a: [68.2, 48.5],
+  p2: [76.5, 43.5],
+  p3: [73.5, 57.5],
+  p4: [79.5, 60.5],
+  p5: [86.2, 66.2],
 };
 
 const SG_STREET_EDGES = [
-  ['a0', 'a1'], ['a1', 'a2'], ['a2', 'a3'], ['a3', 'a4'], ['a4', 'a5'], ['a5', 'a6'], ['a6', 'a7'],
-  ['b0', 'b1'], ['b1', 'b2'], ['b2', 'b3'], ['b3', 'b4'], ['b4', 'b5'], ['b5', 'b6'],
-  ['c0', 'c1'], ['c1', 'c2'], ['c2', 'c3'], ['c3', 'c4'], ['c4', 'c5'], ['c5', 'c6'],
-  ['d0', 'd1'], ['d1', 'd2'], ['d2', 'd3'], ['d3', 'd4'], ['d4', 'd5'], ['d5', 'd6'],
-  ['e0', 'e1'], ['e1', 'e2'], ['e2', 'e3'], ['e3', 'e4'], ['e4', 'e5'], ['e5', 'e6'],
+  ["a0", "a1"],
+  ["a1", "a2"],
+  ["a2", "a3"],
+  ["a3", "a4"],
+  ["a4", "a5"],
+  ["a5", "a6"],
+  ["a6", "a7"],
+  ["b0", "b1"],
+  ["b1", "b2"],
+  ["b2", "b3"],
+  ["b3", "b4"],
+  ["b4", "b5"],
+  ["b5", "b6"],
+  ["c0", "c1"],
+  ["c1", "c2"],
+  ["c2", "c3"],
+  ["c3", "c4"],
+  ["c4", "c5"],
+  ["c5", "c6"],
+  ["d0", "d1"],
+  ["d1", "d2"],
+  ["d2", "d3"],
+  ["d3", "d4"],
+  ["d4", "d5"],
+  ["d5", "d6"],
+  ["e0", "e1"],
+  ["e1", "e2"],
+  ["e2", "e3"],
+  ["e3", "e4"],
+  ["e4", "e5"],
+  ["e5", "e6"],
   // Cross streets (NW -> SE)
-  ['a0', 'b0'], ['b0', 'c0'], ['c0', 'd0'], ['d0', 'e0'],
-  ['a1', 'b1'], ['b1', 'c1'], ['c1', 'd1'], ['d1', 'e1'],
-  ['a2', 'b2'], ['b2', 'c2'], ['c2', 'd2'], ['d2', 'e2'],
-  ['a3', 'b3'], ['b3', 'c3'], ['c3', 'd3'], ['d3', 'e3'],
-  ['a4', 'b4'], ['b4', 'c4'], ['c4', 'd4'], ['d4', 'e4'],
-  ['a5', 'b4'], ['a6', 'b5'], ['b5', 'c5'], ['c5', 'd5'], ['d5', 'e5'],
-  ['b6', 'c6'], ['c6', 'd6'], ['d6', 'e6'],
+  ["a0", "b0"],
+  ["b0", "c0"],
+  ["c0", "d0"],
+  ["d0", "e0"],
+  ["a1", "b1"],
+  ["b1", "c1"],
+  ["c1", "d1"],
+  ["d1", "e1"],
+  ["a2", "b2"],
+  ["b2", "c2"],
+  ["c2", "d2"],
+  ["d2", "e2"],
+  ["a3", "b3"],
+  ["b3", "c3"],
+  ["c3", "d3"],
+  ["d3", "e3"],
+  ["a4", "b4"],
+  ["b4", "c4"],
+  ["c4", "d4"],
+  ["d4", "e4"],
+  ["a5", "b4"],
+  ["a6", "b5"],
+  ["b5", "c5"],
+  ["c5", "d5"],
+  ["d5", "e5"],
+  ["b6", "c6"],
+  ["c6", "d6"],
+  ["d6", "e6"],
   // Southern curved avenue
-  ['a0', 's0a'], ['s0a', 's0'], ['s0', 'c0'], ['s0', 's1'], ['s1', 's2'], ['s2', 'e0'],
-  ['s2', 's3'], ['s3', 's4'], ['s4', 's4a'], ['s4a', 'e1'], ['s4', 's5'], ['s5', 's6'],
-  ['s6', 's6a'], ['s6a', 'e2'], ['s6', 'e3'],
+  ["a0", "s0a"],
+  ["s0a", "s0"],
+  ["s0", "c0"],
+  ["s0", "s1"],
+  ["s1", "s2"],
+  ["s2", "e0"],
+  ["s2", "s3"],
+  ["s3", "s4"],
+  ["s4", "s4a"],
+  ["s4a", "e1"],
+  ["s4", "s5"],
+  ["s5", "s6"],
+  ["s6", "s6a"],
+  ["s6a", "e2"],
+  ["s6", "e3"],
   // Coastal road & beach promenade
-  ['s6', 'p0'], ['p0', 'p3'], ['p3', 'p1'], ['p1', 'p1a'], ['p1a', 'e4'], ['p1', 'p2'], ['p2', 'e6'],
-  ['p3', 'p4'], ['p4', 'p5'],
+  ["s6", "p0"],
+  ["p0", "p3"],
+  ["p3", "p1"],
+  ["p1", "p1a"],
+  ["p1a", "e4"],
+  ["p1", "p2"],
+  ["p2", "e6"],
+  ["p3", "p4"],
+  ["p4", "p5"],
 ];
 
 const SG_STREET_ADJ = (() => {
   const adj = {};
-  Object.keys(SG_STREET_NODES).forEach((k) => { adj[k] = []; });
+  Object.keys(SG_STREET_NODES).forEach((k) => {
+    adj[k] = [];
+  });
   SG_STREET_EDGES.forEach(([u, v]) => {
     const nu = SG_STREET_NODES[u];
     const nv = SG_STREET_NODES[v];
@@ -6284,7 +7554,7 @@ const SG_STREET_ADJ = (() => {
 })();
 
 function nearestStreetNode(x, y) {
-  let best = 's0';
+  let best = "s0";
   let bestD = Infinity;
   Object.entries(SG_STREET_NODES).forEach(([id, [nx, ny]]) => {
     const d = Math.hypot(x - nx, y - ny);
@@ -6302,7 +7572,9 @@ function findStreetPath(sx, sy, tx, ty) {
   const dist = {};
   const prev = {};
   const unvisited = new Set(Object.keys(SG_STREET_NODES));
-  unvisited.forEach((id) => { dist[id] = Infinity; });
+  unvisited.forEach((id) => {
+    dist[id] = Infinity;
+  });
   dist[startId] = 0;
 
   while (unvisited.size > 0) {
@@ -6334,19 +7606,70 @@ function findStreetPath(sx, sy, tx, ty) {
     cur = prev[cur];
   }
   const pts = nodeIds.map((id) => [...SG_STREET_NODES[id]]);
-  if (Math.hypot(tx - SG_STREET_NODES[endId][0], ty - SG_STREET_NODES[endId][1]) > 0.3) {
+  if (
+    Math.hypot(tx - SG_STREET_NODES[endId][0], ty - SG_STREET_NODES[endId][1]) >
+    0.3
+  ) {
     pts.push([tx, ty]);
   }
   return pts;
 }
 
 const STREET_WALKERS = [
-  { id: 'girasol', nodeRoute: ['s0', 'c0', 'b0', 'a0', 's0a'], quips: ['¿Alguien ha visto mi ficha?', 'Qué buen día para un café solo…', 'Espero no molestar en la acera.'] },
-  { id: 'raco', nodeRoute: ['s6', 's6a', 'e2', 'e3', 'e4', 'p1a', 'p1', 'p3', 'p0'], quips: ['Puro folletín de San Gabriel.', 'En el Racó hoy hay nivelazo.', '¿Has leído algún fanzine hoy?'] },
-  { id: 'bendito', nodeRoute: ['a5', 'a4', 'b4', 'c4', 'c3', 'b3', 'b2', 'a2', 'a3', 'a4'], quips: ['La elegancia también pasea.', 'Un vermut frío me espera.', 'Cuidado con la mesa rápida…'] },
-  { id: 'noupinet', nodeRoute: ['e0', 'd0', 'd1', 'e1', 's4a', 's4', 's3', 's2'], quips: ['¡Tocotó! ¡Qué ganas de mesa!', '¿Has probado las carambolas?', 'Esto es mejor que Essen.'] },
-  { id: 'cafealba', nodeRoute: ['a2', 'b2', 'c2', 'c1', 'b1', 'a1'], quips: ['¡Qué giro tuvo el episodio de ayer!', 'Se me cae el ovillo por la calle.', 'Luego te cuento el caso, cielo.'] },
-  { id: 'playasangabriel', nodeRoute: ['p5', 'p4', 'p3', 'p1', 'p3', 'p4'], quips: ['Huele a salitre y buena marea.', 'Hoy la tabla corre que vuela.', '¡Aloha por San Gabriel!'] },
+  {
+    id: "girasol",
+    nodeRoute: ["s0", "c0", "b0", "a0", "s0a"],
+    quips: [
+      "¿Alguien ha visto mi ficha?",
+      "Qué buen día para un café solo…",
+      "Espero no molestar en la acera.",
+    ],
+  },
+  {
+    id: "raco",
+    nodeRoute: ["s6", "s6a", "e2", "e3", "e4", "p1a", "p1", "p3", "p0"],
+    quips: [
+      "Puro folletín de San Gabriel.",
+      "En el Racó hoy hay nivelazo.",
+      "¿Has leído algún fanzine hoy?",
+    ],
+  },
+  {
+    id: "bendito",
+    nodeRoute: ["a5", "a4", "b4", "c4", "c3", "b3", "b2", "a2", "a3", "a4"],
+    quips: [
+      "La elegancia también pasea.",
+      "Un vermut frío me espera.",
+      "Cuidado con la mesa rápida…",
+    ],
+  },
+  {
+    id: "noupinet",
+    nodeRoute: ["e0", "d0", "d1", "e1", "s4a", "s4", "s3", "s2"],
+    quips: [
+      "¡Tocotó! ¡Qué ganas de mesa!",
+      "¿Has probado las carambolas?",
+      "Esto es mejor que Essen.",
+    ],
+  },
+  {
+    id: "cafealba",
+    nodeRoute: ["a2", "b2", "c2", "c1", "b1", "a1"],
+    quips: [
+      "¡Qué giro tuvo el episodio de ayer!",
+      "Se me cae el ovillo por la calle.",
+      "Luego te cuento el caso, cielo.",
+    ],
+  },
+  {
+    id: "playasangabriel",
+    nodeRoute: ["p5", "p4", "p3", "p1", "p3", "p4"],
+    quips: [
+      "Huele a salitre y buena marea.",
+      "Hoy la tabla corre que vuela.",
+      "¡Aloha por San Gabriel!",
+    ],
+  },
 ];
 
 const WALKER_STATE = STREET_WALKERS.map((w, idx) => {
@@ -6359,58 +7682,157 @@ const WALKER_STATE = STREET_WALKERS.map((w, idx) => {
     x: route[0][0],
     y: route[0][1],
     bubbleUntil: 0,
-    bubbleText: '',
+    bubbleText: "",
     el: null,
   };
 });
 
 const ENCOUNTER_DIALOGS = {
   girasol: {
-    prompt: '¡H-hola, {player}! Qué susto encontrarte por la calle… Oye, ¿tú crees que en la petanca de mesa vale más la suerte o practicar?',
+    prompt:
+      "¡H-hola, {player}! Qué susto encontrarte por la calle… Oye, ¿tú crees que en la petanca de mesa vale más la suerte o practicar?",
     choices: [
-      { label: '«Practicar contigo en El Girasol es un lujo, Nico.»', delta: 1, emo: 'alegre', reply: '¡Ay, qué majo eres! Así da gusto echar partidas.' },
-      { label: '«La clave es medir la fuerza y no ponerse nervioso.»', delta: 1, emo: 'pensativo', reply: 'Tomo nota… aunque a mí me tiembla el pulso igual.' },
-      { label: '«Con tu puntería necesitas un milagro.»', delta: -1, emo: 'triste', reply: 'Ya… bueno, perdona por entretenerte.' },
+      {
+        label: "«Practicar contigo en El Girasol es un lujo, Nico.»",
+        delta: 1,
+        emo: "alegre",
+        reply: "¡Ay, qué majo eres! Así da gusto echar partidas.",
+      },
+      {
+        label: "«La clave es medir la fuerza y no ponerse nervioso.»",
+        delta: 1,
+        emo: "pensativo",
+        reply: "Tomo nota… aunque a mí me tiembla el pulso igual.",
+      },
+      {
+        label: "«Con tu puntería necesitas un milagro.»",
+        delta: -1,
+        emo: "triste",
+        reply: "Ya… bueno, perdona por entretenerte.",
+      },
     ],
   },
   raco: {
-    prompt: '¡Hombre, {player}! Justo pensaba en la literatura pulp. ¿Sabes qué revista española mítica publicó ciencia ficción de bolsillo en los 50?',
+    prompt:
+      "¡Hombre, {player}! Justo pensaba en la literatura pulp. ¿Sabes qué revista española mítica publicó ciencia ficción de bolsillo en los 50?",
     choices: [
-      { label: '«¡Luchadores del Espacio, de Editorial Valenciana!»', delta: 2, emo: 'celebrar', reply: '¡BRUTAL! Un verdadero conocedor, colega. Nos vemos en El Racó.' },
-      { label: '«Ni idea, pero me encanta escucharte hablar de libros.»', delta: 1, emo: 'guino', reply: 'Eso se agradece, tronco. Algún día te presto uno.' },
-      { label: '«Menudo rollo sueltas siempre, Curtis.»', delta: -2, emo: 'enfadado', reply: 'Pues sigue caminando, inculto de terraza.' },
+      {
+        label: "«¡Luchadores del Espacio, de Editorial Valenciana!»",
+        delta: 2,
+        emo: "celebrar",
+        reply: "¡BRUTAL! Un verdadero conocedor, colega. Nos vemos en El Racó.",
+      },
+      {
+        label: "«Ni idea, pero me encanta escucharte hablar de libros.»",
+        delta: 1,
+        emo: "guino",
+        reply: "Eso se agradece, tronco. Algún día te presto uno.",
+      },
+      {
+        label: "«Menudo rollo sueltas siempre, Curtis.»",
+        delta: -2,
+        emo: "enfadado",
+        reply: "Pues sigue caminando, inculto de terraza.",
+      },
     ],
   },
   bendito: {
-    prompt: 'Buenas, {player}. En El Bendito cuidamos el protocolo: ¿qué hay que hacer con tu bebida si te estorba en la línea de tiro?',
+    prompt:
+      "Buenas, {player}. En El Bendito cuidamos el protocolo: ¿qué hay que hacer con tu bebida si te estorba en la línea de tiro?",
     choices: [
-      { label: '«Deslizarla con estilo por mi propio borde de saque.»', delta: 2, emo: 'guino', reply: 'Exacto, querido. Veo que dominas las normas con clase.' },
-      { label: '«Preguntarte a ti, que eres la reina de la etiqueta.»', delta: 1, emo: 'alegre', reply: 'Qué halago tan oportuno. Pasa cuando quieras.' },
-      { label: '«Apartarla de un manotazo.»', delta: -1, emo: 'burlon', reply: 'Qué vulgaridad… en fin, intenta mejorar el tacto.' },
+      {
+        label: "«Deslizarla con estilo por mi propio borde de saque.»",
+        delta: 2,
+        emo: "guino",
+        reply: "Exacto, querido. Veo que dominas las normas con clase.",
+      },
+      {
+        label: "«Preguntarte a ti, que eres la reina de la etiqueta.»",
+        delta: 1,
+        emo: "alegre",
+        reply: "Qué halago tan oportuno. Pasa cuando quieras.",
+      },
+      {
+        label: "«Apartarla de un manotazo.»",
+        delta: -1,
+        emo: "burlon",
+        reply: "Qué vulgaridad… en fin, intenta mejorar el tacto.",
+      },
     ],
   },
   noupinet: {
-    prompt: '¡{player}! ¡Pregunta rápida de friki de juegos de mesa! ¿Cómo se llama el prestigioso premio alemán al Juego del Año?',
+    prompt:
+      "¡{player}! ¡Pregunta rápida de friki de juegos de mesa! ¿Cómo se llama el prestigioso premio alemán al Juego del Año?",
     choices: [
-      { label: '«¡El Spiel des Jahres!»', delta: 2, emo: 'celebrar', reply: '¡TOCOTÓ! ¡Premio gordo! Eres de los míos, ¡nos vemos en El Nou Pinet!' },
-      { label: '«¡El que vas a ganar tú con Petanca de Mesa!»', delta: 1, emo: 'alegre', reply: '¡Jajaja, qué grande eres! ¡Ojalá!' },
-      { label: '«Los juegos de mesa me aburren.»', delta: -2, emo: 'enfadado', reply: '¡¿Cómo puedes decir eso?! ¡Nos vemos en la mesa!' },
+      {
+        label: "«¡El Spiel des Jahres!»",
+        delta: 2,
+        emo: "celebrar",
+        reply:
+          "¡TOCOTÓ! ¡Premio gordo! Eres de los míos, ¡nos vemos en El Nou Pinet!",
+      },
+      {
+        label: "«¡El que vas a ganar tú con Petanca de Mesa!»",
+        delta: 1,
+        emo: "alegre",
+        reply: "¡Jajaja, qué grande eres! ¡Ojalá!",
+      },
+      {
+        label: "«Los juegos de mesa me aburren.»",
+        delta: -2,
+        emo: "enfadado",
+        reply: "¡¿Cómo puedes decir eso?! ¡Nos vemos en la mesa!",
+      },
     ],
   },
   cafealba: {
-    prompt: '¡Cielo, {player}! Qué casualidad cruzarme contigo mientras compro lana. ¿A ti qué te engancha más de mis dos pasiones?',
+    prompt:
+      "¡Cielo, {player}! Qué casualidad cruzarme contigo mientras compro lana. ¿A ti qué te engancha más de mis dos pasiones?",
     choices: [
-      { label: '«Un buen pódcast de true crime mientras haces ganchillo.»', delta: 2, emo: 'celebrar', reply: '¡Ay, me has calado al cien por cien! Pásate por El Café del Alba.' },
-      { label: '«Tu buena energía en la terraza, Maribel.»', delta: 1, emo: 'alegre', reply: '¡Qué sol eres! Te guardo un cortado calentito.' },
-      { label: '«El ganchillo es de abuelas, Maribel.»', delta: -2, emo: 'enfadado', reply: '¡Huy lo que ha dicho! Ya verás cuando te dé un repaso en la mesa.' },
+      {
+        label: "«Un buen pódcast de true crime mientras haces ganchillo.»",
+        delta: 2,
+        emo: "celebrar",
+        reply:
+          "¡Ay, me has calado al cien por cien! Pásate por El Café del Alba.",
+      },
+      {
+        label: "«Tu buena energía en la terraza, Maribel.»",
+        delta: 1,
+        emo: "alegre",
+        reply: "¡Qué sol eres! Te guardo un cortado calentito.",
+      },
+      {
+        label: "«El ganchillo es de abuelas, Maribel.»",
+        delta: -2,
+        emo: "enfadado",
+        reply:
+          "¡Huy lo que ha dicho! Ya verás cuando te dé un repaso en la mesa.",
+      },
     ],
   },
   playasangabriel: {
-    prompt: '¡Ey, {player}! La brisa del mar empuja hoy un poco hacia la derecha sobre la tabla. ¿Cómo la compensas?',
+    prompt:
+      "¡Ey, {player}! La brisa del mar empuja hoy un poco hacia la derecha sobre la tabla. ¿Cómo la compensas?",
     choices: [
-      { label: '«Apuntando ligeramente a la izquierda y midiendo el pulso.»', delta: 2, emo: 'celebrar', reply: '¡Ese es el flow del surfista! Te espero en el chiringuito.' },
-      { label: '«Improvisando sobre la ola, colega.»', delta: 1, emo: 'alegre', reply: '¡Buen rollo! Así se disfruta la playa.' },
-      { label: '«El viento es una excusa barata.»', delta: -1, emo: 'burlon', reply: 'Ya te lo dirá la marea cuando tires en mi tabla.' },
+      {
+        label: "«Apuntando ligeramente a la izquierda y midiendo el pulso.»",
+        delta: 2,
+        emo: "celebrar",
+        reply: "¡Ese es el flow del surfista! Te espero en el chiringuito.",
+      },
+      {
+        label: "«Improvisando sobre la ola, colega.»",
+        delta: 1,
+        emo: "alegre",
+        reply: "¡Buen rollo! Así se disfruta la playa.",
+      },
+      {
+        label: "«El viento es una excusa barata.»",
+        delta: -1,
+        emo: "burlon",
+        reply: "Ya te lo dirá la marea cuando tires en mi tabla.",
+      },
     ],
   },
 };
@@ -6423,10 +7845,10 @@ let encounteredWalkersToday = new Set();
 function updatePlayerMapMarker() {
   if (!sgPlayerMarker) return;
   if (!ENABLE_LIVING_MAP_AVATARS) {
-    sgPlayerMarker.style.display = 'none';
+    sgPlayerMarker.style.display = "none";
     return;
   }
-  sgPlayerMarker.style.display = '';
+  sgPlayerMarker.style.display = "";
   sgPlayerMarker.innerHTML = buildPlayerAvatarSVG(playerProfile, 34);
   sgPlayerMarker.style.left = `${playerMapPos.x.toFixed(2)}%`;
   sgPlayerMarker.style.top = `${playerMapPos.y.toFixed(2)}%`;
@@ -6435,7 +7857,7 @@ function updatePlayerMapMarker() {
 function checkWalkDiscovery(px, py) {
   let newlyFound = false;
   Object.entries(STORY_BARS).forEach(([id, bar]) => {
-    if (typeof bar.mapX !== 'number') return;
+    if (typeof bar.mapX !== "number") return;
     if (Math.hypot(px - bar.mapX, py - bar.mapY) <= 13) {
       if (discoverPlace(id)) newlyFound = true;
     }
@@ -6458,7 +7880,7 @@ function triggerStreetEncounter(walkerId, onDone) {
   const friend = getFriendshipState(walkerId);
   if (encounterAvatar) {
     encounterAvatar.innerHTML = getRivalPortraitSVG(52, walkerId);
-    setPortraitEmotion(encounterAvatar, 'hablar', 1800, 'reposo');
+    setPortraitEmotion(encounterAvatar, "hablar", 1800, "reposo");
   }
   if (encounterTitle) encounterTitle.textContent = bar.rival;
   if (encounterFriendPill) {
@@ -6466,32 +7888,36 @@ function triggerStreetEncounter(walkerId, onDone) {
     encounterFriendPill.className = `friendship-pill ${friend.cls}`;
   }
   if (encounterText) {
-    encounterText.textContent = dlg.prompt.replace(/\{player\}/g, getPlayerDisplayName());
+    encounterText.textContent = dlg.prompt.replace(
+      /\{player\}/g,
+      getPlayerDisplayName(),
+    );
   }
   if (encounterChoices) {
-    encounterChoices.innerHTML = '';
+    encounterChoices.innerHTML = "";
     dlg.choices.forEach((ch) => {
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = 'hud-btn';
-      btn.style.textAlign = 'left';
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "hud-btn";
+      btn.style.textAlign = "left";
       btn.textContent = ch.label;
-      btn.addEventListener('click', () => {
+      btn.addEventListener("click", () => {
         const nextFriend = adjustFriendship(walkerId, ch.delta);
-        if (encounterAvatar) setPortraitEmotion(encounterAvatar, ch.emo, 0, ch.emo);
+        if (encounterAvatar)
+          setPortraitEmotion(encounterAvatar, ch.emo, 0, ch.emo);
         if (encounterFriendPill) {
           encounterFriendPill.textContent = nextFriend.label;
           encounterFriendPill.className = `friendship-pill ${nextFriend.cls}`;
         }
         if (encounterText) encounterText.textContent = ch.reply;
-        encounterChoices.innerHTML = '';
-        const contBtn = document.createElement('button');
-        contBtn.type = 'button';
-        contBtn.className = 'hud-btn';
-        contBtn.style.background = 'var(--boliche)';
-        contBtn.textContent = 'Seguir caminando →';
-        contBtn.addEventListener('click', () => {
-          encounterModal.classList.remove('open');
+        encounterChoices.innerHTML = "";
+        const contBtn = document.createElement("button");
+        contBtn.type = "button";
+        contBtn.className = "hud-btn";
+        contBtn.style.background = "var(--boliche)";
+        contBtn.textContent = "Seguir caminando →";
+        contBtn.addEventListener("click", () => {
+          encounterModal.classList.remove("open");
           refreshStoryUI();
           if (onDone) onDone();
         });
@@ -6500,7 +7926,7 @@ function triggerStreetEncounter(walkerId, onDone) {
       encounterChoices.appendChild(btn);
     });
   }
-  encounterModal.classList.add('open');
+  encounterModal.classList.add("open");
 }
 
 function stopPlayerWalk() {
@@ -6588,19 +8014,19 @@ function renderWalkers() {
   const now = performance.now();
   WALKER_STATE.forEach((w) => {
     if (!w.el) {
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = 'sg-walker';
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "sg-walker";
       btn.title = STORY_BARS[w.id] ? STORY_BARS[w.id].rival : w.id;
       btn.innerHTML = `${getRivalPortraitSVG(30, w.id)}<span class="sg-walker-bubble" style="display:none;"></span>`;
-      btn.addEventListener('click', (e) => {
+      btn.addEventListener("click", (e) => {
         e.stopPropagation();
         w.bubbleText = w.quips[Math.floor(Math.random() * w.quips.length)];
         w.bubbleUntil = performance.now() + 3400;
-        const bEl = btn.querySelector('.sg-walker-bubble');
+        const bEl = btn.querySelector(".sg-walker-bubble");
         if (bEl) {
           bEl.textContent = w.bubbleText;
-          bEl.style.display = 'block';
+          bEl.style.display = "block";
         }
       });
       sgWalkersLayer.appendChild(btn);
@@ -6608,13 +8034,13 @@ function renderWalkers() {
     }
     w.el.style.left = `${w.x.toFixed(2)}%`;
     w.el.style.top = `${w.y.toFixed(2)}%`;
-    const bEl = w.el.querySelector('.sg-walker-bubble');
+    const bEl = w.el.querySelector(".sg-walker-bubble");
     if (bEl) {
       if (now < w.bubbleUntil && w.bubbleText) {
         bEl.textContent = w.bubbleText;
-        bEl.style.display = 'block';
+        bEl.style.display = "block";
       } else {
-        bEl.style.display = 'none';
+        bEl.style.display = "none";
       }
     }
   });
@@ -6623,7 +8049,7 @@ function renderWalkers() {
 function startMapWalkers() {
   stopMapWalkers();
   if (!ENABLE_LIVING_MAP_AVATARS) {
-    if (sgWalkersLayer) sgWalkersLayer.innerHTML = '';
+    if (sgWalkersLayer) sgWalkersLayer.innerHTML = "";
     return;
   }
   renderWalkers();
@@ -6656,12 +8082,13 @@ function stopMapWalkers() {
   }
 }
 
-const btnMapZoomIn = document.getElementById('btn-map-zoom-in');
-const btnMapZoomOut = document.getElementById('btn-map-zoom-out');
-const btnMapReset = document.getElementById('btn-map-reset');
-if (btnMapZoomIn) btnMapZoomIn.addEventListener('click', () => zoomSgMap(1.3));
-if (btnMapZoomOut) btnMapZoomOut.addEventListener('click', () => zoomSgMap(0.77));
-if (btnMapReset) btnMapReset.addEventListener('click', resetSgMapView);
+const btnMapZoomIn = document.getElementById("btn-map-zoom-in");
+const btnMapZoomOut = document.getElementById("btn-map-zoom-out");
+const btnMapReset = document.getElementById("btn-map-reset");
+if (btnMapZoomIn) btnMapZoomIn.addEventListener("click", () => zoomSgMap(1.3));
+if (btnMapZoomOut)
+  btnMapZoomOut.addEventListener("click", () => zoomSgMap(0.77));
+if (btnMapReset) btnMapReset.addEventListener("click", resetSgMapView);
 
 function openCartaForBar(barId) {
   const barInfo = STORY_BARS[barId];
@@ -6674,23 +8101,30 @@ function openCartaForBar(barId) {
     `<strong>Hoy pide:</strong> ${rivalItem.label} (${formatEur(rivalItem.price)})<br>` +
     `<em>${barInfo.quip}</em>`;
   buildCartaButtons(cartaItemsEl, barId, rivalItem);
-  storyMapModal.classList.remove('open');
-  cartaModal.classList.add('open');
+  storyMapModal.classList.remove("open");
+  cartaModal.classList.add("open");
 }
 
-if (btnStoryMode) btnStoryMode.addEventListener('click', openStoryMap);
+if (btnStoryMode) btnStoryMode.addEventListener("click", openStoryMap);
 const FORFEIT_QUOTES = {
-  girasol: '¿Ya te vas? Bueno, no pasa nada, de verdad… aunque, perdona que lo diga, <strong>la ronda te toca pagarla igual</strong>. Lo siento mucho.',
-  raco: 'Cococó… ¿eres un gallina, McFly? Tú verás, tronco, <strong>la ronda la vas a pagar igual</strong>.',
-  bendito: '¿Una retirada a media partida? Qué poco elegante, querido. <strong>La ronda, naturalmente, corre de tu cuenta.</strong>',
-  noupinet: '¡¿Abandonas?! ¡Pero si esto se estaba poniendo épico! Rendirse es perder, así que <strong>la ronda la pagas tú</strong>, ¡Tocotó!',
-  cafealba: '¡Ay, cielo, no te vayas a mitad del capítulo! Si abandonas ahora, <strong>la ronda te toca pagarla a ti</strong>.',
-  playasangabriel: '¿Te sales de la ola antes de acabar el set? Buen rollo igual, pero <strong>la ronda corre de tu cuenta</strong>.',
+  girasol:
+    "¿Ya te vas? Bueno, no pasa nada, de verdad… aunque, perdona que lo diga, <strong>la ronda te toca pagarla igual</strong>. Lo siento mucho.",
+  raco: "Cococó… ¿eres un gallina, McFly? Tú verás, tronco, <strong>la ronda la vas a pagar igual</strong>.",
+  bendito:
+    "¿Una retirada a media partida? Qué poco elegante, querido. <strong>La ronda, naturalmente, corre de tu cuenta.</strong>",
+  noupinet:
+    "¡¿Abandonas?! ¡Pero si esto se estaba poniendo épico! Rendirse es perder, así que <strong>la ronda la pagas tú</strong>, ¡Tocotó!",
+  cafealba:
+    "¡Ay, cielo, no te vayas a mitad del capítulo! Si abandonas ahora, <strong>la ronda te toca pagarla a ti</strong>.",
+  playasangabriel:
+    "¿Te sales de la ola antes de acabar el set? Buen rollo igual, pero <strong>la ronda corre de tu cuenta</strong>.",
 };
 
 function getForfeitStake() {
-  if (!isStoryMode || !activeStoryStake || inAdvancedTutorial || tutorialStep) return null;
-  const matchFinished = matchScore.player >= WIN_SCORE || matchScore.ai >= WIN_SCORE;
+  if (!isStoryMode || !activeStoryStake || inAdvancedTutorial || tutorialStep)
+    return null;
+  const matchFinished =
+    matchScore.player >= WIN_SCORE || matchScore.ai >= WIN_SCORE;
   if (matchFinished) return null;
   const { barId, item, rivalItem } = activeStoryStake;
   const total = Number((item.price + rivalItem.price).toFixed(2));
@@ -6698,33 +8132,44 @@ function getForfeitStake() {
 }
 
 function prepareExitConfirmModal() {
-  const textEl = document.getElementById('confirm-exit-text');
+  const textEl = document.getElementById("confirm-exit-text");
   const stake = getForfeitStake();
   if (!textEl) return;
   if (!stake) {
-    textEl.textContent = '¿Salir de la partida y volver al mapa?';
-    if (btnExitConfirm) btnExitConfirm.textContent = 'Salir al mapa';
+    textEl.textContent = "¿Salir de la partida y volver al mapa?";
+    if (btnExitConfirm) btnExitConfirm.textContent = "Salir al mapa";
     return;
   }
   const bar = STORY_BARS[stake.barId];
-  const quote = FORFEIT_QUOTES[stake.barId] || 'Si te vas ahora, <strong>la ronda la pagas tú</strong>.';
-  const forfeitEmo = stake.barId === 'noupinet' ? 'enfadado' : stake.barId === 'girasol' ? 'triste' : 'burlon';
+  const quote =
+    FORFEIT_QUOTES[stake.barId] ||
+    "Si te vas ahora, <strong>la ronda la pagas tú</strong>.";
+  const forfeitEmo =
+    stake.barId === "noupinet"
+      ? "enfadado"
+      : stake.barId === "girasol"
+        ? "triste"
+        : "burlon";
   textEl.innerHTML = `
     <span style="display:flex; gap:12px; align-items:flex-start; text-align:left;">
       <span class="portrait-box emo-${forfeitEmo}" style="flex-shrink:0; width:64px; height:64px; border-radius:50%; background:rgba(255,255,255,0.08); border:2px solid #d8a96e;">${getRivalPortraitSVG(64, stake.barId)}</span>
       <span style="display:flex; flex-direction:column; gap:6px; line-height:1.45;">
-        <strong style="color:#f6d57a;">${bar ? bar.rival : 'El rival'}</strong>
+        <strong style="color:#f6d57a;">${bar ? bar.rival : "El rival"}</strong>
         <span>«${quote}»</span>
         <span style="color:#aeb7c2; font-size:0.84rem;">Abandonar cuenta como derrota: pagas <strong>${stake.item.label}</strong> + <strong>${stake.rivalItem.label}</strong> = <strong style="color:#ff9b9b;">-${formatEur(stake.total)}</strong></span>
       </span>
     </span>`;
-  if (btnExitConfirm) btnExitConfirm.textContent = `Pagar ${formatEur(stake.total)} y salir`;
+  if (btnExitConfirm)
+    btnExitConfirm.textContent = `Pagar ${formatEur(stake.total)} y salir`;
 }
 
 function chargeRoundOnForfeit() {
   const stake = getForfeitStake();
   if (!stake) return;
-  storyProgress.wallet = Math.max(0, Number((storyProgress.wallet - stake.total).toFixed(2)));
+  storyProgress.wallet = Math.max(
+    0,
+    Number((storyProgress.wallet - stake.total).toFixed(2)),
+  );
   storyProgress.tabPaid += stake.total;
   saveStoryProgress();
   activeStoryStake = null;
@@ -6734,17 +8179,19 @@ function chargeRoundOnForfeit() {
 }
 
 if (btnExitMatch && confirmExitModal) {
-  btnExitMatch.addEventListener('click', () => {
+  btnExitMatch.addEventListener("click", () => {
     prepareExitConfirmModal();
-    confirmExitModal.classList.add('open');
+    confirmExitModal.classList.add("open");
   });
 }
 if (btnExitCancel && confirmExitModal) {
-  btnExitCancel.addEventListener('click', () => confirmExitModal.classList.remove('open'));
+  btnExitCancel.addEventListener("click", () =>
+    confirmExitModal.classList.remove("open"),
+  );
 }
 if (btnExitConfirm && confirmExitModal) {
-  btnExitConfirm.addEventListener('click', () => {
-    confirmExitModal.classList.remove('open');
+  btnExitConfirm.addEventListener("click", () => {
+    confirmExitModal.classList.remove("open");
     chargeRoundOnForfeit();
     if (tutorialStep || inAdvancedTutorial) {
       tutorialStep = 0;
@@ -6753,70 +8200,85 @@ if (btnExitConfirm && confirmExitModal) {
       setObstacleDrinkAppearance(null);
       tutorialTargetGroup.visible = false;
       tutorialShotTargetGroup.visible = false;
-      if (tutorialTopWrap) tutorialTopWrap.classList.remove('is-centered', 'is-adv-docked', 'is-speaking');
-      if (tutorialBackdrop) tutorialBackdrop.classList.remove('open');
+      if (tutorialTopWrap)
+        tutorialTopWrap.classList.remove(
+          "is-centered",
+          "is-adv-docked",
+          "is-speaking",
+        );
+      if (tutorialBackdrop) tutorialBackdrop.classList.remove("open");
       updateTutorialHand();
-      if (tutorialCard) tutorialCard.style.display = 'none';
+      if (tutorialCard) tutorialCard.style.display = "none";
     }
     openStoryMap();
   });
 }
 if (devHudControls) {
-  devHudControls.style.display = isDevMode() ? 'inline-flex' : 'none';
+  devHudControls.style.display = isDevMode() ? "inline-flex" : "none";
 }
 
 // Developer menu dropdown + secret 5-tap logo activation
-const btnDevMenu = document.getElementById('btn-dev-menu');
-const devMenuPopover = document.getElementById('dev-menu-popover');
+const btnDevMenu = document.getElementById("btn-dev-menu");
+const devMenuPopover = document.getElementById("dev-menu-popover");
 if (btnDevMenu && devMenuPopover) {
-  btnDevMenu.addEventListener('click', (e) => {
+  btnDevMenu.addEventListener("click", (e) => {
     e.stopPropagation();
-    devMenuPopover.classList.toggle('open');
+    devMenuPopover.classList.toggle("open");
   });
-  document.addEventListener('click', (e) => {
-    if (!e.target.closest('#dev-menu-wrap')) {
-      devMenuPopover.classList.remove('open');
+  document.addEventListener("click", (e) => {
+    if (!e.target.closest("#dev-menu-wrap")) {
+      devMenuPopover.classList.remove("open");
     }
   });
 }
-const btnDevAddCash = document.getElementById('btn-dev-add-cash');
+const btnDevAddCash = document.getElementById("btn-dev-add-cash");
 if (btnDevAddCash) {
-  btnDevAddCash.addEventListener('click', () => {
+  btnDevAddCash.addEventListener("click", () => {
     storyProgress.wallet = Number((storyProgress.wallet + 10).toFixed(2));
     saveStoryProgress();
     refreshStoryUI();
   });
 }
-const btnDevUnlockAll = document.getElementById('btn-dev-unlock-all');
+const btnDevUnlockAll = document.getElementById("btn-dev-unlock-all");
 if (btnDevUnlockAll) {
-  btnDevUnlockAll.addEventListener('click', () => {
+  btnDevUnlockAll.addEventListener("click", () => {
     storyProgress.unlockedBars = [...STORY_ORDER];
     storyProgress.beatenBars = [...STORY_ORDER];
-    storyProgress.discoveredPlaces = [...STORY_ORDER, ...Object.keys(LANDMARK_COORDS)];
+    storyProgress.discoveredPlaces = [
+      ...STORY_ORDER,
+      ...Object.keys(LANDMARK_COORDS),
+    ];
     saveStoryProgress();
     refreshStoryUI();
-    if (devMenuPopover) devMenuPopover.classList.remove('open');
+    if (devMenuPopover) devMenuPopover.classList.remove("open");
   });
 }
-const btnDevResetSave = document.getElementById('btn-dev-reset-save');
+const btnDevResetSave = document.getElementById("btn-dev-reset-save");
 if (btnDevResetSave) {
-  btnDevResetSave.addEventListener('click', () => {
-    if (!confirm('¿Reiniciar saldo, bares desbloqueados y el tour inicial de Curtis?')) return;
+  btnDevResetSave.addEventListener("click", () => {
+    if (
+      !confirm(
+        "¿Reiniciar saldo, bares desbloqueados y el tour inicial de Curtis?",
+      )
+    )
+      return;
     try {
       localStorage.removeItem(STORY_STORAGE_KEY);
-      localStorage.removeItem('petanca3d_welcome_tour_v1');
-      localStorage.removeItem('petanca3d_intro_seen_v1');
+      localStorage.removeItem("petanca3d_welcome_tour_v1");
+      localStorage.removeItem("petanca3d_intro_seen_v1");
       localStorage.removeItem(PLAYER_PROFILE_KEY);
       localStorage.removeItem(ADV_COMPLETED_STORAGE_KEY);
     } catch {}
     window.location.reload();
   });
 }
-const btnDevHide = document.getElementById('btn-dev-hide');
+const btnDevHide = document.getElementById("btn-dev-hide");
 if (btnDevHide) {
-  btnDevHide.addEventListener('click', () => {
-    try { localStorage.setItem(DEV_STORAGE_KEY, '0'); } catch {}
-    if (devMenuPopover) devMenuPopover.classList.remove('open');
+  btnDevHide.addEventListener("click", () => {
+    try {
+      localStorage.setItem(DEV_STORAGE_KEY, "0");
+    } catch {}
+    if (devMenuPopover) devMenuPopover.classList.remove("open");
     refreshStoryUI();
   });
 }
@@ -6824,8 +8286,8 @@ if (btnDevHide) {
 {
   let logoTapCount = 0;
   let logoTapTimer = null;
-  document.querySelectorAll('.story-map-logo').forEach((logoEl) => {
-    logoEl.addEventListener('click', () => {
+  document.querySelectorAll(".story-map-logo").forEach((logoEl) => {
+    logoEl.addEventListener("click", () => {
       logoTapCount += 1;
       clearTimeout(logoTapTimer);
       logoTapTimer = setTimeout(() => {
@@ -6835,47 +8297,54 @@ if (btnDevHide) {
       logoTapCount = 0;
 
       if (isDevMode()) {
-        try { localStorage.setItem(DEV_STORAGE_KEY, '0'); } catch {}
+        try {
+          localStorage.setItem(DEV_STORAGE_KEY, "0");
+        } catch {}
         refreshStoryUI();
         return;
       }
       if (isLocalDevHost()) {
-        try { localStorage.removeItem(DEV_STORAGE_KEY); } catch {}
+        try {
+          localStorage.removeItem(DEV_STORAGE_KEY);
+        } catch {}
         refreshStoryUI();
         return;
       }
-      const key = window.prompt('🛠️ Modo desarrollador — Introduce la clave:');
+      const key = window.prompt("🛠️ Modo desarrollador — Introduce la clave:");
       if (key && isValidDevPass(key)) {
-        try { localStorage.setItem(DEV_STORAGE_KEY, '1'); } catch {}
+        try {
+          localStorage.setItem(DEV_STORAGE_KEY, "1");
+        } catch {}
         refreshStoryUI();
       }
     });
   });
 }
-if (btnStoryClose) btnStoryClose.addEventListener('click', closeStoryMap);
-if (btnMapTutorial) btnMapTutorial.addEventListener('click', startTutorialStep1);
-if (btnMapIntro) btnMapIntro.addEventListener('click', openIntroModal);
+if (btnStoryClose) btnStoryClose.addEventListener("click", closeStoryMap);
+if (btnMapTutorial)
+  btnMapTutorial.addEventListener("click", startTutorialStep1);
+if (btnMapIntro) btnMapIntro.addEventListener("click", openIntroModal);
 if (btnStoryStats) {
-  btnStoryStats.addEventListener('click', (e) => {
+  btnStoryStats.addEventListener("click", (e) => {
     e.stopPropagation();
-    storyStatsEl.classList.toggle('open');
+    storyStatsEl.classList.toggle("open");
   });
-  document.addEventListener('click', (e) => {
-    if (!e.target.closest('.story-stats-wrap')) {
-      storyStatsEl.classList.remove('open');
+  document.addEventListener("click", (e) => {
+    if (!e.target.closest(".story-stats-wrap")) {
+      storyStatsEl.classList.remove("open");
     }
   });
 }
-btnCartaBack.addEventListener('click', () => {
-  cartaModal.classList.remove('open');
+btnCartaBack.addEventListener("click", () => {
+  cartaModal.classList.remove("open");
   openStoryMap();
 });
-btnResultMap.addEventListener('click', () => {
-  storyResultModal.classList.remove('open');
+btnResultMap.addEventListener("click", () => {
+  storyResultModal.classList.remove("open");
   openStoryMap();
 });
-btnResultRematch.addEventListener('click', () => {
-  storyResultModal.classList.remove('open');
+btnResultRematch.addEventListener("click", () => {
+  storyResultModal.classList.remove("open");
   if (activeStoryStake) {
     openCartaForBar(activeStoryStake.barId);
   } else {
@@ -6883,47 +8352,47 @@ btnResultRematch.addEventListener('click', () => {
   }
 });
 
-document.querySelectorAll('[data-bar]').forEach((opt) => {
-  opt.addEventListener('click', () => {
+document.querySelectorAll("[data-bar]").forEach((opt) => {
+  opt.addEventListener("click", () => {
     const nextStyle = opt.dataset.bar;
     if (!storyProgress.unlockedBars.includes(nextStyle) && !isDevMode()) return;
     isStoryMode = false;
     customMatchConfig = null;
     activeStoryStake = null;
     setObstacleDrinkAppearance(null);
-    barDropdown.classList.remove('open');
-    btnBarMenu.setAttribute('aria-expanded', 'false');
+    barDropdown.classList.remove("open");
+    btnBarMenu.setAttribute("aria-expanded", "false");
     if (nextStyle === currentBar) return;
 
     if (isMatchInProgress()) {
       pendingBarStyle = nextStyle;
-      confirmBarModal.classList.add('open');
+      confirmBarModal.classList.add("open");
     } else {
       applyBarSelection(nextStyle);
     }
   });
 });
 
-btnBarCancel.addEventListener('click', () => {
+btnBarCancel.addEventListener("click", () => {
   pendingBarStyle = null;
-  confirmBarModal.classList.remove('open');
+  confirmBarModal.classList.remove("open");
 });
 
-btnBarConfirm.addEventListener('click', () => {
+btnBarConfirm.addEventListener("click", () => {
   const style = pendingBarStyle;
   pendingBarStyle = null;
-  confirmBarModal.classList.remove('open');
+  confirmBarModal.classList.remove("open");
   if (style) applyBarSelection(style);
 });
 
-window.addEventListener('pointerdown', (e) => {
-  if (!e.target.closest('.bar-menu-wrap')) {
-    barDropdown.classList.remove('open');
-    btnBarMenu.setAttribute('aria-expanded', 'false');
+window.addEventListener("pointerdown", (e) => {
+  if (!e.target.closest(".bar-menu-wrap")) {
+    barDropdown.classList.remove("open");
+    btnBarMenu.setAttribute("aria-expanded", "false");
   }
 });
 
-  window.addEventListener('resize', () => {
+window.addEventListener("resize", () => {
   camera.aspect = window.innerWidth / window.innerHeight;
   camera.updateProjectionMatrix();
   renderer.setSize(window.innerWidth, window.innerHeight);
@@ -6967,11 +8436,17 @@ function animate() {
     const t = Math.min(1, Math.max(0, elapsed / discSpawnAnim.duration));
     const ease = 1 - Math.pow(1 - t, 3);
     const arc = Math.sin(t * Math.PI) * 0.42;
-    const settle = t > 0.82 ? Math.sin(((t - 0.82) / 0.18) * Math.PI) * 0.045 : 0;
-    activeDisc.mesh.position.x = discSpawnAnim.startX + (discSpawnAnim.endX - discSpawnAnim.startX) * ease;
-    activeDisc.mesh.position.z = discSpawnAnim.startZ + (discSpawnAnim.endZ - discSpawnAnim.startZ) * ease;
+    const settle =
+      t > 0.82 ? Math.sin(((t - 0.82) / 0.18) * Math.PI) * 0.045 : 0;
+    activeDisc.mesh.position.x =
+      discSpawnAnim.startX + (discSpawnAnim.endX - discSpawnAnim.startX) * ease;
+    activeDisc.mesh.position.z =
+      discSpawnAnim.startZ + (discSpawnAnim.endZ - discSpawnAnim.startZ) * ease;
     activeDisc.mesh.position.y =
-      DISC_H / 2 + (discSpawnAnim.startY - DISC_H / 2) * (1 - ease) + arc + settle;
+      DISC_H / 2 +
+      (discSpawnAnim.startY - DISC_H / 2) * (1 - ease) +
+      arc +
+      settle;
     activeDisc.mesh.rotation.x = discSpawnAnim.tiltStart * (1 - ease);
     activeDisc.mesh.scale.setScalar(0.8 + 0.2 * ease);
     if (t >= 1) {
@@ -6980,13 +8455,14 @@ function animate() {
   } else if (aiPrep) {
     stepAIPrep();
   } else if (activeDisc && !isMoving) {
-    const targetY = dragMode === 'slide' ? DISC_H / 2 + 0.18 : DISC_H / 2;
+    const targetY = dragMode === "slide" ? DISC_H / 2 + 0.18 : DISC_H / 2;
     activeDisc.mesh.position.y += (targetY - activeDisc.mesh.position.y) * 0.25;
   }
 
   // Orbiting 3D camera with zoom & pitch, smoothly tracking falling discs when any fly off the table
   const sizeScale = TABLE_SIZE / 10;
-  const aspectFactor = camera.aspect < 1 ? 1.12 / Math.max(0.5, camera.aspect) : 1.0;
+  const aspectFactor =
+    camera.aspect < 1 ? 1.12 / Math.max(0.5, camera.aspect) : 1.0;
   const baseDist = 11.6 * sizeScale * aspectFactor * camZoom;
   const horizDist = Math.cos(camPitch) * baseDist;
   const camY = Math.sin(camPitch) * baseDist;
@@ -7003,14 +8479,19 @@ function animate() {
     trajGroup.visible = false;
   }
   if (tieGuideRings.length) {
-    const pulse = 0.35 + 0.65 * (0.5 + 0.5 * Math.sin(performance.now() * 0.008));
+    const pulse =
+      0.35 + 0.65 * (0.5 + 0.5 * Math.sin(performance.now() * 0.008));
     for (const m of tieGuideRings) {
       if (m.material) m.material.opacity = pulse;
     }
   }
   const panRightX = Math.cos(camYaw) * camPanX;
   const panRightZ = -Math.sin(camYaw) * camPanX;
-  camera.position.set(Math.sin(camYaw) * horizDist + panRightX, camY, Math.cos(camYaw) * horizDist + panRightZ);
+  camera.position.set(
+    Math.sin(camYaw) * horizDist + panRightX,
+    camY,
+    Math.cos(camYaw) * horizDist + panRightZ,
+  );
 
   const activeFalling = fallingDiscs.filter((f) => !f.settled && f.trackCamera);
   let targetLookX = 0;
@@ -7033,7 +8514,11 @@ function animate() {
   camLookCurrent.x += (targetLookX - camLookCurrent.x) * 0.08;
   camLookCurrent.y += (targetLookY - camLookCurrent.y) * 0.08;
   camLookCurrent.z += (targetLookZ - camLookCurrent.z) * 0.08;
-  camPanLook.set(camLookCurrent.x + panRightX, camLookCurrent.y, camLookCurrent.z + panRightZ);
+  camPanLook.set(
+    camLookCurrent.x + panRightX,
+    camLookCurrent.y,
+    camLookCurrent.z + panRightZ,
+  );
   camera.lookAt(camPanLook);
 
   stepPhysics();
@@ -7096,38 +8581,56 @@ function renderIntroProgress() {
   if (!introProgressBox) return;
   const beatenCount = storyProgress.beatenBars.length;
   const totalCount = STORY_ORDER.length;
-  const nextBarId = STORY_ORDER.find((id) => !storyProgress.beatenBars.includes(id));
-  const nextBarName = nextBarId ? `${STORY_BARS[nextBarId].icon} ${STORY_BARS[nextBarId].name}` : '🏆 ¡Barrio completado!';
+  const nextBarId = STORY_ORDER.find(
+    (id) => !storyProgress.beatenBars.includes(id),
+  );
+  const nextBarName = nextBarId
+    ? `${STORY_BARS[nextBarId].icon} ${STORY_BARS[nextBarId].name}`
+    : "🏆 ¡Barrio completado!";
   introProgressBox.innerHTML =
     `<strong>Tu progreso:</strong> 📅 Día ${storyProgress.day} · 💶 ${formatEur(storyProgress.wallet)} · Bares superados: <strong>${beatenCount}/${totalCount}</strong><br>` +
     `<strong>Siguiente reto:</strong> ${nextBarName}`;
   if (btnIntroStory) {
     const hasProgress = storyProgress.day > 1 || beatenCount > 0;
-    btnIntroStory.textContent = hasProgress ? `🗺️ Continuar (Día ${storyProgress.day})` : '🗺️ Comenzar';
+    btnIntroStory.textContent = hasProgress
+      ? `🗺️ Continuar (Día ${storyProgress.day})`
+      : "🗺️ Comenzar";
   }
 }
 
 function openIntroModal() {
   renderIntroProgress();
-  introModal.classList.add('open');
+  introModal.classList.add("open");
 }
 
 function closeIntroModal() {
-  introModal.classList.remove('open');
+  introModal.classList.remove("open");
 }
 function updateTutorialHand() {
   if (!tutorialHand) return;
-  if (!tutorialStep || tutorialAwaitingAck || dragMode || isMoving || waitingDrawChoice || roundOver) {
-    tutorialHand.style.display = 'none';
+  if (
+    !tutorialStep ||
+    tutorialAwaitingAck ||
+    dragMode ||
+    isMoving ||
+    waitingDrawChoice ||
+    roundOver
+  ) {
+    tutorialHand.style.display = "none";
     return;
   }
-  tutorialHand.classList.remove('mode-orbit', 'mode-slide', 'mode-pull', 'mode-zoom');
+  tutorialHand.classList.remove(
+    "mode-orbit",
+    "mode-slide",
+    "mode-pull",
+    "mode-zoom",
+  );
 
   if (tutorialStep === 1 || tutorialStep === 2) {
     tutorialHand.style.left = `${Math.round(window.innerWidth * 0.65)}px`;
     tutorialHand.style.top = `${Math.round(window.innerHeight * 0.48)}px`;
-    tutorialHand.classList.add(tutorialStep === 1 ? 'mode-orbit' : 'mode-zoom');
-    tutorialHand.style.display = 'block';
+    tutorialHand.classList.add(tutorialStep === 1 ? "mode-orbit" : "mode-zoom");
+    tutorialHand.style.display = "block";
     return;
   }
 
@@ -7138,108 +8641,141 @@ function updateTutorialHand() {
     const sy = (-v.y * 0.5 + 0.5) * window.innerHeight;
     tutorialHand.style.left = `${Math.round(sx)}px`;
     tutorialHand.style.top = `${Math.round(sy)}px`;
-    tutorialHand.classList.add(tutorialStep === 3 ? 'mode-slide' : 'mode-pull');
-    tutorialHand.style.display = 'block';
+    tutorialHand.classList.add(tutorialStep === 3 ? "mode-slide" : "mode-pull");
+    tutorialHand.style.display = "block";
   } else {
-    tutorialHand.style.display = 'none';
+    tutorialHand.style.display = "none";
   }
 }
 
-function completeAndAdvanceTutorial(nextStep, totalDelayMs = 850, onBeforeShow = null) {
+function completeAndAdvanceTutorial(
+  nextStep,
+  totalDelayMs = 850,
+  onBeforeShow = null,
+) {
   if (tutorialStepTimer) clearTimeout(tutorialStepTimer);
-  if (tutorialHand) tutorialHand.style.display = 'none';
+  if (tutorialHand) tutorialHand.style.display = "none";
   if (tutorialCard && tutorialBadge) {
-    tutorialBadge.textContent = '✓ ¡Hecho!';
-    tutorialCard.classList.add('is-done');
-    setTimeout(() => {
-      if (tutorialCard) tutorialCard.classList.add('is-leaving');
-    }, Math.max(220, totalDelayMs - 320));
+    tutorialBadge.textContent = "✓ ¡Hecho!";
+    tutorialCard.classList.add("is-done");
+    setTimeout(
+      () => {
+        if (tutorialCard) tutorialCard.classList.add("is-leaving");
+      },
+      Math.max(220, totalDelayMs - 320),
+    );
   }
   tutorialStepTimer = setTimeout(() => {
     tutorialStepTimer = null;
-    if (tutorialCard) tutorialCard.classList.remove('is-done', 'is-leaving');
+    if (tutorialCard) tutorialCard.classList.remove("is-done", "is-leaving");
     if (onBeforeShow) onBeforeShow();
     setTutorialStep(nextStep);
   }, totalDelayMs);
 }
 
-function showRivalDialog({ badge, title, html, buttons = [], emotion = 'hablar' }) {
-  if (!tutorialCard || !tutorialBadge || !tutorialTitle || !tutorialText || !rivalChoiceRow) return;
+function showRivalDialog({
+  badge,
+  title,
+  html,
+  buttons = [],
+  emotion = "hablar",
+}) {
+  if (
+    !tutorialCard ||
+    !tutorialBadge ||
+    !tutorialTitle ||
+    !tutorialText ||
+    !rivalChoiceRow
+  )
+    return;
   updateRivalPortraits();
-  const speaker = document.getElementById('tutorial-speaker');
-  setPortraitEmotion(speaker, emotion, emotion === 'hablar' ? 2400 : 0, 'reposo');
+  const speaker = document.getElementById("tutorial-speaker");
+  setPortraitEmotion(
+    speaker,
+    emotion,
+    emotion === "hablar" ? 2400 : 0,
+    "reposo",
+  );
   rivalDialogOpen = true;
-  if (rivalToast) rivalToast.classList.remove('visible');
-  if (tutorialHand) tutorialHand.style.display = 'none';
-  if (btnTutorialExit) btnTutorialExit.style.display = 'none';
-  if (tutorialAckRow) tutorialAckRow.style.display = 'none';
-  if (tutorialActions) tutorialActions.style.display = 'none';
-  tutorialCard.classList.remove('is-done', 'is-leaving');
+  if (rivalToast) rivalToast.classList.remove("visible");
+  if (tutorialHand) tutorialHand.style.display = "none";
+  if (btnTutorialExit) btnTutorialExit.style.display = "none";
+  if (tutorialAckRow) tutorialAckRow.style.display = "none";
+  if (tutorialActions) tutorialActions.style.display = "none";
+  tutorialCard.classList.remove("is-done", "is-leaving");
   tutorialBadge.textContent = badge;
   tutorialTitle.textContent = title;
   tutorialText.innerHTML = html;
-  rivalChoiceRow.innerHTML = '';
+  rivalChoiceRow.innerHTML = "";
   buttons.forEach((b) => {
-    const btn = document.createElement('button');
-    btn.type = 'button';
-    btn.className = 'hud-btn';
-    if (b.primary) btn.style.background = 'var(--boliche)';
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "hud-btn";
+    if (b.primary) btn.style.background = "var(--boliche)";
     btn.textContent = b.label;
-    btn.addEventListener('click', () => {
+    btn.addEventListener("click", () => {
       closeRivalDialog();
       if (b.onClick) b.onClick();
     });
     rivalChoiceRow.appendChild(btn);
   });
-  rivalChoiceRow.style.display = buttons.length ? 'flex' : 'none';
-  tutorialCard.style.display = 'flex';
-  if (tutorialTopWrap) tutorialTopWrap.classList.add('is-centered');
-  if (tutorialBackdrop) tutorialBackdrop.classList.add('open');
+  rivalChoiceRow.style.display = buttons.length ? "flex" : "none";
+  tutorialCard.style.display = "flex";
+  if (tutorialTopWrap) tutorialTopWrap.classList.add("is-centered");
+  if (tutorialBackdrop) tutorialBackdrop.classList.add("open");
 }
 
 function closeRivalDialog() {
-  if (!rivalDialogOpen && (!rivalChoiceRow || rivalChoiceRow.style.display === 'none')) return;
+  if (
+    !rivalDialogOpen &&
+    (!rivalChoiceRow || rivalChoiceRow.style.display === "none")
+  )
+    return;
   rivalDialogOpen = false;
   if (rivalChoiceRow) {
-    rivalChoiceRow.style.display = 'none';
-    rivalChoiceRow.innerHTML = '';
+    rivalChoiceRow.style.display = "none";
+    rivalChoiceRow.innerHTML = "";
   }
-  if (btnTutorialExit) btnTutorialExit.style.display = '';
+  if (btnTutorialExit) btnTutorialExit.style.display = "";
   if (!tutorialStep) {
-    if (tutorialCard) tutorialCard.style.display = 'none';
-    if (tutorialTopWrap) tutorialTopWrap.classList.remove('is-centered');
-    if (tutorialBackdrop) tutorialBackdrop.classList.remove('open');
+    if (tutorialCard) tutorialCard.style.display = "none";
+    if (tutorialTopWrap) tutorialTopWrap.classList.remove("is-centered");
+    if (tutorialBackdrop) tutorialBackdrop.classList.remove("open");
   }
 }
 
 function showTutorialReminder(msg) {
   if (!tutorialCard || !tutorialText || !tutorialBadge) return;
   tutorialAwaitingAck = true;
-  if (tutorialHand) tutorialHand.style.display = 'none';
-  if (tutorialTopWrap) tutorialTopWrap.classList.add('is-centered');
-  if (tutorialBackdrop) tutorialBackdrop.classList.add('open');
-  if (tutorialAckRow) tutorialAckRow.style.display = 'flex';
-  if (tutorialActions) tutorialActions.style.display = 'none';
-  tutorialBadge.textContent = '😅 Chicocalla · Perdón…';
+  if (tutorialHand) tutorialHand.style.display = "none";
+  if (tutorialTopWrap) tutorialTopWrap.classList.add("is-centered");
+  if (tutorialBackdrop) tutorialBackdrop.classList.add("open");
+  if (tutorialAckRow) tutorialAckRow.style.display = "flex";
+  if (tutorialActions) tutorialActions.style.display = "none";
+  tutorialBadge.textContent = "😅 Chicocalla · Perdón…";
   tutorialText.innerHTML = msg;
-  tutorialCard.style.display = 'flex';
+  tutorialCard.style.display = "flex";
 }
 
 function dockTutorialCard() {
   tutorialAwaitingAck = false;
-  if (tutorialTopWrap) tutorialTopWrap.classList.remove('is-centered');
-  if (tutorialBackdrop) tutorialBackdrop.classList.remove('open');
-  if (tutorialAckRow) tutorialAckRow.style.display = 'none';
+  if (tutorialTopWrap) tutorialTopWrap.classList.remove("is-centered");
+  if (tutorialBackdrop) tutorialBackdrop.classList.remove("open");
+  if (tutorialAckRow) tutorialAckRow.style.display = "none";
   if (tutorialStep === 10) {
     finishRoundByScoring();
   } else if (tutorialStep >= 101) {
     const idx = tutorialStep - 101;
     const stepCfg = advTutorialSteps[idx];
-    const hasSol = Boolean(stepCfg && stepCfg.solution && stepCfg.solution.enabled);
-    if (tutorialTopWrap) tutorialTopWrap.classList.add('is-adv-docked');
-    if (btnTutorialSolveTop) btnTutorialSolveTop.style.display = hasSol ? '' : 'none';
-    if (btnTutorialInfoTop) btnTutorialInfoTop.style.display = '';
-    if (tutorialBadge) tutorialBadge.textContent = `🐙 Avanzado ${idx + 1} / ${advTutorialSteps.length}`;
+    const hasSol = Boolean(
+      stepCfg && stepCfg.solution && stepCfg.solution.enabled,
+    );
+    if (tutorialTopWrap) tutorialTopWrap.classList.add("is-adv-docked");
+    if (btnTutorialSolveTop)
+      btnTutorialSolveTop.style.display = hasSol ? "" : "none";
+    if (btnTutorialInfoTop) btnTutorialInfoTop.style.display = "";
+    if (tutorialBadge)
+      tutorialBadge.textContent = `🐙 Avanzado ${idx + 1} / ${advTutorialSteps.length}`;
     if (stepCfg) setAdvDockedBubbleText(getAdvShortPrompt(stepCfg));
   } else {
     if (tutorialStep) setTutorialStepCopy(tutorialStep);
@@ -7250,68 +8786,72 @@ function dockTutorialCard() {
 function setTutorialStepCopy(step) {
   if (!tutorialBadge || !tutorialTitle || !tutorialText) return;
   if (step === 1) {
-    tutorialBadge.textContent = '😅 Chicocalla · Paso 1 de 10';
-    tutorialTitle.textContent = 'Girar la cámara';
+    tutorialBadge.textContent = "😅 Chicocalla · Paso 1 de 10";
+    tutorialTitle.textContent = "Girar la cámara";
     tutorialText.innerHTML =
-      'H-hola… soy Nico, bueno, «Chicocalla». No soy muy bueno explicando, pero… si arrastras fuera de la ficha puedes <strong>girar la cámara</strong>. Yo siempre me mareo un poco.<br><br>👇 <strong>Gira un poco la cámara</strong>, porfa.';
+      "H-hola… soy Nico, bueno, «Chicocalla». No soy muy bueno explicando, pero… si arrastras fuera de la ficha puedes <strong>girar la cámara</strong>. Yo siempre me mareo un poco.<br><br>👇 <strong>Gira un poco la cámara</strong>, porfa.";
   } else if (step === 2) {
     tutorialZoomed = false;
-    tutorialBadge.textContent = '😅 Chicocalla · Paso 2 de 10';
-    tutorialTitle.textContent = 'Hacer zoom';
+    tutorialBadge.textContent = "😅 Chicocalla · Paso 2 de 10";
+    tutorialTitle.textContent = "Hacer zoom";
     tutorialText.innerHTML =
-      'Perdón si molesto… con la <strong>rueda del ratón</strong> (o <strong>pellizcando con dos dedos</strong>) puedes acercar la mesa. Yo casi ni me atrevo a mirar tan de cerca.<br><br>👇 <strong>Haz un poco de zoom</strong> para seguir.';
+      "Perdón si molesto… con la <strong>rueda del ratón</strong> (o <strong>pellizcando con dos dedos</strong>) puedes acercar la mesa. Yo casi ni me atrevo a mirar tan de cerca.<br><br>👇 <strong>Haz un poco de zoom</strong> para seguir.";
   } else if (step === 3) {
     tutorialMovedDisc = false;
-    const { x: tx, z: tz } = getLaunchCoords('player', 0.55);
+    const { x: tx, z: tz } = getLaunchCoords("player", 0.55);
     tutorialSlideTargetX = tx;
     tutorialTargetGroup.position.set(tx, 0, tz);
     tutorialTargetRingMat.color.setHex(0xf4c542);
     tutorialTargetFillMat.color.setHex(0xf4c542);
     tutorialTargetGroup.visible = true;
-    tutorialBadge.textContent = '😅 Chicocalla · Paso 3 de 10';
-    tutorialTitle.textContent = 'Colocar la ficha';
+    tutorialBadge.textContent = "😅 Chicocalla · Paso 3 de 10";
+    tutorialTitle.textContent = "Colocar la ficha";
     tutorialText.innerHTML =
-      'Manteniendo pulsada tu ficha (o deslizándola lateralmente) la mueves por la <strong>línea de saque</strong>. Además, en partida puedes <strong>arrastrar tu bebida</strong> por tu borde para buscar mejores ángulos o rebotes.<br><br>👇 <strong>Llévala al círculo amarillo</strong> y suelta.';
+      "Manteniendo pulsada tu ficha (o deslizándola lateralmente) la mueves por la <strong>línea de saque</strong>. Además, en partida puedes <strong>arrastrar tu bebida</strong> por tu borde para buscar mejores ángulos o rebotes.<br><br>👇 <strong>Llévala al círculo amarillo</strong> y suelta.";
   } else if (step === 4) {
     camTravelTarget = { yaw: 0, pitch: 0.62, zoom: 1.0 };
     if (activeDisc) setDiscLateralX(0);
-    tutorialShotTargetGroup.position.set(TUTORIAL_SHOT_TARGET.x, 0, TUTORIAL_SHOT_TARGET.z);
+    tutorialShotTargetGroup.position.set(
+      TUTORIAL_SHOT_TARGET.x,
+      0,
+      TUTORIAL_SHOT_TARGET.z,
+    );
     tutorialShotTargetGroup.scale.set(1, 1, 1);
     tutorialShotTargetGroup.visible = true;
-    tutorialBadge.textContent = '😅 Chicocalla · Paso 4 de 10';
-    tutorialTitle.textContent = 'Apuntar y tirar';
+    tutorialBadge.textContent = "😅 Chicocalla · Paso 4 de 10";
+    tutorialTitle.textContent = "Apuntar y tirar";
     tutorialText.innerHTML =
-      'Ahora arrastra hacia atrás como un tirachinas: el color y el largo marcan la fuerza. Yo siempre me paso o me quedo corto…<br><br>👇 <strong>Deja tu ficha dentro del círculo amarillo</strong>.';
+      "Ahora arrastra hacia atrás como un tirachinas: el color y el largo marcan la fuerza. Yo siempre me paso o me quedo corto…<br><br>👇 <strong>Deja tu ficha dentro del círculo amarillo</strong>.";
   } else if (step === 5) {
-    tutorialBadge.textContent = '😅 Chicocalla · Paso 5 de 10';
-    tutorialTitle.textContent = 'Determinar quién empieza (El sorteo)';
+    tutorialBadge.textContent = "😅 Chicocalla · Paso 5 de 10";
+    tutorialTitle.textContent = "Determinar quién empieza (El sorteo)";
     tutorialText.innerHTML =
-      'Al principio lanzamos <strong>simultáneamente</strong> hacia el boliche. Quien quede más cerca decide quién empieza (yo siempre lo cedo, me da apuro) y luego se recuperan las fichas.<br><br>👇 <strong>Lanza para el sorteo</strong> (seguro que me ganas).';
+      "Al principio lanzamos <strong>simultáneamente</strong> hacia el boliche. Quien quede más cerca decide quién empieza (yo siempre lo cedo, me da apuro) y luego se recuperan las fichas.<br><br>👇 <strong>Lanza para el sorteo</strong> (seguro que me ganas).";
   } else if (step === 6) {
-    tutorialBadge.textContent = '😅 Chicocalla · Paso 6 de 10';
-    tutorialTitle.textContent = 'Orden de turnos';
+    tutorialBadge.textContent = "😅 Chicocalla · Paso 6 de 10";
+    tutorialTitle.textContent = "Orden de turnos";
     tutorialText.innerHTML =
-      'Siempre tira quien tenga su mejor ficha <strong>más lejos del boliche</strong>, hasta superarlo. A mí me toca tirar diez veces seguidas…<br><br>👇 <strong>Acerca una ficha más que la negra</strong> para pasar el turno.';
+      "Siempre tira quien tenga su mejor ficha <strong>más lejos del boliche</strong>, hasta superarlo. A mí me toca tirar diez veces seguidas…<br><br>👇 <strong>Acerca una ficha más que la negra</strong> para pasar el turno.";
   } else if (step === 7) {
-    tutorialBadge.textContent = '😅 Chicocalla · Paso 7 de 10';
-    tutorialTitle.textContent = 'Golpear al contrario';
+    tutorialBadge.textContent = "😅 Chicocalla · Paso 7 de 10";
+    tutorialTitle.textContent = "Golpear al contrario";
     tutorialText.innerHTML =
-      'También puedes <strong>golpear la ficha del rival</strong> para apartarla y quedarte tú más cerca. A mí me da cosa chocarlas, pero funciona.<br><br>👇 <strong>Golpea la ficha negra</strong> y quédate más cerca del boliche.';
+      "También puedes <strong>golpear la ficha del rival</strong> para apartarla y quedarte tú más cerca. A mí me da cosa chocarlas, pero funciona.<br><br>👇 <strong>Golpea la ficha negra</strong> y quédate más cerca del boliche.";
   } else if (step === 8) {
-    tutorialBadge.textContent = '😅 Chicocalla · Paso 8 de 10';
-    tutorialTitle.textContent = 'Fuera de la mesa: Error propio';
+    tutorialBadge.textContent = "😅 Chicocalla · Paso 8 de 10";
+    tutorialTitle.textContent = "Fuera de la mesa: Error propio";
     tutorialText.innerHTML =
-      'Si una ficha toca o cruza la <strong>línea de saque</strong> cuenta como «fuera de la mesa». Si sale <strong>por error propio</strong>, queda <strong>eliminada</strong>… como casi todas las mías.<br><br>👇 <strong>Tira muy fuerte</strong> para sacarla por el borde contrario.';
+      "Si una ficha toca o cruza la <strong>línea de saque</strong> cuenta como «fuera de la mesa». Si sale <strong>por error propio</strong>, queda <strong>eliminada</strong>… como casi todas las mías.<br><br>👇 <strong>Tira muy fuerte</strong> para sacarla por el borde contrario.";
   } else if (step === 9) {
-    tutorialBadge.textContent = '😅 Chicocalla · Paso 9 de 10';
-    tutorialTitle.textContent = 'Fuera de la mesa: Ataque rival';
+    tutorialBadge.textContent = "😅 Chicocalla · Paso 9 de 10";
+    tutorialTitle.textContent = "Fuera de la mesa: Ataque rival";
     tutorialText.innerHTML =
-      'Si sacas una ficha <strong>por ataque rival</strong>, quien la sufre la <strong>recupera en su reserva</strong>. (Y cuidado con sacar el <strong>boliche</strong>: son <strong>5 puntos</strong> para el otro).<br><br>👇 <strong>Golpea la ficha negra</strong> para expulsarla.';
+      "Si sacas una ficha <strong>por ataque rival</strong>, quien la sufre la <strong>recupera en su reserva</strong>. (Y cuidado con sacar el <strong>boliche</strong>: son <strong>5 puntos</strong> para el otro).<br><br>👇 <strong>Golpea la ficha negra</strong> para expulsarla.";
   } else if (step === 10) {
-    tutorialBadge.textContent = '😅 Chicocalla · Paso 10 de 10';
-    tutorialTitle.textContent = 'Sistema de puntuación';
+    tutorialBadge.textContent = "😅 Chicocalla · Paso 10 de 10";
+    tutorialTitle.textContent = "Sistema de puntuación";
     tutorialText.innerHTML =
-      'Al acabar la ronda, solo puntúa quien tenga la ficha más cercana: <strong>1 punto por cada ficha</strong> más cerca que la mejor del rival. Yo nunca paso de uno…<br><br>👀 Mira el recuento: aquí te llevas <strong>2 puntos</strong>.';
+      "Al acabar la ronda, solo puntúa quien tenga la ficha más cercana: <strong>1 punto por cada ficha</strong> más cerca que la mejor del rival. Yo nunca paso de uno…<br><br>👀 Mira el recuento: aquí te llevas <strong>2 puntos</strong>.";
   } else if (step >= 101) {
     const idx = step - 101;
     const stepCfg = advTutorialSteps[idx];
@@ -7324,30 +8864,37 @@ function setTutorialStepCopy(step) {
 }
 
 function setTutorialStep(step) {
-  if (rivalToast) rivalToast.classList.remove('visible');
-  if (rivalChoiceRow) rivalChoiceRow.style.display = 'none';
+  if (rivalToast) rivalToast.classList.remove("visible");
+  if (rivalChoiceRow) rivalChoiceRow.style.display = "none";
   tutorialStep = step;
   updateRivalPortraits();
   if (!tutorialCard || !tutorialText || !tutorialActions) return;
-  tutorialCard.classList.remove('is-done', 'is-leaving');
-  tutorialActions.style.display = 'none';
-  if (btnTutorialRepeatAdv) btnTutorialRepeatAdv.style.display = 'none';
-  tutorialCard.style.display = 'flex';
+  tutorialCard.classList.remove("is-done", "is-leaving");
+  tutorialActions.style.display = "none";
+  if (btnTutorialRepeatAdv) btnTutorialRepeatAdv.style.display = "none";
+  tutorialCard.style.display = "flex";
   tutorialAwaitingAck = true;
   if (tutorialTopWrap) {
-    tutorialTopWrap.classList.remove('is-adv-docked', 'is-speaking');
-    tutorialTopWrap.classList.add('is-centered');
+    tutorialTopWrap.classList.remove("is-adv-docked", "is-speaking");
+    tutorialTopWrap.classList.add("is-centered");
   }
-  setPortraitEmotion(document.getElementById('tutorial-speaker'), 'hablar', 2400, 'reposo');
-  if (tutorialBackdrop) tutorialBackdrop.classList.add('open');
-  if (tutorialAckRow) tutorialAckRow.style.display = 'flex';
+  setPortraitEmotion(
+    document.getElementById("tutorial-speaker"),
+    "hablar",
+    2400,
+    "reposo",
+  );
+  if (tutorialBackdrop) tutorialBackdrop.classList.add("open");
+  if (tutorialAckRow) tutorialAckRow.style.display = "flex";
   const isAdv = step >= 101;
   const advCfg = isAdv ? advTutorialSteps[step - 101] : null;
-  const hasSol = Boolean(isAdv && advCfg && advCfg.solution && advCfg.solution.enabled);
-  if (btnTutorialSolve) btnTutorialSolve.style.display = hasSol ? '' : 'none';
-  if (btnTutorialSolveTop) btnTutorialSolveTop.style.display = 'none';
-  if (btnTutorialInfoTop) btnTutorialInfoTop.style.display = 'none';
-  if (tutorialHand) tutorialHand.style.display = 'none';
+  const hasSol = Boolean(
+    isAdv && advCfg && advCfg.solution && advCfg.solution.enabled,
+  );
+  if (btnTutorialSolve) btnTutorialSolve.style.display = hasSol ? "" : "none";
+  if (btnTutorialSolveTop) btnTutorialSolveTop.style.display = "none";
+  if (btnTutorialInfoTop) btnTutorialInfoTop.style.display = "none";
+  if (tutorialHand) tutorialHand.style.display = "none";
   setTutorialStepCopy(step);
 }
 
@@ -7364,18 +8911,38 @@ function setupTutorialStep7Knock(isRetry = false) {
   isMoving = false;
   tutorialHitRival = false;
   reserve = { player: 6, ai: 5 };
-  turn = 'player';
+  turn = "player";
   discRatio = 0;
   camTravelTarget = { yaw: 0, pitch: 0.62, zoom: 1.0 };
 
-  const bMesh = createDiscMesh('boliche');
-  discs.push({ x: 0, z: 0, vx: 0, vz: 0, r: BOLICHE_R, mass: 1.8, type: 'boliche', hitBy: null, mesh: bMesh });
+  const bMesh = createDiscMesh("boliche");
+  discs.push({
+    x: 0,
+    z: 0,
+    vx: 0,
+    vz: 0,
+    r: BOLICHE_R,
+    mass: 1.8,
+    type: "boliche",
+    hitBy: null,
+    mesh: bMesh,
+  });
 
-  const aMesh = createDiscMesh('ai');
+  const aMesh = createDiscMesh("ai");
   const ax = 0.62;
   const az = -0.14;
   aMesh.position.set(ax, DISC_H / 2, az);
-  discs.push({ x: ax, z: az, vx: 0, vz: 0, r: DISC_R, mass: 1, type: 'ai', hitBy: 'ai', mesh: aMesh });
+  discs.push({
+    x: ax,
+    z: az,
+    vx: 0,
+    vz: 0,
+    r: DISC_R,
+    mass: 1,
+    type: "ai",
+    hitBy: "ai",
+    mesh: aMesh,
+  });
 
   tutorialTargetGroup.position.set(ax, 0, az);
   tutorialTargetRingMat.color.setHex(0xf4c542);
@@ -7383,9 +8950,9 @@ function setupTutorialStep7Knock(isRetry = false) {
   tutorialTargetGroup.visible = true;
 
   spawnShooterDisc();
-  elTurn.textContent = 'Tu turno (Tutorial)';
+  elTurn.textContent = "Tu turno (Tutorial)";
   if (!isRetry) {
-    updateHUD('Golpea la ficha negra para apartarla del boliche.');
+    updateHUD("Golpea la ficha negra para apartarla del boliche.");
   } else {
     setTimeout(updateTutorialHand, 60);
   }
@@ -7403,18 +8970,30 @@ function setupTutorialStep8SelfOut(isRetry = false) {
   roundOver = false;
   isMoving = false;
   reserve = { player: 6, ai: 6 };
-  turn = 'player';
+  turn = "player";
   discRatio = 0;
   camTravelTarget = { yaw: 0, pitch: 0.62, zoom: 1.0 };
 
-  const bMesh = createDiscMesh('boliche');
+  const bMesh = createDiscMesh("boliche");
   bMesh.position.set(-1.6, BOLICHE_H / 2, 0);
-  discs.push({ x: -1.6, z: 0, vx: 0, vz: 0, r: BOLICHE_R, mass: 1.8, type: 'boliche', hitBy: null, mesh: bMesh });
+  discs.push({
+    x: -1.6,
+    z: 0,
+    vx: 0,
+    vz: 0,
+    r: BOLICHE_R,
+    mass: 1.8,
+    type: "boliche",
+    hitBy: null,
+    mesh: bMesh,
+  });
 
   spawnShooterDisc();
-  elTurn.textContent = 'Tu turno (Tutorial)';
+  elTurn.textContent = "Tu turno (Tutorial)";
   if (!isRetry) {
-    updateHUD('Lanza con mucha fuerza para cruzar la línea de saque contraria.');
+    updateHUD(
+      "Lanza con mucha fuerza para cruzar la línea de saque contraria.",
+    );
   } else {
     setTimeout(updateTutorialHand, 60);
   }
@@ -7432,19 +9011,39 @@ function setupTutorialStep9RivalOut(isRetry = false) {
   roundOver = false;
   isMoving = false;
   reserve = { player: 6, ai: 5 };
-  turn = 'player';
+  turn = "player";
   discRatio = 0;
   camTravelTarget = { yaw: 0, pitch: 0.62, zoom: 1.0 };
 
-  const bMesh = createDiscMesh('boliche');
+  const bMesh = createDiscMesh("boliche");
   bMesh.position.set(-1.8, BOLICHE_H / 2, 0);
-  discs.push({ x: -1.8, z: 0, vx: 0, vz: 0, r: BOLICHE_R, mass: 1.8, type: 'boliche', hitBy: null, mesh: bMesh });
+  discs.push({
+    x: -1.8,
+    z: 0,
+    vx: 0,
+    vz: 0,
+    r: BOLICHE_R,
+    mass: 1.8,
+    type: "boliche",
+    hitBy: null,
+    mesh: bMesh,
+  });
 
-  const aMesh = createDiscMesh('ai');
+  const aMesh = createDiscMesh("ai");
   const ax = 0;
   const az = -PLAY_HALF + 0.55;
   aMesh.position.set(ax, DISC_H / 2, az);
-  discs.push({ x: ax, z: az, vx: 0, vz: 0, r: DISC_R, mass: 1, type: 'ai', hitBy: 'ai', mesh: aMesh });
+  discs.push({
+    x: ax,
+    z: az,
+    vx: 0,
+    vz: 0,
+    r: DISC_R,
+    mass: 1,
+    type: "ai",
+    hitBy: "ai",
+    mesh: aMesh,
+  });
 
   tutorialTargetGroup.position.set(ax, 0, az);
   tutorialTargetRingMat.color.setHex(0xf4c542);
@@ -7452,9 +9051,9 @@ function setupTutorialStep9RivalOut(isRetry = false) {
   tutorialTargetGroup.visible = true;
 
   spawnShooterDisc();
-  elTurn.textContent = 'Tu turno (Tutorial)';
+  elTurn.textContent = "Tu turno (Tutorial)";
   if (!isRetry) {
-    updateHUD('Golpea la ficha negra para expulsarla fuera de la mesa.');
+    updateHUD("Golpea la ficha negra para expulsarla fuera de la mesa.");
   } else {
     setTimeout(updateTutorialHand, 60);
   }
@@ -7472,19 +9071,39 @@ function setupTutorialStep10() {
   matchScore = { player: 0, ai: 0 };
   reserve = { player: 0, ai: 0 };
 
-  const bMesh = createDiscMesh('boliche');
-  discs.push({ x: 0, z: 0, vx: 0, vz: 0, r: BOLICHE_R, mass: 1.8, type: 'boliche', hitBy: null, mesh: bMesh });
+  const bMesh = createDiscMesh("boliche");
+  discs.push({
+    x: 0,
+    z: 0,
+    vx: 0,
+    vz: 0,
+    r: BOLICHE_R,
+    mass: 1.8,
+    type: "boliche",
+    hitBy: null,
+    mesh: bMesh,
+  });
 
   const preset = [
-    { type: 'player', x: 0.36, z: 0.52 },
-    { type: 'player', x: -0.64, z: 0.44 },
-    { type: 'ai', x: 0.96, z: -0.82 },
-    { type: 'player', x: -1.38, z: -1.12 },
+    { type: "player", x: 0.36, z: 0.52 },
+    { type: "player", x: -0.64, z: 0.44 },
+    { type: "ai", x: 0.96, z: -0.82 },
+    { type: "player", x: -1.38, z: -1.12 },
   ];
   preset.forEach((p) => {
     const m = createDiscMesh(p.type);
     m.position.set(p.x, DISC_H / 2, p.z);
-    discs.push({ x: p.x, z: p.z, vx: 0, vz: 0, r: DISC_R, mass: 1, type: p.type, hitBy: p.type, mesh: m });
+    discs.push({
+      x: p.x,
+      z: p.z,
+      vx: 0,
+      vz: 0,
+      r: DISC_R,
+      mass: 1,
+      type: p.type,
+      hitBy: p.type,
+      mesh: m,
+    });
   });
 
   setTutorialStep(10);
@@ -7502,21 +9121,43 @@ function setupTutorialStep6() {
   roundOver = false;
   isMoving = false;
   reserve = { player: 6, ai: 5 };
-  turn = 'player';
+  turn = "player";
 
-  const bMesh = createDiscMesh('boliche');
-  discs.push({ x: 0, z: 0, vx: 0, vz: 0, r: BOLICHE_R, mass: 1.8, type: 'boliche', hitBy: null, mesh: bMesh });
+  const bMesh = createDiscMesh("boliche");
+  discs.push({
+    x: 0,
+    z: 0,
+    vx: 0,
+    vz: 0,
+    r: BOLICHE_R,
+    mass: 1.8,
+    type: "boliche",
+    hitBy: null,
+    mesh: bMesh,
+  });
 
   // Pre-place an AI disc close to the boliche so the rival is currently winning
-  const aMesh = createDiscMesh('ai');
+  const aMesh = createDiscMesh("ai");
   const ax = 0.42;
   const az = -0.62;
   aMesh.position.set(ax, DISC_H / 2, az);
-  discs.push({ x: ax, z: az, vx: 0, vz: 0, r: DISC_R, mass: 1, type: 'ai', hitBy: 'ai', mesh: aMesh });
+  discs.push({
+    x: ax,
+    z: az,
+    vx: 0,
+    vz: 0,
+    r: DISC_R,
+    mass: 1,
+    type: "ai",
+    hitBy: "ai",
+    mesh: aMesh,
+  });
 
   spawnShooterDisc();
-  elTurn.textContent = 'Tu turno (Tutorial)';
-  updateHUD(`${getRivalShortName()} va ganando: acerca una ficha más que la suya.`);
+  elTurn.textContent = "Tu turno (Tutorial)";
+  updateHUD(
+    `${getRivalShortName()} va ganando: acerca una ficha más que la suya.`,
+  );
   setTutorialStep(6);
 }
 
@@ -7529,65 +9170,93 @@ function startTutorialStep1() {
   customMatchConfig = null;
   activeStoryStake = null;
   setObstacleDrinkAppearance(null);
-  setBarStyle('girasol');
+  setBarStyle("girasol");
   clearDiscs();
   matchScore = { player: 0, ai: 0 };
   reserve = { player: 6, ai: 6 };
-  turn = 'player';
+  turn = "player";
   roundOver = false;
   isMoving = false;
   isDrawPhase = false;
   waitingDrawChoice = false;
-  const bMesh = createDiscMesh('boliche');
-  discs.push({ x: 0, z: 0, vx: 0, vz: 0, r: BOLICHE_R, mass: 1.8, type: 'boliche', hitBy: null, mesh: bMesh });
+  const bMesh = createDiscMesh("boliche");
+  discs.push({
+    x: 0,
+    z: 0,
+    vx: 0,
+    vz: 0,
+    r: BOLICHE_R,
+    mass: 1.8,
+    type: "boliche",
+    hitBy: null,
+    mesh: bMesh,
+  });
   spawnShooterDisc();
-  updateHUD('Tutorial: sigue los pasos en la tarjeta inferior.');
+  updateHUD("Tutorial: sigue los pasos en la tarjeta inferior.");
   setTutorialStep(1);
 }
 
 function evaluateAdvStepOutcome(stepCfg) {
-  const b = discs.find((d) => d.type === 'boliche');
-  const bFell = shotFallenDiscs.find((d) => d.type === 'boliche');
+  const b = discs.find((d) => d.type === "boliche");
+  const bFell = shotFallenDiscs.find((d) => d.type === "boliche");
   const bAlive = Boolean(b && !bFell && !isOutsideSaque(b));
-  const pAlive = discs.filter((d) => d.type === 'player' && !isOutsideSaque(d));
-  const aAlive = discs.filter((d) => d.type === 'ai' && !isOutsideSaque(d));
+  const pAlive = discs.filter((d) => d.type === "player" && !isOutsideSaque(d));
+  const aAlive = discs.filter((d) => d.type === "ai" && !isOutsideSaque(d));
   const thrownP = pAlive.filter((d) => !d.isPresetPlayer);
-  const bestP = b && pAlive.length ? Math.min(...pAlive.map((d) => Math.hypot(d.x - b.x, d.z - b.z))) : Infinity;
-  const bestA = b && aAlive.length ? Math.min(...aAlive.map((d) => Math.hypot(d.x - b.x, d.z - b.z))) : Infinity;
+  const bestP =
+    b && pAlive.length
+      ? Math.min(...pAlive.map((d) => Math.hypot(d.x - b.x, d.z - b.z)))
+      : Infinity;
+  const bestA =
+    b && aAlive.length
+      ? Math.min(...aAlive.map((d) => Math.hypot(d.x - b.x, d.z - b.z)))
+      : Infinity;
 
   const tm = stepCfg.targetMarker || { enabled: false, x: 0, z: 0, r: 0.95 };
   const hitRadius = Math.max(0.25, (tm.r || 0.95) - 0.14);
   const candidateDiscs = thrownP.length ? thrownP : pAlive;
   const landedInMarker = tm.enabled
-    ? candidateDiscs.some((d) => Math.hypot(d.x - tm.x, d.z - tm.z) <= hitRadius)
+    ? candidateDiscs.some(
+        (d) => Math.hypot(d.x - tm.x, d.z - tm.z) <= hitRadius,
+      )
     : true;
 
   if (!bAlive) {
-    return { passed: false, message: '¡Ojo, sacaste el boliche! Mantén el boliche dentro de la mesa.' };
+    return {
+      passed: false,
+      message: "¡Ojo, sacaste el boliche! Mantén el boliche dentro de la mesa.",
+    };
   }
 
-  const rule = stepCfg.rule || { type: 'closest', minMove: 0.5 };
+  const rule = stepCfg.rule || { type: "closest", minMove: 0.5 };
   const minMove = Number(rule.minMove) || 0.5;
-  const successMsg = rule.successMsg || '¡TOCOTÓ! ¡Jugada superada!';
-  const retryMsg = rule.retryMsg || '¡Casi! Ajusta el ángulo o la fuerza y vuelve a intentarlo.';
+  const successMsg = rule.successMsg || "¡TOCOTÓ! ¡Jugada superada!";
+  const retryMsg =
+    rule.retryMsg ||
+    "¡Casi! Ajusta el ángulo o la fuerza y vuelve a intentarlo.";
 
-  if (rule.type === 'move_boliche') {
+  if (rule.type === "move_boliche") {
     const bMoved = Math.hypot(b.x - stepCfg.boliche.x, b.z - stepCfg.boliche.z);
     if (bMoved >= minMove && bestP < bestA && landedInMarker) {
       return { passed: true, message: successMsg };
     }
     if (tm.enabled && !landedInMarker) {
-      return { passed: false, message: 'Debes terminar también dentro del marcador amarillo.' };
+      return {
+        passed: false,
+        message: "Debes terminar también dentro del marcador amarillo.",
+      };
     }
     return { passed: false, message: retryMsg };
   }
 
-  if (rule.type === 'displace_ai') {
+  if (rule.type === "displace_ai") {
     const hasExplicitTargets = stepCfg.aiDiscs.some((d) => d.isTarget);
     let displaced = false;
     if (hasExplicitTargets) {
       const remainingTargets = aAlive.filter((d) => d.isAdvTarget);
-      displaced = remainingTargets.every((d) => Math.hypot(d.x - d.initX, d.z - d.initZ) >= minMove);
+      displaced = remainingTargets.every(
+        (d) => Math.hypot(d.x - d.initX, d.z - d.initZ) >= minMove,
+      );
     } else {
       displaced =
         aAlive.length < stepCfg.aiDiscs.length ||
@@ -7599,16 +9268,19 @@ function evaluateAdvStepOutcome(stepCfg) {
     return { passed: false, message: retryMsg };
   }
 
-  if (rule.type === 'target_marker') {
+  if (rule.type === "target_marker") {
     if (tm.enabled ? landedInMarker : bestP < bestA) {
       return { passed: true, message: successMsg };
     }
     return { passed: false, message: retryMsg };
   }
 
-  if (rule.type === 'bounce_drink_target') {
+  if (rule.type === "bounce_drink_target") {
     if (!tutorialBouncedDrink) {
-      return { passed: false, message: 'Tienes que rebotar primero en la bebida.' };
+      return {
+        passed: false,
+        message: "Tienes que rebotar primero en la bebida.",
+      };
     }
     if (tm.enabled ? landedInMarker : bestP < bestA) {
       return { passed: true, message: successMsg };
@@ -7616,7 +9288,7 @@ function evaluateAdvStepOutcome(stepCfg) {
     return {
       passed: false,
       message: tm.enabled
-        ? '¡Casi! Rebotaste bien, ajusta la fuerza para quedarte dentro del círculo amarillo.'
+        ? "¡Casi! Rebotaste bien, ajusta la fuerza para quedarte dentro del círculo amarillo."
         : retryMsg,
     };
   }
@@ -7626,12 +9298,20 @@ function evaluateAdvStepOutcome(stepCfg) {
     return { passed: true, message: successMsg };
   }
   if (tm.enabled && !landedInMarker) {
-    return { passed: false, message: 'Debes dejar tu ficha dentro del círculo amarillo.' };
+    return {
+      passed: false,
+      message: "Debes dejar tu ficha dentro del círculo amarillo.",
+    };
   }
   return { passed: false, message: retryMsg };
 }
 
-function setupAdvStepByIndex(idx, isRetry = false, overrideStep = null, suppressStickyPreview = false) {
+function setupAdvStepByIndex(
+  idx,
+  isRetry = false,
+  overrideStep = null,
+  suppressStickyPreview = false,
+) {
   if (aiTimeout) {
     clearTimeout(aiTimeout);
     aiTimeout = null;
@@ -7658,13 +9338,16 @@ function setupAdvStepByIndex(idx, isRetry = false, overrideStep = null, suppress
     player: Math.max(1, 6 - stepCfg.playerDiscs.length),
     ai: Math.max(0, 6 - stepCfg.aiDiscs.length),
   };
-  turn = 'player';
+  turn = "player";
   tutorialTargetGroup.visible = false;
 
   // Configure 0, 1, or 2 drinks on the table
   if (stepCfg.drinks && stepCfg.drinks.length > 0) {
-    const d0 = ADV_DRINK_CATALOG[stepCfg.drinks[0].itemId] || ADV_DRINK_CATALOG.cortado;
-    const d1 = stepCfg.drinks[1] ? ADV_DRINK_CATALOG[stepCfg.drinks[1].itemId] : null;
+    const d0 =
+      ADV_DRINK_CATALOG[stepCfg.drinks[0].itemId] || ADV_DRINK_CATALOG.cortado;
+    const d1 = stepCfg.drinks[1]
+      ? ADV_DRINK_CATALOG[stepCfg.drinks[1].itemId]
+      : null;
     setObstacleDrinkAppearance(d1 || d0, d0);
     clearWetRings();
     obstaclePos.x = stepCfg.drinks[0].x;
@@ -7672,15 +9355,33 @@ function setupAdvStepByIndex(idx, isRetry = false, overrideStep = null, suppress
     coffeeGroup.position.set(obstaclePos.x, 0, obstaclePos.z);
     coffeeGroup.visible = true;
     if (isColdDrink(d0)) {
-      spawnWetRing(obstaclePos.x, obstaclePos.z, rivalObstacleR, 1.0, 'growing', isCoffeeRingDrink(d0) ? 'coffee' : 'water');
+      spawnWetRing(
+        obstaclePos.x,
+        obstaclePos.z,
+        rivalObstacleR,
+        1.0,
+        "growing",
+        isCoffeeRingDrink(d0) ? "coffee" : "water",
+      );
     }
     if (d1) {
       playerObstaclePos.x = stepCfg.drinks[1].x;
       playerObstaclePos.z = stepCfg.drinks[1].z;
-      playerCoffeeGroup.position.set(playerObstaclePos.x, 0, playerObstaclePos.z);
+      playerCoffeeGroup.position.set(
+        playerObstaclePos.x,
+        0,
+        playerObstaclePos.z,
+      );
       playerCoffeeGroup.visible = true;
       if (isColdDrink(d1)) {
-        spawnWetRing(playerObstaclePos.x, playerObstaclePos.z, playerObstacleR, 1.0, 'growing', isCoffeeRingDrink(d1) ? 'coffee' : 'water');
+        spawnWetRing(
+          playerObstaclePos.x,
+          playerObstaclePos.z,
+          playerObstacleR,
+          1.0,
+          "growing",
+          isCoffeeRingDrink(d1) ? "coffee" : "water",
+        );
       }
     } else {
       playerCoffeeGroup.visible = false;
@@ -7690,7 +9391,7 @@ function setupAdvStepByIndex(idx, isRetry = false, overrideStep = null, suppress
   }
 
   // Boliche
-  const bMesh = createDiscMesh('boliche');
+  const bMesh = createDiscMesh("boliche");
   bMesh.position.set(stepCfg.boliche.x, BOLICHE_H / 2, stepCfg.boliche.z);
   discs.push({
     x: stepCfg.boliche.x,
@@ -7699,14 +9400,14 @@ function setupAdvStepByIndex(idx, isRetry = false, overrideStep = null, suppress
     vz: 0,
     r: BOLICHE_R,
     mass: 1.8,
-    type: 'boliche',
+    type: "boliche",
     hitBy: null,
     mesh: bMesh,
   });
 
   // Rival discs
   stepCfg.aiDiscs.forEach((ad) => {
-    const aMesh = createDiscMesh('ai');
+    const aMesh = createDiscMesh("ai");
     aMesh.position.set(ad.x, DISC_H / 2, ad.z);
     discs.push({
       x: ad.x,
@@ -7717,8 +9418,8 @@ function setupAdvStepByIndex(idx, isRetry = false, overrideStep = null, suppress
       vz: 0,
       r: DISC_R,
       mass: 1,
-      type: 'ai',
-      hitBy: 'ai',
+      type: "ai",
+      hitBy: "ai",
       isAdvTarget: Boolean(ad.isTarget),
       mesh: aMesh,
     });
@@ -7726,7 +9427,7 @@ function setupAdvStepByIndex(idx, isRetry = false, overrideStep = null, suppress
 
   // Preset player discs
   stepCfg.playerDiscs.forEach((pd) => {
-    const pMesh = createDiscMesh('player');
+    const pMesh = createDiscMesh("player");
     pMesh.position.set(pd.x, DISC_H / 2, pd.z);
     discs.push({
       x: pd.x,
@@ -7735,8 +9436,8 @@ function setupAdvStepByIndex(idx, isRetry = false, overrideStep = null, suppress
       vz: 0,
       r: DISC_R,
       mass: 1,
-      type: 'player',
-      hitBy: 'player',
+      type: "player",
+      hitBy: "player",
       isPresetPlayer: true,
       mesh: pMesh,
     });
@@ -7745,7 +9446,11 @@ function setupAdvStepByIndex(idx, isRetry = false, overrideStep = null, suppress
   // Target marker
   if (stepCfg.targetMarker && stepCfg.targetMarker.enabled) {
     const scale = (stepCfg.targetMarker.r || 0.95) / TUTORIAL_SHOT_TARGET.r;
-    tutorialShotTargetGroup.position.set(stepCfg.targetMarker.x, 0, stepCfg.targetMarker.z);
+    tutorialShotTargetGroup.position.set(
+      stepCfg.targetMarker.x,
+      0,
+      stepCfg.targetMarker.z,
+    );
     tutorialShotTargetGroup.scale.set(scale, 1, scale);
     tutorialShotTargetGroup.visible = true;
   } else {
@@ -7761,10 +9466,14 @@ function setupAdvStepByIndex(idx, isRetry = false, overrideStep = null, suppress
     }
   } else {
     tutorialStep = stepCode;
-    const isDocked = Boolean(tutorialTopWrap && tutorialTopWrap.classList.contains('is-adv-docked'));
+    const isDocked = Boolean(
+      tutorialTopWrap && tutorialTopWrap.classList.contains("is-adv-docked"),
+    );
     const hasSol = Boolean(stepCfg.solution && stepCfg.solution.enabled);
-    if (btnTutorialSolve) btnTutorialSolve.style.display = !isDocked && hasSol ? '' : 'none';
-    if (btnTutorialSolveTop) btnTutorialSolveTop.style.display = isDocked && hasSol ? '' : 'none';
+    if (btnTutorialSolve)
+      btnTutorialSolve.style.display = !isDocked && hasSol ? "" : "none";
+    if (btnTutorialSolveTop)
+      btnTutorialSolveTop.style.display = isDocked && hasSol ? "" : "none";
   }
   renderAdvStepNav(idx);
   if (advEmbedMode && editorStickyAim && !suppressStickyPreview) {
@@ -7774,18 +9483,21 @@ function setupAdvStepByIndex(idx, isRetry = false, overrideStep = null, suppress
 
 function startAdvancedTutorial(startIdx = 0, singleStepOnly = false) {
   inAdvancedTutorial = true;
-  if (rivalToast) rivalToast.classList.remove('visible');
+  if (rivalToast) rivalToast.classList.remove("visible");
   advTutorialSteps = cloneDefaultAdvSteps();
   advSingleTestMode = Boolean(singleStepOnly);
-  const safeIdx = Math.max(0, Math.min(advTutorialSteps.length - 1, Number(startIdx) || 0));
+  const safeIdx = Math.max(
+    0,
+    Math.min(advTutorialSteps.length - 1, Number(startIdx) || 0),
+  );
   closeIntroModal();
   closeStoryMap();
   hasEnteredGame = true;
   isStoryMode = false;
-  customMatchConfig = { rivalId: 'noupinet', difficultyId: 'noupinet' };
+  customMatchConfig = { rivalId: "noupinet", difficultyId: "noupinet" };
   activeStoryStake = null;
   setObstacleDrinkAppearance(null);
-  setBarStyle(advTutorialSteps[safeIdx].table || 'girasol');
+  setBarStyle(advTutorialSteps[safeIdx].table || "girasol");
   matchScore = { player: 0, ai: 0 };
   camTravelTarget = { yaw: 0, pitch: 0.62, zoom: 1.0 };
   updateHUD();
@@ -7796,7 +9508,10 @@ function playAdvDemoSolution() {
   if (isMoving || isAdvDemoShot || tutorialStep < 101) return;
   const idx = tutorialStep - 101;
   const stepCfg = advTutorialSteps[idx];
-  const sol = stepCfg && stepCfg.solution && stepCfg.solution.enabled ? stepCfg.solution : null;
+  const sol =
+    stepCfg && stepCfg.solution && stepCfg.solution.enabled
+      ? stepCfg.solution
+      : null;
   if (!sol) return;
   if (tutorialAwaitingAck) dockTutorialCard();
   setupAdvStepByIndex(idx, true, null, true);
@@ -7804,13 +9519,14 @@ function playAdvDemoSolution() {
   if (!activeDisc) return;
   isAdvDemoShot = true;
   camTravelTarget = { yaw: 0.14, pitch: 0.58, zoom: 1.0 };
-  updateHUD('🎬 Mira cómo resuelve Sercongo esta jugada…');
+  updateHUD("🎬 Mira cómo resuelve Sercongo esta jugada…");
   if (rivalToastAvatar && !inAdvancedTutorial && !tutorialStep) {
-    setPortraitEmotion(rivalToastAvatar, 'pensativo');
+    setPortraitEmotion(rivalToastAvatar, "pensativo");
   }
   aiPrep = {
-    side: 'player',
-    startTime: performance.now() + (discSpawnAnim ? discSpawnAnim.duration + 20 : 0),
+    side: "player",
+    startTime:
+      performance.now() + (discSpawnAnim ? discSpawnAnim.duration + 20 : 0),
     startRatio: discRatio,
     midRatio: sol.midRatio,
     endRatio: sol.endRatio,
@@ -7824,115 +9540,132 @@ function playAdvDemoSolution() {
   };
 }
 
-if (btnTutorialSolve) btnTutorialSolve.addEventListener('click', playAdvDemoSolution);
-if (btnTutorialSolveTop) btnTutorialSolveTop.addEventListener('click', playAdvDemoSolution);
+if (btnTutorialSolve)
+  btnTutorialSolve.addEventListener("click", playAdvDemoSolution);
+if (btnTutorialSolveTop)
+  btnTutorialSolveTop.addEventListener("click", playAdvDemoSolution);
 if (btnTutorialInfoTop) {
-  btnTutorialInfoTop.addEventListener('click', () => {
+  btnTutorialInfoTop.addEventListener("click", () => {
     if (!isMoving && !isAdvDemoShot && tutorialStep >= 101) {
       setTutorialStep(tutorialStep);
     }
   });
 }
 if (tutorialSpeakerEl) {
-  tutorialSpeakerEl.addEventListener('click', () => {
+  tutorialSpeakerEl.addEventListener("click", () => {
     if (
       !isMoving &&
       !isAdvDemoShot &&
       tutorialStep >= 101 &&
       tutorialTopWrap &&
-      tutorialTopWrap.classList.contains('is-adv-docked')
+      tutorialTopWrap.classList.contains("is-adv-docked")
     ) {
       setTutorialStep(tutorialStep);
     }
   });
 }
 if (btnTutorialRepeatAdv) {
-  btnTutorialRepeatAdv.addEventListener('click', () => startAdvancedTutorial(0, false));
+  btnTutorialRepeatAdv.addEventListener("click", () =>
+    startAdvancedTutorial(0, false),
+  );
 }
 
 if (btnOpenIntro) {
-  btnOpenIntro.addEventListener('click', openIntroModal);
+  btnOpenIntro.addEventListener("click", openIntroModal);
 }
 if (introModal) {
-  introModal.addEventListener('click', (e) => {
+  introModal.addEventListener("click", (e) => {
     if (e.target === introModal) closeIntroModal();
   });
 }
-const freeModeModal = document.getElementById('free-mode-modal');
-const btnFreeModeOpen = document.getElementById('btn-free-mode');
-const btnFreeCancel = document.getElementById('btn-free-cancel');
-const btnFreePlay = document.getElementById('btn-free-play');
-const freeRivalSel = document.getElementById('free-rival');
-const freeTableSel = document.getElementById('free-table');
-const freeDiffSel = document.getElementById('free-difficulty');
-const freeAssistSel = document.getElementById('free-assist');
+const freeModeModal = document.getElementById("free-mode-modal");
+const btnFreeModeOpen = document.getElementById("btn-free-mode");
+const btnFreeCancel = document.getElementById("btn-free-cancel");
+const btnFreePlay = document.getElementById("btn-free-play");
+const freeRivalSel = document.getElementById("free-rival");
+const freeTableSel = document.getElementById("free-table");
+const freeDiffSel = document.getElementById("free-difficulty");
+const freeAssistSel = document.getElementById("free-assist");
 if (btnFreeModeOpen && freeModeModal) {
-  btnFreeModeOpen.addEventListener('click', () => freeModeModal.classList.add('open'));
+  btnFreeModeOpen.addEventListener("click", () =>
+    freeModeModal.classList.add("open"),
+  );
 }
 if (btnFreeCancel && freeModeModal) {
-  btnFreeCancel.addEventListener('click', () => freeModeModal.classList.remove('open'));
+  btnFreeCancel.addEventListener("click", () =>
+    freeModeModal.classList.remove("open"),
+  );
 }
 if (btnFreePlay && freeModeModal) {
-  btnFreePlay.addEventListener('click', () => {
-    const rivalId = (freeRivalSel && freeRivalSel.value) || 'girasol';
-    const tableId = (freeTableSel && freeTableSel.value) || 'girasol';
-    const difficultyId = (freeDiffSel && freeDiffSel.value) || 'raco';
-    const assistLevel = (freeAssistSel && freeAssistSel.value) || 'full';
+  btnFreePlay.addEventListener("click", () => {
+    const rivalId = (freeRivalSel && freeRivalSel.value) || "girasol";
+    const tableId = (freeTableSel && freeTableSel.value) || "girasol";
+    const difficultyId = (freeDiffSel && freeDiffSel.value) || "raco";
+    const assistLevel = (freeAssistSel && freeAssistSel.value) || "full";
     isStoryMode = false;
     activeStoryStake = null;
     customMatchConfig = { rivalId, difficultyId, assistLevel };
     setObstacleDrinkAppearance(null);
     hasEnteredGame = true;
-    freeModeModal.classList.remove('open');
+    freeModeModal.classList.remove("open");
     closeStoryMap();
     setBarStyle(tableId);
     startMatch();
   });
 }
 if (btnIntroTutorial) {
-  btnIntroTutorial.addEventListener('click', startTutorialStep1);
+  btnIntroTutorial.addEventListener("click", startTutorialStep1);
 }
 if (btnIntroAdvanced) {
-  btnIntroAdvanced.addEventListener('click', () => startAdvancedTutorial(0, false));
+  btnIntroAdvanced.addEventListener("click", () =>
+    startAdvancedTutorial(0, false),
+  );
 }
 if (btnTutorialAck) {
-  btnTutorialAck.addEventListener('click', dockTutorialCard);
+  btnTutorialAck.addEventListener("click", dockTutorialCard);
 }
-    if (btnTutorialExit) {
-  btnTutorialExit.addEventListener('click', () => {
+if (btnTutorialExit) {
+  btnTutorialExit.addEventListener("click", () => {
     tutorialStep = 0;
     tutorialAwaitingAck = false;
     isAdvDemoShot = false;
     setObstacleDrinkAppearance(null);
     tutorialTargetGroup.visible = false;
     tutorialShotTargetGroup.visible = false;
-    if (tutorialTopWrap) tutorialTopWrap.classList.remove('is-centered');
-    if (tutorialBackdrop) tutorialBackdrop.classList.remove('open');
+    if (tutorialTopWrap) tutorialTopWrap.classList.remove("is-centered");
+    if (tutorialBackdrop) tutorialBackdrop.classList.remove("open");
     updateTutorialHand();
-    if (tutorialCard) tutorialCard.style.display = 'none';
+    if (tutorialCard) tutorialCard.style.display = "none";
     openStoryMap();
   });
 }
 if (btnTutorialStory) {
-  btnTutorialStory.addEventListener('click', () => {
+  btnTutorialStory.addEventListener("click", () => {
     tutorialStep = 0;
     tutorialAwaitingAck = false;
     setObstacleDrinkAppearance(null);
     tutorialTargetGroup.visible = false;
     tutorialShotTargetGroup.visible = false;
-    if (tutorialTopWrap) tutorialTopWrap.classList.remove('is-centered', 'is-adv-docked', 'is-speaking');
-    if (tutorialBackdrop) tutorialBackdrop.classList.remove('open');
+    if (tutorialTopWrap)
+      tutorialTopWrap.classList.remove(
+        "is-centered",
+        "is-adv-docked",
+        "is-speaking",
+      );
+    if (tutorialBackdrop) tutorialBackdrop.classList.remove("open");
     updateTutorialHand();
-    if (tutorialCard) tutorialCard.style.display = 'none';
+    if (tutorialCard) tutorialCard.style.display = "none";
     openStoryMap();
   });
 }
 if (btnIntroStory) {
-  btnIntroStory.addEventListener('click', () => {
-    try { localStorage.setItem(INTRO_SEEN_KEY, '1'); } catch {}
+  btnIntroStory.addEventListener("click", () => {
+    try {
+      localStorage.setItem(INTRO_SEEN_KEY, "1");
+    } catch {}
     tutorialStep = 0;
     updateTutorialHand();
-    if (tutorialCard) tutorialCard.style.display = 'none';
+    if (tutorialCard) tutorialCard.style.display = "none";
     closeIntroModal();
     openStoryMap();
     try {
@@ -7943,46 +9676,49 @@ if (btnIntroStory) {
   });
 }
 
-const WELCOME_TOUR_KEY = 'petanca3d_welcome_tour_v1';
-const mapTourBackdrop = document.getElementById('map-tour-backdrop');
-const mapTourSpotlight = document.getElementById('map-tour-spotlight');
-const mapTourCard = document.getElementById('map-tour-card');
-const mapTourAvatar = document.getElementById('map-tour-avatar');
-const mapTourStepEl = document.getElementById('map-tour-step');
-const mapTourTextEl = document.getElementById('map-tour-text');
-const btnTourSkip = document.getElementById('btn-tour-skip');
-const btnTourPrev = document.getElementById('btn-tour-prev');
-const btnTourNico = document.getElementById('btn-tour-nico');
-const btnTourNext = document.getElementById('btn-tour-next');
-const btnIntroTour = document.getElementById('btn-intro-tour');
+const WELCOME_TOUR_KEY = "petanca3d_welcome_tour_v1";
+const mapTourBackdrop = document.getElementById("map-tour-backdrop");
+const mapTourSpotlight = document.getElementById("map-tour-spotlight");
+const mapTourCard = document.getElementById("map-tour-card");
+const mapTourAvatar = document.getElementById("map-tour-avatar");
+const mapTourStepEl = document.getElementById("map-tour-step");
+const mapTourTextEl = document.getElementById("map-tour-text");
+const btnTourSkip = document.getElementById("btn-tour-skip");
+const btnTourPrev = document.getElementById("btn-tour-prev");
+const btnTourNico = document.getElementById("btn-tour-nico");
+const btnTourNext = document.getElementById("btn-tour-next");
+const btnIntroTour = document.getElementById("btn-intro-tour");
 let welcomeTourIdx = -1;
 let welcomeTourSyncTimer = null;
 
-const tourPlayerSetup = document.getElementById('tour-player-setup');
-const tourPlayerPreview = document.getElementById('tour-player-preview');
-const playerNameInput = document.getElementById('player-name-input');
-const playerSkinSel = document.getElementById('player-skin-sel');
-const playerHairSel = document.getElementById('player-hair-sel');
-const playerHairColorSel = document.getElementById('player-haircolor-sel');
-const playerGlassesSel = document.getElementById('player-glasses-sel');
-const playerAccSel = document.getElementById('player-acc-sel');
-const btnPlayerRandom = document.getElementById('btn-player-random');
+const tourPlayerSetup = document.getElementById("tour-player-setup");
+const tourPlayerPreview = document.getElementById("tour-player-preview");
+const playerNameInput = document.getElementById("player-name-input");
+const playerSkinSel = document.getElementById("player-skin-sel");
+const playerHairSel = document.getElementById("player-hair-sel");
+const playerHairColorSel = document.getElementById("player-haircolor-sel");
+const playerGlassesSel = document.getElementById("player-glasses-sel");
+const playerAccSel = document.getElementById("player-acc-sel");
+const btnPlayerRandom = document.getElementById("btn-player-random");
 
 function syncTourPlayerSetupUI() {
-  if (playerNameInput) playerNameInput.value = playerProfile.name === 'Jugador' ? '' : playerProfile.name;
+  if (playerNameInput)
+    playerNameInput.value =
+      playerProfile.name === "Jugador" ? "" : playerProfile.name;
   if (playerSkinSel) playerSkinSel.value = playerProfile.skin;
   if (playerHairSel) playerHairSel.value = playerProfile.hairStyle;
   if (playerHairColorSel) playerHairColorSel.value = playerProfile.hairColor;
   if (playerGlassesSel) playerGlassesSel.value = playerProfile.glasses;
   if (playerAccSel) playerAccSel.value = playerProfile.accessory;
-  if (tourPlayerPreview) tourPlayerPreview.innerHTML = buildPlayerAvatarSVG(playerProfile, 48);
+  if (tourPlayerPreview)
+    tourPlayerPreview.innerHTML = buildPlayerAvatarSVG(playerProfile, 48);
   updatePlayerMapMarker();
 }
 
 function readTourPlayerSetup() {
   if (playerNameInput) {
     const val = playerNameInput.value.trim();
-    playerProfile.name = val || 'Jugador';
+    playerProfile.name = val || "Jugador";
   }
   if (playerSkinSel) playerProfile.skin = playerSkinSel.value;
   if (playerHairSel) playerProfile.hairStyle = playerHairSel.value;
@@ -7990,23 +9726,38 @@ function readTourPlayerSetup() {
   if (playerGlassesSel) playerProfile.glasses = playerGlassesSel.value;
   if (playerAccSel) playerProfile.accessory = playerAccSel.value;
   savePlayerProfile();
-  if (tourPlayerPreview) tourPlayerPreview.innerHTML = buildPlayerAvatarSVG(playerProfile, 48);
+  if (tourPlayerPreview)
+    tourPlayerPreview.innerHTML = buildPlayerAvatarSVG(playerProfile, 48);
   updatePlayerMapMarker();
 }
 
-[playerNameInput, playerSkinSel, playerHairSel, playerHairColorSel, playerGlassesSel, playerAccSel].forEach((el) => {
-  if (el) el.addEventListener('input', readTourPlayerSetup);
-  if (el && el.tagName === 'SELECT') el.addEventListener('change', readTourPlayerSetup);
+[
+  playerNameInput,
+  playerSkinSel,
+  playerHairSel,
+  playerHairColorSel,
+  playerGlassesSel,
+  playerAccSel,
+].forEach((el) => {
+  if (el) el.addEventListener("input", readTourPlayerSetup);
+  if (el && el.tagName === "SELECT")
+    el.addEventListener("change", readTourPlayerSetup);
 });
 
 if (btnPlayerRandom) {
-  btnPlayerRandom.addEventListener('click', () => {
+  btnPlayerRandom.addEventListener("click", () => {
     const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
-    playerProfile.skin = pick(['#e8bc96', '#d99f72', '#f2cfb3', '#a8704c']);
-    playerProfile.hairStyle = pick(['short', 'curly', 'long', 'cap']);
-    playerProfile.hairColor = pick(['#2c221e', '#141416', '#cfa053', '#9b4628', '#9a9895']);
-    playerProfile.glasses = pick(['none', 'round', 'square', 'sun']);
-    playerProfile.accessory = pick(['none', 'beard', 'mustache', 'freckles']);
+    playerProfile.skin = pick(["#e8bc96", "#d99f72", "#f2cfb3", "#a8704c"]);
+    playerProfile.hairStyle = pick(["short", "curly", "long", "cap"]);
+    playerProfile.hairColor = pick([
+      "#2c221e",
+      "#141416",
+      "#cfa053",
+      "#9b4628",
+      "#9a9895",
+    ]);
+    playerProfile.glasses = pick(["none", "round", "square", "sun"]);
+    playerProfile.accessory = pick(["none", "beard", "mustache", "freckles"]);
     savePlayerProfile();
     syncTourPlayerSetupUI();
   });
@@ -8017,29 +9768,29 @@ const WELCOME_TOUR_STEPS = [
     target: null,
     showProfile: ENABLE_LIVING_MAP_AVATARS,
     text: ENABLE_LIVING_MAP_AVATARS
-      ? '¡Ey, bienvenido a <strong>San Gabriel</strong>! Soy <strong>Curtis</strong>. Antes de empezar, ¿cómo te llamas y qué pinta llevas? Aquí las tardes se resuelven sobre las mesas: <strong>el que pierde, paga la ronda</strong>.'
-      : '¡Ey, bienvenido a <strong>San Gabriel</strong>, colega! Soy <strong>Curtis</strong>. Aquí las tardes se resuelven sobre las mesas de las terrazas: <strong>el que pierde, paga la ronda</strong>. Te enseño cómo va esto en un momento.',
+      ? "¡Ey, bienvenido a <strong>San Gabriel</strong>! Soy <strong>Curtis</strong>. Antes de empezar, ¿cómo te llamas y qué pinta llevas? Aquí las tardes se resuelven sobre las mesas: <strong>el que pierde, paga la ronda</strong>."
+      : "¡Ey, bienvenido a <strong>San Gabriel</strong>, colega! Soy <strong>Curtis</strong>. Aquí las tardes se resuelven sobre las mesas de las terrazas: <strong>el que pierde, paga la ronda</strong>. Te enseño cómo va esto en un momento.",
   },
   {
     target: '.sg-icon-pin[data-bar-pin="girasol"]',
     pad: 18,
     round: true,
-    selectBar: 'girasol',
+    selectBar: "girasol",
     openCard: false,
-    text: 'Este es el mapa del barrio. Empieza en <strong>🌻 El Girasol</strong> frente a <strong>Nico</strong> —es un poco tímido, ideal para cogerle el punto a la mesa—. Según vayas ganando partidas se irán descubriendo y desbloqueando sitios nuevos.',
+    text: "Este es el mapa del barrio. Empieza en <strong>🌻 El Girasol</strong> frente a <strong>Nico</strong> —es un poco tímido, ideal para cogerle el punto a la mesa—. Según vayas ganando partidas se irán descubriendo y desbloqueando sitios nuevos.",
   },
   {
-    target: '#sg-bar-detail',
+    target: "#sg-bar-detail",
     pad: 8,
-    selectBar: 'girasol',
+    selectBar: "girasol",
     openCard: true,
-    text: 'Aquí ves el horario del bar, al rival, lo que pide hoy y <strong>La Carta</strong>. Elige qué tomar para jugar en serio —recuerda que <strong>el que pierde paga</strong>—, o dale a <strong>🎲 Modo práctica</strong> gratis para calentar.',
+    text: "Aquí ves el horario del bar, al rival, lo que pide hoy y <strong>La Carta</strong>. Elige qué tomar para jugar en serio —recuerda que <strong>el que pierde paga</strong>—, o dale a <strong>🎲 Modo práctica</strong> gratis para calentar.",
   },
   {
-    target: '#btn-story-stats',
+    target: "#btn-story-stats",
     pad: 8,
     openCard: false,
-    text: 'Aquí ves el día, la hora y tu saldo. Cada bar tiene su horario y por la noche toca dormir (con <strong>+3,00 €</strong> si jugaste ese día). Si es tu primera vez, <strong>habla con Nico</strong> para aprender a lanzar.',
+    text: "Aquí ves el día, la hora y tu saldo. Cada bar tiene su horario y por la noche toca dormir (con <strong>+3,00 €</strong> si jugaste ese día). Si es tu primera vez, <strong>habla con Nico</strong> para aprender a lanzar.",
   },
 ];
 
@@ -8047,8 +9798,8 @@ function positionTourSpotlight(step) {
   if (!mapTourSpotlight || !mapTourBackdrop) return;
   const el = step && step.target ? document.querySelector(step.target) : null;
   if (!el) {
-    mapTourSpotlight.classList.remove('open');
-    mapTourBackdrop.classList.remove('has-spotlight');
+    mapTourSpotlight.classList.remove("open");
+    mapTourBackdrop.classList.remove("has-spotlight");
     return;
   }
   const rect = el.getBoundingClientRect();
@@ -8057,9 +9808,9 @@ function positionTourSpotlight(step) {
   mapTourSpotlight.style.top = `${Math.max(2, rect.top - pad)}px`;
   mapTourSpotlight.style.width = `${rect.width + pad * 2}px`;
   mapTourSpotlight.style.height = `${rect.height + pad * 2}px`;
-  mapTourSpotlight.style.borderRadius = step.round ? '50%' : '14px';
-  mapTourSpotlight.classList.add('open');
-  mapTourBackdrop.classList.add('has-spotlight');
+  mapTourSpotlight.style.borderRadius = step.round ? "50%" : "14px";
+  mapTourSpotlight.classList.add("open");
+  mapTourBackdrop.classList.add("has-spotlight");
 }
 
 function endWelcomeTour() {
@@ -8068,13 +9819,16 @@ function endWelcomeTour() {
     clearTimeout(welcomeTourSyncTimer);
     welcomeTourSyncTimer = null;
   }
-  if (tourPlayerSetup) tourPlayerSetup.style.display = 'none';
+  if (tourPlayerSetup) tourPlayerSetup.style.display = "none";
   closeMapBarDetail();
   refreshStoryUI();
-  if (mapTourSpotlight) mapTourSpotlight.classList.remove('open');
-  if (mapTourBackdrop) mapTourBackdrop.classList.remove('open', 'has-spotlight');
-  if (mapTourCard) mapTourCard.classList.remove('open');
-  try { localStorage.setItem(WELCOME_TOUR_KEY, '1'); } catch {}
+  if (mapTourSpotlight) mapTourSpotlight.classList.remove("open");
+  if (mapTourBackdrop)
+    mapTourBackdrop.classList.remove("open", "has-spotlight");
+  if (mapTourCard) mapTourCard.classList.remove("open");
+  try {
+    localStorage.setItem(WELCOME_TOUR_KEY, "1");
+  } catch {}
 }
 
 function showWelcomeTourStep(idx) {
@@ -8094,32 +9848,50 @@ function showWelcomeTourStep(idx) {
     closeMapBarDetail();
   }
   if (tourPlayerSetup) {
-    tourPlayerSetup.style.display = step.showProfile ? 'flex' : 'none';
+    tourPlayerSetup.style.display = step.showProfile ? "flex" : "none";
     if (step.showProfile) syncTourPlayerSetupUI();
   }
-  if (mapTourAvatar && !mapTourAvatar.querySelector('svg')) {
-    mapTourAvatar.innerHTML = getRivalPortraitSVG(92, 'raco');
+  if (mapTourAvatar && !mapTourAvatar.querySelector("svg")) {
+    mapTourAvatar.innerHTML = getRivalPortraitSVG(92, "raco");
   }
-  const tourEmo = idx === 0 ? 'alegre' : idx === 2 ? 'guino' : idx === WELCOME_TOUR_STEPS.length - 1 ? 'celebrar' : 'hablar';
-  setPortraitEmotion(mapTourAvatar, tourEmo, tourEmo === 'hablar' ? 2200 : 0, 'reposo');
-  if (mapTourStepEl) mapTourStepEl.textContent = `${idx + 1} / ${WELCOME_TOUR_STEPS.length}`;
+  const tourEmo =
+    idx === 0
+      ? "alegre"
+      : idx === 2
+        ? "guino"
+        : idx === WELCOME_TOUR_STEPS.length - 1
+          ? "celebrar"
+          : "hablar";
+  setPortraitEmotion(
+    mapTourAvatar,
+    tourEmo,
+    tourEmo === "hablar" ? 2200 : 0,
+    "reposo",
+  );
+  if (mapTourStepEl)
+    mapTourStepEl.textContent = `${idx + 1} / ${WELCOME_TOUR_STEPS.length}`;
   if (mapTourTextEl) mapTourTextEl.innerHTML = step.text;
   const isLast = idx === WELCOME_TOUR_STEPS.length - 1;
-  if (btnTourPrev) btnTourPrev.style.display = idx > 0 ? '' : 'none';
-  if (btnTourNico) btnTourNico.style.display = isLast ? '' : 'none';
-  if (btnTourNext) btnTourNext.textContent = isLast ? '¡Al lío!' : 'Siguiente →';
-  if (mapTourBackdrop) mapTourBackdrop.classList.add('open');
-  if (mapTourCard) mapTourCard.classList.add('open');
+  if (btnTourPrev) btnTourPrev.style.display = idx > 0 ? "" : "none";
+  if (btnTourNico) btnTourNico.style.display = isLast ? "" : "none";
+  if (btnTourNext)
+    btnTourNext.textContent = isLast ? "¡Al lío!" : "Siguiente →";
+  if (mapTourBackdrop) mapTourBackdrop.classList.add("open");
+  if (mapTourCard) mapTourCard.classList.add("open");
 
   const el = step.target ? document.querySelector(step.target) : null;
   if (el) {
-    el.scrollIntoView({ behavior: 'smooth', block: 'center', inline: 'nearest' });
+    el.scrollIntoView({
+      behavior: "smooth",
+      block: "center",
+      inline: "nearest",
+    });
   }
   positionTourSpotlight(step);
   welcomeTourSyncTimer = setTimeout(() => positionTourSpotlight(step), 280);
 }
 
-window.addEventListener('resize', () => {
+window.addEventListener("resize", () => {
   if (welcomeTourIdx >= 0 && WELCOME_TOUR_STEPS[welcomeTourIdx]) {
     positionTourSpotlight(WELCOME_TOUR_STEPS[welcomeTourIdx]);
   }
@@ -8127,40 +9899,44 @@ window.addEventListener('resize', () => {
 
 function startWelcomeTour() {
   closeIntroModal();
-  if (!storyMapModal.classList.contains('open')) openStoryMap();
+  if (!storyMapModal.classList.contains("open")) openStoryMap();
   showWelcomeTourStep(0);
 }
 
 if (btnTourPrev) {
-  btnTourPrev.addEventListener('click', () => showWelcomeTourStep(welcomeTourIdx - 1));
+  btnTourPrev.addEventListener("click", () =>
+    showWelcomeTourStep(welcomeTourIdx - 1),
+  );
 }
 if (btnTourNico) {
-  btnTourNico.addEventListener('click', () => {
+  btnTourNico.addEventListener("click", () => {
     endWelcomeTour();
     startTutorialStep1();
   });
 }
 if (btnTourNext) {
-  btnTourNext.addEventListener('click', () => showWelcomeTourStep(welcomeTourIdx + 1));
+  btnTourNext.addEventListener("click", () =>
+    showWelcomeTourStep(welcomeTourIdx + 1),
+  );
 }
 if (btnTourSkip) {
-  btnTourSkip.addEventListener('click', endWelcomeTour);
+  btnTourSkip.addEventListener("click", endWelcomeTour);
 }
 if (btnIntroTour) {
-  btnIntroTour.addEventListener('click', startWelcomeTour);
+  btnIntroTour.addEventListener("click", startWelcomeTour);
 }
 
 const _initParams = new URLSearchParams(window.location.search);
-if (_initParams.get('embed') === '1') {
+if (_initParams.get("embed") === "1") {
   advEmbedMode = true;
-  document.body.classList.add('adv-embed-mode');
+  document.body.classList.add("adv-embed-mode");
 }
 function applyEditorAimPreview(spec) {
   if (!spec || !activeDisc || isMoving || isAdvDemoShot) return;
   finishDiscSpawnAnim();
   const wantedRatio = Math.max(-1, Math.min(1, Number(spec.posRatio) || 0));
-  discRatio = clampLaunchRatioStep('player', discRatio, wantedRatio);
-  const coords = getLaunchCoords('player', discRatio);
+  discRatio = clampLaunchRatioStep("player", discRatio, wantedRatio);
+  const coords = getLaunchCoords("player", discRatio);
   activeDisc.x = coords.x;
   activeDisc.z = coords.z;
   activeDisc.mesh.position.set(coords.x, DISC_H / 2, coords.z);
@@ -8168,7 +9944,10 @@ function applyEditorAimPreview(spec) {
   const rad = ((Number(spec.angleDeg) || 0) * Math.PI) / 180;
   const dx = Math.sin(rad);
   const dz = -Math.cos(rad);
-  const powerRatio = Math.max(0.04, Math.min(1.1, (Number(spec.powerPct) || 50) / 100));
+  const powerRatio = Math.max(
+    0.04,
+    Math.min(1.1, (Number(spec.powerPct) || 50) / 100),
+  );
   const clampedVisual = Math.min(1, powerRatio);
   const len = 0.65 + clampedVisual * 4.2;
 
@@ -8179,7 +9958,14 @@ function applyEditorAimPreview(spec) {
   const hue = 0.3 * (1 - clampedVisual);
   updateAimDashesVisual(len, hue, clampedVisual, false);
   const shotSpeed = Math.max(0.05, (Number(spec.powerPct) / 100) * 0.88);
-  updateTrajectoryPreview(activeDisc.x, activeDisc.z, dx, dz, shotSpeed, 'full');
+  updateTrajectoryPreview(
+    activeDisc.x,
+    activeDisc.z,
+    dx,
+    dz,
+    shotSpeed,
+    "full",
+  );
 }
 
 function fireEditorPrecisionShot(spec) {
@@ -8198,8 +9984,12 @@ function fireEditorPrecisionShot(spec) {
   if (!activeDisc) return;
 
   finishDiscSpawnAnim();
-  discRatio = clampLaunchRatioStep('player', discRatio, editorStickyAim.posRatio);
-  const coords = getLaunchCoords('player', discRatio);
+  discRatio = clampLaunchRatioStep(
+    "player",
+    discRatio,
+    editorStickyAim.posRatio,
+  );
+  const coords = getLaunchCoords("player", discRatio);
   activeDisc.x = coords.x;
   activeDisc.z = coords.z;
   activeDisc.mesh.position.set(coords.x, DISC_H / 2, coords.z);
@@ -8209,7 +9999,10 @@ function fireEditorPrecisionShot(spec) {
   const ux = Math.sin(rad);
   const uz = -Math.cos(rad);
   const MAX_POWER = 0.88;
-  const shotSpeed = Math.max(0.05, (editorStickyAim.powerPct / 100) * MAX_POWER);
+  const shotSpeed = Math.max(
+    0.05,
+    (editorStickyAim.powerPct / 100) * MAX_POWER,
+  );
 
   activeDisc.vx = ux * shotSpeed;
   activeDisc.vz = uz * shotSpeed;
@@ -8220,24 +10013,26 @@ function fireEditorPrecisionShot(spec) {
     midRatio: Math.round(discRatio * 0.45 * 100) / 100,
     targetX: Math.round((activeDisc.x + ux * shotDist) * 100) / 100,
     targetZ: Math.round((activeDisc.z + uz * shotDist) * 100) / 100,
-    speedScale: Math.round((shotSpeed / speedForDistance(shotDist, FRICTION, 1)) * 100) / 100,
+    speedScale:
+      Math.round((shotSpeed / speedForDistance(shotDist, FRICTION, 1)) * 100) /
+      100,
   };
-  lastShooter = 'player';
+  lastShooter = "player";
   reserve.player = Math.max(0, reserve.player - 1);
   discs.push(activeDisc);
   activeDisc = null;
   isMoving = true;
-  updateHUD('Lanzamiento de precisión...');
+  updateHUD("Lanzamiento de precisión...");
 }
 
-window.addEventListener('message', (ev) => {
+window.addEventListener("message", (ev) => {
   const data = ev && ev.data;
-  if (!data || typeof data !== 'object') return;
-  if (data.type === 'adv-editor-load-step') {
+  if (!data || typeof data !== "object") return;
+  if (data.type === "adv-editor-load-step") {
     inAdvancedTutorial = true;
     const idx = Math.max(0, Number(data.stepIndex) || 0);
     advSingleTestMode = data.singleStep !== false;
-    if (data.stickyAim && typeof data.stickyAim === 'object') {
+    if (data.stickyAim && typeof data.stickyAim === "object") {
       editorStickyAim = {
         posRatio: Number(data.stickyAim.posRatio) || 0,
         angleDeg: Number(data.stickyAim.angleDeg) || 0,
@@ -8248,7 +10043,7 @@ window.addEventListener('message', (ev) => {
     closeStoryMap();
     hasEnteredGame = true;
     isStoryMode = false;
-    customMatchConfig = { rivalId: 'noupinet', difficultyId: 'noupinet' };
+    customMatchConfig = { rivalId: "noupinet", difficultyId: "noupinet" };
     activeStoryStake = null;
     if (Array.isArray(data.allSteps) && data.allSteps.length) {
       advTutorialSteps = data.allSteps.map((s, i) => normalizeAdvStep(s, i));
@@ -8260,31 +10055,31 @@ window.addEventListener('message', (ev) => {
     }
     camTravelTarget = { yaw: 0, pitch: 0.62, zoom: 1.0 };
     setupAdvStepByIndex(idx, false, data.step || null);
-  } else if (data.type === 'adv-editor-preview-shot') {
+  } else if (data.type === "adv-editor-preview-shot") {
     editorStickyAim = {
       posRatio: Number(data.posRatio) || 0,
       angleDeg: Number(data.angleDeg) || 0,
       powerPct: Number(data.powerPct) || 50,
     };
     applyEditorAimPreview(editorStickyAim);
-  } else if (data.type === 'adv-editor-fire-shot') {
+  } else if (data.type === "adv-editor-fire-shot") {
     fireEditorPrecisionShot(data);
-  } else if (data.type === 'adv-editor-retry') {
+  } else if (data.type === "adv-editor-retry") {
     if (tutorialStep >= 101) {
       setupAdvStepByIndex(tutorialStep - 101, true);
     }
-  } else if (data.type === 'adv-editor-solve') {
+  } else if (data.type === "adv-editor-solve") {
     playAdvDemoSolution();
-  } else if (data.type === 'adv-editor-show-dialog') {
+  } else if (data.type === "adv-editor-show-dialog") {
     if (tutorialStep >= 101) {
       setTutorialStep(tutorialStep);
     }
   }
 });
 
-if (_initParams.has('testAdv')) {
-  const testIdx = Math.max(0, parseInt(_initParams.get('testAdv'), 10) || 0);
-  const fullRun = _initParams.get('full') === '1';
+if (_initParams.has("testAdv")) {
+  const testIdx = Math.max(0, parseInt(_initParams.get("testAdv"), 10) || 0);
+  const fullRun = _initParams.get("full") === "1";
   startAdvancedTutorial(testIdx, !fullRun);
 } else {
   openStoryMap();
