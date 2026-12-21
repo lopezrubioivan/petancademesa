@@ -108,8 +108,8 @@
   animation: portraitBob 0.75s ease-in-out infinite alternate;
 }
 @keyframes portraitTalk {
-  from { transform: scaleY(0.25); }
-  to { transform: scaleY(1.15); }
+  from { ry: 0.5px; }
+  to { ry: 3.1px; }
 }
 @keyframes portraitBob {
   from { transform: translateY(0); }

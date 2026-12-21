@@ -24,16 +24,18 @@ function mouthSVG(cx, cy, { rx = 5.4, ry = 3.0, fill = '#231815', halo = '', lip
   const tensePath = `M${cx - w} ${cy} Q${cx - w * 0.5} ${cy - 1.4} ${cx} ${cy} Q${cx + w * 0.5} ${cy + 1.4} ${cx + w} ${cy}`;
 
   const uw = rx + 1.5;
+  const uh = Number((uw * 0.62).toFixed(2));
   const underSkinArc = underBeardSkin
-    ? `<path class="mouth-under-skin" d="M${cx - uw} ${cy + 1.2} A${uw} ${(uw * 0.55).toFixed(2)} 0 0 0 ${cx + uw} ${cy + 1.2} Z" fill="${underBeardSkin}"/>`
+    ? `<path class="mouth-under-skin" d="M${cx - uw} ${cy + 1.2} A${uw} ${uh} 0 0 0 ${cx + uw} ${cy + 1.2} Z" fill="${underBeardSkin}"/>`
     : '';
   const soulPatchSvg =
     underBeardSkin && soulPatchColor
-      ? `<polygon class="mouth-soul-patch" points="${cx - 3.6},${cy + 1.8} ${cx + 3.6},${cy + 1.8} ${cx},${cy + 7.6}" fill="${soulPatchColor}" opacity="${soulPatchOpacity}"/>`
+      ? `<polygon class="mouth-soul-patch" points="${cx - 3.6},${cy + 1.2} ${cx + 3.6},${cy + 1.2} ${cx},${(cy + 1.2 + uh).toFixed(2)}" fill="${soulPatchColor}" opacity="${soulPatchOpacity}"/>`
       : '';
 
   return `<g class="speaker-mouth-wrap">
     ${underSkinArc}
+    ${soulPatchSvg}
     <g class="mouth-shape mouth-talk">${talkContent}</g>
     ${restLine ? `<g class="mouth-shape mouth-rest">${haloStroke(restPath)}${lip ? lipShapePath : ''}<path d="${restPath}" fill="none" stroke="${fill}" stroke-width="${lip ? 1.7 : 2.1}" stroke-linecap="round"/></g>` : ''}
     <g class="mouth-shape mouth-smile">
@@ -61,7 +63,6 @@ function mouthSVG(cx, cy, { rx = 5.4, ry = 3.0, fill = '#231815', halo = '', lip
       ${lipStroke(tensePath)}
       <path d="${tensePath}" fill="none" stroke="${fill}" stroke-width="1.9" stroke-linecap="round"/>
     </g>
-    ${soulPatchSvg}
   </g>`;
 }
 
