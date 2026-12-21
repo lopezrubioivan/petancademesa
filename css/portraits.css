@@ -26,13 +26,13 @@
 .portrait-box.emo-alegre .mouth-soul-patch,
 .portrait-box.emo-celebrar .mouth-soul-patch,
 .portrait-box.emo-guino .mouth-soul-patch {
-  transform: scaleX(1.18) translateY(1.2px);
+  transform: scaleX(1.1) translateY(0.8px);
 }
 
 .portrait-box.emo-alegre .mouth-under-skin,
 .portrait-box.emo-celebrar .mouth-under-skin,
 .portrait-box.emo-guino .mouth-under-skin {
-  transform: scaleX(1.15) translateY(1px);
+  transform: scaleX(0.95) translateY(-0.2px);
 }
 
 .portrait-box.emo-sorprendido .mouth-soul-patch {

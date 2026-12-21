@@ -23,14 +23,14 @@ function mouthSVG(cx, cy, { rx = 5.4, ry = 3.0, fill = '#231815', halo = '', lip
   const smirkPath = `M${cx - w * 0.85} ${cy + 0.8} Q${cx + 0.8} ${cy + 1.8} ${cx + w} ${cy - 2.0}`;
   const tensePath = `M${cx - w} ${cy} Q${cx - w * 0.5} ${cy - 1.4} ${cx} ${cy} Q${cx + w * 0.5} ${cy + 1.4} ${cx + w} ${cy}`;
 
-  const uw = rx + 1.5;
+  const uw = rx + 0.8;
   const uh = Number((uw * 0.62).toFixed(2));
   const underSkinArc = underBeardSkin
-    ? `<path class="mouth-under-skin" d="M${cx - uw} ${cy + 1.2} A${uw} ${uh} 0 0 0 ${cx + uw} ${cy + 1.2} Z" fill="${underBeardSkin}"/>`
+    ? `<path class="mouth-under-skin" d="M${cx - uw} ${cy + 0.4} A${uw} ${uh} 0 0 0 ${cx + uw} ${cy + 0.4} Z" fill="${underBeardSkin}"/>`
     : '';
   const soulPatchSvg =
     underBeardSkin && soulPatchColor
-      ? `<polygon class="mouth-soul-patch" points="${cx - 3.6},${cy + 1.2} ${cx + 3.6},${cy + 1.2} ${cx},${(cy + 1.2 + uh).toFixed(2)}" fill="${soulPatchColor}" opacity="${soulPatchOpacity}"/>`
+      ? `<polygon class="mouth-soul-patch" points="${cx - 3.4},${cy + 0.8} ${cx + 3.4},${cy + 0.8} ${cx},${(cy + 0.4 + uh).toFixed(2)}" fill="${soulPatchColor}" opacity="${soulPatchOpacity}"/>`
       : '';
 
   return `<g class="speaker-mouth-wrap">
