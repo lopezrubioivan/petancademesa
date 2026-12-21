@@ -102,11 +102,21 @@ export function renderShirtSVG(shirtStyle = 'tshirt', shirt = '#2f7d5b', skin = 
   return `<path d="M14 98 Q22 76 50 76 Q78 76 86 98 Z" fill="${shirt}"/>`;
 }
 
+const DEFAULT_RIVAL_BG = {
+  girasol: '#2a4236',
+  raco: '#203a43',
+  bendito: '#3d2434',
+  noupinet: '#4b3b24',
+  cafealba: '#2f3542',
+  playasangabriel: '#1c4b57',
+};
+
 function finalizeRivalPortraitSVG(svg, barId, skin = '#e8bc96') {
   const ov = getRivalOverrides(barId);
   let out = svg;
-  if (ov.bgColor) {
-    out = out.replace('<svg ', `<svg style="background:${ov.bgColor};" `);
+  const bg = ov.bgColor || DEFAULT_RIVAL_BG[barId];
+  if (bg) {
+    out = out.replace('<svg ', `<svg style="background:${bg};" `);
   }
   if (ov.shirt || ov.shirtStyle) {
     const customShirt = renderShirtSVG(
@@ -228,7 +238,7 @@ export function portraitSVG(size = 92, barId = 'girasol') {
   if (barId === 'noupinet') {
     // Sercongo: slightly more oval wider face, side-parted curly hair, bigger Wayfarer glasses, higher eyes, longer nose, full mustache+goatee ring
     return finalizeRivalPortraitSVG(`<svg viewBox="0 0 100 100" width="${size}" height="${size}" xmlns="http://www.w3.org/2000/svg">
-      <!-- RIVAL_SHIRT_START --><path d="M10 98 Q18 76 50 76 Q82 76 90 98 Z" fill="#1e2226"/><!-- RIVAL_SHIRT_END -->
+      <!-- RIVAL_SHIRT_START -->${renderShirtSVG('hoodie', '#23262b', '#e5b38d')}<!-- RIVAL_SHIRT_END -->
       <ellipse cx="25" cy="49" rx="4" ry="6.4" fill="#dba27b"/>
       <ellipse cx="75" cy="49" rx="4" ry="6.4" fill="#dba27b"/>
       <!-- Hair back cap so no background gap appears between hair and forehead -->
@@ -362,7 +372,7 @@ export function portraitSVG(size = 92, barId = 'girasol') {
   }
   // Default: Nico "Chicocalla"
   return finalizeRivalPortraitSVG(`<svg viewBox="0 0 100 100" width="${size}" height="${size}" xmlns="http://www.w3.org/2000/svg">
-    <!-- RIVAL_SHIRT_START --><path d="M18 98 Q24 76 50 76 Q76 76 82 98 Z" fill="#2d3237"/><!-- RIVAL_SHIRT_END -->
+    <!-- RIVAL_SHIRT_START -->${renderShirtSVG('hoodie', '#a82c36', '#e8bc96')}<!-- RIVAL_SHIRT_END -->
     <ellipse cx="29" cy="50" rx="3.8" ry="6.6" fill="#dba47e"/>
     <ellipse cx="71" cy="50" rx="3.8" ry="6.6" fill="#dba47e"/>
     <ellipse cx="29.3" cy="50.5" rx="1.8" ry="3.4" fill="#c78c68"/>
