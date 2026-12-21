@@ -153,7 +153,7 @@
 /* 🤔 Pensativo */
 .portrait-box.emo-pensativo .speaker-brows > :last-child { transform: translateY(-3px) rotate(-6deg); }
 .portrait-box.emo-pensativo .speaker-eyes > * { transform: translate(1.5px, -1.2px); }
-.portrait-box.emo-pensativo .speaker-mouth { transform: translateX(3px) scale(0.55, 0.45); }
+.portrait-box.emo-pensativo .speaker-mouth { transform: translateX(3px); rx: 2.8px; ry: 1.4px; }
 .portrait-box.emo-pensativo svg { transform: rotate(4deg); transition: transform 0.4s ease; }
 
 /* 😉 Guiño */
@@ -201,8 +201,8 @@
 .portrait-box.emo-dormido .speaker-mouth { animation: portraitSnore 1.8s ease-in-out infinite; }
 .portrait-box.emo-dormido svg { animation: portraitBreathe 1.8s ease-in-out infinite; }
 @keyframes portraitSnore {
-  0%, 100% { transform: scale(0.5, 0.3); }
-  50% { transform: scale(0.75, 0.75); }
+  0%, 100% { rx: 2.6px; ry: 0.9px; }
+  50% { rx: 4.0px; ry: 2.3px; }
 }
 @keyframes portraitBreathe {
   0%, 100% { transform: translateY(0) rotate(-2deg); }
