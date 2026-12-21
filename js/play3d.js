@@ -4968,19 +4968,45 @@ function determineNextTurn() {
 
   clearTieGuide3D();
   if (Math.abs(bestP - bestA) < 0.03) {
-    turn = lastShooter === "player" ? "ai" : "player";
-    spawnShooterDisc();
+    const nextTurn = lastShooter === "player" ? "ai" : "player";
     showTieGuide3D(boliche, bestPDisc, bestADisc);
     const tieMsg = rivalCallout(
       "tie",
-      "¡Están a la misma distancia! Como hay dudas de cuál está más cerca, <strong>cambia el turno</strong>.",
+      "Al no estar claro cuál está más cerca del boliche, <strong>se cambia el turno de jugador</strong>.",
     );
-    updateHUD(tieMsg);
-    if (rivalToast && !tutorialStep && !inAdvancedTutorial) {
-      rivalToast.classList.remove("minimized", "has-unread");
-      setRivalMessage(tieMsg, true);
-      if (rivalToastAvatar)
-        setPortraitEmotion(rivalToastAvatar, "pensativo", 2800, "reposo");
+    if (!tutorialStep && !inAdvancedTutorial) {
+      waitingDrawChoice = true;
+      elTurn.textContent = "Empate";
+      updateHUD(tieMsg);
+      const nextLabel =
+        nextTurn === "player" ? getPlayerDisplayName() : getRivalShortName();
+      showRivalDialog({
+        barId: getRivalBarId(),
+        badge: `🤝 Empate · ${getRivalName()}`,
+        title: "¡Empate de distancia!",
+        emotion: "pensativo",
+        html: `${tieMsg}<br><br>Al no estar claro cuál está más cerca del boliche, <strong>se cambia de jugador</strong>: le toca lanzar a <strong>${nextLabel}</strong>.`,
+        buttons: [
+          {
+            label: "👍 Continuar",
+            primary: true,
+            onClick: () => {
+              waitingDrawChoice = false;
+              turn = nextTurn;
+              spawnShooterDisc();
+              updateHUD(
+                nextTurn === "player"
+                  ? "Tu turno tras el empate."
+                  : `Turno de ${getRivalShortName()} tras el empate.`,
+              );
+            },
+          },
+        ],
+      });
+    } else {
+      turn = nextTurn;
+      spawnShooterDisc();
+      updateHUD(tieMsg);
     }
   } else if (bestP > bestA) {
     turn = "player";
