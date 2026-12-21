@@ -2,9 +2,12 @@
 function mouthSVG(cx, cy, { rx = 5.4, ry = 3.0, fill = '#231815', halo = '', lip = '', restLine = true } = {}) {
   const w = rx * 1.15;
   const haloAttr = halo ? `stroke="${halo}" stroke-width="3.2" paint-order="stroke"` : '';
+  const lipShapePath = lip
+    ? `<path d="M${cx - w * 1.05} ${cy - 0.3} Q${cx - w * 0.45} ${cy - 2.6} ${cx} ${cy - 1.3} Q${cx + w * 0.45} ${cy - 2.6} ${cx + w * 1.05} ${cy - 0.3} Q${cx + w * 0.45} ${cy + 3.2} ${cx} ${cy + 3.2} Q${cx - w * 0.45} ${cy + 3.2} ${cx - w * 1.05} ${cy - 0.3} Z" fill="${lip}"/>`
+    : '';
   const talkContent = lip
     ? `<g class="speaker-mouth">
-         <path d="M${cx - w * 1.05} ${cy - 0.3} Q${cx - w * 0.45} ${cy - 2.6} ${cx} ${cy - 1.3} Q${cx + w * 0.45} ${cy - 2.6} ${cx + w * 1.05} ${cy - 0.3} Q${cx + w * 0.45} ${cy + 3.2} ${cx} ${cy + 3.2} Q${cx - w * 0.45} ${cy + 3.2} ${cx - w * 1.05} ${cy - 0.3} Z" fill="${lip}"/>
+         ${lipShapePath}
          <ellipse cx="${cx}" cy="${cy + 0.2}" rx="${rx}" ry="${ry}" fill="${fill}"/>
        </g>`
     : `<ellipse class="speaker-mouth" cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" fill="${fill}" ${haloAttr}/>`;
@@ -22,7 +25,7 @@ function mouthSVG(cx, cy, { rx = 5.4, ry = 3.0, fill = '#231815', halo = '', lip
 
   return `<g class="speaker-mouth-wrap">
     <g class="mouth-shape mouth-talk">${talkContent}</g>
-    ${restLine ? `<g class="mouth-shape mouth-rest">${haloStroke(restPath)}${lipStroke(restPath)}<path d="${restPath}" fill="none" stroke="${fill}" stroke-width="2.1" stroke-linecap="round"/></g>` : ''}
+    ${restLine ? `<g class="mouth-shape mouth-rest">${haloStroke(restPath)}${lip ? lipShapePath : ''}<path d="${restPath}" fill="none" stroke="${fill}" stroke-width="${lip ? 1.7 : 2.1}" stroke-linecap="round"/></g>` : ''}
     <g class="mouth-shape mouth-smile">
       ${haloStroke(smilePath)}
       ${lipStroke(smilePath)}
