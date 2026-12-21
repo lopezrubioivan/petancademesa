@@ -888,7 +888,7 @@ export function buildPlayerAvatarSVG(profile = {}, size = 48) {
       faceShape === 'nico_oval' || faceShape === 'oval'
         ? `Q31.5 78 50 80 Q68.5 78 ${bxR} 51`
         : beardCurve;
-    beardBaseSvg = `<path d="M${bxL} 51 ${nicoCurve} Q62 60 50 60 Q38 60 ${bxL} 51 Z" fill="#48423e"/>`;
+    beardBaseSvg = `<path d="M${bxL} 51 ${nicoCurve} Q62 60 50 60 Q38 60 ${bxL} 51 Z" fill="${facialHairColor}" opacity="0.72"/><path d="M37.5 58 Q50 54.5 62.5 58 Q64.5 68.5 59.5 76 Q55 79.5 50 79.5 Q45 79.5 40.5 76 Q35.5 68.5 37.5 58 Z" fill="${facialHairColor}" opacity="0.9"/>`;
   } else if (beardBase === 'sercongo_beard') {
     beardBaseSvg = `<path d="M${bxL} 53 L${bxL} 59 C${bxL} 71 ${bxL + 6} ${by} 50 ${by} C${bxR - 6} ${by} ${bxR} 71 ${bxR} 59 L${bxR} 53 ${beardTop} Z" fill="${facialHairColor}" opacity="0.88"/><path d="M37 57.5 Q50 56 63 57.5 Q65 71 60 80 Q55 84 50 84 Q45 84 40 80 Q35 71 37 57.5 Z" fill="${facialHairColor}"/>`;
   }
