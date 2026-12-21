@@ -8319,10 +8319,12 @@ function closePlayerProfileEditor(commitChanges = false) {
       WELCOME_TOUR_STEPS[welcomeTourIdx].showProfile;
     tourPlayerSetup.style.display = inProfileTourStep ? "flex" : "none";
   }
-  WALKER_STATE.forEach((w) => {
-    w._lastKnown = null;
-  });
-  renderWalkers();
+  if (ENABLE_LIVING_MAP_AVATARS) {
+    WALKER_STATE.forEach((w) => {
+      w._lastKnown = null;
+    });
+    renderWalkers();
+  }
   updatePlayerMapMarker();
   updateRivalPortraits();
   refreshStoryUI();
@@ -8644,7 +8646,7 @@ const WALKER_DOT_COLORS = {
 };
 
 function renderWalkers() {
-  if (!sgWalkersLayer) return;
+  if (!ENABLE_LIVING_MAP_AVATARS || !sgWalkersLayer) return;
   const now = performance.now();
   WALKER_STATE.forEach((w) => {
     const known = isWalkerKnown(w.id);
