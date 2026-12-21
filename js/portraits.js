@@ -347,7 +347,6 @@ export const PLAYER_AVATAR_CATALOG = {
       { id: 'bob', label: 'Media melena' },
       { id: 'spiky', label: 'Punta' },
       { id: 'bun', label: 'Moño' },
-      { id: 'cap', label: 'Gorra' },
       { id: 'half_bald', label: 'Media calva' },
       {
         id: 'curtis_shaved',
@@ -493,6 +492,31 @@ export const PLAYER_AVATAR_CATALOG = {
       },
     ],
   },
+  hatType: {
+    label: 'Gorros',
+    colorKey: 'hatColor',
+    items: [
+      { id: 'none', label: 'Sin gorro' },
+      { id: 'cap', label: 'Gorra' },
+      { id: 'cap_side', label: 'Gorra de lado' },
+      { id: 'cap_back', label: 'Gorra atrás' },
+      { id: 'beanie', label: 'Gorro lana' },
+      { id: 'fedora', label: 'Sombrero' },
+      { id: 'bucket', label: 'Pescador' },
+    ],
+  },
+  hatColor: {
+    label: 'Color gorro',
+    hiddenTab: true,
+    items: [
+      { id: '#2b598a', label: 'Azul' },
+      { id: '#8c2f3f', label: 'Burdeos' },
+      { id: '#23262b', label: 'Negro' },
+      { id: '#2f7d5b', label: 'Verde' },
+      { id: '#c89b54', label: 'Beige' },
+      { id: '#d8cfc0', label: 'Crema' },
+    ],
+  },
   facialHair: {
     label: 'Vello facial',
     colorKey: 'facialHairColor',
@@ -543,6 +567,9 @@ export function buildPlayerAvatarSVG(profile = {}, size = 48) {
   const hairStyle = profile.hairStyle || 'short';
   const glasses = profile.glasses || 'none';
   const glassesY = Number(profile.glassesY) || 0;
+  const hatType =
+    profile.hatType || (hairStyle === 'cap' ? 'cap' : 'none');
+  const hatColor = profile.hatColor || '#2b598a';
   const noseType = profile.noseType || 'soft';
   const noseScale = Number(profile.noseScale) || 1;
   const noseY = Number(profile.noseY) || 0;
@@ -606,8 +633,6 @@ export function buildPlayerAvatarSVG(profile = {}, size = 48) {
     hairFront = `<path d="M27 39 L26 22 L35 24 L41 11 L50 20 L58 10 L64 23 L73 19 L72 39 C66 27 59 24 50 24 C41 24 34 27 27 39 Z" fill="${hairColor}"/>`;
   } else if (hairStyle === 'bun') {
     hairFront = `<path d="M27.5 41 C27 22 36 15 50 15 C64 15 73 22 72.5 41 C68 27 60 24 50 24 C40 24 32 27 27.5 41 Z" fill="${hairColor}"/>`;
-  } else if (hairStyle === 'cap') {
-    hairFront = `<path d="M26 35 C27 16 36 11 50 11 C64 11 73 16 74 35 Z" fill="#2b598a"/><path d="M24 35 Q50 29 79 37 Q62 41 24 35 Z" fill="#1e3f63"/>`;
   } else if (hairStyle === 'half_bald') {
     hairFront = `<path d="M25.5 41 C24.5 31 26.5 27 30.5 27 C29.5 32 29 37 29.5 43 Z" fill="${hairColor}"/><path d="M74.5 41 C75.5 31 73.5 27 69.5 27 C70.5 32 71 37 70.5 43 Z" fill="${hairColor}"/><path d="M40 24 Q47 21 54 24" fill="none" stroke="#ffffff" stroke-width="1.6" opacity="0.45" stroke-linecap="round"/>`;
   } else if (hairStyle === 'curtis_shaved') {
@@ -711,6 +736,21 @@ export function buildPlayerAvatarSVG(profile = {}, size = 48) {
     mouthSvg = `<path d="M43.5 64 Q50 69 56.5 64" fill="none" stroke="${lipColor}" stroke-width="2.3" stroke-linecap="round"/>`;
   }
 
+  let hatSvg = '';
+  if (hatType === 'cap') {
+    hatSvg = `<path d="M25.5 34 C26.5 15 36 10 50 10 C64 10 73.5 15 74.5 34 Z" fill="${hatColor}"/><path d="M23 34 Q50 28 80 36 Q62 40 23 34 Z" fill="rgba(0,0,0,0.28)"/><path d="M23 34 Q50 28 80 36 Q62 39 23 34 Z" fill="${hatColor}" opacity="0.85"/>`;
+  } else if (hatType === 'cap_side') {
+    hatSvg = `<path d="M25.5 34 C26.5 15 36 10 50 10 C64 10 73.5 15 74.5 34 Z" fill="${hatColor}"/><path d="M48 31 Q68 24 85 33 Q67 38 48 34 Z" fill="rgba(0,0,0,0.28)"/><path d="M48 31 Q68 24 85 33 Q67 36.5 48 33.5 Z" fill="${hatColor}" opacity="0.88"/>`;
+  } else if (hatType === 'cap_back') {
+    hatSvg = `<path d="M25.5 34 C26.5 15 36 10 50 10 C64 10 73.5 15 74.5 34 Z" fill="${hatColor}"/><path d="M39 29 Q50 24 61 29 L61 33 Q50 30 39 33 Z" fill="rgba(255,255,255,0.22)"/><path d="M22 33 Q33 36 42 34 L36 30 Z" fill="rgba(0,0,0,0.26)"/>`;
+  } else if (hatType === 'beanie') {
+    hatSvg = `<circle cx="50" cy="8.5" r="4.5" fill="${hatColor}"/><path d="M26 32 C26 14 36 9 50 9 C64 9 74 14 74 32 Z" fill="${hatColor}"/><rect x="25" y="27" width="50" height="7" rx="3.2" fill="rgba(0,0,0,0.22)"/><rect x="25" y="27" width="50" height="7" rx="3.2" fill="${hatColor}" opacity="0.85"/>`;
+  } else if (hatType === 'fedora') {
+    hatSvg = `<path d="M31 28 L35 12 Q50 8 65 12 L69 28 Z" fill="${hatColor}"/><rect x="31" y="23.5" width="38" height="3.8" fill="rgba(0,0,0,0.38)"/><ellipse cx="50" cy="28.5" rx="32" ry="4.5" fill="${hatColor}"/><ellipse cx="50" cy="28.5" rx="32" ry="4.5" fill="rgba(0,0,0,0.18)"/>`;
+  } else if (hatType === 'bucket') {
+    hatSvg = `<path d="M30 27 L34 12 Q50 9 66 12 L70 27 Z" fill="${hatColor}"/><path d="M20 33 Q50 24 80 33 L72 27 Q50 23 28 27 Z" fill="${hatColor}"/><path d="M20 33 Q50 24 80 33 L72 27 Q50 23 28 27 Z" fill="rgba(0,0,0,0.16)"/>`;
+  }
+
   return `<svg viewBox="0 0 100 100" width="${size}" height="${size}" xmlns="http://www.w3.org/2000/svg" style="background:${bgColor};">
     ${hairBack}
     ${shirtSvg}
@@ -720,6 +760,7 @@ export function buildPlayerAvatarSVG(profile = {}, size = 48) {
     </g>
     <path d="${facePath}" fill="${skin}"/>
     ${hairFront}
+    ${hatSvg}
     <g class="speaker-brows">
       <path d="M33 36 Q39.5 33 46 35" fill="none" stroke="${hairColor}" stroke-width="2.6" stroke-linecap="round"/>
       <path d="M54 35 Q60.5 33 67 36" fill="none" stroke="${hairColor}" stroke-width="2.6" stroke-linecap="round"/>

@@ -20,7 +20,7 @@ import {
   portraitSVG,
   buildPlayerAvatarSVG,
   PLAYER_AVATAR_CATALOG,
-} from "./portraits.js?v=228";
+} from "./portraits.js?v=229";
 
 const container = document.getElementById("scene-container");
 const _elTurnDom = document.getElementById("hud-turn");
@@ -613,6 +613,8 @@ function createRandomPlayerProfile(name = "Jugador") {
     lipColor: pick(baseItems("lipColor")).id,
     glasses: pick(baseItems("glasses")).id,
     glassesY: 0,
+    hatType: "none",
+    hatColor: pick(baseItems("hatColor")).id,
     facialHair: pick(baseItems("facialHair")).id,
     facialHairColor: pick(baseItems("facialHairColor")).id,
     detail: pick(baseItems("detail")).id,
@@ -635,8 +637,12 @@ function loadPlayerProfile() {
       hairStyle:
         raw.hairStyle === "curtis_bald"
           ? "half_bald"
-          : raw.hairStyle || "short",
+          : raw.hairStyle === "cap"
+            ? "short"
+            : raw.hairStyle || "short",
       hairColor: raw.hairColor || "#2c221e",
+      hatType: raw.hatType || (raw.hairStyle === "cap" ? "cap" : "none"),
+      hatColor: raw.hatColor || "#2b598a",
       shirtStyle: raw.shirtStyle || "tshirt",
       shirt: raw.shirt || "#2f7d5b",
       bgColor: raw.bgColor || "#171d1a",
@@ -10455,6 +10461,8 @@ if (btnPlayerRandom) {
     playerProfile.lipColor = pick(unlockedItems("lipColor")).id;
     playerProfile.glasses = pick(unlockedItems("glasses")).id;
     playerProfile.glassesY = 0;
+    playerProfile.hatType = pick(unlockedItems("hatType")).id;
+    playerProfile.hatColor = pick(unlockedItems("hatColor")).id;
     playerProfile.facialHair = pick(unlockedItems("facialHair")).id;
     playerProfile.facialHairColor = pick(unlockedItems("facialHairColor")).id;
     playerProfile.detail = pick(unlockedItems("detail")).id;
