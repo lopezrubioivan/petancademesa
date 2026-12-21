@@ -5686,6 +5686,35 @@ function resolveDraw() {
   const pDisc = discs.find((d) => d.type === "player");
   const aDisc = discs.find((d) => d.type === "ai");
 
+  if (!boliche || isOutsideSaque(boliche)) {
+    if (boliche) {
+      discs = discs.filter((d) => d !== boliche);
+      spawnFallingDisc(boliche, false);
+    }
+    const aiCedes = Math.random() < 0.85;
+    const starter = aiCedes ? "player" : "ai";
+    const rName = getRivalShortName();
+    waitingDrawChoice = true;
+    elTurn.textContent = `Sorteo para ${rName}`;
+    showRivalDialog({
+      barId: getRivalBarId(),
+      badge: `🎯 Sorteo · ${getRivalName()}`,
+      title: "¡El boliche fuera en el sorteo!",
+      emotion: "burlon",
+      html: aiCedes
+        ? "«¡Menudo cañonazo en el sorteo! Has sacado el <strong>boliche</strong> de la mesa, así que me quedo el derecho a elegir… y te cedo el primer tiro. ¡Reponemos el boliche y empezamos!»"
+        : "«¡Menudo cañonazo en el sorteo! Has sacado el <strong>boliche</strong> de la mesa, así que me quedo el derecho a elegir y abro yo la ronda. ¡Reponemos el boliche y allá vamos!»",
+      buttons: [
+        {
+          label: "👍 Continuar",
+          primary: true,
+          onClick: () => startRound(starter),
+        },
+      ],
+    });
+    return;
+  }
+
   const pOut = !pDisc || isOutsideSaque(pDisc);
   const aOut = !aDisc || isOutsideSaque(aDisc);
   const pDist = pOut ? Infinity : distToBoliche(pDisc, boliche);
