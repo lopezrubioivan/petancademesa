@@ -7899,10 +7899,8 @@ const playerProfileModalBody = document.getElementById(
   "player-profile-modal-body",
 );
 const btnPlayerProfileSave = document.getElementById("btn-player-profile-save");
-let tourPlayerSetupHome = tourPlayerSetup ? tourPlayerSetup.parentElement : null;
-let tourPlayerSetupNext = tourPlayerSetup
-  ? tourPlayerSetup.nextElementSibling
-  : null;
+let tourPlayerSetupHome = null;
+let tourPlayerSetupNext = null;
 
 function openPlayerProfileEditor() {
   if (!playerProfileModal || !playerProfileModalBody || !tourPlayerSetup)
