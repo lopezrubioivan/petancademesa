@@ -16,7 +16,7 @@ import {
   cloneDefaultAdvSteps,
   normalizeAdvStep,
 } from "./adv-tutorial-data.js";
-import { portraitSVG, buildPlayerAvatarSVG } from "./portraits.js";
+import { portraitSVG, buildPlayerAvatarSVG } from "./portraits.js?v=206";
 
 const container = document.getElementById("scene-container");
 const _elTurnDom = document.getElementById("hud-turn");
