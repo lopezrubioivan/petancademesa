@@ -6549,32 +6549,70 @@ function computeAimFromScreenDrag() {
   const sinA = Math.sin(camYaw);
   let worldDx = rawDx * cosA + rawDy * sinA;
   let worldDz = -rawDx * sinA + rawDy * cosA;
-  // Double aim mode: dragging toward the table aims forward too, never backward (+Z)
-  const isForwardDrag = worldDz > 0;
-  if (isForwardDrag) {
-    worldDx = -worldDx;
-    worldDz = -worldDz;
-  }
-  const len = Math.hypot(worldDx, worldDz) || 1;
-  if (worldDz > -0.05 * len) {
-    worldDz = -0.05 * len;
-  }
-  const normLen = Math.hypot(worldDx, worldDz) || 1;
+  // Double aim mode: dragging toward the table aims directly through the cursor on the table, never backward (+Z)
+  const hit = activeDisc ? screenToTable(dragCurrPx.x, dragCurrPx.y) : null;
+  const isForwardDrag =
+    worldDz > 0 || Boolean(hit && activeDisc && hit.z < activeDisc.z - 0.15);
 
   let ratio;
-  if (isForwardDrag) {
-    const farPt = new THREE.Vector3(
-      activeDisc ? activeDisc.x : 0,
-      0,
-      -HALF,
-    ).project(camera);
-    const farY = Math.max(24, (-farPt.y * 0.5 + 0.5) * window.innerHeight);
-    const forwardMaxPx = Math.max(maxPullPx * 1.75, dragStartPx.y - farY);
-    const t = Math.min(1, pullPx / forwardMaxPx);
+  if (isForwardDrag && hit && activeDisc) {
+    worldDx = hit.x - activeDisc.x;
+    worldDz = hit.z - activeDisc.z;
+    const hitLen = Math.hypot(worldDx, worldDz) || 1;
+    if (worldDz > -0.05 * hitLen) {
+      worldDz = -0.05 * hitLen;
+    }
+    const normHitLen = Math.hypot(worldDx, worldDz) || 1;
+    const ux = worldDx / normHitLen;
+    const uz = worldDz / normHitLen;
+    let maxDist = TABLE_SIZE * 0.9;
+    if (isRoundTable) {
+      const b = activeDisc.x * ux + activeDisc.z * uz;
+      const c =
+        activeDisc.x * activeDisc.x +
+        activeDisc.z * activeDisc.z -
+        HALF * HALF;
+      const disc = b * b - c;
+      if (disc > 0) {
+        maxDist = Math.min(TABLE_SIZE, Math.max(2, -b + Math.sqrt(disc)));
+      }
+    } else if (uz < -0.01) {
+      const distToFar = (-HALF - activeDisc.z) / uz;
+      const distToSide =
+        Math.abs(ux) > 0.01
+          ? ((ux > 0 ? HALF : -HALF) - activeDisc.x) / ux
+          : Infinity;
+      maxDist = Math.min(
+        TABLE_SIZE * 1.1,
+        Math.max(2, Math.min(distToFar, distToSide)),
+      );
+    }
+    const t = Math.min(1, hitLen / maxDist);
     ratio = Math.pow(t, 1.35);
   } else {
-    ratio = Math.min(1, pullPx / maxPullPx);
+    if (isForwardDrag) {
+      worldDx = -worldDx;
+      worldDz = -worldDz;
+    }
+    const len = Math.hypot(worldDx, worldDz) || 1;
+    if (worldDz > -0.05 * len) {
+      worldDz = -0.05 * len;
+    }
+    if (isForwardDrag) {
+      const farPt = new THREE.Vector3(
+        activeDisc ? activeDisc.x : 0,
+        0,
+        -HALF,
+      ).project(camera);
+      const farY = Math.max(24, (-farPt.y * 0.5 + 0.5) * window.innerHeight);
+      const forwardMaxPx = Math.max(maxPullPx * 1.75, dragStartPx.y - farY);
+      const t = Math.min(1, pullPx / forwardMaxPx);
+      ratio = Math.pow(t, 1.35);
+    } else {
+      ratio = Math.min(1, pullPx / maxPullPx);
+    }
   }
+  const normLen = Math.hypot(worldDx, worldDz) || 1;
 
   const MAX_POWER = 1.35;
 
