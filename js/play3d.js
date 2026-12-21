@@ -24,7 +24,7 @@ import {
   getRivalOverrides,
   setRivalOverrides,
   resetRivalOverrides,
-} from "./portraits.js?v=233";
+} from "./portraits.js?v=234";
 
 const container = document.getElementById("scene-container");
 const _elTurnDom = document.getElementById("hud-turn");
@@ -605,6 +605,11 @@ function createRandomPlayerProfile(name = "Jugador") {
     shirtStyle: pick(baseItems("shirtStyle")).id,
     shirt: pick(baseItems("shirt")).id,
     bgColor: pick(baseItems("bgColor")).id,
+    browType: pick(baseItems("browType")).id,
+    browColor: pick(baseItems("browColor")).id,
+    browScale: 1,
+    browWidth: 2.6,
+    browGap: 0,
     noseType: pick(baseItems("noseType")).id,
     noseScale: 1,
     noseY: 0,
@@ -650,6 +655,11 @@ function loadPlayerProfile() {
       shirtStyle: raw.shirtStyle || "tshirt",
       shirt: raw.shirt || "#2f7d5b",
       bgColor: raw.bgColor || "#171d1a",
+      browType: raw.browType || "normal",
+      browColor: raw.browColor || raw.hairColor || "#2c221e",
+      browScale: Number(raw.browScale) || 1,
+      browWidth: Number(raw.browWidth) || 2.6,
+      browGap: Number(raw.browGap) || 0,
       noseType: raw.noseType || "soft",
       noseScale: Number(raw.noseScale) || 1,
       noseY: Number(raw.noseY) || 0,
@@ -10391,7 +10401,10 @@ function applyEditingAvatarPatch(patch) {
 
 function renderAvatarSubcontrols(cat) {
   if (!avatarSubcontrols) return;
-  const hasSub = Boolean(cat && (cat.colorKey || cat.scaleKey || cat.yKey));
+  const hasSub = Boolean(
+    cat &&
+      (cat.colorKey || cat.scaleKey || cat.widthKey || cat.gapKey || cat.yKey),
+  );
   if (!hasSub) {
     avatarSubcontrols.style.display = "none";
     avatarSubcontrols.innerHTML = "";
@@ -10454,6 +10467,8 @@ function renderAvatarSubcontrols(cat) {
   };
 
   if (cat.scaleKey) addSlider("Tamaño", cat.scaleKey, 0.75, 1.3, 0.05, 1);
+  if (cat.widthKey) addSlider("Ancho", cat.widthKey, 1.5, 4.5, 0.2, 2.6);
+  if (cat.gapKey) addSlider("Separación", cat.gapKey, -3, 4, 0.5, 0);
   if (cat.yKey) addSlider("Posición", cat.yKey, -4, 4, 0.5, 0);
 }
 
@@ -10570,6 +10585,11 @@ if (btnPlayerRandom) {
     playerProfile.shirtStyle = pick(unlockedItems("shirtStyle")).id;
     playerProfile.shirt = pick(unlockedItems("shirt")).id;
     playerProfile.bgColor = pick(unlockedItems("bgColor")).id;
+    playerProfile.browType = pick(unlockedItems("browType")).id;
+    playerProfile.browColor = pick(unlockedItems("browColor")).id;
+    playerProfile.browScale = 1;
+    playerProfile.browWidth = 2.6;
+    playerProfile.browGap = 0;
     playerProfile.noseType = pick(unlockedItems("noseType")).id;
     playerProfile.noseScale = 1;
     playerProfile.noseY = 0;

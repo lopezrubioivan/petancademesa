@@ -505,6 +505,32 @@ export const PLAYER_AVATAR_CATALOG = {
       { id: '#e7dac8', label: 'Crema' },
     ],
   },
+  browType: {
+    label: 'Cejas',
+    colorKey: 'browColor',
+    scaleKey: 'browScale',
+    widthKey: 'browWidth',
+    gapKey: 'browGap',
+    items: [
+      { id: 'normal', label: 'Normales' },
+      { id: 'thick', label: 'Pobladas' },
+      { id: 'arched', label: 'Arqueadas' },
+      { id: 'flat', label: 'Rectas' },
+      { id: 'unibrow', label: 'Uniceja' },
+    ],
+  },
+  browColor: {
+    label: 'Color cejas',
+    hiddenTab: true,
+    items: [
+      { id: '#2c221e', label: 'Castaño' },
+      { id: '#141416', label: 'Negro' },
+      { id: '#cfa053', label: 'Rubio' },
+      { id: '#9b4628', label: 'Pelirrojo' },
+      { id: '#9a9895', label: 'Canoso' },
+      { id: '#5d4037', label: 'Chocolate' },
+    ],
+  },
   noseType: {
     label: 'Nariz',
     scaleKey: 'noseScale',
@@ -669,6 +695,11 @@ export function buildPlayerAvatarSVG(profile = {}, size = 48) {
   const mouthScale = Number(profile.mouthScale) || 1;
   const mouthY = Number(profile.mouthY) || 0;
   const lipColor = profile.lipColor || '#2a1915';
+  const browType = profile.browType || 'normal';
+  const browColor = profile.browColor || hairColor;
+  const browScale = Number(profile.browScale) || 1;
+  const browWidth = Number(profile.browWidth) || 2.6;
+  const browGap = Number(profile.browGap) || 0;
   const bgColor = profile.bgColor || '#171d1a';
   const legacyAcc = profile.accessory || 'none';
   const facialHair =
@@ -829,6 +860,25 @@ export function buildPlayerAvatarSVG(profile = {}, size = 48) {
     hatSvg = `<path d="M30 27 L34 12 Q50 9 66 12 L70 27 Z" fill="${hatColor}"/><path d="M20 33 Q50 24 80 33 L72 27 Q50 23 28 27 Z" fill="${hatColor}"/><path d="M20 33 Q50 24 80 33 L72 27 Q50 23 28 27 Z" fill="rgba(0,0,0,0.16)"/>`;
   }
 
+  let browLeft = '';
+  let browRight = '';
+  let browCenter = '';
+  const bw = browType === 'thick' ? browWidth + 1.1 : browWidth;
+  if (browType === 'arched') {
+    browLeft = `<path d="M33 36.5 Q39.5 31 46 34.5" fill="none" stroke="${browColor}" stroke-width="${bw}" stroke-linecap="round"/>`;
+    browRight = `<path d="M54 34.5 Q60.5 31 67 36.5" fill="none" stroke="${browColor}" stroke-width="${bw}" stroke-linecap="round"/>`;
+  } else if (browType === 'flat') {
+    browLeft = `<path d="M32.5 35 L46 35" fill="none" stroke="${browColor}" stroke-width="${bw}" stroke-linecap="round"/>`;
+    browRight = `<path d="M54 35 L67.5 35" fill="none" stroke="${browColor}" stroke-width="${bw}" stroke-linecap="round"/>`;
+  } else if (browType === 'unibrow') {
+    browLeft = `<path d="M32.5 36 Q39.5 33 46.5 35" fill="none" stroke="${browColor}" stroke-width="${bw}" stroke-linecap="round"/>`;
+    browRight = `<path d="M53.5 35 Q60.5 33 67.5 36" fill="none" stroke="${browColor}" stroke-width="${bw}" stroke-linecap="round"/>`;
+    browCenter = `<path d="M46 35 Q50 35.8 54 35" fill="none" stroke="${browColor}" stroke-width="${Math.max(1.4, bw * 0.85)}" stroke-linecap="round"/>`;
+  } else {
+    browLeft = `<path d="M33 36 Q39.5 33 46 35" fill="none" stroke="${browColor}" stroke-width="${bw}" stroke-linecap="round"/>`;
+    browRight = `<path d="M54 35 Q60.5 33 67 36" fill="none" stroke="${browColor}" stroke-width="${bw}" stroke-linecap="round"/>`;
+  }
+
   return `<svg viewBox="0 0 100 100" width="${size}" height="${size}" xmlns="http://www.w3.org/2000/svg" style="background:${bgColor};">
     ${hairBack}
     ${shirtSvg}
@@ -840,8 +890,9 @@ export function buildPlayerAvatarSVG(profile = {}, size = 48) {
     ${hairFront}
     ${hatSvg}
     <g class="speaker-brows">
-      <path d="M33 36 Q39.5 33 46 35" fill="none" stroke="${hairColor}" stroke-width="2.6" stroke-linecap="round"/>
-      <path d="M54 35 Q60.5 33 67 36" fill="none" stroke="${hairColor}" stroke-width="2.6" stroke-linecap="round"/>
+      <g transform="translate(${(39.5 - browGap).toFixed(1)}, 34.5) scale(${browScale}) translate(-39.5, -34.5)">${browLeft}</g>
+      <g transform="translate(${(60.5 + browGap).toFixed(1)}, 34.5) scale(${browScale}) translate(-60.5, -34.5)">${browRight}</g>
+      ${browCenter}
     </g>
     <g class="speaker-eyes">
       <ellipse cx="39.5" cy="43" rx="4.2" ry="3.5" fill="#ffffff"/>
