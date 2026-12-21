@@ -16,7 +16,11 @@ import {
   cloneDefaultAdvSteps,
   normalizeAdvStep,
 } from "./adv-tutorial-data.js";
-import { portraitSVG, buildPlayerAvatarSVG } from "./portraits.js?v=206";
+import {
+  portraitSVG,
+  buildPlayerAvatarSVG,
+  PLAYER_AVATAR_CATALOG,
+} from "./portraits.js?v=224";
 
 const container = document.getElementById("scene-container");
 const _elTurnDom = document.getElementById("hud-turn");
@@ -584,29 +588,42 @@ const STORY_BARS = {
 
 const PLAYER_PROFILE_KEY = "petanca3d_player_profile_v1";
 
+function createRandomPlayerProfile(name = "Jugador") {
+  const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
+  const baseItems = (key) =>
+    PLAYER_AVATAR_CATALOG[key].items.filter((it) => !it.unlockBar);
+  return {
+    name,
+    faceShape: pick(baseItems("faceShape")).id,
+    skin: pick(baseItems("skin")).id,
+    hairStyle: pick(baseItems("hairStyle")).id,
+    hairColor: pick(baseItems("hairColor")).id,
+    shirt: pick(baseItems("shirt")).id,
+    glasses: pick(baseItems("glasses")).id,
+    accessory: pick(baseItems("accessory")).id,
+  };
+}
+
 function loadPlayerProfile() {
   try {
-    const raw = JSON.parse(localStorage.getItem(PLAYER_PROFILE_KEY) || "{}");
+    const rawStr = localStorage.getItem(PLAYER_PROFILE_KEY);
+    if (!rawStr) return createRandomPlayerProfile("Jugador");
+    const raw = JSON.parse(rawStr);
     return {
       name:
         typeof raw.name === "string" && raw.name.trim()
           ? raw.name.trim()
           : "Jugador",
+      faceShape: raw.faceShape || "oval",
       skin: raw.skin || "#e8bc96",
       hairStyle: raw.hairStyle || "short",
       hairColor: raw.hairColor || "#2c221e",
+      shirt: raw.shirt || "#2f7d5b",
       glasses: raw.glasses || "none",
       accessory: raw.accessory || "none",
     };
   } catch {
-    return {
-      name: "Jugador",
-      skin: "#e8bc96",
-      hairStyle: "short",
-      hairColor: "#2c221e",
-      glasses: "none",
-      accessory: "none",
-    };
+    return createRandomPlayerProfile("Jugador");
   }
 }
 
@@ -9986,70 +10003,95 @@ let welcomeTourSyncTimer = null;
 const tourPlayerSetup = document.getElementById("tour-player-setup");
 const tourPlayerPreview = document.getElementById("tour-player-preview");
 const playerNameInput = document.getElementById("player-name-input");
-const playerSkinSel = document.getElementById("player-skin-sel");
-const playerHairSel = document.getElementById("player-hair-sel");
-const playerHairColorSel = document.getElementById("player-haircolor-sel");
-const playerGlassesSel = document.getElementById("player-glasses-sel");
-const playerAccSel = document.getElementById("player-acc-sel");
 const btnPlayerRandom = document.getElementById("btn-player-random");
+const avatarCatTabs = document.getElementById("avatar-cat-tabs");
+const avatarOptionGrid = document.getElementById("avatar-option-grid");
+let activeAvatarCategory = "hairStyle";
+
+function isAvatarOptionUnlocked(opt) {
+  if (!opt || !opt.unlockBar) return true;
+  if (isDevMode()) return true;
+  return (
+    Array.isArray(storyProgress.beatenBars) &&
+    storyProgress.beatenBars.includes(opt.unlockBar)
+  );
+}
+
+function renderAvatarEditorGrid() {
+  if (!avatarCatTabs || !avatarOptionGrid) return;
+  avatarCatTabs.innerHTML = "";
+  Object.entries(PLAYER_AVATAR_CATALOG).forEach(([catKey, cat]) => {
+    const tab = document.createElement("button");
+    tab.type = "button";
+    tab.className = `avatar-cat-tab${activeAvatarCategory === catKey ? " active" : ""}`;
+    tab.textContent = cat.label;
+    tab.addEventListener("click", () => {
+      activeAvatarCategory = catKey;
+      renderAvatarEditorGrid();
+    });
+    avatarCatTabs.appendChild(tab);
+  });
+
+  avatarOptionGrid.innerHTML = "";
+  const cat =
+    PLAYER_AVATAR_CATALOG[activeAvatarCategory] ||
+    PLAYER_AVATAR_CATALOG.hairStyle;
+  cat.items.forEach((opt) => {
+    const unlocked = isAvatarOptionUnlocked(opt);
+    const isActive = playerProfile[activeAvatarCategory] === opt.id;
+    const card = document.createElement("button");
+    card.type = "button";
+    card.className = `avatar-option-card${isActive ? " active" : ""}${unlocked ? "" : " locked"}`;
+    card.title = unlocked
+      ? opt.label
+      : `${opt.label} · 🔒 ${opt.unlockLabel || "Desbloqueable"}`;
+    const previewProfile = { ...playerProfile, [activeAvatarCategory]: opt.id };
+    card.innerHTML = `
+      ${unlocked ? "" : '<span class="avatar-option-lock">🔒</span>'}
+      ${buildPlayerAvatarSVG(previewProfile, 44)}
+      <span>${opt.label}</span>
+    `;
+    card.addEventListener("click", () => {
+      if (!unlocked) return;
+      playerProfile[activeAvatarCategory] = opt.id;
+      savePlayerProfile();
+      syncTourPlayerSetupUI();
+    });
+    avatarOptionGrid.appendChild(card);
+  });
+}
 
 function syncTourPlayerSetupUI() {
   if (playerNameInput)
     playerNameInput.value =
       playerProfile.name === "Jugador" ? "" : playerProfile.name;
-  if (playerSkinSel) playerSkinSel.value = playerProfile.skin;
-  if (playerHairSel) playerHairSel.value = playerProfile.hairStyle;
-  if (playerHairColorSel) playerHairColorSel.value = playerProfile.hairColor;
-  if (playerGlassesSel) playerGlassesSel.value = playerProfile.glasses;
-  if (playerAccSel) playerAccSel.value = playerProfile.accessory;
   if (tourPlayerPreview)
-    tourPlayerPreview.innerHTML = buildPlayerAvatarSVG(playerProfile, 48);
+    tourPlayerPreview.innerHTML = buildPlayerAvatarSVG(playerProfile, 52);
+  renderAvatarEditorGrid();
   updatePlayerMapMarker();
 }
 
-function readTourPlayerSetup() {
-  if (playerNameInput) {
+if (playerNameInput) {
+  playerNameInput.addEventListener("input", () => {
     const val = playerNameInput.value.trim();
     playerProfile.name = val || "Jugador";
-  }
-  if (playerSkinSel) playerProfile.skin = playerSkinSel.value;
-  if (playerHairSel) playerProfile.hairStyle = playerHairSel.value;
-  if (playerHairColorSel) playerProfile.hairColor = playerHairColorSel.value;
-  if (playerGlassesSel) playerProfile.glasses = playerGlassesSel.value;
-  if (playerAccSel) playerProfile.accessory = playerAccSel.value;
-  savePlayerProfile();
-  if (tourPlayerPreview)
-    tourPlayerPreview.innerHTML = buildPlayerAvatarSVG(playerProfile, 48);
-  updatePlayerMapMarker();
+    savePlayerProfile();
+    updatePlayerMapMarker();
+  });
 }
-
-[
-  playerNameInput,
-  playerSkinSel,
-  playerHairSel,
-  playerHairColorSel,
-  playerGlassesSel,
-  playerAccSel,
-].forEach((el) => {
-  if (el) el.addEventListener("input", readTourPlayerSetup);
-  if (el && el.tagName === "SELECT")
-    el.addEventListener("change", readTourPlayerSetup);
-});
 
 if (btnPlayerRandom) {
   btnPlayerRandom.addEventListener("click", () => {
     const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
-    playerProfile.skin = pick(["#e8bc96", "#d99f72", "#f2cfb3", "#a8704c"]);
-    playerProfile.hairStyle = pick(["short", "curly", "long", "cap"]);
-    playerProfile.hairColor = pick([
-      "#2c221e",
-      "#141416",
-      "#cfa053",
-      "#9b4628",
-      "#9a9895",
-    ]);
-    playerProfile.glasses = pick(["none", "round", "square", "sun"]);
-    playerProfile.accessory = pick(["none", "beard", "mustache", "freckles"]);
+    const unlockedItems = (key) =>
+      PLAYER_AVATAR_CATALOG[key].items.filter(isAvatarOptionUnlocked);
+    playerProfile.faceShape = pick(unlockedItems("faceShape")).id;
+    playerProfile.skin = pick(unlockedItems("skin")).id;
+    playerProfile.hairStyle = pick(unlockedItems("hairStyle")).id;
+    playerProfile.hairColor = pick(unlockedItems("hairColor")).id;
+    playerProfile.shirt = pick(unlockedItems("shirt")).id;
+    playerProfile.glasses = pick(unlockedItems("glasses")).id;
+    playerProfile.accessory = pick(unlockedItems("accessory")).id;
     savePlayerProfile();
     syncTourPlayerSetupUI();
   });

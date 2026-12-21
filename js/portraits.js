@@ -316,7 +316,133 @@ export function portraitSVG(size = 92, barId = 'girasol') {
   </svg>`;
 }
 
+export const PLAYER_AVATAR_CATALOG = {
+  faceShape: {
+    label: 'Cara',
+    items: [
+      { id: 'oval', label: 'Ovalada' },
+      { id: 'round', label: 'Redonda' },
+      { id: 'square', label: 'Cuadrada' },
+      { id: 'chubby', label: 'Ancha' },
+    ],
+  },
+  skin: {
+    label: 'Piel',
+    items: [
+      { id: '#f2cfb3', label: 'Clara' },
+      { id: '#e8bc96', label: 'Media' },
+      { id: '#d99f72', label: 'Morena' },
+      { id: '#c2845a', label: 'Tostada' },
+      { id: '#a8704c', label: 'Oscura' },
+      { id: '#7c4f35', label: 'Ébano' },
+    ],
+  },
+  hairStyle: {
+    label: 'Pelo',
+    items: [
+      { id: 'short', label: 'Corto' },
+      { id: 'curly', label: 'Rizado' },
+      { id: 'long', label: 'Largo' },
+      { id: 'bob', label: 'Media melena' },
+      { id: 'spiky', label: 'Punta' },
+      { id: 'bun', label: 'Moño' },
+      { id: 'cap', label: 'Gorra' },
+      {
+        id: 'curtis_bald',
+        label: 'Calva de Curtis',
+        unlockBar: 'raco',
+        unlockLabel: 'Gana a Curtis (El Racó)',
+      },
+      {
+        id: 'maribel_bob',
+        label: 'Melena de Maribel',
+        unlockBar: 'cafealba',
+        unlockLabel: 'Gana a Maribel (El Café del Alba)',
+      },
+      {
+        id: 'kai_surfer',
+        label: 'Surfero de Kai',
+        unlockBar: 'playasangabriel',
+        unlockLabel: 'Gana a Kai (Playa San Gabriel)',
+      },
+    ],
+  },
+  hairColor: {
+    label: 'Color pelo',
+    items: [
+      { id: '#2c221e', label: 'Castaño' },
+      { id: '#141416', label: 'Negro' },
+      { id: '#cfa053', label: 'Rubio' },
+      { id: '#9b4628', label: 'Pelirrojo' },
+      { id: '#9a9895', label: 'Canoso' },
+      { id: '#5d4037', label: 'Chocolate' },
+    ],
+  },
+  shirt: {
+    label: 'Ropa',
+    items: [
+      { id: '#2f7d5b', label: 'Verde' },
+      { id: '#3a4b5c', label: 'Azul' },
+      { id: '#8c2f3f', label: 'Burdeos' },
+      { id: '#d4a24e', label: 'Mostaza' },
+      { id: '#23262b', label: 'Negro' },
+      { id: '#208b8f', label: 'Turquesa' },
+      { id: '#6b4c7a', label: 'Ciruela' },
+    ],
+  },
+  glasses: {
+    label: 'Gafas',
+    items: [
+      { id: 'none', label: 'Sin gafas' },
+      { id: 'round', label: 'Redondas' },
+      { id: 'square', label: 'Cuadradas' },
+      { id: 'sun', label: 'De sol' },
+      {
+        id: 'valeria_cateye',
+        label: 'Cat-eye Valeria',
+        unlockBar: 'bendito',
+        unlockLabel: 'Gana a Valeria (El Bendito)',
+      },
+      {
+        id: 'maribel_redsun',
+        label: 'Rojas Tejedora',
+        unlockBar: 'cafealba',
+        unlockLabel: 'Gana a Maribel (El Café del Alba)',
+      },
+      {
+        id: 'sercongo_wayfarer',
+        label: 'Pasta Sercongo',
+        unlockBar: 'noupinet',
+        unlockLabel: 'Gana a Sercongo (El Nou Pinet)',
+      },
+    ],
+  },
+  accessory: {
+    label: 'Detalle',
+    items: [
+      { id: 'none', label: 'Ninguno' },
+      { id: 'beard', label: 'Barba' },
+      { id: 'mustache', label: 'Bigote' },
+      { id: 'freckles', label: 'Pecas' },
+      { id: 'blush', label: 'Colorete' },
+      {
+        id: 'nico_goatee',
+        label: 'Perilla de Nico',
+        unlockBar: 'girasol',
+        unlockLabel: 'Gana a Nico (El Girasol)',
+      },
+      {
+        id: 'sercongo_beard',
+        label: 'Barba Sercongo',
+        unlockBar: 'noupinet',
+        unlockLabel: 'Gana a Sercongo (El Nou Pinet)',
+      },
+    ],
+  },
+};
+
 export function buildPlayerAvatarSVG(profile = {}, size = 48) {
+  const faceShape = profile.faceShape || 'oval';
   const skin = profile.skin || '#e8bc96';
   const hairColor = profile.hairColor || '#2c221e';
   const hairStyle = profile.hairStyle || 'short';
@@ -324,20 +450,53 @@ export function buildPlayerAvatarSVG(profile = {}, size = 48) {
   const accessory = profile.accessory || 'none';
   const shirt = profile.shirt || '#2f7d5b';
 
-  const hairBack =
-    hairStyle === 'long'
-      ? `<path d="M23 36 C21 16 33 9 50 9 C67 9 79 16 77 36 L79 68 C73 72 68 70 66 64 L34 64 C32 70 27 72 21 68 Z" fill="${hairColor}"/>`
-      : '';
+  let facePath =
+    'M29.5 47 C29.5 26 35 19 50 19 C65 19 70.5 26 70.5 47 C70.5 65 62 75 50 75 C38 75 29.5 65 29.5 47 Z';
+  let earOffset = 0;
+  if (faceShape === 'round') {
+    facePath =
+      'M26.5 48 C26.5 26 34 20 50 20 C66 20 73.5 26 73.5 48 C73.5 67 64 76 50 76 C36 76 26.5 67 26.5 48 Z';
+    earOffset = 2.2;
+  } else if (faceShape === 'square') {
+    facePath =
+      'M27.5 38 C27.5 24 33 20 50 20 C67 20 72.5 24 72.5 38 L72 58 C72 70 65 75 50 75 C35 75 28 70 28 58 Z';
+    earOffset = 1.5;
+  } else if (faceShape === 'chubby') {
+    facePath =
+      'M25.5 48 C25.5 25 33.5 19 50 19 C66.5 19 74.5 25 74.5 48 C74.5 68 65 77 50 77 C35 77 25.5 68 25.5 48 Z';
+    earOffset = 3.2;
+  }
+
+  let hairBack = '';
+  if (hairStyle === 'long' || hairStyle === 'kai_surfer') {
+    hairBack = `<path d="M23 36 C21 16 33 9 50 9 C67 9 79 16 77 36 L79 68 C73 72 68 70 66 64 L34 64 C32 70 27 72 21 68 Z" fill="${hairColor}"/>`;
+  } else if (hairStyle === 'bob' || hairStyle === 'maribel_bob') {
+    hairBack = `<path d="M22 36 C17 26 24 12 50 11 C76 12 83 26 78 41 C83 50 82 60 74 65 L26 65 C18 60 17 50 22 36 Z" fill="${hairColor}"/>`;
+  } else if (hairStyle === 'bun') {
+    hairBack = `<circle cx="50" cy="12.5" r="9.5" fill="${hairColor}"/>`;
+  }
 
   let hairFront = '';
   if (hairStyle === 'short') {
-    hairFront = `<path d="M28 40 C27 21 35 12 50 12 C65 12 73 21 72 40 C68 27 61 23 50 23 C39 23 32 27 28 40 Z" fill="${hairColor}"/>`;
+    hairFront = `<path d="M27.5 40 C26.5 21 35 12 50 12 C65 12 73.5 21 72.5 40 C68 27 61 23 50 23 C39 23 32 27 27.5 40 Z" fill="${hairColor}"/>`;
   } else if (hairStyle === 'curly') {
-    hairFront = `<path d="M26 42 C24 20 34 11 50 11 C66 11 76 20 74 42 Q66 25 58 27 Q50 22 42 27 Q34 25 26 42 Z" fill="${hairColor}"/>`;
+    hairFront = `<path d="M25.5 42 C24 20 34 11 50 11 C66 11 76 20 74.5 42 Q66 25 58 27 Q50 22 42 27 Q34 25 25.5 42 Z" fill="${hairColor}"/>`;
   } else if (hairStyle === 'long') {
     hairFront = `<path d="M27 40 C27 20 36 12 50 12 C64 12 73 20 73 40 C68 26 60 22 50 22 C40 22 32 26 27 40 Z" fill="${hairColor}"/>`;
+  } else if (hairStyle === 'bob') {
+    hairFront = `<path d="M24 42 C23 21 34 12 50 12 C66 12 77 21 76 42 C72 27 64 23 54 24 C43 24 33 27 24 42 Z" fill="${hairColor}"/>`;
+  } else if (hairStyle === 'spiky') {
+    hairFront = `<path d="M27 39 L26 22 L35 24 L41 11 L50 20 L58 10 L64 23 L73 19 L72 39 C66 27 59 24 50 24 C41 24 34 27 27 39 Z" fill="${hairColor}"/>`;
+  } else if (hairStyle === 'bun') {
+    hairFront = `<path d="M27.5 41 C27 22 36 15 50 15 C64 15 73 22 72.5 41 C68 27 60 24 50 24 C40 24 32 27 27.5 41 Z" fill="${hairColor}"/>`;
   } else if (hairStyle === 'cap') {
     hairFront = `<path d="M26 35 C27 16 36 11 50 11 C64 11 73 16 74 35 Z" fill="#2b598a"/><path d="M24 35 Q50 29 79 37 Q62 41 24 35 Z" fill="#1e3f63"/>`;
+  } else if (hairStyle === 'curtis_bald') {
+    hairFront = `<path d="M25.5 41 C24.5 31 26.5 27 30.5 27 C29.5 32 29 37 29.5 43 Z" fill="${hairColor}"/><path d="M74.5 41 C75.5 31 73.5 27 69.5 27 C70.5 32 71 37 70.5 43 Z" fill="${hairColor}"/><path d="M40 24 Q47 21 54 24" fill="none" stroke="#ffffff" stroke-width="1.6" opacity="0.45" stroke-linecap="round"/>`;
+  } else if (hairStyle === 'maribel_bob') {
+    hairFront = `<path d="M21 44 C19 24 31 12 52 12 C69 12 80 21 79 38 C76 28 69 22 59 22 C47 22 39 27 32 37 C27 44 25 53 27 62 C21 59 19 52 21 44 Z" fill="${hairColor}"/><path d="M35 16 Q50 11 66 19" fill="none" stroke="#b9b5af" stroke-width="2.6" stroke-linecap="round"/>`;
+  } else if (hairStyle === 'kai_surfer') {
+    hairFront = `<path d="M26 40 C26 19 36 11 51 11 C66 11 74 19 73.5 40 C69 27 61 23 50 24 C39 25 31 28 26 40 Z" fill="${hairColor}"/><path d="M35 17 Q50 12 65 20" fill="none" stroke="#f0d484" stroke-width="2.4" stroke-linecap="round"/>`;
   }
 
   let glassesSvg = '';
@@ -347,6 +506,12 @@ export function buildPlayerAvatarSVG(profile = {}, size = 48) {
     glassesSvg = `<rect x="32" y="38" width="15" height="10" rx="2.5" fill="none" stroke="#181a1d" stroke-width="2.4"/><rect x="53" y="38" width="15" height="10" rx="2.5" fill="none" stroke="#181a1d" stroke-width="2.4"/><line x1="47" y1="42.5" x2="53" y2="42.5" stroke="#181a1d" stroke-width="2.2"/>`;
   } else if (glasses === 'sun') {
     glassesSvg = `<rect x="31.5" y="38" width="15.5" height="10" rx="3" fill="#15181c" stroke="#d4af37" stroke-width="1.6"/><rect x="53" y="38" width="15.5" height="10" rx="3" fill="#15181c" stroke="#d4af37" stroke-width="1.6"/><line x1="47" y1="42" x2="53" y2="42" stroke="#d4af37" stroke-width="1.8"/>`;
+  } else if (glasses === 'valeria_cateye') {
+    glassesSvg = `<path d="M29 40 L46 40.5 L45 48.5 Q37 50 30.5 47 Z" fill="none" stroke="#9e1c34" stroke-width="2.4" stroke-linejoin="round"/><path d="M71 40 L54 40.5 L55 48.5 Q63 50 69.5 47 Z" fill="none" stroke="#9e1c34" stroke-width="2.4" stroke-linejoin="round"/><line x1="46" y1="42" x2="54" y2="42" stroke="#9e1c34" stroke-width="2"/>`;
+  } else if (glasses === 'maribel_redsun') {
+    glassesSvg = `<path d="M27.5 39.5 Q37.5 36.5 47.5 40.2 Q47.2 48.2 38.2 49.2 Q29.5 49.2 27.5 39.5 Z" fill="rgba(48, 18, 26, 0.72)" stroke="#b82332" stroke-width="2.5" stroke-linejoin="round"/><path d="M72.5 39.5 Q62.5 36.5 52.5 40.2 Q52.8 48.2 61.8 49.2 Q70.5 49.2 72.5 39.5 Z" fill="rgba(48, 18, 26, 0.72)" stroke="#b82332" stroke-width="2.5" stroke-linejoin="round"/><path d="M47.3 41 Q50 39.6 52.7 41" fill="none" stroke="#b82332" stroke-width="2.3" stroke-linecap="round"/>`;
+  } else if (glasses === 'sercongo_wayfarer') {
+    glassesSvg = `<path d="M27.5 39.5 Q37.5 37 48 40.5 L46 50.5 Q37 53 29.5 49.5 Z" fill="none" stroke="#111316" stroke-width="3" stroke-linejoin="round"/><path d="M52 40.5 Q62.5 37 72.5 39.5 L70.5 49.5 Q63 53 54 50.5 Z" fill="none" stroke="#111316" stroke-width="3" stroke-linejoin="round"/><line x1="47.5" y1="42" x2="52.5" y2="42" stroke="#111316" stroke-width="2.8"/>`;
   }
 
   let accSvg = '';
@@ -356,14 +521,20 @@ export function buildPlayerAvatarSVG(profile = {}, size = 48) {
     accSvg = `<path d="M38 58 Q44 54 50 57 Q56 54 62 58 Q56 61 50 59 Q44 61 38 58 Z" fill="${hairColor}"/>`;
   } else if (accessory === 'freckles') {
     accSvg = `<circle cx="35" cy="52" r="0.9" fill="#b77756"/><circle cx="38" cy="54" r="0.9" fill="#b77756"/><circle cx="65" cy="52" r="0.9" fill="#b77756"/><circle cx="62" cy="54" r="0.9" fill="#b77756"/>`;
+  } else if (accessory === 'blush') {
+    accSvg = `<ellipse cx="34.5" cy="54" rx="5.2" ry="2.8" fill="#e67e7e" opacity="0.42"/><ellipse cx="65.5" cy="54" rx="5.2" ry="2.8" fill="#e67e7e" opacity="0.42"/>`;
+  } else if (accessory === 'nico_goatee') {
+    accSvg = `<path d="M40 60 Q50 57.5 60 60 Q61.5 72 50 76.5 Q38.5 72 40 60 Z" fill="${hairColor}" opacity="0.86"/><ellipse cx="50" cy="66" rx="5.8" ry="3.8" fill="${skin}"/>`;
+  } else if (accessory === 'sercongo_beard') {
+    accSvg = `<path d="M27.5 51 L27.5 59 C27.5 71 34 75.5 50 75.5 C66 75.5 72.5 71 72.5 59 L72.5 51 Q63 60 50 60 Q37 60 27.5 51 Z" fill="${hairColor}" opacity="0.88"/><path d="M37 58 Q50 56 63 58 Q65 71 60 80 Q55 84 50 84 Q45 84 40 80 Q35 71 37 58 Z" fill="${hairColor}"/><ellipse cx="50" cy="68.5" rx="7.6" ry="5" fill="${skin}"/>`;
   }
 
   return `<svg viewBox="0 0 100 100" width="${size}" height="${size}" xmlns="http://www.w3.org/2000/svg">
     ${hairBack}
     <path d="M16 98 Q24 76 50 76 Q76 76 84 98 Z" fill="${shirt}"/>
-    <ellipse cx="29" cy="49" rx="3.6" ry="6" fill="${skin}"/>
-    <ellipse cx="71" cy="49" rx="3.6" ry="6" fill="${skin}"/>
-    <path d="M29.5 47 C29.5 26 35 19 50 19 C65 19 70.5 26 70.5 47 C70.5 65 62 75 50 75 C38 75 29.5 65 29.5 47 Z" fill="${skin}"/>
+    <ellipse cx="${(29 - earOffset).toFixed(1)}" cy="49" rx="3.6" ry="6" fill="${skin}"/>
+    <ellipse cx="${(71 + earOffset).toFixed(1)}" cy="49" rx="3.6" ry="6" fill="${skin}"/>
+    <path d="${facePath}" fill="${skin}"/>
     ${hairFront}
     <g class="speaker-brows">
       <path d="M33 36 Q39.5 33 46 35" fill="none" stroke="${hairColor}" stroke-width="2.6" stroke-linecap="round"/>
