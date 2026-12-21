@@ -272,7 +272,6 @@ export function portraitSVG(size = 92, barId = 'girasol') {
       <!-- Shorter jawline beard + lower, longer goatee (perilla) extending past the beard -->
       <path d="M26 51 L26 59 C26 71.5 33 76 50 76 C67 76 74 71.5 74 59 L74 51 Q64 60 50 60 Q36 60 26 51 Z" fill="#3c3734"/>
       <path d="M36 58 Q43 56 50 57 Q57 56 64 58 Q66.5 71 61 81 Q55.5 85.5 50 85.5 Q44.5 85.5 39 81 Q33.5 71 36 58 Z" fill="#2d2926"/>
-      <ellipse cx="50" cy="69.5" rx="8.6" ry="5.8" fill="#e5b38d"/>
       <path d="M39 76 Q50 85 61 76 Q56 83 50 84 Q44 83 39 76 Z" fill="#8b8681" opacity="0.72"/>
       <!-- Longer nose -->
       <path d="M50 43.5 L55.5 56 Q50 58.5 44.5 56 Z" fill="#d48d6d" stroke-linejoin="round"/>
@@ -402,7 +401,6 @@ export function portraitSVG(size = 92, barId = 'girasol') {
     <line x1="47" y1="42.5" x2="53" y2="42.5" stroke="#15171a" stroke-width="2.4"/>
     <path d="M29.5 51 Q31.5 78 50 80 Q68.5 78 70.5 51 Q62 60 50 60 Q38 60 29.5 51 Z" fill="#48423e"/>
     <path d="M37.5 58 Q50 54.5 62.5 58 Q64.5 68.5 59.5 76 Q55 79.5 50 79.5 Q45 79.5 40.5 76 Q35.5 68.5 37.5 58 Z" fill="#35302d"/>
-    <ellipse cx="50" cy="65.5" rx="7.8" ry="5.0" fill="#e8bc96"/>
     <path d="M40 71.5 Q50 80 60 71.5 Q55 78.5 50 79 Q45 78.5 40 71.5 Z" fill="#9c9792" opacity="0.92"/>
     <path d="M43 74.5 Q50 79.5 57 74.5" fill="none" stroke="#c3beb9" stroke-width="1.4" stroke-linecap="round" opacity="0.75"/>
     <path d="M50 42 L56.5 55 Q50 57.5 43.5 55 Z" fill="#d68b6c" stroke="#c3795b" stroke-width="0.6" stroke-linejoin="round"/>
