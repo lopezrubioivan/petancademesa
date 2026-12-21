@@ -677,7 +677,9 @@ function loadPlayerProfile() {
       earType: raw.earType || "normal",
       earScale: Number(raw.earScale) || 1,
       earY: Number(raw.earY) || 0,
-      mouthType: ["dark_halo", "dark", "double_arch", "rosy"].includes(raw.mouthType)
+      mouthType: ["dark_halo", "dark", "double_arch", "rosy"].includes(
+        raw.mouthType,
+      )
         ? raw.mouthType
         : "dark",
       mouthScale: Number(raw.mouthScale) || 1,
@@ -775,6 +777,23 @@ function loadStoryProgress() {
       Array.isArray(raw.discoveredPlaces) && raw.discoveredPlaces.length
         ? [...raw.discoveredPlaces]
         : ["girasol"];
+    const extraRecs = {
+      girasol: "plaza",
+      raco: "cafealba",
+      bendito: "playasangabriel",
+      noupinet: "playa",
+    };
+    beaten.forEach((bId) => {
+      if (!discoveredPlaces.includes(bId)) discoveredPlaces.push(bId);
+      const ex = extraRecs[bId];
+      if (ex) {
+        if (!discoveredPlaces.includes(ex)) discoveredPlaces.push(ex);
+        if (STORY_BARS[ex] && !unlocked.includes(ex)) unlocked.push(ex);
+      }
+    });
+    unlocked.forEach((uId) => {
+      if (!discoveredPlaces.includes(uId)) discoveredPlaces.push(uId);
+    });
     const newPlaces = Array.isArray(raw.newPlaces) ? [...raw.newPlaces] : [];
     const friendship =
       raw.friendship && typeof raw.friendship === "object"
@@ -1550,14 +1569,14 @@ function refreshStoryUI() {
   }
 
   const btnDevRivalsEditor = document.getElementById("btn-dev-rivals-editor");
-if (btnDevRivalsEditor) {
-  btnDevRivalsEditor.addEventListener("click", () => {
-    if (devMenuPopover) devMenuPopover.classList.remove("open");
-    activeAvatarCategory = "shirtStyle";
-    openPlayerProfileEditor("girasol");
-  });
-}
-const btnDevTogglePlaces = document.getElementById("btn-dev-toggle-places");
+  if (btnDevRivalsEditor) {
+    btnDevRivalsEditor.addEventListener("click", () => {
+      if (devMenuPopover) devMenuPopover.classList.remove("open");
+      activeAvatarCategory = "shirtStyle";
+      openPlayerProfileEditor("girasol");
+    });
+  }
+  const btnDevTogglePlaces = document.getElementById("btn-dev-toggle-places");
   if (btnDevTogglePlaces) {
     btnDevTogglePlaces.textContent = devShowAllPlaces
       ? "🗺️ Mostrar todos los lugares: SÍ"
@@ -8238,7 +8257,9 @@ const playerProfileModalBody = document.getElementById(
   "player-profile-modal-body",
 );
 const btnPlayerProfileSave = document.getElementById("btn-player-profile-save");
-const btnPlayerProfileCancel = document.getElementById("btn-player-profile-cancel");
+const btnPlayerProfileCancel = document.getElementById(
+  "btn-player-profile-cancel",
+);
 const devEditorTargetSel = document.getElementById("dev-editor-target-sel");
 const btnDevRivalReset = document.getElementById("btn-dev-rival-reset");
 const btnDevExportRivals = document.getElementById("btn-dev-export-rivals");
@@ -10492,7 +10513,7 @@ function renderAvatarSubcontrols(cat) {
   if (!avatarSubcontrols) return;
   const hasSub = Boolean(
     cat &&
-      (cat.colorKey || cat.scaleKey || cat.widthKey || cat.gapKey || cat.yKey),
+    (cat.colorKey || cat.scaleKey || cat.widthKey || cat.gapKey || cat.yKey),
   );
   if (!hasSub) {
     avatarSubcontrols.style.display = "none";
