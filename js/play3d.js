@@ -6550,7 +6550,8 @@ function computeAimFromScreenDrag() {
   let worldDx = rawDx * cosA + rawDy * sinA;
   let worldDz = -rawDx * sinA + rawDy * cosA;
   // Double aim mode: dragging toward the table aims forward too, never backward (+Z)
-  if (worldDz > 0) {
+  const isForwardDrag = worldDz > 0;
+  if (isForwardDrag) {
     worldDx = -worldDx;
     worldDz = -worldDz;
   }
@@ -6559,7 +6560,21 @@ function computeAimFromScreenDrag() {
     worldDz = -0.05 * len;
   }
   const normLen = Math.hypot(worldDx, worldDz) || 1;
-  const ratio = Math.min(1, pullPx / maxPullPx);
+
+  let ratio;
+  if (isForwardDrag) {
+    const farPt = new THREE.Vector3(
+      activeDisc ? activeDisc.x : 0,
+      0,
+      -HALF,
+    ).project(camera);
+    const farY = Math.max(24, (-farPt.y * 0.5 + 0.5) * window.innerHeight);
+    const forwardMaxPx = Math.max(maxPullPx * 1.75, dragStartPx.y - farY);
+    const t = Math.min(1, pullPx / forwardMaxPx);
+    ratio = Math.pow(t, 1.35);
+  } else {
+    ratio = Math.min(1, pullPx / maxPullPx);
+  }
 
   const MAX_POWER = 1.35;
 
