@@ -6227,7 +6227,16 @@ function resolveOutOfBounds() {
 }
 
 function stepPhysics() {
-  if (!isMoving) return;
+  if (!isMoving) {
+    for (const d of discs) {
+      if (d.spin) {
+        d.mesh.rotation.y += d.spin;
+        d.spin *= 0.935;
+        if (Math.abs(d.spin) < 0.002) d.spin = 0;
+      }
+    }
+    return;
+  }
   const SUBSTEPS = 8;
   const dt = 1 / SUBSTEPS;
   const dryDecel = getDryDecel(FRICTION);
@@ -6327,8 +6336,8 @@ function stepPhysics() {
             b.vx += impulse * a.mass * nx;
             b.vz += impulse * a.mass * nz;
             const vt = -dvx * nz + dvz * nx;
-            a.spin = (a.spin || 0) + (vt * 0.22) / a.mass;
-            b.spin = (b.spin || 0) - (vt * 0.22) / b.mass;
+            a.spin = (a.spin || 0) + (vt * 0.34) / a.mass;
+            b.spin = (b.spin || 0) - (vt * 0.34) / b.mass;
             a.hitBy = lastShooter;
             b.hitBy = lastShooter;
             if (
@@ -6376,7 +6385,7 @@ function stepPhysics() {
               d.vx -= (1 + restitution) * vn * nx;
               d.vz -= (1 + restitution) * vn * nz;
               const vt = -d.vx * nz + d.vz * nx;
-              d.spin = (d.spin || 0) - vt * 0.24;
+              d.spin = (d.spin || 0) - vt * 0.3;
             }
           }
         }
@@ -6390,25 +6399,18 @@ function stepPhysics() {
     if (spd < MIN_SPEED) {
       d.vx = 0;
       d.vz = 0;
-      d.spin = 0;
       d.mesh.position.y = baseY;
     } else {
       anyMoving = true;
       if (d.spin === undefined) {
-        d.spin = (Math.random() - 0.5) * 0.16 * Math.min(1, spd * 1.4);
-      }
-      if (spd < 0.015) {
-        d.spin = 0;
-      } else if (d.spin) {
-        const maxSpin = spd * 0.42;
-        if (Math.abs(d.spin) > maxSpin) {
-          d.spin = Math.sign(d.spin) * maxSpin;
-        }
-        d.mesh.rotation.y += d.spin;
-        d.spin *= 0.92;
-        if (Math.abs(d.spin) < 0.001) d.spin = 0;
+        d.spin = (Math.random() - 0.5) * 0.14 * Math.min(1, spd * 1.4);
       }
       d.mesh.position.y = baseY + (d.hop || 0);
+    }
+    if (d.spin) {
+      d.mesh.rotation.y += d.spin;
+      d.spin *= 0.935;
+      if (Math.abs(d.spin) < 0.002) d.spin = 0;
     }
     d.mesh.position.x = d.x;
     d.mesh.position.z = d.z;
