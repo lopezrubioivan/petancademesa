@@ -1930,7 +1930,7 @@ function selectMapBar(barId, openCard = true) {
   const rivalBoxHtml = bar.rival
     ? `
       <div class="story-rival-box" style="display:flex; gap:10px; align-items:center; margin:4px 0;">
-        <div style="flex-shrink:0; width:54px; height:54px; border-radius:50%; overflow:hidden; background:rgba(255,255,255,0.08); border:1px solid rgba(255,255,255,0.18);">
+        <div class="portrait-box portrait-static emo-reposo" style="flex-shrink:0; width:54px; height:54px; border-radius:50%; overflow:hidden; background:rgba(255,255,255,0.08); border:1px solid rgba(255,255,255,0.18);">
           ${getRivalPortraitSVG(54, barId)}
         </div>
         <div style="min-width:0; flex:1; line-height:1.4;">
