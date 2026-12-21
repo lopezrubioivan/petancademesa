@@ -158,7 +158,7 @@ const NICO_PROFILE = {
   eyeScale: 1.05,
   earType: 'detailed',
   noseType: 'nico_nose',
-  mouthType: 'dark_halo',
+  mouthType: 'dark',
   mouthY: 1,
   beardBase: 'nico_beard',
   facialAccent: 'nico_goatee',
@@ -957,9 +957,7 @@ export function buildPlayerAvatarSVG(profile = {}, size = 48) {
     noseSvg = `<path d="M50 43 L54 54 Q50 56 46 54 Z" fill="rgba(160,90,60,0.28)"/>`;
   }
 
-  const hasBeardBase =
-    (beardBase !== 'none' && beardBase !== 'nico_beard') ||
-    (facialAccent === 'nico_goatee' && beardBase !== 'nico_beard');
+  const hasBeardBase = beardBase !== 'none' || facialAccent === 'nico_goatee';
   const showSoulPatch =
     facialAccent === 'soul_patch' ||
     (hasBeardBase && facialAccent === 'none');
@@ -1039,8 +1037,8 @@ export function buildPlayerAvatarSVG(profile = {}, size = 48) {
     eyeLeft = `<ellipse cx="39.5" cy="43.5" rx="4.2" ry="2.2" fill="#ffffff"/><circle cx="39.5" cy="43.5" r="1.7" fill="${eyeColor}"/><path d="M35 41.8 L44 41.8" stroke="#1e1a18" stroke-width="1.6" stroke-linecap="round"/>`;
     eyeRight = `<ellipse cx="60.5" cy="43.5" rx="4.2" ry="2.2" fill="#ffffff"/><circle cx="60.5" cy="43.5" r="1.7" fill="${eyeColor}"/><path d="M56 41.8 L65 41.8" stroke="#1e1a18" stroke-width="1.6" stroke-linecap="round"/>`;
   } else {
-    eyeLeft = `<ellipse cx="39.5" cy="43" rx="4.2" ry="3.5" fill="#ffffff"/><circle cx="39.5" cy="43" r="2.1" fill="${eyeColor}"/><circle cx="40.3" cy="42.1" r="0.7" fill="#ffffff"/>`;
-    eyeRight = `<ellipse cx="60.5" cy="43" rx="4.2" ry="3.5" fill="#ffffff"/><circle cx="60.5" cy="43" r="2.1" fill="${eyeColor}"/><circle cx="61.3" cy="42.1" r="0.7" fill="#ffffff"/>`;
+    eyeLeft = `<ellipse cx="39.5" cy="43" rx="4.2" ry="3.5" fill="#ffffff"/><circle cx="39.5" cy="43" r="2.1" fill="${eyeColor}"/>`;
+    eyeRight = `<ellipse cx="60.5" cy="43" rx="4.2" ry="3.5" fill="#ffffff"/><circle cx="60.5" cy="43" r="2.1" fill="${eyeColor}"/>`;
   }
 
   return `<svg viewBox="0 0 100 100" width="${size}" height="${size}" xmlns="http://www.w3.org/2000/svg" style="background:${bgColor};">
