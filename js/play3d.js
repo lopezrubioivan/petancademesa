@@ -221,6 +221,7 @@ function isValidDevPass(str) {
   }
 }
 
+let devShowAllPlaces = false;
 function isDevMode() {
   try {
     const saved = localStorage.getItem(DEV_STORAGE_KEY);
@@ -1448,13 +1449,19 @@ function refreshStoryUI() {
     btnWait.style.opacity = isNightClosed() ? "0.45" : "1";
   }
 
+  const btnDevTogglePlaces = document.getElementById("btn-dev-toggle-places");
+  if (btnDevTogglePlaces) {
+    btnDevTogglePlaces.textContent = devShowAllPlaces
+      ? "🗺️ Mostrar todos los lugares: SÍ"
+      : "🗺️ Mostrar todos los lugares: NO";
+  }
+
   document
     .querySelectorAll(".sg-landmark-pill[data-landmark-id]")
     .forEach((el) => {
       const lmId = el.getAttribute("data-landmark-id");
       const vis =
-        !ENABLE_LIVING_MAP_AVATARS ||
-        isDevMode() ||
+        (isDevMode() && devShowAllPlaces) ||
         (storyProgress.discoveredPlaces &&
           storyProgress.discoveredPlaces.includes(lmId));
       el.classList.toggle("is-hidden", !vis);
@@ -1491,7 +1498,7 @@ function renderSanGabrielMarkers() {
 
   Object.entries(STORY_BARS).forEach(([id, bar]) => {
     const discovered =
-      isDevMode() ||
+      (isDevMode() && devShowAllPlaces) ||
       (storyProgress.discoveredPlaces &&
         storyProgress.discoveredPlaces.includes(id));
     if (!discovered) return;
@@ -7167,21 +7174,25 @@ function handleMatchEnd(winner) {
       bendito: "playasangabriel",
       noupinet: "playa",
     };
-    if (
-      extraRecs[barId] &&
-      discoverPlace(extraRecs[barId]) &&
-      !recommendedNext
-    ) {
-      recommendedNext = extraRecs[barId];
+    const extraId = extraRecs[barId];
+    let recommendedExtra = null;
+    if (extraId) {
+      if (STORY_BARS[extraId] && !storyProgress.unlockedBars.includes(extraId)) {
+        storyProgress.unlockedBars.push(extraId);
+      }
+      if (discoverPlace(extraId)) {
+        recommendedExtra = extraId;
+      }
     }
 
-    const recName = recommendedNext
-      ? STORY_BARS[recommendedNext]
-        ? STORY_BARS[recommendedNext].name
-        : LANDMARK_COORDS[recommendedNext]?.label
-      : null;
-    const recLine = recName
-      ? ` Por cierto, tendrías que pasarte por <strong>${recName}</strong>.`
+    const recIds = [recommendedNext, recommendedExtra].filter(Boolean);
+    const recNames = recIds
+      .map((id) =>
+        STORY_BARS[id] ? STORY_BARS[id].name : LANDMARK_COORDS[id]?.label,
+      )
+      .filter(Boolean);
+    const recLine = recNames.length
+      ? ` Por cierto, tendrías que pasarte por <strong>${recNames.join("</strong> y <strong>")}</strong>.`
       : "";
 
     if (barId === "noupinet") {
@@ -8233,15 +8244,27 @@ if (btnDevAddCash) {
     refreshStoryUI();
   });
 }
+const btnDevTogglePlaces = document.getElementById("btn-dev-toggle-places");
+if (btnDevTogglePlaces) {
+  btnDevTogglePlaces.addEventListener("click", () => {
+    devShowAllPlaces = !devShowAllPlaces;
+    refreshStoryUI();
+    if (devMenuPopover) devMenuPopover.classList.remove("open");
+  });
+}
 const btnDevUnlockAll = document.getElementById("btn-dev-unlock-all");
 if (btnDevUnlockAll) {
   btnDevUnlockAll.addEventListener("click", () => {
-    storyProgress.unlockedBars = [...STORY_ORDER];
-    storyProgress.beatenBars = [...STORY_ORDER];
+    const allPlayableBars = Object.keys(STORY_BARS).filter(
+      (id) => !STORY_BARS[id].comingSoon,
+    );
+    storyProgress.unlockedBars = [...allPlayableBars];
+    storyProgress.beatenBars = [...allPlayableBars];
     storyProgress.discoveredPlaces = [
-      ...STORY_ORDER,
+      ...Object.keys(STORY_BARS),
       ...Object.keys(LANDMARK_COORDS),
     ];
+    devShowAllPlaces = true;
     saveStoryProgress();
     refreshStoryUI();
     if (devMenuPopover) devMenuPopover.classList.remove("open");
