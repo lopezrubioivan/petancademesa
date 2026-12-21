@@ -24,7 +24,7 @@ import {
   getRivalOverrides,
   setRivalOverrides,
   resetRivalOverrides,
-} from "./portraits.js?v=243";
+} from "./portraits.js?v=244";
 
 const container = document.getElementById("scene-container");
 const _elTurnDom = document.getElementById("hud-turn");
