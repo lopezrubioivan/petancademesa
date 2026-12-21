@@ -1,5 +1,5 @@
 // Shared animated rival portraits (used by play3d.js and preview-personajes.html)
-function mouthSVG(cx, cy, { rx = 5.4, ry = 3.0, fill = '#231815', halo = '', lip = '', restLine = true, underBeardSkin = '', soulPatchColor = '' } = {}) {
+function mouthSVG(cx, cy, { rx = 5.4, ry = 3.0, fill = '#231815', halo = '', lip = '', restLine = true, underBeardSkin = '', soulPatchColor = '', soulPatchOpacity = 1 } = {}) {
   const w = rx * 1.15;
   const haloAttr = halo ? `stroke="${halo}" stroke-width="3.2" paint-order="stroke"` : '';
   const lipShapePath = lip
@@ -26,7 +26,7 @@ function mouthSVG(cx, cy, { rx = 5.4, ry = 3.0, fill = '#231815', halo = '', lip
   const underLipSvg = underBeardSkin
     ? `<path d="M${cx - w * 1.22} ${cy + 0.8} A${w * 1.22} ${w * 1.05} 0 0 0 ${cx + w * 1.22} ${cy + 0.8} Z" fill="${underBeardSkin}"/>` +
       (soulPatchColor
-        ? `<polygon points="${cx - 4.0},${cy + 2.2} ${cx + 4.0},${cy + 2.2} ${cx},${cy + 8.6}" fill="${soulPatchColor}"/>`
+        ? `<polygon points="${cx - 4.0},${cy + 2.2} ${cx + 4.0},${cy + 2.2} ${cx},${cy + 8.6}" fill="${soulPatchColor}" opacity="${soulPatchOpacity}"/>`
         : '')
     : '';
 
@@ -908,9 +908,13 @@ export function buildPlayerAvatarSVG(profile = {}, size = 48) {
     noseSvg = `<path d="M50 43 L54 54 Q50 56 46 54 Z" fill="rgba(160,90,60,0.28)"/>`;
   }
 
-  const hasFullBeard = ['beard', 'nico_goatee', 'sercongo_beard'].includes(facialHair);
+  const hasFullBeard = ['stubble', 'beard', 'nico_goatee', 'sercongo_beard'].includes(facialHair);
   const mouthOpts = hasFullBeard
-    ? { underBeardSkin: skin, soulPatchColor: facialHairColor }
+    ? {
+        underBeardSkin: skin,
+        soulPatchColor: facialHairColor,
+        soulPatchOpacity: facialHair === 'stubble' ? 0.32 : 1,
+      }
     : {};
   let mouthSvg = '';
   if (mouthType === 'dark_halo') {
