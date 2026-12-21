@@ -24,7 +24,7 @@ import {
   getRivalOverrides,
   setRivalOverrides,
   resetRivalOverrides,
-} from "./portraits.js?v=250";
+} from "./portraits.js?v=251";
 
 const container = document.getElementById("scene-container");
 const _elTurnDom = document.getElementById("hud-turn");
@@ -8238,10 +8238,12 @@ const playerProfileModalBody = document.getElementById(
   "player-profile-modal-body",
 );
 const btnPlayerProfileSave = document.getElementById("btn-player-profile-save");
+const btnPlayerProfileCancel = document.getElementById("btn-player-profile-cancel");
 const devEditorTargetSel = document.getElementById("dev-editor-target-sel");
 const btnDevRivalReset = document.getElementById("btn-dev-rival-reset");
 const btnDevExportRivals = document.getElementById("btn-dev-export-rivals");
 let editorTargetId = "player";
+let editorProfileSnapshot = null;
 let tourPlayerSetupHome = null;
 let tourPlayerSetupNext = null;
 
@@ -8249,6 +8251,7 @@ function openPlayerProfileEditor(targetId = "player") {
   if (!playerProfileModal || !playerProfileModalBody || !tourPlayerSetup)
     return;
   editorTargetId = isDevMode() ? targetId : "player";
+  editorProfileSnapshot = { ...playerProfile };
   if (devEditorTargetSel) {
     devEditorTargetSel.style.display = isDevMode() ? "" : "none";
     devEditorTargetSel.value = editorTargetId;
@@ -8263,8 +8266,16 @@ function openPlayerProfileEditor(targetId = "player") {
   playerProfileModal.classList.add("open");
 }
 
-function closePlayerProfileEditor() {
+function closePlayerProfileEditor(commitChanges = false) {
   if (!playerProfileModal) return;
+  if (!commitChanges && editorProfileSnapshot) {
+    Object.keys(playerProfile).forEach((k) => {
+      delete playerProfile[k];
+    });
+    Object.assign(playerProfile, editorProfileSnapshot);
+    savePlayerProfile();
+  }
+  editorProfileSnapshot = null;
   editorTargetId = "player";
   playerProfileModal.classList.remove("open");
   if (tourPlayerSetup && tourPlayerSetupHome) {
@@ -8328,11 +8339,18 @@ if (sgPlayerMarker) {
   });
 }
 if (btnPlayerProfileSave) {
-  btnPlayerProfileSave.addEventListener("click", closePlayerProfileEditor);
+  btnPlayerProfileSave.addEventListener("click", () =>
+    closePlayerProfileEditor(true),
+  );
+}
+if (btnPlayerProfileCancel) {
+  btnPlayerProfileCancel.addEventListener("click", () =>
+    closePlayerProfileEditor(false),
+  );
 }
 if (playerProfileModal) {
   playerProfileModal.addEventListener("click", (e) => {
-    if (e.target === playerProfileModal) closePlayerProfileEditor();
+    if (e.target === playerProfileModal) closePlayerProfileEditor(false);
   });
 }
 
@@ -10673,6 +10691,13 @@ if (btnPlayerSaveSlot) {
     );
     let selIdx;
     if (existingIdx >= 0) {
+      if (
+        !confirm(
+          `Ya existe un avatar guardado llamado «${saveName}». ¿Sobreescribirlo?`,
+        )
+      ) {
+        return;
+      }
       list[existingIdx] = snapshot;
       selIdx = existingIdx;
     } else {
@@ -10683,9 +10708,9 @@ if (btnPlayerSaveSlot) {
     renderSavedAvatarsSelect();
     if (playerSavedSel) playerSavedSel.value = String(selIdx);
     if (btnPlayerDelSlot) btnPlayerDelSlot.disabled = false;
-    btnPlayerSaveSlot.textContent = "✓ Guardado";
+    btnPlayerSaveSlot.textContent = "✓ En lista";
     setTimeout(() => {
-      btnPlayerSaveSlot.textContent = "💾 Guardar";
+      btnPlayerSaveSlot.textContent = "💾 A lista";
     }, 1200);
   });
 }

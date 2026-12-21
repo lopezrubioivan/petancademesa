@@ -2342,7 +2342,7 @@
             <input type="text" id="player-name-input" maxlength="18" placeholder="Tu nombre..." />
             <div style="display:flex;gap:4px;align-items:center;flex-wrap:wrap;">
               <button type="button" class="hud-btn" id="btn-player-random" style="padding:3px 8px;font-size:0.74rem;">🎲 Aleatorio</button>
-              <button type="button" class="hud-btn" id="btn-player-save-slot" title="Guardar avatar con este nombre" style="padding:3px 8px;font-size:0.74rem;">💾 Guardar</button>
+              <button type="button" class="hud-btn" id="btn-player-save-slot" title="Guardar avatar en tu lista con este nombre" style="padding:3px 8px;font-size:0.74rem;">💾 A lista</button>
               <button type="button" class="hud-btn" id="btn-player-copy-json" title="Copiar JSON del avatar (Dev)" style="display:none;padding:3px 8px;font-size:0.74rem;">📋 JSON</button>
             </div>
             <div id="player-saved-bar" style="display:flex;gap:4px;align-items:center;">
@@ -2382,7 +2382,8 @@
       <div class="story-actions" style="display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;">
         <button type="button" class="hud-btn" id="btn-dev-export-rivals" style="display:none;">📋 Copiar JSON</button>
         <button type="button" class="hud-btn" id="btn-dev-rival-reset" style="display:none;">↺ Restaurar original</button>
-        <button type="button" class="hud-btn" id="btn-player-profile-save" style="background: var(--boliche); font-weight: 700;">✓ Guardar</button>
+        <button type="button" class="hud-btn" id="btn-player-profile-cancel">Cancelar</button>
+        <button type="button" class="hud-btn" id="btn-player-profile-save" style="background: var(--boliche); font-weight: 700;">✓ Aplicar</button>
       </div>
     </div>
   </div>
@@ -2488,6 +2489,6 @@
       }
     }
   </script>
-  <script type="module" src="js/play3d.js?v=250"></script>
+  <script type="module" src="js/play3d.js?v=251"></script>
 </body>
 </html>
