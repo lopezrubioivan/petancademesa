@@ -1,5 +1,5 @@
 // Shared animated rival portraits (used by play3d.js and preview-personajes.html)
-function mouthSVG(cx, cy, { rx = 5.4, ry = 3.0, fill = '#231815', halo = '', lip = '' } = {}) {
+function mouthSVG(cx, cy, { rx = 5.4, ry = 3.0, fill = '#231815', halo = '', lip = '', restLine = true } = {}) {
   const w = rx * 1.15;
   const haloAttr = halo ? `stroke="${halo}" stroke-width="3.2" paint-order="stroke"` : '';
   const talkContent = lip
@@ -14,6 +14,7 @@ function mouthSVG(cx, cy, { rx = 5.4, ry = 3.0, fill = '#231815', halo = '', lip
   const haloStroke = (d) =>
     halo ? `<path d="${d}" fill="none" stroke="${halo}" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round"/>` : '';
 
+  const restPath = `M${cx - w * 0.9} ${cy} L${cx + w * 0.9} ${cy}`;
   const smilePath = `M${cx - w} ${cy - 0.6} Q${cx} ${cy + 5.0} ${cx + w} ${cy - 0.6}`;
   const frownPath = `M${cx - w * 0.9} ${cy + 2.2} Q${cx} ${cy - 2.8} ${cx + w * 0.9} ${cy + 2.2}`;
   const smirkPath = `M${cx - w * 0.85} ${cy + 0.8} Q${cx + 0.8} ${cy + 1.8} ${cx + w} ${cy - 2.0}`;
@@ -21,6 +22,7 @@ function mouthSVG(cx, cy, { rx = 5.4, ry = 3.0, fill = '#231815', halo = '', lip
 
   return `<g class="speaker-mouth-wrap">
     <g class="mouth-shape mouth-talk">${talkContent}</g>
+    ${restLine ? `<g class="mouth-shape mouth-rest">${haloStroke(restPath)}${lipStroke(restPath)}<path d="${restPath}" fill="none" stroke="${fill}" stroke-width="2.1" stroke-linecap="round"/></g>` : ''}
     <g class="mouth-shape mouth-smile">
       ${haloStroke(smilePath)}
       ${lipStroke(smilePath)}
@@ -191,7 +193,7 @@ export function portraitSVG(size = 92, barId = 'girasol') {
       <path d="M24 36 Q32 25 46 21" fill="none" stroke="#e9c47f" stroke-width="2.2" stroke-linecap="round"/>
       <!-- Soft nose & warm coral-pink smile -->
       <path d="M50 44 L53.5 53 Q50 55.2 46.5 53 Z" fill="#dc9e7f"/>
-      ${mouthSVG(50, 62.5, { rx: 5.8, ry: 2.9, fill: '#c85b5a' })}
+      ${mouthSVG(50, 62.5, { rx: 5.8, ry: 2.9, fill: '#c85b5a', restLine: false })}
     </svg>`, barId, '#f0c4a6');
   }
   if (barId === 'playasangabriel') {

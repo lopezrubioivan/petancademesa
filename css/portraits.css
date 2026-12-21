@@ -36,10 +36,12 @@
 .portrait-box.emo-enfadado .mouth-shape.mouth-talk,
 .portrait-box.emo-burlon .mouth-shape.mouth-talk,
 .portrait-box.emo-sorprendido .mouth-shape.mouth-talk,
-.portrait-box.emo-nervioso .mouth-shape.mouth-talk {
+.portrait-box.emo-nervioso .mouth-shape.mouth-talk,
+.portrait-box.emo-reposo:has(.mouth-shape.mouth-rest) .mouth-shape.mouth-talk {
   display: none;
 }
 
+.portrait-box.emo-reposo .mouth-shape.mouth-rest,
 .portrait-box.emo-alegre .mouth-shape.mouth-smile,
 .portrait-box.emo-celebrar .mouth-shape.mouth-smile,
 .portrait-box.emo-guino .mouth-shape.mouth-smile,
