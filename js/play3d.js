@@ -7686,13 +7686,21 @@ const STREET_WALKERS = [
 
 const WALKER_STATE = STREET_WALKERS.map((w, idx) => {
   const route = w.nodeRoute.map((nid) => SG_STREET_NODES[nid]);
+  const bar = STORY_BARS[w.id];
+  const startOpen = bar && isBarOpenAt(w.id);
+  const startX = startOpen ? Math.max(4, bar.mapX - 2.6) : route[0][0];
+  const startY = startOpen ? Math.min(95, bar.mapY + 2.0) : route[0][1];
   return {
     id: w.id,
     route,
     quips: w.quips,
     wpIdx: idx % route.length,
-    x: route[0][0],
-    y: route[0][1],
+    x: startX,
+    y: startY,
+    path: [],
+    pathIdx: 0,
+    idleUntil: 0,
+    currentPauseMs: 14000,
     bubbleUntil: 0,
     bubbleText: "",
     el: null,
@@ -8210,34 +8218,88 @@ function renderWalkers() {
   });
 }
 
+function pickWalkerDestination(w) {
+  const bar = STORY_BARS[w.id];
+  const barOpen = bar && isBarOpenAt(w.id);
+  if (barOpen) {
+    const bx = Math.max(4, bar.mapX - 2.6);
+    const by = Math.min(95, bar.mapY + 2.0);
+    const atBar = Math.hypot(w.x - bx, w.y - by) < 3.5;
+    if (!atBar || Math.random() < 0.72) {
+      return { x: bx, y: by, pauseMs: 24000 + Math.random() * 18000 };
+    }
+  }
+  const landmarkKeys = Object.keys(LANDMARK_COORDS);
+  if (landmarkKeys.length && Math.random() < 0.6) {
+    const lmKey =
+      landmarkKeys[Math.floor(Math.random() * landmarkKeys.length)];
+    const lm = LANDMARK_COORDS[lmKey];
+    return {
+      x: Math.max(4, Math.min(96, lm.x + (Math.random() - 0.5) * 3)),
+      y: Math.max(4, Math.min(96, lm.y + (Math.random() - 0.5) * 3)),
+      pauseMs: 14000 + Math.random() * 14000,
+    };
+  }
+  w.wpIdx = (w.wpIdx + 1 + Math.floor(Math.random() * 2)) % w.route.length;
+  const pt = w.route[w.wpIdx];
+  return { x: pt[0], y: pt[1], pauseMs: 9000 + Math.random() * 9000 };
+}
+
 function startMapWalkers() {
   stopMapWalkers();
   if (!ENABLE_LIVING_MAP_AVATARS) {
     if (sgWalkersLayer) sgWalkersLayer.innerHTML = "";
     return;
   }
+  const startNow = performance.now();
+  WALKER_STATE.forEach((w, idx) => {
+    if (!w.idleUntil) {
+      w.idleUntil = startNow + 2500 + idx * 1800;
+    }
+  });
   renderWalkers();
   mapWalkersTimer = setInterval(() => {
     const now = performance.now();
     WALKER_STATE.forEach((w) => {
       if (w._waitingForChat) return;
-      const wp = w.route[w.wpIdx];
+      if (now < w.idleUntil) return;
+
+      if (!w.path || w.pathIdx >= w.path.length) {
+        const dest = pickWalkerDestination(w);
+        w.path = findStreetPath(w.x, w.y, dest.x, dest.y);
+        w.pathIdx = 0;
+        w.currentPauseMs = dest.pauseMs;
+        if (!w.path.length) {
+          w.idleUntil = now + dest.pauseMs;
+          return;
+        }
+      }
+
+      const wp = w.path[w.pathIdx];
       const dx = wp[0] - w.x;
       const dy = wp[1] - w.y;
       const d = Math.hypot(dx, dy);
-      if (d < 0.9) {
-        w.wpIdx = (w.wpIdx + 1) % w.route.length;
+      if (d < 0.85) {
+        w.x = wp[0];
+        w.y = wp[1];
+        w.pathIdx += 1;
+        if (w.pathIdx >= w.path.length) {
+          w.path = [];
+          w.pathIdx = 0;
+          w.idleUntil = now + (w.currentPauseMs || 12000);
+        }
       } else {
-        w.x += (dx / d) * 0.55;
-        w.y += (dy / d) * 0.55;
+        w.x += (dx / d) * 0.45;
+        w.y += (dy / d) * 0.45;
       }
-      if (isWalkerKnown(w.id) && now > w.bubbleUntil && Math.random() < 0.018) {
+
+      if (isWalkerKnown(w.id) && now > w.bubbleUntil && Math.random() < 0.012) {
         w.bubbleText = w.quips[Math.floor(Math.random() * w.quips.length)];
         w.bubbleUntil = now + 3200;
       }
     });
     renderWalkers();
-  }, 420);
+  }, 550);
 }
 
 function stopMapWalkers() {
