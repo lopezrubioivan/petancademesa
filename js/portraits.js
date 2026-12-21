@@ -401,8 +401,8 @@ export function portraitSVG(size = 92, barId = 'girasol') {
     <line x1="47" y1="42.5" x2="53" y2="42.5" stroke="#15171a" stroke-width="2.4"/>
     <path d="M29.5 51 Q31.5 78 50 80 Q68.5 78 70.5 51 Q62 60 50 60 Q38 60 29.5 51 Z" fill="#48423e"/>
     <path d="M37.5 58 Q50 54.5 62.5 58 Q64.5 68.5 59.5 76 Q55 79.5 50 79.5 Q45 79.5 40.5 76 Q35.5 68.5 37.5 58 Z" fill="#35302d"/>
-    <path d="M40 71.5 Q50 80 60 71.5 Q55 78.5 50 79 Q45 78.5 40 71.5 Z" fill="#9c9792" opacity="0.92"/>
-    <path d="M43 74.5 Q50 79.5 57 74.5" fill="none" stroke="#c3beb9" stroke-width="1.4" stroke-linecap="round" opacity="0.75"/>
+    <polygon points="46,70.5 54,70.5 57,73.5 55.5,77.5 50,79 44.5,77.5 43,73.5" fill="#9c9792" opacity="0.88"/>
+    <polygon points="47.5,72 52.5,72 54.5,74.2 53,76.8 50,77.6 47,76.8 45.5,74.2" fill="#bfbab5" opacity="0.65"/>
     <path d="M50 42 L56.5 55 Q50 57.5 43.5 55 Z" fill="#d68b6c" stroke="#c3795b" stroke-width="0.6" stroke-linejoin="round"/>
     ${mouthSVG(50, 65, { rx: 5.4, ry: 3.1, fill: '#231815', halo: '#e8bc96' })}
   </svg>`, barId, '#e8bc96');
