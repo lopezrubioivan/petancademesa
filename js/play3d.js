@@ -6397,9 +6397,15 @@ function stepPhysics() {
       if (d.spin === undefined) {
         d.spin = (Math.random() - 0.5) * 0.16 * Math.min(1, spd * 1.4);
       }
-      if (d.spin) {
+      if (spd < 0.015) {
+        d.spin = 0;
+      } else if (d.spin) {
+        const maxSpin = spd * 0.42;
+        if (Math.abs(d.spin) > maxSpin) {
+          d.spin = Math.sign(d.spin) * maxSpin;
+        }
         d.mesh.rotation.y += d.spin;
-        d.spin *= 0.94;
+        d.spin *= 0.92;
         if (Math.abs(d.spin) < 0.001) d.spin = 0;
       }
       d.mesh.position.y = baseY + (d.hop || 0);
