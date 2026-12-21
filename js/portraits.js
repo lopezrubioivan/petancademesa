@@ -51,44 +51,62 @@ function mouthSVG(cx, cy, { rx = 5.4, ry = 3.0, fill = '#231815', halo = '', lip
 
 export function portraitSVG(size = 92, barId = 'girasol') {
   if (barId === 'cafealba') {
-    // Maribel "La Tejedora": plump, cheerful, expressive face, cozy knitted cardigan, yarn bun, true-crime & crochet fan
+    // Maribel "La Tejedora": wavy golden-blonde bob with silver roots, red cat-eye sunglasses, charcoal V-neck with crochet brooches
     return `<svg viewBox="0 0 100 100" width="${size}" height="${size}" xmlns="http://www.w3.org/2000/svg">
-      <!-- Cozy knitted cardigan & shoulders -->
-      <path d="M8 98 Q18 74 50 74 Q82 74 92 98 Z" fill="#8c3f5d"/>
-      <path d="M32 76 Q50 88 68 76 L64 98 L36 98 Z" fill="#f3e6d8"/>
-      <!-- Top hair bun with crochet needle -->
-      <circle cx="50" cy="14" r="10.5" fill="#4f3328"/>
-      <line x1="39" y1="8" x2="63" y2="17" stroke="#e5b869" stroke-width="2.2" stroke-linecap="round"/>
-      <circle cx="38.5" cy="7.8" r="2.1" fill="#e86f7c"/>
-      <!-- Ears & round earrings -->
-      <ellipse cx="24.5" cy="50" rx="3.8" ry="5.8" fill="#e2ae8c"/>
-      <ellipse cx="75.5" cy="50" rx="3.8" ry="5.8" fill="#e2ae8c"/>
-      <circle cx="24" cy="55.5" r="2.2" fill="#e86f7c"/>
-      <circle cx="76" cy="55.5" r="2.2" fill="#e86f7c"/>
-      <!-- Plump round cheerful face -->
-      <path d="M24.5 48 C24.5 25 32.5 19 50 19 C67.5 19 75.5 25 75.5 48 C75.5 68 65.5 78 50 78 C34.5 78 24.5 68 24.5 48 Z" fill="#ecc09e"/>
-      <!-- Curly bangs -->
-      <path d="M24.5 42 C24 21 34 14 50 14 C66 14 76 21 75.5 42 C72 28 65 24 58 25 Q50 28 42 25 C35 24 28 28 24.5 42 Z" fill="#5b3b2e"/>
-      <!-- Rosy cheeks -->
-      <ellipse cx="34" cy="54" rx="5.6" ry="3.2" fill="#e67e7e" opacity="0.45"/>
-      <ellipse cx="66" cy="54" rx="5.6" ry="3.2" fill="#e67e7e" opacity="0.45"/>
-      <!-- Expressive eyebrows -->
+      <!-- Wavy bob hair back volume -->
+      <path d="M22 36 C16 26 24 12 50 11 C76 12 85 26 80 41 C85 50 84 61 76 66 C72 69 67 68 65 64 L35 64 C32 69 25 69 21 64 C16 58 17 46 22 36 Z" fill="#c28e48"/>
+      <!-- Neck & charcoal V-neck shirt -->
+      <path d="M40 67 L60 67 L63 86 L37 86 Z" fill="#e6b695"/>
+      <path d="M8 98 Q18 75 39 74 L50 89 L61 74 Q82 75 92 98 Z" fill="#35383d"/>
+      <path d="M39 74 L50 89 L61 74 L57 74 L50 84 L43 74 Z" fill="#282b30"/>
+      <!-- Crochet brooches on shirt -->
+      <g>
+        <path d="M68 85 Q73 79 77 84 Q83 84 80 89 Q83 94 76 93 Q71 96 69 90 Z" fill="#2e7348"/>
+        <circle cx="73" cy="88" r="2.2" fill="#e03030"/>
+        <circle cx="76.5" cy="89.5" r="2.2" fill="#e03030"/>
+        <circle cx="74.5" cy="85.8" r="2.0" fill="#ef4444"/>
+        <circle cx="29" cy="91" r="3.1" fill="#e8be52"/>
+        <circle cx="29" cy="91" r="1.8" fill="#f3e6d8"/>
+        <circle cx="31.8" cy="87.5" r="2.1" fill="#d84b4b"/>
+      </g>
+      <!-- Ears -->
+      <ellipse cx="25" cy="50" rx="3.4" ry="5.2" fill="#e6b695"/>
+      <ellipse cx="75" cy="50" rx="3.4" ry="5.2" fill="#e6b695"/>
+      <circle cx="74.5" cy="56" r="1.9" fill="#52565c"/>
+      <!-- Rounded warm face -->
+      <path d="M25.5 47 C25.5 24 33.5 18.5 50 18.5 C66.5 18.5 74.5 24 74.5 47 C74.5 66 64.5 75.5 50 75.5 C35.5 75.5 25.5 66 25.5 47 Z" fill="#f0c4a6"/>
+      <!-- Soft rosy cheeks -->
+      <ellipse cx="34.5" cy="54" rx="5.4" ry="3.0" fill="#e67e7e" opacity="0.34"/>
+      <ellipse cx="65.5" cy="54" rx="5.4" ry="3.0" fill="#e67e7e" opacity="0.34"/>
+      <!-- Expressive eyebrows (visible above/behind frames) -->
       <g class="speaker-brows">
-        <path d="M32 36 Q39 31.5 46 34.5" fill="none" stroke="#3c261d" stroke-width="2.6" stroke-linecap="round"/>
-        <path d="M54 34.5 Q61 31.5 68 36" fill="none" stroke="#3c261d" stroke-width="2.6" stroke-linecap="round"/>
+        <path d="M32 36 Q39 32.5 46 35" fill="none" stroke="#6f5338" stroke-width="2.3" stroke-linecap="round"/>
+        <path d="M54 35 Q61 32.5 68 36" fill="none" stroke="#6f5338" stroke-width="2.3" stroke-linecap="round"/>
       </g>
-      <!-- Bright cheerful eyes -->
+      <!-- Eyes behind tinted sunglasses -->
       <g class="speaker-eyes">
-        <ellipse cx="39.5" cy="43" rx="4.5" ry="3.8" fill="#ffffff"/>
-        <ellipse cx="60.5" cy="43" rx="4.5" ry="3.8" fill="#ffffff"/>
-        <circle cx="39.8" cy="43" r="2.2" fill="#2d1e17"/>
-        <circle cx="60.2" cy="43" r="2.2" fill="#2d1e17"/>
-        <circle cx="40.6" cy="42.1" r="0.8" fill="#ffffff"/>
-        <circle cx="61.0" cy="42.1" r="0.8" fill="#ffffff"/>
+        <ellipse cx="39.5" cy="43" rx="4.2" ry="3.5" fill="#ffffff"/>
+        <ellipse cx="60.5" cy="43" rx="4.2" ry="3.5" fill="#ffffff"/>
+        <circle cx="39.8" cy="43" r="2.1" fill="#2d1e17"/>
+        <circle cx="60.2" cy="43" r="2.1" fill="#2d1e17"/>
       </g>
-      <!-- Soft button nose -->
-      <path d="M50 44 L54 53 Q50 55.5 46 53 Z" fill="#db9677"/>
-      ${mouthSVG(50, 62.5, { rx: 5.6, ry: 3.1, fill: '#2a1615' })}
+      <!-- Red translucent cat-eye sunglasses -->
+      <g>
+        <path d="M26.5 39.5 Q37.5 36.2 47.5 40.2 Q47.2 48.5 38.2 49.5 Q29.2 49.5 26.5 39.5 Z" fill="rgba(48, 18, 26, 0.68)" stroke="#b82332" stroke-width="2.7" stroke-linejoin="round"/>
+        <path d="M73.5 39.5 Q62.5 36.2 52.5 40.2 Q52.8 48.5 61.8 49.5 Q70.8 49.5 73.5 39.5 Z" fill="rgba(48, 18, 26, 0.68)" stroke="#b82332" stroke-width="2.7" stroke-linejoin="round"/>
+        <path d="M47.3 41 Q50 39.6 52.7 41" fill="none" stroke="#b82332" stroke-width="2.5" stroke-linecap="round"/>
+        <circle cx="28.7" cy="40.5" r="0.8" fill="#f3d4d7"/>
+        <circle cx="71.3" cy="40.5" r="0.8" fill="#f3d4d7"/>
+      </g>
+      <!-- Wavy golden-blonde bob front with silver-grey crown/parting -->
+      <path d="M21 44 C19 24 31 12 52 12 C69 12 80 21 79 38 C76 28 69 22 59 22 C47 22 39 27 32 37 C27 44 25 53 27 62 C21 59 19 52 21 44 Z" fill="#dfb068"/>
+      <path d="M68 23 C76 26 83 36 81 49 C80 57 76 63 70 65 C73 57 75 47 72 37 C71 31 69 27 68 23 Z" fill="#d4a056"/>
+      <path d="M35 16 Q50 11 66 19" fill="none" stroke="#9d9994" stroke-width="3.2" stroke-linecap="round"/>
+      <path d="M42 18.5 Q56 15 69 23" fill="none" stroke="#c8c4be" stroke-width="2.0" stroke-linecap="round"/>
+      <path d="M24 36 Q32 25 46 21" fill="none" stroke="#e9c47f" stroke-width="2.2" stroke-linecap="round"/>
+      <!-- Soft nose & warm coral-pink smile -->
+      <path d="M50 44 L53.5 53 Q50 55.2 46.5 53 Z" fill="#dc9e7f"/>
+      ${mouthSVG(50, 62.5, { rx: 5.8, ry: 2.9, fill: '#c85b5a' })}
     </svg>`;
   }
   if (barId === 'playasangabriel') {
