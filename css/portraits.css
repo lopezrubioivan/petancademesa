@@ -15,10 +15,37 @@
 .portrait-box .speaker-eyes,
 .portrait-box .speaker-eyes > *,
 .portrait-box .speaker-mouth,
-.portrait-box .speaker-mouth-wrap {
+.portrait-box .speaker-mouth-wrap,
+.portrait-box .mouth-under-skin,
+.portrait-box .mouth-soul-patch {
   transform-box: fill-box;
   transform-origin: center;
   transition: transform 0.28s ease;
+}
+
+.portrait-box.emo-alegre .mouth-soul-patch,
+.portrait-box.emo-celebrar .mouth-soul-patch,
+.portrait-box.emo-guino .mouth-soul-patch {
+  transform: scaleX(1.18) translateY(1.2px);
+}
+
+.portrait-box.emo-alegre .mouth-under-skin,
+.portrait-box.emo-celebrar .mouth-under-skin,
+.portrait-box.emo-guino .mouth-under-skin {
+  transform: scaleX(1.15) translateY(1px);
+}
+
+.portrait-box.emo-sorprendido .mouth-soul-patch {
+  transform: scaleX(0.75) translateY(2.2px);
+}
+
+.portrait-box.emo-sorprendido .mouth-under-skin {
+  transform: scaleX(0.8) translateY(2.2px);
+}
+
+.portrait-box.emo-triste .mouth-soul-patch,
+.portrait-box.emo-enfadado .mouth-soul-patch {
+  transform: scaleX(0.9) translateY(-0.5px);
 }
 
 .portrait-box .mouth-shape {

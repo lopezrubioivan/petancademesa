@@ -23,15 +23,16 @@ function mouthSVG(cx, cy, { rx = 5.4, ry = 3.0, fill = '#231815', halo = '', lip
   const smirkPath = `M${cx - w * 0.85} ${cy + 0.8} Q${cx + 0.8} ${cy + 1.8} ${cx + w} ${cy - 2.0}`;
   const tensePath = `M${cx - w} ${cy} Q${cx - w * 0.5} ${cy - 1.4} ${cx} ${cy} Q${cx + w * 0.5} ${cy + 1.4} ${cx + w} ${cy}`;
 
-  const underLipSvg = underBeardSkin
-    ? `<path d="M${cx - w * 1.25} ${cy + 0.8} A${w * 1.25} ${w * 0.58} 0 0 0 ${cx + w * 1.25} ${cy + 0.8} Z" fill="${underBeardSkin}"/>` +
-      (soulPatchColor
-        ? `<polygon points="${cx - 3.6},${cy + 0.8} ${cx + 3.6},${cy + 0.8} ${cx},${cy + 6.8}" fill="${soulPatchColor}" opacity="${soulPatchOpacity}"/>`
-        : '')
+  const underSkinArc = underBeardSkin
+    ? `<path class="mouth-under-skin" d="M${cx - w * 1.25} ${cy + 1.0} A${w * 1.25} ${w * 0.62} 0 0 0 ${cx + w * 1.25} ${cy + 1.0} Z" fill="${underBeardSkin}"/>`
     : '';
+  const soulPatchSvg =
+    underBeardSkin && soulPatchColor
+      ? `<polygon class="mouth-soul-patch" points="${cx - 3.8},${cy + 1.6} ${cx + 3.8},${cy + 1.6} ${cx},${cy + 7.6}" fill="${soulPatchColor}" opacity="${soulPatchOpacity}"/>`
+      : '';
 
   return `<g class="speaker-mouth-wrap">
-    ${underLipSvg}
+    ${underSkinArc}
     <g class="mouth-shape mouth-talk">${talkContent}</g>
     ${restLine ? `<g class="mouth-shape mouth-rest">${haloStroke(restPath)}${lip ? lipShapePath : ''}<path d="${restPath}" fill="none" stroke="${fill}" stroke-width="${lip ? 1.7 : 2.1}" stroke-linecap="round"/></g>` : ''}
     <g class="mouth-shape mouth-smile">
@@ -50,8 +51,8 @@ function mouthSVG(cx, cy, { rx = 5.4, ry = 3.0, fill = '#231815', halo = '', lip
       <path d="${smirkPath}" fill="none" stroke="${fill}" stroke-width="2.0" stroke-linecap="round"/>
     </g>
     <g class="mouth-shape mouth-o">
-      ${halo ? `<ellipse cx="${cx}" cy="${cy + 0.3}" rx="3.3" ry="4.1" fill="${halo}"/>` : ''}
-      ${lip ? `<ellipse cx="${cx}" cy="${cy + 0.3}" rx="4.2" ry="4.8" fill="${lip}"/>` : ''}
+      ${halo ? `<ellipse cx="${cx}" cy="${cy + 0.3}" rx="4.6" ry="5.3" fill="${halo}"/>` : ''}
+      ${lip ? `<ellipse cx="${cx}" cy="${cy + 0.3}" rx="4.8" ry="5.5" fill="${lip}"/>` : ''}
       <ellipse cx="${cx}" cy="${cy + 0.3}" rx="2.6" ry="3.4" fill="${fill}"/>
     </g>
     <g class="mouth-shape mouth-tense">
@@ -59,6 +60,7 @@ function mouthSVG(cx, cy, { rx = 5.4, ry = 3.0, fill = '#231815', halo = '', lip
       ${lipStroke(tensePath)}
       <path d="${tensePath}" fill="none" stroke="${fill}" stroke-width="1.9" stroke-linecap="round"/>
     </g>
+    ${soulPatchSvg}
   </g>`;
 }
 
