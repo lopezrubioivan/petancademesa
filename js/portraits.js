@@ -339,6 +339,7 @@ export const PLAYER_AVATAR_CATALOG = {
   },
   hairStyle: {
     label: 'Pelo',
+    colorKey: 'hairColor',
     items: [
       { id: 'short', label: 'Corto' },
       { id: 'curly', label: 'Rizado' },
@@ -370,6 +371,7 @@ export const PLAYER_AVATAR_CATALOG = {
   },
   hairColor: {
     label: 'Color pelo',
+    hiddenTab: true,
     items: [
       { id: '#2c221e', label: 'Castaño' },
       { id: '#141416', label: 'Negro' },
@@ -379,8 +381,21 @@ export const PLAYER_AVATAR_CATALOG = {
       { id: '#5d4037', label: 'Chocolate' },
     ],
   },
-  shirt: {
+  shirtStyle: {
     label: 'Ropa',
+    colorKey: 'shirt',
+    items: [
+      { id: 'tshirt', label: 'Camiseta' },
+      { id: 'polo', label: 'Polo' },
+      { id: 'shirt', label: 'Camisa' },
+      { id: 'striped', label: 'Rayas' },
+      { id: 'hoodie', label: 'Sudadera' },
+      { id: 'vneck', label: 'Pico' },
+    ],
+  },
+  shirt: {
+    label: 'Color ropa',
+    hiddenTab: true,
     items: [
       { id: '#2f7d5b', label: 'Verde' },
       { id: '#3a4b5c', label: 'Azul' },
@@ -480,6 +495,7 @@ export const PLAYER_AVATAR_CATALOG = {
   },
   facialHair: {
     label: 'Vello facial',
+    colorKey: 'facialHairColor',
     items: [
       { id: 'none', label: 'Ninguno' },
       { id: 'beard', label: 'Barba' },
@@ -496,6 +512,18 @@ export const PLAYER_AVATAR_CATALOG = {
         unlockBar: 'noupinet',
         unlockLabel: 'Gana a Sercongo (El Nou Pinet)',
       },
+    ],
+  },
+  facialHairColor: {
+    label: 'Color vello',
+    hiddenTab: true,
+    items: [
+      { id: '#2c221e', label: 'Castaño' },
+      { id: '#141416', label: 'Negro' },
+      { id: '#cfa053', label: 'Rubio' },
+      { id: '#9b4628', label: 'Pelirrojo' },
+      { id: '#9a9895', label: 'Canoso' },
+      { id: '#5d4037', label: 'Chocolate' },
     ],
   },
   detail: {
@@ -532,10 +560,12 @@ export function buildPlayerAvatarSVG(profile = {}, size = 48) {
     (['beard', 'mustache', 'nico_goatee', 'sercongo_beard'].includes(legacyAcc)
       ? legacyAcc
       : 'none');
+  const facialHairColor = profile.facialHairColor || hairColor;
   const detail =
     profile.detail ||
     (['freckles', 'blush'].includes(legacyAcc) ? legacyAcc : 'none');
   const shirt = profile.shirt || '#2f7d5b';
+  const shirtStyle = profile.shirtStyle || 'tshirt';
 
   let facePath =
     'M29.5 47 C29.5 26 35 19 50 19 C65 19 70.5 26 70.5 47 C70.5 65 62 75 50 75 C38 75 29.5 65 29.5 47 Z';
@@ -605,13 +635,26 @@ export function buildPlayerAvatarSVG(profile = {}, size = 48) {
 
   let facialHairSvg = '';
   if (facialHair === 'beard') {
-    facialHairSvg = `<path d="M29.5 52 Q32 76 50 78 Q68 76 70.5 52 Q61 60 50 60 Q39 60 29.5 52 Z" fill="${hairColor}" opacity="0.88"/><ellipse cx="50" cy="65" rx="7.2" ry="4.5" fill="${skin}"/>`;
+    facialHairSvg = `<path d="M29.5 52 Q32 76 50 78 Q68 76 70.5 52 Q61 60 50 60 Q39 60 29.5 52 Z" fill="${facialHairColor}" opacity="0.88"/><ellipse cx="50" cy="65" rx="7.2" ry="4.5" fill="${skin}"/>`;
   } else if (facialHair === 'mustache') {
-    facialHairSvg = `<path d="M38 58 Q44 54 50 57 Q56 54 62 58 Q56 61 50 59 Q44 61 38 58 Z" fill="${hairColor}"/>`;
+    facialHairSvg = `<path d="M38 58 Q44 54 50 57 Q56 54 62 58 Q56 61 50 59 Q44 61 38 58 Z" fill="${facialHairColor}"/>`;
   } else if (facialHair === 'nico_goatee') {
-    facialHairSvg = `<path d="M40 60 Q50 57.5 60 60 Q61.5 72 50 76.5 Q38.5 72 40 60 Z" fill="${hairColor}" opacity="0.86"/><ellipse cx="50" cy="66" rx="5.8" ry="3.8" fill="${skin}"/>`;
+    facialHairSvg = `<path d="M40 60 Q50 57.5 60 60 Q61.5 72 50 76.5 Q38.5 72 40 60 Z" fill="${facialHairColor}" opacity="0.86"/><ellipse cx="50" cy="66" rx="5.8" ry="3.8" fill="${skin}"/>`;
   } else if (facialHair === 'sercongo_beard') {
-    facialHairSvg = `<path d="M27.5 51 L27.5 59 C27.5 71 34 75.5 50 75.5 C66 75.5 72.5 71 72.5 59 L72.5 51 Q63 60 50 60 Q37 60 27.5 51 Z" fill="${hairColor}" opacity="0.88"/><path d="M37 58 Q50 56 63 58 Q65 71 60 80 Q55 84 50 84 Q45 84 40 80 Q35 71 37 58 Z" fill="${hairColor}"/><ellipse cx="50" cy="68.5" rx="7.6" ry="5" fill="${skin}"/>`;
+    facialHairSvg = `<path d="M27.5 51 L27.5 59 C27.5 71 34 75.5 50 75.5 C66 75.5 72.5 71 72.5 59 L72.5 51 Q63 60 50 60 Q37 60 27.5 51 Z" fill="${facialHairColor}" opacity="0.88"/><path d="M37 58 Q50 56 63 58 Q65 71 60 80 Q55 84 50 84 Q45 84 40 80 Q35 71 37 58 Z" fill="${facialHairColor}"/><ellipse cx="50" cy="68.5" rx="7.6" ry="5" fill="${skin}"/>`;
+  }
+
+  let shirtSvg = `<path d="M16 98 Q24 76 50 76 Q76 76 84 98 Z" fill="${shirt}"/>`;
+  if (shirtStyle === 'polo') {
+    shirtSvg = `<path d="M16 98 Q24 76 50 76 Q76 76 84 98 Z" fill="${shirt}"/><path d="M37 76 L50 86 L63 76 L59 74 L50 81 L41 74 Z" fill="rgba(255,255,255,0.22)"/><line x1="50" y1="84" x2="50" y2="95" stroke="rgba(0,0,0,0.28)" stroke-width="1.6"/>`;
+  } else if (shirtStyle === 'shirt') {
+    shirtSvg = `<path d="M16 98 Q24 76 50 76 Q76 76 84 98 Z" fill="${shirt}"/><path d="M40 76 L50 93 L60 76 Z" fill="${skin}"/><path d="M36 76 L46 88 L41 75 Z" fill="rgba(255,255,255,0.28)"/><path d="M64 76 L54 88 L59 75 Z" fill="rgba(255,255,255,0.28)"/>`;
+  } else if (shirtStyle === 'striped') {
+    shirtSvg = `<path d="M16 98 Q24 76 50 76 Q76 76 84 98 Z" fill="${shirt}"/><path d="M23 84 H77 M19 90 H81 M17 96 H83" stroke="rgba(255,255,255,0.55)" stroke-width="2.4"/>`;
+  } else if (shirtStyle === 'hoodie') {
+    shirtSvg = `<path d="M15 98 Q22 74 50 74 Q78 74 85 98 Z" fill="${shirt}"/><path d="M34 76 Q50 87 66 76 Q62 84 50 85 Q38 84 34 76 Z" fill="rgba(0,0,0,0.24)"/><line x1="45" y1="84" x2="44" y2="94" stroke="#f3efe6" stroke-width="1.5" stroke-linecap="round"/><line x1="55" y1="84" x2="56" y2="94" stroke="#f3efe6" stroke-width="1.5" stroke-linecap="round"/>`;
+  } else if (shirtStyle === 'vneck') {
+    shirtSvg = `<path d="M16 98 Q24 76 50 76 Q76 76 84 98 Z" fill="${shirt}"/><path d="M40 76 L50 89 L60 76 Z" fill="${skin}"/>`;
   }
 
   let detailSvg = '';
@@ -670,7 +713,7 @@ export function buildPlayerAvatarSVG(profile = {}, size = 48) {
 
   return `<svg viewBox="0 0 100 100" width="${size}" height="${size}" xmlns="http://www.w3.org/2000/svg" style="background:${bgColor};">
     ${hairBack}
-    <path d="M16 98 Q24 76 50 76 Q76 76 84 98 Z" fill="${shirt}"/>
+    ${shirtSvg}
     <g transform="translate(0, ${earY})">
       <g transform="translate(${lx}, 49) scale(${earScale}) translate(${-lx}, -49)">${earLeft}</g>
       <g transform="translate(${rx}, 49) scale(${earScale}) translate(${-rx}, -49)">${earRight}</g>

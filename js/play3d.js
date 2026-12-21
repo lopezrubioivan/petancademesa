@@ -20,7 +20,7 @@ import {
   portraitSVG,
   buildPlayerAvatarSVG,
   PLAYER_AVATAR_CATALOG,
-} from "./portraits.js?v=226";
+} from "./portraits.js?v=228";
 
 const container = document.getElementById("scene-container");
 const _elTurnDom = document.getElementById("hud-turn");
@@ -598,6 +598,7 @@ function createRandomPlayerProfile(name = "Jugador") {
     skin: pick(baseItems("skin")).id,
     hairStyle: pick(baseItems("hairStyle")).id,
     hairColor: pick(baseItems("hairColor")).id,
+    shirtStyle: pick(baseItems("shirtStyle")).id,
     shirt: pick(baseItems("shirt")).id,
     bgColor: pick(baseItems("bgColor")).id,
     noseType: pick(baseItems("noseType")).id,
@@ -613,6 +614,7 @@ function createRandomPlayerProfile(name = "Jugador") {
     glasses: pick(baseItems("glasses")).id,
     glassesY: 0,
     facialHair: pick(baseItems("facialHair")).id,
+    facialHairColor: pick(baseItems("facialHairColor")).id,
     detail: pick(baseItems("detail")).id,
   };
 }
@@ -635,6 +637,7 @@ function loadPlayerProfile() {
           ? "half_bald"
           : raw.hairStyle || "short",
       hairColor: raw.hairColor || "#2c221e",
+      shirtStyle: raw.shirtStyle || "tshirt",
       shirt: raw.shirt || "#2f7d5b",
       bgColor: raw.bgColor || "#171d1a",
       noseType: raw.noseType || "soft",
@@ -656,6 +659,7 @@ function loadPlayerProfile() {
         )
           ? legacyAcc
           : "none"),
+      facialHairColor: raw.facialHairColor || raw.hairColor || "#2c221e",
       detail:
         raw.detail ||
         (["freckles", "blush"].includes(legacyAcc) ? legacyAcc : "none"),
@@ -5602,7 +5606,10 @@ function beginAIPrep(startRatio = findSafeLaunchRatio("ai", 0)) {
           );
           if (clearLine && clearDiscs) {
             wetRings = wetRings.filter((w) => {
-              if (w.state === "growing" && Math.hypot(w.x - obstaclePos.x, w.z - obstaclePos.z) < 0.35) {
+              if (
+                w.state === "growing" &&
+                Math.hypot(w.x - obstaclePos.x, w.z - obstaclePos.z) < 0.35
+              ) {
                 w.state = "fading";
               }
               return true;
@@ -5610,7 +5617,9 @@ function beginAIPrep(startRatio = findSafeLaunchRatio("ai", 0)) {
             obstaclePos.x = nx;
             obstaclePos.z = nz;
             coffeeGroup.position.set(nx, 0, nz);
-            const rItem = activeStoryStake && (activeStoryStake.rivalItem || activeStoryStake.item);
+            const rItem =
+              activeStoryStake &&
+              (activeStoryStake.rivalItem || activeStoryStake.item);
             if (rItem && isColdDrink(rItem)) {
               spawnWetRing(
                 nx,
@@ -6694,9 +6703,7 @@ function computeAimFromScreenDrag() {
     if (isRoundTable) {
       const b = activeDisc.x * ux + activeDisc.z * uz;
       const c =
-        activeDisc.x * activeDisc.x +
-        activeDisc.z * activeDisc.z -
-        HALF * HALF;
+        activeDisc.x * activeDisc.x + activeDisc.z * activeDisc.z - HALF * HALF;
       const disc = b * b - c;
       if (disc > 0) {
         maxDist = Math.min(TABLE_SIZE, Math.max(2, -b + Math.sqrt(disc)));
@@ -7269,7 +7276,10 @@ function handleMatchEnd(winner) {
     const extraId = extraRecs[barId];
     let recommendedExtra = null;
     if (extraId) {
-      if (STORY_BARS[extraId] && !storyProgress.unlockedBars.includes(extraId)) {
+      if (
+        STORY_BARS[extraId] &&
+        !storyProgress.unlockedBars.includes(extraId)
+      ) {
         storyProgress.unlockedBars.push(extraId);
       }
       if (discoverPlace(extraId)) {
@@ -7539,70 +7549,283 @@ const encounterChoices = document.getElementById("encounter-choices");
 
 const SG_STREET_NODES = {
   // Ramón Gómez Sempere
-  rgs1: [5.8, 81.5], rgs2: [9.9, 68.6], rgs3: [12.9, 59.4], rgs4: [16.2, 55], rgs5: [19.6, 50.7], rgs6: [22.9, 46.8], rgs7: [26.2, 42.3], rgs8: [32.9, 33.6], rgs9: [36.2, 29.2], rgs10: [43.8, 19.2], rgs11: [51.2, 10.2],
+  rgs1: [5.8, 81.5],
+  rgs2: [9.9, 68.6],
+  rgs3: [12.9, 59.4],
+  rgs4: [16.2, 55],
+  rgs5: [19.6, 50.7],
+  rgs6: [22.9, 46.8],
+  rgs7: [26.2, 42.3],
+  rgs8: [32.9, 33.6],
+  rgs9: [36.2, 29.2],
+  rgs10: [43.8, 19.2],
+  rgs11: [51.2, 10.2],
   // Fernándo Díaz de Mendoza
-  fdm1: [24.6, 66.9], fdm2: [27.9, 63.2], fdm3: [31.4, 58.8], fdm4: [35.1, 54.2], fdm5: [38.3, 50.1], fdm6: [41.7, 45.5], fdm7: [45, 41.8],
+  fdm1: [24.6, 66.9],
+  fdm2: [27.9, 63.2],
+  fdm3: [31.4, 58.8],
+  fdm4: [35.1, 54.2],
+  fdm5: [38.3, 50.1],
+  fdm6: [41.7, 45.5],
+  fdm7: [45, 41.8],
   // Rafael Escolano
-  re1: [49.7, 38.8], re2: [54.7, 35.5], re3: [58.7, 32.1], re4: [62.7, 28.6], re5: [67, 25.6],
+  re1: [49.7, 38.8],
+  re2: [54.7, 35.5],
+  re3: [58.7, 32.1],
+  re4: [62.7, 28.6],
+  re5: [67, 25.6],
   // Buena Vista
-  bv1: [36.2, 74.7], bv2: [39.4, 70.4], bv3: [42.8, 66.1], bv4: [46.2, 61.9], bv5: [49.5, 57.4], bv6: [53, 53.2], bv7: [56.4, 48.4], bv8: [60.3, 43.5], bv9: [63.4, 38.8],
+  bv1: [36.2, 74.7],
+  bv2: [39.4, 70.4],
+  bv3: [42.8, 66.1],
+  bv4: [46.2, 61.9],
+  bv5: [49.5, 57.4],
+  bv6: [53, 53.2],
+  bv7: [56.4, 48.4],
+  bv8: [60.3, 43.5],
+  bv9: [63.4, 38.8],
   // Pedreguer
-  p1: [43.5, 80.8], p2: [44.9, 77.6], p3: [47.5, 72.1], p4: [50.5, 67.8], p5: [54.1, 64], p6: [58.7, 61.4], p7: [61.7, 56], p8: [64.1, 48.4], p9: [66, 42.4],
+  p1: [43.5, 80.8],
+  p2: [44.9, 77.6],
+  p3: [47.5, 72.1],
+  p4: [50.5, 67.8],
+  p5: [54.1, 64],
+  p6: [58.7, 61.4],
+  p7: [61.7, 56],
+  p8: [64.1, 48.4],
+  p9: [66, 42.4],
   // San Gabriel
-  sg1: [54.2, 80], sg2: [59.2, 78.2], sg3: [61, 76.2], sg4: [60.7, 69.8], sg5: [59.6, 63.7],
+  sg1: [54.2, 80],
+  sg2: [59.2, 78.2],
+  sg3: [61, 76.2],
+  sg4: [60.7, 69.8],
+  sg5: [59.6, 63.7],
   // Atzubia & Portet Moraira
-  atz1: [31.6, 49.2], atz2: [34.5, 45.3], atz3: [38.3, 40.8],
-  pm1: [41.5, 36.5], pm2: [49.4, 26.4], pm3: [55.5, 19.6], pm4: [57.4, 15.9],
+  atz1: [31.6, 49.2],
+  atz2: [34.5, 45.3],
+  atz3: [38.3, 40.8],
+  pm1: [41.5, 36.5],
+  pm2: [49.4, 26.4],
+  pm3: [55.5, 19.6],
+  pm4: [57.4, 15.9],
   // Villena, Vergel & Menéndez Pelayo
-  vi1: [66.6, 51.8], vi2: [69.9, 47.6], vi3: [72.7, 43.6], vi4: [75.7, 39.4], vi5: [77.5, 36.9],
-  vg1: [62.7, 20.1], vg2: [70.4, 31.6], mp1: [67.2, 34.8],
+  vi1: [66.6, 51.8],
+  vi2: [69.9, 47.6],
+  vi3: [72.7, 43.6],
+  vi4: [75.7, 39.4],
+  vi5: [77.5, 36.9],
+  vg1: [62.7, 20.1],
+  vg2: [70.4, 31.6],
+  mp1: [67.2, 34.8],
   // Av. de Elche & Playa
-  el1: [63.7, 75.5], el2: [67.2, 66.2], el3: [71.3, 57.6], el4: [76.3, 48], el5: [78.7, 43.2],
+  el1: [63.7, 75.5],
+  el2: [67.2, 66.2],
+  el3: [71.3, 57.6],
+  el4: [76.3, 48],
+  el5: [78.7, 43.2],
   playa1: [80.2, 61.8],
   // Nodos adicionales del barrio
-  n1: [57, 22], n2: [52.5, 28.5], n3: [69.1, 39], n4: [73.9, 53.1], n5: [18, 48.9],
-  n6: [17.3, 40.1], n7: [15.7, 28.9], n8: [14.1, 19.7], n9: [16.1, 14.7], n10: [19.7, 10.4],
-  n11: [30.4, 10.4], n12: [39.2, 11], n13: [42, 9.7], n14: [25.5, 29.5], n15: [28.3, 26.6],
-  n16: [35.5, 17.3], n17: [20.8, 22.3], n18: [23.4, 19.4], n19: [21.2, 35.2], n20: [39.9, 24.3],
-  n21: [48, 13.6], n22: [14.7, 87.3], n23: [24.5, 90.8], n24: [44.6, 99], n25: [46.8, 86.3],
-  n26: [44.8, 85.2], n27: [35.7, 82.1], n28: [27.5, 76.6], n29: [23.7, 71.4], n30: [23, 68.6],
-  n31: [45.4, 81.5], n32: [46.5, 90.8], n33: [51.1, 90.4], n34: [52.5, 88.4], n35: [68.7, 26.8],
-  n36: [71.5, 21.4], n37: [77.7, 26.9], n38: [82.1, 23.9], n39: [85.1, 22], n40: [86.6, 18.5],
+  n1: [57, 22],
+  n2: [52.5, 28.5],
+  n3: [69.1, 39],
+  n4: [73.9, 53.1],
+  n5: [18, 48.9],
+  n6: [17.3, 40.1],
+  n7: [15.7, 28.9],
+  n8: [14.1, 19.7],
+  n9: [16.1, 14.7],
+  n10: [19.7, 10.4],
+  n11: [30.4, 10.4],
+  n12: [39.2, 11],
+  n13: [42, 9.7],
+  n14: [25.5, 29.5],
+  n15: [28.3, 26.6],
+  n16: [35.5, 17.3],
+  n17: [20.8, 22.3],
+  n18: [23.4, 19.4],
+  n19: [21.2, 35.2],
+  n20: [39.9, 24.3],
+  n21: [48, 13.6],
+  n22: [14.7, 87.3],
+  n23: [24.5, 90.8],
+  n24: [44.6, 99],
+  n25: [46.8, 86.3],
+  n26: [44.8, 85.2],
+  n27: [35.7, 82.1],
+  n28: [27.5, 76.6],
+  n29: [23.7, 71.4],
+  n30: [23, 68.6],
+  n31: [45.4, 81.5],
+  n32: [46.5, 90.8],
+  n33: [51.1, 90.4],
+  n34: [52.5, 88.4],
+  n35: [68.7, 26.8],
+  n36: [71.5, 21.4],
+  n37: [77.7, 26.9],
+  n38: [82.1, 23.9],
+  n39: [85.1, 22],
+  n40: [86.6, 18.5],
 };
 
 const SG_STREET_EDGES = [
-  ['rgs1', 'rgs2'], ['rgs2', 'rgs3'], ['rgs3', 'rgs4'], ['rgs4', 'rgs5'], ['rgs5', 'rgs6'], ['rgs6', 'rgs7'], ['rgs7', 'rgs8'], ['rgs8', 'rgs9'],
-  ['fdm1', 'fdm2'], ['fdm2', 'fdm3'], ['fdm3', 'fdm4'], ['fdm4', 'fdm5'], ['fdm5', 'fdm6'], ['fdm6', 'fdm7'],
-  ['fdm7', 're1'], ['re1', 're2'], ['re2', 're3'], ['re3', 're4'], ['re4', 're5'],
-  ['bv1', 'bv2'], ['bv2', 'bv3'], ['bv3', 'bv4'], ['bv4', 'bv5'], ['bv5', 'bv6'], ['bv6', 'bv7'], ['bv7', 'bv8'], ['bv8', 'bv9'],
-  ['p1', 'p2'], ['p2', 'p3'], ['p3', 'p4'], ['p4', 'p5'], ['p5', 'p6'], ['p6', 'p7'], ['p7', 'p8'], ['p8', 'p9'],
-  ['sg1', 'sg2'], ['sg2', 'sg3'], ['sg3', 'sg4'], ['sg4', 'sg5'], ['sg5', 'p6'],
-  ['atz1', 'atz2'], ['atz2', 'atz3'], ['atz3', 'pm1'], ['pm1', 'pm2'], ['pm2', 'pm3'], ['pm3', 'pm4'],
-  ['p6', 'vi1'], ['vi1', 'vi2'], ['vi2', 'vi3'], ['vi3', 'vi4'], ['vi4', 'vi5'],
-  ['rgs4', 'fdm1'], ['rgs5', 'fdm2'], ['fdm2', 'bv1'], ['bv1', 'p1'],
-  ['rgs6', 'fdm3'], ['fdm3', 'bv2'], ['bv2', 'p2'],
-  ['rgs7', 'atz1'], ['atz1', 'fdm4'], ['fdm4', 'bv3'], ['bv3', 'p3'],
-  ['atz2', 'fdm5'], ['fdm5', 'bv4'], ['bv4', 'p4'],
-  ['rgs8', 'atz3'], ['atz3', 'fdm6'], ['fdm6', 'bv5'], ['bv5', 'p5'],
-  ['rgs9', 'pm1'], ['pm1', 'fdm7'], ['fdm7', 'bv6'], ['bv6', 'p6'],
-  ['re1', 'bv7'], ['bv7', 'p7'],
-  ['rgs10', 'pm2'], ['re2', 'bv8'], ['bv8', 'p8'], ['p8', 'vi1'],
-  ['re3', 'bv9'], ['bv9', 'p9'], ['p9', 'vi2'], ['re4', 'mp1'],
-  ['rgs11', 'pm4'], ['pm4', 'vg1'], ['vg1', 're5'], ['re5', 'vg2'],
-  ['sg3', 'el1'], ['el1', 'el2'], ['el2', 'el3'], ['el4', 'el5'],
-  ['vi1', 'el3'], ['vi3', 'el4'], ['el3', 'playa1'],
-  ['pm3', 'n1'], ['n1', 'n2'], ['n2', 're2'], ['n1', 're4'],
-  ['p9', 'n3'], ['n3', 'mp1'], ['n3', 'vi3'], ['vg2', 'vi4'], ['mp1', 'vg2'], ['vi4', 'el5'],
-  ['el3', 'n4'], ['el4', 'n4'], ['n4', 'vi2'],
-  ['rgs5', 'n5'], ['n5', 'n6'], ['n7', 'n8'], ['n8', 'n9'], ['n9', 'n10'], ['n10', 'n11'], ['n11', 'n12'], ['n12', 'n13'],
-  ['n14', 'n15'], ['n15', 'n16'], ['n7', 'n17'], ['n17', 'n18'], ['n14', 'n19'], ['n19', 'rgs7'], ['n19', 'n6'], ['n7', 'n6'],
-  ['n17', 'n14'], ['n17', 'n9'], ['n18', 'n15'], ['n18', 'n11'], ['n16', 'n12'], ['n15', 'rgs8'],
-  ['rgs10', 'n20'], ['rgs9', 'n20'], ['n16', 'n20'], ['rgs11', 'n21'], ['n13', 'n21'], ['rgs10', 'n21'],
-  ['rgs1', 'n22'], ['n22', 'n23'], ['n23', 'n24'],
-  ['n25', 'n26'], ['n26', 'n27'], ['n27', 'n28'], ['n28', 'n29'], ['n29', 'n30'], ['n30', 'fdm1'], ['n28', 'n23'],
-  ['sg1', 'n31'], ['p1', 'n31'], ['n26', 'n31'],
-  ['n24', 'n32'], ['n32', 'n33'], ['n33', 'n34'], ['n32', 'n25'],
-  ['re5', 'n35'], ['n35', 'n36'], ['n36', 'n37'], ['n37', 'n38'], ['n38', 'n39'], ['n39', 'n40'],
+  ["rgs1", "rgs2"],
+  ["rgs2", "rgs3"],
+  ["rgs3", "rgs4"],
+  ["rgs4", "rgs5"],
+  ["rgs5", "rgs6"],
+  ["rgs6", "rgs7"],
+  ["rgs7", "rgs8"],
+  ["rgs8", "rgs9"],
+  ["fdm1", "fdm2"],
+  ["fdm2", "fdm3"],
+  ["fdm3", "fdm4"],
+  ["fdm4", "fdm5"],
+  ["fdm5", "fdm6"],
+  ["fdm6", "fdm7"],
+  ["fdm7", "re1"],
+  ["re1", "re2"],
+  ["re2", "re3"],
+  ["re3", "re4"],
+  ["re4", "re5"],
+  ["bv1", "bv2"],
+  ["bv2", "bv3"],
+  ["bv3", "bv4"],
+  ["bv4", "bv5"],
+  ["bv5", "bv6"],
+  ["bv6", "bv7"],
+  ["bv7", "bv8"],
+  ["bv8", "bv9"],
+  ["p1", "p2"],
+  ["p2", "p3"],
+  ["p3", "p4"],
+  ["p4", "p5"],
+  ["p5", "p6"],
+  ["p6", "p7"],
+  ["p7", "p8"],
+  ["p8", "p9"],
+  ["sg1", "sg2"],
+  ["sg2", "sg3"],
+  ["sg3", "sg4"],
+  ["sg4", "sg5"],
+  ["sg5", "p6"],
+  ["atz1", "atz2"],
+  ["atz2", "atz3"],
+  ["atz3", "pm1"],
+  ["pm1", "pm2"],
+  ["pm2", "pm3"],
+  ["pm3", "pm4"],
+  ["p6", "vi1"],
+  ["vi1", "vi2"],
+  ["vi2", "vi3"],
+  ["vi3", "vi4"],
+  ["vi4", "vi5"],
+  ["rgs4", "fdm1"],
+  ["rgs5", "fdm2"],
+  ["fdm2", "bv1"],
+  ["bv1", "p1"],
+  ["rgs6", "fdm3"],
+  ["fdm3", "bv2"],
+  ["bv2", "p2"],
+  ["rgs7", "atz1"],
+  ["atz1", "fdm4"],
+  ["fdm4", "bv3"],
+  ["bv3", "p3"],
+  ["atz2", "fdm5"],
+  ["fdm5", "bv4"],
+  ["bv4", "p4"],
+  ["rgs8", "atz3"],
+  ["atz3", "fdm6"],
+  ["fdm6", "bv5"],
+  ["bv5", "p5"],
+  ["rgs9", "pm1"],
+  ["pm1", "fdm7"],
+  ["fdm7", "bv6"],
+  ["bv6", "p6"],
+  ["re1", "bv7"],
+  ["bv7", "p7"],
+  ["rgs10", "pm2"],
+  ["re2", "bv8"],
+  ["bv8", "p8"],
+  ["p8", "vi1"],
+  ["re3", "bv9"],
+  ["bv9", "p9"],
+  ["p9", "vi2"],
+  ["re4", "mp1"],
+  ["rgs11", "pm4"],
+  ["pm4", "vg1"],
+  ["vg1", "re5"],
+  ["re5", "vg2"],
+  ["sg3", "el1"],
+  ["el1", "el2"],
+  ["el2", "el3"],
+  ["el4", "el5"],
+  ["vi1", "el3"],
+  ["vi3", "el4"],
+  ["el3", "playa1"],
+  ["pm3", "n1"],
+  ["n1", "n2"],
+  ["n2", "re2"],
+  ["n1", "re4"],
+  ["p9", "n3"],
+  ["n3", "mp1"],
+  ["n3", "vi3"],
+  ["vg2", "vi4"],
+  ["mp1", "vg2"],
+  ["vi4", "el5"],
+  ["el3", "n4"],
+  ["el4", "n4"],
+  ["n4", "vi2"],
+  ["rgs5", "n5"],
+  ["n5", "n6"],
+  ["n7", "n8"],
+  ["n8", "n9"],
+  ["n9", "n10"],
+  ["n10", "n11"],
+  ["n11", "n12"],
+  ["n12", "n13"],
+  ["n14", "n15"],
+  ["n15", "n16"],
+  ["n7", "n17"],
+  ["n17", "n18"],
+  ["n14", "n19"],
+  ["n19", "rgs7"],
+  ["n19", "n6"],
+  ["n7", "n6"],
+  ["n17", "n14"],
+  ["n17", "n9"],
+  ["n18", "n15"],
+  ["n18", "n11"],
+  ["n16", "n12"],
+  ["n15", "rgs8"],
+  ["rgs10", "n20"],
+  ["rgs9", "n20"],
+  ["n16", "n20"],
+  ["rgs11", "n21"],
+  ["n13", "n21"],
+  ["rgs10", "n21"],
+  ["rgs1", "n22"],
+  ["n22", "n23"],
+  ["n23", "n24"],
+  ["n25", "n26"],
+  ["n26", "n27"],
+  ["n27", "n28"],
+  ["n28", "n29"],
+  ["n29", "n30"],
+  ["n30", "fdm1"],
+  ["n28", "n23"],
+  ["sg1", "n31"],
+  ["p1", "n31"],
+  ["n26", "n31"],
+  ["n24", "n32"],
+  ["n32", "n33"],
+  ["n33", "n34"],
+  ["n32", "n25"],
+  ["re5", "n35"],
+  ["n35", "n36"],
+  ["n36", "n37"],
+  ["n37", "n38"],
+  ["n38", "n39"],
+  ["n39", "n40"],
 ];
 
 const SG_STREET_ADJ = (() => {
@@ -7686,7 +7909,18 @@ function findStreetPath(sx, sy, tx, ty) {
 const STREET_WALKERS = [
   {
     id: "girasol",
-    nodeRoute: ["fdm1", "fdm2", "bv1", "p1", "n31", "n26", "n27", "n28", "n29", "n30"],
+    nodeRoute: [
+      "fdm1",
+      "fdm2",
+      "bv1",
+      "p1",
+      "n31",
+      "n26",
+      "n27",
+      "n28",
+      "n29",
+      "n30",
+    ],
     quips: [
       "¿Alguien ha visto mi ficha?",
       "Qué buen día para un café solo…",
@@ -8123,7 +8357,12 @@ function walkPlayerToAndSelectBar(barId) {
     return;
   }
 
-  const path = findStreetPath(playerMapPos.x, playerMapPos.y, bar.mapX, bar.mapY);
+  const path = findStreetPath(
+    playerMapPos.x,
+    playerMapPos.y,
+    bar.mapX,
+    bar.mapY,
+  );
   if (path.length) {
     path[path.length - 1] = [tx, ty];
   } else {
@@ -8182,7 +8421,9 @@ function walkPlayerToWalker(walkerId) {
     });
   };
 
-  if (Math.hypot(targetW.x - playerMapPos.x, targetW.y - playerMapPos.y) < 3.0) {
+  if (
+    Math.hypot(targetW.x - playerMapPos.x, targetW.y - playerMapPos.y) < 3.0
+  ) {
     arriveAndChat();
     return;
   }
@@ -8296,8 +8537,7 @@ function pickWalkerDestination(w) {
   }
   const landmarkKeys = Object.keys(LANDMARK_COORDS);
   if (landmarkKeys.length && Math.random() < 0.6) {
-    const lmKey =
-      landmarkKeys[Math.floor(Math.random() * landmarkKeys.length)];
+    const lmKey = landmarkKeys[Math.floor(Math.random() * landmarkKeys.length)];
     const lm = LANDMARK_COORDS[lmKey];
     return {
       x: Math.max(4, Math.min(96, lm.x + (Math.random() - 0.5) * 3)),
@@ -10110,7 +10350,7 @@ function renderAvatarSubcontrols(cat) {
       playerProfile[key] = Number(rng.value);
       savePlayerProfile();
       if (tourPlayerPreview) {
-        tourPlayerPreview.innerHTML = buildPlayerAvatarSVG(playerProfile, 52);
+        tourPlayerPreview.innerHTML = buildPlayerAvatarSVG(playerProfile, 84);
       }
       updatePlayerMapMarker();
     });
@@ -10177,7 +10417,7 @@ function syncTourPlayerSetupUI() {
     playerNameInput.value =
       playerProfile.name === "Jugador" ? "" : playerProfile.name;
   if (tourPlayerPreview)
-    tourPlayerPreview.innerHTML = buildPlayerAvatarSVG(playerProfile, 52);
+    tourPlayerPreview.innerHTML = buildPlayerAvatarSVG(playerProfile, 84);
   renderAvatarEditorGrid();
   updatePlayerMapMarker();
 }
@@ -10200,6 +10440,7 @@ if (btnPlayerRandom) {
     playerProfile.skin = pick(unlockedItems("skin")).id;
     playerProfile.hairStyle = pick(unlockedItems("hairStyle")).id;
     playerProfile.hairColor = pick(unlockedItems("hairColor")).id;
+    playerProfile.shirtStyle = pick(unlockedItems("shirtStyle")).id;
     playerProfile.shirt = pick(unlockedItems("shirt")).id;
     playerProfile.bgColor = pick(unlockedItems("bgColor")).id;
     playerProfile.noseType = pick(unlockedItems("noseType")).id;
@@ -10215,6 +10456,7 @@ if (btnPlayerRandom) {
     playerProfile.glasses = pick(unlockedItems("glasses")).id;
     playerProfile.glassesY = 0;
     playerProfile.facialHair = pick(unlockedItems("facialHair")).id;
+    playerProfile.facialHairColor = pick(unlockedItems("facialHairColor")).id;
     playerProfile.detail = pick(unlockedItems("detail")).id;
     savePlayerProfile();
     syncTourPlayerSetupUI();
