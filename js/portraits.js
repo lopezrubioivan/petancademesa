@@ -950,13 +950,13 @@ export function buildPlayerAvatarSVG(profile = {}, size = 48) {
     ${hairFront}
     ${hatSvg}
     <g class="speaker-brows">
-      <g transform="translate(${(-browGap).toFixed(1)}, 0)">${browLeft}</g>
-      <g transform="translate(${browGap.toFixed(1)}, 0)">${browRight}</g>
+      <g><g transform="translate(${(-browGap).toFixed(1)}, 0)">${browLeft}</g></g>
+      <g><g transform="translate(${browGap.toFixed(1)}, 0)">${browRight}</g></g>
       ${browCenter}
     </g>
     <g class="speaker-eyes">
-      <g transform="translate(${(39.5 - eyeGap).toFixed(1)}, 43) scale(${eyeScale}) translate(-39.5, -43)">${eyeLeft}</g>
-      <g transform="translate(${(60.5 + eyeGap).toFixed(1)}, 43) scale(${eyeScale}) translate(-60.5, -43)">${eyeRight}</g>
+      <g><g transform="translate(${(39.5 - eyeGap).toFixed(1)}, 43) scale(${eyeScale}) translate(-39.5, -43)">${eyeLeft}</g></g>
+      <g><g transform="translate(${(60.5 + eyeGap).toFixed(1)}, 43) scale(${eyeScale}) translate(-60.5, -43)">${eyeRight}</g></g>
     </g>
     ${detailSvg}
     <g transform="translate(0, ${glassesY})">${glassesSvg}</g>
