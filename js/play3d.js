@@ -20,7 +20,7 @@ import {
   portraitSVG,
   buildPlayerAvatarSVG,
   PLAYER_AVATAR_CATALOG,
-} from "./portraits.js?v=224";
+} from "./portraits.js?v=225";
 
 const container = document.getElementById("scene-container");
 const _elTurnDom = document.getElementById("hud-turn");
@@ -600,7 +600,8 @@ function createRandomPlayerProfile(name = "Jugador") {
     hairColor: pick(baseItems("hairColor")).id,
     shirt: pick(baseItems("shirt")).id,
     glasses: pick(baseItems("glasses")).id,
-    accessory: pick(baseItems("accessory")).id,
+    facialHair: pick(baseItems("facialHair")).id,
+    detail: pick(baseItems("detail")).id,
   };
 }
 
@@ -609,6 +610,7 @@ function loadPlayerProfile() {
     const rawStr = localStorage.getItem(PLAYER_PROFILE_KEY);
     if (!rawStr) return createRandomPlayerProfile("Jugador");
     const raw = JSON.parse(rawStr);
+    const legacyAcc = raw.accessory || "none";
     return {
       name:
         typeof raw.name === "string" && raw.name.trim()
@@ -616,11 +618,20 @@ function loadPlayerProfile() {
           : "Jugador",
       faceShape: raw.faceShape || "oval",
       skin: raw.skin || "#e8bc96",
-      hairStyle: raw.hairStyle || "short",
+      hairStyle: raw.hairStyle === "curtis_bald" ? "half_bald" : (raw.hairStyle || "short"),
       hairColor: raw.hairColor || "#2c221e",
       shirt: raw.shirt || "#2f7d5b",
       glasses: raw.glasses || "none",
-      accessory: raw.accessory || "none",
+      facialHair:
+        raw.facialHair ||
+        (["beard", "mustache", "nico_goatee", "sercongo_beard"].includes(
+          legacyAcc,
+        )
+          ? legacyAcc
+          : "none"),
+      detail:
+        raw.detail ||
+        (["freckles", "blush"].includes(legacyAcc) ? legacyAcc : "none"),
     };
   } catch {
     return createRandomPlayerProfile("Jugador");
@@ -10091,7 +10102,8 @@ if (btnPlayerRandom) {
     playerProfile.hairColor = pick(unlockedItems("hairColor")).id;
     playerProfile.shirt = pick(unlockedItems("shirt")).id;
     playerProfile.glasses = pick(unlockedItems("glasses")).id;
-    playerProfile.accessory = pick(unlockedItems("accessory")).id;
+    playerProfile.facialHair = pick(unlockedItems("facialHair")).id;
+    playerProfile.detail = pick(unlockedItems("detail")).id;
     savePlayerProfile();
     syncTourPlayerSetupUI();
   });

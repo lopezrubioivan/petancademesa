@@ -347,9 +347,10 @@ export const PLAYER_AVATAR_CATALOG = {
       { id: 'spiky', label: 'Punta' },
       { id: 'bun', label: 'Moño' },
       { id: 'cap', label: 'Gorra' },
+      { id: 'half_bald', label: 'Media calva' },
       {
-        id: 'curtis_bald',
-        label: 'Calva de Curtis',
+        id: 'curtis_shaved',
+        label: 'Rapado de Curtis',
         unlockBar: 'raco',
         unlockLabel: 'Gana a Curtis (El Racó)',
       },
@@ -417,14 +418,12 @@ export const PLAYER_AVATAR_CATALOG = {
       },
     ],
   },
-  accessory: {
-    label: 'Detalle',
+  facialHair: {
+    label: 'Vello facial',
     items: [
       { id: 'none', label: 'Ninguno' },
       { id: 'beard', label: 'Barba' },
       { id: 'mustache', label: 'Bigote' },
-      { id: 'freckles', label: 'Pecas' },
-      { id: 'blush', label: 'Colorete' },
       {
         id: 'nico_goatee',
         label: 'Perilla de Nico',
@@ -439,6 +438,14 @@ export const PLAYER_AVATAR_CATALOG = {
       },
     ],
   },
+  detail: {
+    label: 'Detalles',
+    items: [
+      { id: 'none', label: 'Ninguno' },
+      { id: 'freckles', label: 'Pecas' },
+      { id: 'blush', label: 'Colorete' },
+    ],
+  },
 };
 
 export function buildPlayerAvatarSVG(profile = {}, size = 48) {
@@ -447,7 +454,15 @@ export function buildPlayerAvatarSVG(profile = {}, size = 48) {
   const hairColor = profile.hairColor || '#2c221e';
   const hairStyle = profile.hairStyle || 'short';
   const glasses = profile.glasses || 'none';
-  const accessory = profile.accessory || 'none';
+  const legacyAcc = profile.accessory || 'none';
+  const facialHair =
+    profile.facialHair ||
+    (['beard', 'mustache', 'nico_goatee', 'sercongo_beard'].includes(legacyAcc)
+      ? legacyAcc
+      : 'none');
+  const detail =
+    profile.detail ||
+    (['freckles', 'blush'].includes(legacyAcc) ? legacyAcc : 'none');
   const shirt = profile.shirt || '#2f7d5b';
 
   let facePath =
@@ -491,8 +506,10 @@ export function buildPlayerAvatarSVG(profile = {}, size = 48) {
     hairFront = `<path d="M27.5 41 C27 22 36 15 50 15 C64 15 73 22 72.5 41 C68 27 60 24 50 24 C40 24 32 27 27.5 41 Z" fill="${hairColor}"/>`;
   } else if (hairStyle === 'cap') {
     hairFront = `<path d="M26 35 C27 16 36 11 50 11 C64 11 73 16 74 35 Z" fill="#2b598a"/><path d="M24 35 Q50 29 79 37 Q62 41 24 35 Z" fill="#1e3f63"/>`;
-  } else if (hairStyle === 'curtis_bald') {
+  } else if (hairStyle === 'half_bald') {
     hairFront = `<path d="M25.5 41 C24.5 31 26.5 27 30.5 27 C29.5 32 29 37 29.5 43 Z" fill="${hairColor}"/><path d="M74.5 41 C75.5 31 73.5 27 69.5 27 C70.5 32 71 37 70.5 43 Z" fill="${hairColor}"/><path d="M40 24 Q47 21 54 24" fill="none" stroke="#ffffff" stroke-width="1.6" opacity="0.45" stroke-linecap="round"/>`;
+  } else if (hairStyle === 'curtis_shaved') {
+    hairFront = `<path d="M41 24 Q48 21 55 24" fill="none" stroke="#ffffff" stroke-width="1.7" opacity="0.48" stroke-linecap="round"/>`;
   } else if (hairStyle === 'maribel_bob') {
     hairFront = `<path d="M21 44 C19 24 31 12 52 12 C69 12 80 21 79 38 C76 28 69 22 59 22 C47 22 39 27 32 37 C27 44 25 53 27 62 C21 59 19 52 21 44 Z" fill="${hairColor}"/><path d="M35 16 Q50 11 66 19" fill="none" stroke="#b9b5af" stroke-width="2.6" stroke-linecap="round"/>`;
   } else if (hairStyle === 'kai_surfer') {
@@ -514,19 +531,22 @@ export function buildPlayerAvatarSVG(profile = {}, size = 48) {
     glassesSvg = `<path d="M27.5 39.5 Q37.5 37 48 40.5 L46 50.5 Q37 53 29.5 49.5 Z" fill="none" stroke="#111316" stroke-width="3" stroke-linejoin="round"/><path d="M52 40.5 Q62.5 37 72.5 39.5 L70.5 49.5 Q63 53 54 50.5 Z" fill="none" stroke="#111316" stroke-width="3" stroke-linejoin="round"/><line x1="47.5" y1="42" x2="52.5" y2="42" stroke="#111316" stroke-width="2.8"/>`;
   }
 
-  let accSvg = '';
-  if (accessory === 'beard') {
-    accSvg = `<path d="M29.5 52 Q32 76 50 78 Q68 76 70.5 52 Q61 60 50 60 Q39 60 29.5 52 Z" fill="${hairColor}" opacity="0.88"/><ellipse cx="50" cy="65" rx="7.2" ry="4.5" fill="${skin}"/>`;
-  } else if (accessory === 'mustache') {
-    accSvg = `<path d="M38 58 Q44 54 50 57 Q56 54 62 58 Q56 61 50 59 Q44 61 38 58 Z" fill="${hairColor}"/>`;
-  } else if (accessory === 'freckles') {
-    accSvg = `<circle cx="35" cy="52" r="0.9" fill="#b77756"/><circle cx="38" cy="54" r="0.9" fill="#b77756"/><circle cx="65" cy="52" r="0.9" fill="#b77756"/><circle cx="62" cy="54" r="0.9" fill="#b77756"/>`;
-  } else if (accessory === 'blush') {
-    accSvg = `<ellipse cx="34.5" cy="54" rx="5.2" ry="2.8" fill="#e67e7e" opacity="0.42"/><ellipse cx="65.5" cy="54" rx="5.2" ry="2.8" fill="#e67e7e" opacity="0.42"/>`;
-  } else if (accessory === 'nico_goatee') {
-    accSvg = `<path d="M40 60 Q50 57.5 60 60 Q61.5 72 50 76.5 Q38.5 72 40 60 Z" fill="${hairColor}" opacity="0.86"/><ellipse cx="50" cy="66" rx="5.8" ry="3.8" fill="${skin}"/>`;
-  } else if (accessory === 'sercongo_beard') {
-    accSvg = `<path d="M27.5 51 L27.5 59 C27.5 71 34 75.5 50 75.5 C66 75.5 72.5 71 72.5 59 L72.5 51 Q63 60 50 60 Q37 60 27.5 51 Z" fill="${hairColor}" opacity="0.88"/><path d="M37 58 Q50 56 63 58 Q65 71 60 80 Q55 84 50 84 Q45 84 40 80 Q35 71 37 58 Z" fill="${hairColor}"/><ellipse cx="50" cy="68.5" rx="7.6" ry="5" fill="${skin}"/>`;
+  let facialHairSvg = '';
+  if (facialHair === 'beard') {
+    facialHairSvg = `<path d="M29.5 52 Q32 76 50 78 Q68 76 70.5 52 Q61 60 50 60 Q39 60 29.5 52 Z" fill="${hairColor}" opacity="0.88"/><ellipse cx="50" cy="65" rx="7.2" ry="4.5" fill="${skin}"/>`;
+  } else if (facialHair === 'mustache') {
+    facialHairSvg = `<path d="M38 58 Q44 54 50 57 Q56 54 62 58 Q56 61 50 59 Q44 61 38 58 Z" fill="${hairColor}"/>`;
+  } else if (facialHair === 'nico_goatee') {
+    facialHairSvg = `<path d="M40 60 Q50 57.5 60 60 Q61.5 72 50 76.5 Q38.5 72 40 60 Z" fill="${hairColor}" opacity="0.86"/><ellipse cx="50" cy="66" rx="5.8" ry="3.8" fill="${skin}"/>`;
+  } else if (facialHair === 'sercongo_beard') {
+    facialHairSvg = `<path d="M27.5 51 L27.5 59 C27.5 71 34 75.5 50 75.5 C66 75.5 72.5 71 72.5 59 L72.5 51 Q63 60 50 60 Q37 60 27.5 51 Z" fill="${hairColor}" opacity="0.88"/><path d="M37 58 Q50 56 63 58 Q65 71 60 80 Q55 84 50 84 Q45 84 40 80 Q35 71 37 58 Z" fill="${hairColor}"/><ellipse cx="50" cy="68.5" rx="7.6" ry="5" fill="${skin}"/>`;
+  }
+
+  let detailSvg = '';
+  if (detail === 'freckles') {
+    detailSvg = `<circle cx="35" cy="52" r="0.9" fill="#b77756"/><circle cx="38" cy="54" r="0.9" fill="#b77756"/><circle cx="65" cy="52" r="0.9" fill="#b77756"/><circle cx="62" cy="54" r="0.9" fill="#b77756"/>`;
+  } else if (detail === 'blush') {
+    detailSvg = `<ellipse cx="34.5" cy="54" rx="5.2" ry="2.8" fill="#e67e7e" opacity="0.42"/><ellipse cx="65.5" cy="54" rx="5.2" ry="2.8" fill="#e67e7e" opacity="0.42"/>`;
   }
 
   return `<svg viewBox="0 0 100 100" width="${size}" height="${size}" xmlns="http://www.w3.org/2000/svg">
@@ -546,8 +566,9 @@ export function buildPlayerAvatarSVG(profile = {}, size = 48) {
       <circle cx="39.5" cy="43" r="2.1" fill="#1e1a18"/>
       <circle cx="60.5" cy="43" r="2.1" fill="#1e1a18"/>
     </g>
+    ${detailSvg}
     ${glassesSvg}
-    ${accSvg}
+    ${facialHairSvg}
     <path d="M50 43 L54 54 Q50 56 46 54 Z" fill="rgba(160,90,60,0.28)"/>
     <path d="M43.5 64 Q50 69 56.5 64" fill="none" stroke="#2a1915" stroke-width="2.3" stroke-linecap="round"/>
   </svg>`;
