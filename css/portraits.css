@@ -48,7 +48,8 @@
   transform: scaleX(0.9) translateY(-0.5px);
 }
 
-.portrait-box .mouth-shape {
+.portrait-box .mouth-shape,
+.portrait-box .eye-closed {
   display: none;
 }
 
@@ -158,7 +159,8 @@
 
 /* 😉 Guiño */
 .portrait-box.emo-guino .speaker-eyes { animation: none; }
-.portrait-box.emo-guino .speaker-eyes > :nth-child(even) { transform: scaleY(0.08); }
+.portrait-box.emo-guino .speaker-eyes > :nth-child(even) .eye-open { display: none; }
+.portrait-box.emo-guino .speaker-eyes > :nth-child(even) .eye-closed { display: inline; }
 .portrait-box.emo-guino .speaker-brows > :last-child { transform: translateY(1.5px); }
 .portrait-box.emo-guino .speaker-mouth-wrap { transform: translateX(1.5px); }
 
@@ -196,7 +198,9 @@
 }
 
 /* 😴 Dormido */
-.portrait-box.emo-dormido .speaker-eyes { animation: none; transform: scaleY(0.08); }
+.portrait-box.emo-dormido .speaker-eyes { animation: none; }
+.portrait-box.emo-dormido .speaker-eyes .eye-open { display: none; }
+.portrait-box.emo-dormido .speaker-eyes .eye-closed { display: inline; }
 .portrait-box.emo-dormido .speaker-brows { transform: translateY(1.5px); }
 .portrait-box.emo-dormido .speaker-mouth { animation: portraitSnore 1.8s ease-in-out infinite; }
 .portrait-box.emo-dormido svg { animation: portraitBreathe 1.8s ease-in-out infinite; }

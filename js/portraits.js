@@ -211,10 +211,8 @@ export function portraitSVG(size = 92, barId = 'girasol') {
       </g>
       <!-- Eyes behind tinted sunglasses -->
       <g class="speaker-eyes">
-        <ellipse cx="39.5" cy="43" rx="4.2" ry="3.5" fill="#ffffff"/>
-        <ellipse cx="60.5" cy="43" rx="4.2" ry="3.5" fill="#ffffff"/>
-        <circle cx="39.8" cy="43" r="2.1" fill="#2d1e17"/>
-        <circle cx="60.2" cy="43" r="2.1" fill="#2d1e17"/>
+        <g><ellipse class="eye-open" cx="39.5" cy="43" rx="4.2" ry="3.5" fill="#ffffff"/><circle class="eye-open" cx="39.8" cy="43" r="2.1" fill="#2d1e17"/><path class="eye-closed" d="M35.2 43 Q39.5 45.2 43.8 43" fill="none" stroke="#1b1816" stroke-width="2.1" stroke-linecap="round"/></g>
+        <g><ellipse class="eye-open" cx="60.5" cy="43" rx="4.2" ry="3.5" fill="#ffffff"/><circle class="eye-open" cx="60.2" cy="43" r="2.1" fill="#2d1e17"/><path class="eye-closed" d="M56.2 43 Q60.5 45.2 64.8 43" fill="none" stroke="#1b1816" stroke-width="2.1" stroke-linecap="round"/></g>
       </g>
       <!-- Red translucent cat-eye sunglasses -->
       <g>
@@ -266,10 +264,8 @@ export function portraitSVG(size = 92, barId = 'girasol') {
       </g>
       <!-- Relaxed ocean-blue eyes -->
       <g class="speaker-eyes">
-        <ellipse cx="39.5" cy="43" rx="4.2" ry="3.3" fill="#ffffff"/>
-        <ellipse cx="60.5" cy="43" rx="4.2" ry="3.3" fill="#ffffff"/>
-        <circle cx="39.5" cy="43" r="2.0" fill="#1e6b78"/>
-        <circle cx="60.5" cy="43" r="2.0" fill="#1e6b78"/>
+        <g><ellipse class="eye-open" cx="39.5" cy="43" rx="4.2" ry="3.3" fill="#ffffff"/><circle class="eye-open" cx="39.5" cy="43" r="2.0" fill="#1e6b78"/><path class="eye-closed" d="M35.2 43 Q39.5 45.2 43.8 43" fill="none" stroke="#1b1816" stroke-width="2.1" stroke-linecap="round"/></g>
+        <g><ellipse class="eye-open" cx="60.5" cy="43" rx="4.2" ry="3.3" fill="#ffffff"/><circle class="eye-open" cx="60.5" cy="43" r="2.0" fill="#1e6b78"/><path class="eye-closed" d="M56.2 43 Q60.5 45.2 64.8 43" fill="none" stroke="#1b1816" stroke-width="2.1" stroke-linecap="round"/></g>
       </g>
       <!-- Nose -->
       <path d="M50 42.5 L54 54 Q50 56 46 54 Z" fill="#ce8d5d"/>
@@ -296,10 +292,8 @@ export function portraitSVG(size = 92, barId = 'girasol') {
       </g>
       <!-- Eyes slightly higher, subtle exotropia -->
       <g class="speaker-eyes">
-        <ellipse cx="38.8" cy="44.5" rx="4.5" ry="3.4" fill="#ffffff"/>
-        <ellipse cx="61.2" cy="44.5" rx="4.5" ry="3.4" fill="#ffffff"/>
-        <circle cx="38.3" cy="44.5" r="2.0" fill="#25211e"/>
-        <circle cx="61.7" cy="44.5" r="2.0" fill="#25211e"/>
+        <g><ellipse class="eye-open" cx="38.8" cy="44.5" rx="4.5" ry="3.4" fill="#ffffff"/><circle class="eye-open" cx="38.3" cy="44.5" r="2.0" fill="#25211e"/><path class="eye-closed" d="M34.3 44.5 Q38.8 46.7 43.3 44.5" fill="none" stroke="#1b1816" stroke-width="2.1" stroke-linecap="round"/></g>
+        <g><ellipse class="eye-open" cx="61.2" cy="44.5" rx="4.5" ry="3.4" fill="#ffffff"/><circle class="eye-open" cx="61.7" cy="44.5" r="2.0" fill="#25211e"/><path class="eye-closed" d="M56.7 44.5 Q61.2 46.7 65.7 44.5" fill="none" stroke="#1b1816" stroke-width="2.1" stroke-linecap="round"/></g>
       </g>
       <!-- Bigger thick Wayfarer glasses -->
       <path d="M26.5 39.5 Q37.5 37 48.2 40.5 L46 51.5 Q37 54 28.5 50.5 Z" fill="none" stroke="#111316" stroke-width="3.2" stroke-linejoin="round"/>
@@ -354,14 +348,8 @@ export function portraitSVG(size = 92, barId = 'girasol') {
       </g>
       <!-- Almond eyes with winged cat-eye liner -->
       <g class="speaker-eyes">
-        <ellipse cx="39.5" cy="42.5" rx="4.4" ry="3.2" fill="#ffffff"/>
-        <ellipse cx="60.5" cy="42.5" rx="4.4" ry="3.2" fill="#ffffff"/>
-        <circle cx="39.8" cy="42.5" r="2.1" fill="#2c1d16"/>
-        <circle cx="60.2" cy="42.5" r="2.1" fill="#2c1d16"/>
-        <circle cx="40.6" cy="41.7" r="0.7" fill="#ffffff"/>
-        <circle cx="61.0" cy="41.7" r="0.7" fill="#ffffff"/>
-        <path d="M33.2 41.2 Q39.5 37.8 44.5 41.8" fill="none" stroke="#16100e" stroke-width="1.9" stroke-linecap="round"/>
-        <path d="M55.5 41.8 Q60.5 37.8 66.8 41.2" fill="none" stroke="#16100e" stroke-width="1.9" stroke-linecap="round"/>
+        <g><ellipse class="eye-open" cx="39.5" cy="42.5" rx="4.4" ry="3.2" fill="#ffffff"/><circle class="eye-open" cx="39.8" cy="42.5" r="2.1" fill="#2c1d16"/><circle class="eye-open" cx="40.6" cy="41.7" r="0.7" fill="#ffffff"/><path class="eye-open" d="M33.2 41.2 Q39.5 37.8 44.5 41.8" fill="none" stroke="#16100e" stroke-width="1.9" stroke-linecap="round"/><path class="eye-closed" d="M34.5 42.5 Q39.5 44.8 44.2 42.5" fill="none" stroke="#16100e" stroke-width="2.1" stroke-linecap="round"/></g>
+        <g><ellipse class="eye-open" cx="60.5" cy="42.5" rx="4.4" ry="3.2" fill="#ffffff"/><circle class="eye-open" cx="60.2" cy="42.5" r="2.1" fill="#2c1d16"/><circle class="eye-open" cx="61.0" cy="41.7" r="0.7" fill="#ffffff"/><path class="eye-open" d="M55.5 41.8 Q60.5 37.8 66.8 41.2" fill="none" stroke="#16100e" stroke-width="1.9" stroke-linecap="round"/><path class="eye-closed" d="M55.8 42.5 Q60.5 44.8 65.5 42.5" fill="none" stroke="#16100e" stroke-width="2.1" stroke-linecap="round"/></g>
       </g>
       <!-- Refined slender nose -->
       <path d="M50 42.5 L53 53.8 Q50 55.4 47 53.8 Z" fill="#daa07f" stroke-linejoin="round"/>
@@ -389,10 +377,8 @@ export function portraitSVG(size = 92, barId = 'girasol') {
       </g>
       <!-- Eyes -->
       <g class="speaker-eyes">
-        <ellipse cx="39" cy="41" rx="4.2" ry="3.5" fill="#ffffff"/>
-        <ellipse cx="61" cy="41" rx="4.2" ry="3.5" fill="#ffffff"/>
-        <circle cx="39" cy="41" r="2.1" fill="#1b1816"/>
-        <circle cx="61" cy="41" r="2.1" fill="#1b1816"/>
+        <g><ellipse class="eye-open" cx="39" cy="41" rx="4.2" ry="3.5" fill="#ffffff"/><circle class="eye-open" cx="39" cy="41" r="2.1" fill="#1b1816"/><path class="eye-closed" d="M34.8 41 Q39 43.2 43.2 41" fill="none" stroke="#1b1816" stroke-width="2.1" stroke-linecap="round"/></g>
+        <g><ellipse class="eye-open" cx="61" cy="41" rx="4.2" ry="3.5" fill="#ffffff"/><circle class="eye-open" cx="61" cy="41" r="2.1" fill="#1b1816"/><path class="eye-closed" d="M56.8 41 Q61 43.2 65.2 41" fill="none" stroke="#1b1816" stroke-width="2.1" stroke-linecap="round"/></g>
       </g>
       <!-- Large thick Ray-Ban Wayfarer frames -->
       <path d="M29 36 Q39 34 48 37 L46 47 Q38 49 31 46 Z" fill="none" stroke="#111316" stroke-width="3.2" stroke-linejoin="round"/>
@@ -1062,8 +1048,8 @@ export function buildPlayerAvatarSVG(profile = {}, size = 48) {
       ${browCenter}
     </g>
     <g class="speaker-eyes">
-      <g><g transform="translate(${(39.5 - eyeGap).toFixed(1)}, 43) scale(${eyeScale}) translate(-39.5, -43)">${eyeLeft}</g></g>
-      <g><g transform="translate(${(60.5 + eyeGap).toFixed(1)}, 43) scale(${eyeScale}) translate(-60.5, -43)">${eyeRight}</g></g>
+      <g><g transform="translate(${(39.5 - eyeGap).toFixed(1)}, 43) scale(${eyeScale}) translate(-39.5, -43)"><g class="eye-open">${eyeLeft}</g><path class="eye-closed" d="M35.2 43 Q39.5 45.2 43.8 43" fill="none" stroke="#1b1816" stroke-width="2.1" stroke-linecap="round"/></g></g>
+      <g><g transform="translate(${(60.5 + eyeGap).toFixed(1)}, 43) scale(${eyeScale}) translate(-60.5, -43)"><g class="eye-open">${eyeRight}</g><path class="eye-closed" d="M56.2 43 Q60.5 45.2 64.8 43" fill="none" stroke="#1b1816" stroke-width="2.1" stroke-linecap="round"/></g></g>
     </g>
     ${detailSvg}
     <g transform="translate(0, ${glassesY})">${glassesSvg}</g>
