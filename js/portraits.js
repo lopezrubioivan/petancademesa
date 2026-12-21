@@ -563,23 +563,23 @@ export const PLAYER_AVATAR_CATALOG = {
     scaleKey: 'mouthScale',
     yKey: 'mouthY',
     colorKey: 'lipColor',
+    exprKey: 'expression',
     items: [
-      { id: 'smile', label: 'Sonrisa' },
-      { id: 'soft', label: 'Suave' },
-      { id: 'smirk', label: 'Pícara' },
-      { id: 'full_lips', label: 'Labios' },
-      { id: 'cat', label: 'Definidos' },
+      { id: 'dark_halo', label: 'Con contorno' },
+      { id: 'dark', label: 'Oscura' },
+      { id: 'double_arch', label: 'Doble arco' },
+      { id: 'rosy', label: 'Rosada' },
     ],
   },
   lipColor: {
     label: 'Color labios',
     hiddenTab: true,
     items: [
-      { id: '#2a1915', label: 'Natural' },
+      { id: '#982235', label: 'Carmín' },
       { id: '#c85b5a', label: 'Coral' },
-      { id: '#a31f34', label: 'Carmín' },
       { id: '#d9828b', label: 'Rosa' },
       { id: '#7b2d3b', label: 'Vino' },
+      { id: '#2a1915', label: 'Oscuro' },
     ],
   },
   glasses: {
@@ -694,10 +694,10 @@ export function buildPlayerAvatarSVG(profile = {}, size = 48) {
   const earType = profile.earType || 'normal';
   const earScale = Number(profile.earScale) || 1;
   const earY = Number(profile.earY) || 0;
-  const mouthType = profile.mouthType || 'smile';
+  const mouthType = profile.mouthType || 'dark';
   const mouthScale = Number(profile.mouthScale) || 1;
   const mouthY = Number(profile.mouthY) || 0;
-  const lipColor = profile.lipColor || '#2a1915';
+  const lipColor = profile.lipColor || '#982235';
   const browType = profile.browType || 'normal';
   const browColor = profile.browColor || hairColor;
   const browScale = Number(profile.browScale) || 1;
@@ -836,16 +836,14 @@ export function buildPlayerAvatarSVG(profile = {}, size = 48) {
   }
 
   let mouthSvg = '';
-  if (mouthType === 'soft') {
-    mouthSvg = `<path d="M44.5 64.5 Q50 66.5 55.5 64.5" fill="none" stroke="${lipColor}" stroke-width="2.1" stroke-linecap="round"/>`;
-  } else if (mouthType === 'smirk') {
-    mouthSvg = `<path d="M43 65 Q51 67 57.5 61.5" fill="none" stroke="${lipColor}" stroke-width="2.3" stroke-linecap="round"/>`;
-  } else if (mouthType === 'full_lips') {
-    mouthSvg = `<path d="M42.5 64 Q46 61.2 50 62.6 Q54 61.2 57.5 64 Q54 68.5 50 68.5 Q46 68.5 42.5 64 Z" fill="${lipColor}"/><path d="M43.2 64 Q50 65.2 56.8 64" fill="none" stroke="rgba(255,255,255,0.28)" stroke-width="0.9"/>`;
-  } else if (mouthType === 'cat') {
-    mouthSvg = `<path d="M43 64 Q46.5 61 50 63 Q53.5 61 57 64 Q50 67.5 43 64 Z" fill="${lipColor}"/>`;
+  if (mouthType === 'dark_halo') {
+    mouthSvg = mouthSVG(50, 64, { rx: 5.4, ry: 3.1, fill: '#231815', halo: skin });
+  } else if (mouthType === 'double_arch') {
+    mouthSvg = mouthSVG(50, 64, { rx: 4.1, ry: 1.8, fill: '#2b0f15', lip: lipColor });
+  } else if (mouthType === 'rosy') {
+    mouthSvg = mouthSVG(50, 64, { rx: 5.6, ry: 2.9, fill: lipColor === '#2a1915' ? '#c85b5a' : lipColor, restLine: false });
   } else {
-    mouthSvg = `<path d="M43.5 64 Q50 69 56.5 64" fill="none" stroke="${lipColor}" stroke-width="2.3" stroke-linecap="round"/>`;
+    mouthSvg = mouthSVG(50, 64, { rx: 5.4, ry: 3.0, fill: '#231815' });
   }
 
   let hatSvg = '';

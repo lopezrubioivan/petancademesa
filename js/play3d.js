@@ -24,7 +24,7 @@ import {
   getRivalOverrides,
   setRivalOverrides,
   resetRivalOverrides,
-} from "./portraits.js?v=238";
+} from "./portraits.js?v=239";
 
 const container = document.getElementById("scene-container");
 const _elTurnDom = document.getElementById("hud-turn");
@@ -620,6 +620,7 @@ function createRandomPlayerProfile(name = "Jugador") {
     mouthScale: 1,
     mouthY: 0,
     lipColor: pick(baseItems("lipColor")).id,
+    expression: "reposo",
     glasses: pick(baseItems("glasses")).id,
     glassesY: 0,
     hatType: "none",
@@ -666,10 +667,13 @@ function loadPlayerProfile() {
       earType: raw.earType || "normal",
       earScale: Number(raw.earScale) || 1,
       earY: Number(raw.earY) || 0,
-      mouthType: raw.mouthType || "smile",
+      mouthType: ["dark_halo", "dark", "double_arch", "rosy"].includes(raw.mouthType)
+        ? raw.mouthType
+        : "dark",
       mouthScale: Number(raw.mouthScale) || 1,
       mouthY: Number(raw.mouthY) || 0,
-      lipColor: raw.lipColor || "#2a1915",
+      lipColor: raw.lipColor || "#982235",
+      expression: raw.expression || "reposo",
       glasses: raw.glasses || "none",
       glassesY: Number(raw.glassesY) || 0,
       facialHair:
@@ -8317,6 +8321,8 @@ if (playerProfileModal) {
 
 function updatePlayerMapMarker() {
   if (!sgPlayerMarker) return;
+  const pEmo = playerProfile.expression || "reposo";
+  setPortraitEmotion(sgPlayerMarker, pEmo, 0, pEmo);
   if (!ENABLE_LIVING_MAP_AVATARS) {
     sgPlayerMarker.style.display = "none";
     return;
@@ -10403,7 +10409,12 @@ function renderAvatarSubcontrols(cat) {
   if (!avatarSubcontrols) return;
   const hasSub = Boolean(
     cat &&
-      (cat.colorKey || cat.scaleKey || cat.widthKey || cat.gapKey || cat.yKey),
+      (cat.colorKey ||
+        cat.exprKey ||
+        cat.scaleKey ||
+        cat.widthKey ||
+        cat.gapKey ||
+        cat.yKey),
   );
   if (!hasSub) {
     avatarSubcontrols.style.display = "none";
@@ -10413,6 +10424,41 @@ function renderAvatarSubcontrols(cat) {
   avatarSubcontrols.style.display = "flex";
   avatarSubcontrols.innerHTML = "";
   const curProfile = getEditingAvatarProfile();
+
+  if (cat.exprKey && editorTargetId === "player") {
+    const exprRow = document.createElement("div");
+    exprRow.className = "avatar-swatch-row";
+    const lbl = document.createElement("span");
+    lbl.textContent = "Expresión:";
+    exprRow.appendChild(lbl);
+    const sel = document.createElement("select");
+    [
+      ["reposo", "😐 Reposo"],
+      ["hablar", "💬 Hablar"],
+      ["alegre", "😄 Alegre"],
+      ["enfadado", "😠 Enfadado"],
+      ["sorprendido", "😲 Sorprendido"],
+      ["triste", "😢 Triste"],
+      ["pensativo", "🤔 Pensativo"],
+      ["guino", "😉 Guiño"],
+      ["burlon", "😏 Burlón"],
+      ["nervioso", "😬 Nervioso"],
+      ["celebrar", "🎉 Celebrar"],
+    ].forEach(([val, txt]) => {
+      const op = document.createElement("option");
+      op.value = val;
+      op.textContent = txt;
+      sel.appendChild(op);
+    });
+    sel.value = playerProfile.expression || "reposo";
+    sel.addEventListener("change", () => {
+      playerProfile.expression = sel.value;
+      savePlayerProfile();
+      syncTourPlayerSetupUI();
+    });
+    exprRow.appendChild(sel);
+    avatarSubcontrols.appendChild(exprRow);
+  }
 
   if (cat.colorKey && PLAYER_AVATAR_CATALOG[cat.colorKey]) {
     const colorCat = PLAYER_AVATAR_CATALOG[cat.colorKey];
@@ -10506,7 +10552,8 @@ function renderAvatarEditorGrid() {
     const isActive = curProfile[activeAvatarCategory] === opt.id;
     const card = document.createElement("button");
     card.type = "button";
-    card.className = `avatar-option-card${isActive ? " active" : ""}${unlocked ? "" : " locked"}`;
+    const cardEmo = isRivalMode ? "reposo" : playerProfile.expression || "reposo";
+    card.className = `avatar-option-card portrait-box emo-${cardEmo}${isActive ? " active" : ""}${unlocked ? "" : " locked"}`;
     card.title = unlocked
       ? opt.label
       : `${opt.label} · 🔒 ${opt.unlockLabel || "Desbloqueable"}`;
@@ -10556,6 +10603,10 @@ function syncTourPlayerSetupUI() {
     btnDevExportRivals.style.display = isRivalMode ? "" : "none";
   }
   if (tourPlayerPreview) {
+    const previewEmo = isRivalMode
+      ? "reposo"
+      : playerProfile.expression || "reposo";
+    setPortraitEmotion(tourPlayerPreview, previewEmo, 0, previewEmo);
     tourPlayerPreview.innerHTML = isRivalMode
       ? getRivalPortraitSVG(84, editorTargetId)
       : buildPlayerAvatarSVG(playerProfile, 84);
