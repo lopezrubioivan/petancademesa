@@ -6326,6 +6326,9 @@ function stepPhysics() {
             a.vz -= impulse * b.mass * nz;
             b.vx += impulse * a.mass * nx;
             b.vz += impulse * a.mass * nz;
+            const vt = -dvx * nz + dvz * nx;
+            a.spin = (a.spin || 0) + (vt * 0.22) / a.mass;
+            b.spin = (b.spin || 0) - (vt * 0.22) / b.mass;
             a.hitBy = lastShooter;
             b.hitBy = lastShooter;
             if (
@@ -6372,6 +6375,8 @@ function stepPhysics() {
               const restitution = 0.72;
               d.vx -= (1 + restitution) * vn * nx;
               d.vz -= (1 + restitution) * vn * nz;
+              const vt = -d.vx * nz + d.vz * nx;
+              d.spin = (d.spin || 0) - vt * 0.24;
             }
           }
         }
@@ -6381,12 +6386,22 @@ function stepPhysics() {
 
   for (const d of discs) {
     const baseY = d.type === "boliche" ? BOLICHE_H / 2 : DISC_H / 2;
-    if (Math.hypot(d.vx, d.vz) < MIN_SPEED) {
+    const spd = Math.hypot(d.vx, d.vz);
+    if (spd < MIN_SPEED) {
       d.vx = 0;
       d.vz = 0;
+      d.spin = 0;
       d.mesh.position.y = baseY;
     } else {
       anyMoving = true;
+      if (d.spin === undefined) {
+        d.spin = (Math.random() - 0.5) * 0.16 * Math.min(1, spd * 1.4);
+      }
+      if (d.spin) {
+        d.mesh.rotation.y += d.spin;
+        d.spin *= 0.94;
+        if (Math.abs(d.spin) < 0.001) d.spin = 0;
+      }
       d.mesh.position.y = baseY + (d.hop || 0);
     }
     d.mesh.position.x = d.x;
