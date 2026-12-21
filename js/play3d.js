@@ -3779,105 +3779,52 @@ playerCoffeeGroup.position.set(playerObstaclePos.x, 0, playerObstaclePos.z);
 playerCoffeeGroup.visible = false;
 scene.add(playerCoffeeGroup);
 
-// High-contrast double-stroke dashed aim line + rear pull indicator + trajectory predictor
+// Rear drag trail (+Z in aimGroup local space, disc-width capsule ending in a semicircle) + trajectory dot predictor
 const aimGroup = new THREE.Group();
-const aimDashes = [];
-const dashOutlineGeo = new THREE.PlaneGeometry(0.088, 0.255);
-dashOutlineGeo.rotateX(-Math.PI / 2);
-const dashGeo = new THREE.PlaneGeometry(0.052, 0.22);
-dashGeo.rotateX(-Math.PI / 2);
-for (let i = 0; i < 12; i++) {
-  const outlineMat = new THREE.MeshBasicMaterial({
-    color: 0x101216,
-    transparent: true,
-    opacity: 0.72,
-    depthWrite: false,
-  });
-  const outline = new THREE.Mesh(dashOutlineGeo, outlineMat);
-  outline.renderOrder = 5;
-  const mat = new THREE.MeshBasicMaterial({
-    color: 0x38a169,
-    transparent: true,
-    opacity: 0.92,
-    depthWrite: false,
-  });
-  const dash = new THREE.Mesh(dashGeo, mat);
-  dash.renderOrder = 6;
-  aimDashes.push({ mesh: dash, mat, outline, outlineMat });
-  aimGroup.add(outline);
-  aimGroup.add(dash);
-}
 
-const tipOutlineShape = new THREE.Shape();
-tipOutlineShape.moveTo(0, 0.19);
-tipOutlineShape.lineTo(-0.135, -0.055);
-tipOutlineShape.lineTo(0.135, -0.055);
-tipOutlineShape.closePath();
-const tipOutlineGeo = new THREE.ShapeGeometry(tipOutlineShape);
-tipOutlineGeo.rotateX(-Math.PI / 2);
-const aimTipOutlineMat = new THREE.MeshBasicMaterial({
-  color: 0x101216,
-  transparent: true,
-  opacity: 0.65,
-  depthWrite: false,
-});
-const aimTipOutline = new THREE.Mesh(tipOutlineGeo, aimTipOutlineMat);
-aimTipOutline.renderOrder = 5;
-aimGroup.add(aimTipOutline);
-
-const tipShape = new THREE.Shape();
-tipShape.moveTo(0, 0.16);
-tipShape.lineTo(-0.11, -0.04);
-tipShape.lineTo(0.11, -0.04);
-tipShape.closePath();
-const tipGeo = new THREE.ShapeGeometry(tipShape);
-tipGeo.rotateX(-Math.PI / 2);
-const aimTipMat = new THREE.MeshBasicMaterial({
-  color: 0x38a169,
-  transparent: true,
-  opacity: 0.85,
-  depthWrite: false,
-});
-const aimTip = new THREE.Mesh(tipGeo, aimTipMat);
-aimTip.renderOrder = 6;
-aimGroup.add(aimTip);
-
-// Rear slingshot indicator (+Z in aimGroup local space) so finger/cursor doesn't hide direction/power
-const rearPullOutlineGeo = new THREE.PlaneGeometry(0.082, 1.0);
-rearPullOutlineGeo.rotateX(-Math.PI / 2);
-const rearPullOutlineMat = new THREE.MeshBasicMaterial({
-  color: 0x101216,
-  transparent: true,
-  opacity: 0.55,
-  depthWrite: false,
-});
-const rearPullOutline = new THREE.Mesh(rearPullOutlineGeo, rearPullOutlineMat);
-rearPullOutline.renderOrder = 5;
-aimGroup.add(rearPullOutline);
-
-const rearPullGeo = new THREE.PlaneGeometry(0.046, 1.0);
+// Subtle rear drag body (full disc width, rounded semicircle cap at the tail)
+const rearPullGeo = new THREE.PlaneGeometry(DISC_R * 2, 1.0);
 rearPullGeo.rotateX(-Math.PI / 2);
 const rearPullMat = new THREE.MeshBasicMaterial({
-  color: 0x38a169,
+  color: 0xffffff,
   transparent: true,
-  opacity: 0.85,
+  opacity: 0.16,
   depthWrite: false,
 });
 const rearPullLine = new THREE.Mesh(rearPullGeo, rearPullMat);
-rearPullLine.renderOrder = 6;
+rearPullLine.renderOrder = 4;
 aimGroup.add(rearPullLine);
 
-const rearKnobGeo = new THREE.RingGeometry(0.06, 0.125, 24);
-rearKnobGeo.rotateX(-Math.PI / 2);
-const rearKnobMat = new THREE.MeshBasicMaterial({
+const rearCapGeo = new THREE.CircleGeometry(DISC_R, 28, Math.PI, Math.PI);
+rearCapGeo.rotateX(-Math.PI / 2);
+const rearCapMat = new THREE.MeshBasicMaterial({
   color: 0xffffff,
   transparent: true,
-  opacity: 0.88,
+  opacity: 0.16,
   depthWrite: false,
 });
-const rearPullKnob = new THREE.Mesh(rearKnobGeo, rearKnobMat);
-rearPullKnob.renderOrder = 6;
-aimGroup.add(rearPullKnob);
+const rearPullCap = new THREE.Mesh(rearCapGeo, rearCapMat);
+rearPullCap.renderOrder = 4;
+aimGroup.add(rearPullCap);
+
+const rearRimGeo = new THREE.RingGeometry(
+  DISC_R - 0.028,
+  DISC_R,
+  28,
+  1,
+  Math.PI,
+  Math.PI,
+);
+rearRimGeo.rotateX(-Math.PI / 2);
+const rearRimMat = new THREE.MeshBasicMaterial({
+  color: 0xffffff,
+  transparent: true,
+  opacity: 0.38,
+  depthWrite: false,
+});
+const rearPullRim = new THREE.Mesh(rearRimGeo, rearRimMat);
+rearPullRim.renderOrder = 5;
+aimGroup.add(rearPullRim);
 
 aimGroup.position.y = 0.02;
 aimGroup.visible = false;
@@ -3960,68 +3907,27 @@ function getAimAssistLevel() {
 }
 
 function updateAimDashesVisual(len, hue, pullRatio = 0, showRear = false) {
-  const step = 0.36;
-  let lastVisibleDist = 0.42;
-  let maxActiveIdx = -1;
-
-  aimDashes.forEach((item, i) => {
-    const dist = 0.42 + i * step;
-    const segProgress = Math.max(0, Math.min(1, (len - dist + step) / step));
-    if (segProgress <= 0.01) {
-      item.mesh.visible = false;
-      item.outline.visible = false;
-      return;
-    }
-    maxActiveIdx = i;
-    item.mesh.visible = true;
-    item.outline.visible = true;
-    const adjDist = dist - (1 - segProgress) * 0.11;
-    item.mesh.position.set(0, 0, -adjDist);
-    item.outline.position.set(0, -0.001, -adjDist);
-    item.mesh.scale.set(1, 1, segProgress);
-    item.outline.scale.set(1, 1, segProgress);
-    item.mat.color.setHSL(hue, 0.92, 0.52);
-    lastVisibleDist = adjDist + 0.11 * segProgress;
-  });
-
-  aimDashes.forEach((item, idx) => {
-    if (!item.mesh.visible) return;
-    const fade = maxActiveIdx > 0 ? 1 - idx / (maxActiveIdx + 1.8) : 0.9;
-    const segScaleZ = item.mesh.scale.z;
-    const op = Math.max(0.24, fade * 0.94) * Math.min(1, segScaleZ * 1.15);
-    item.mat.opacity = op;
-    item.outlineMat.opacity = op * 0.78;
-  });
-
-  aimTip.position.set(0, 0, -(lastVisibleDist + 0.24));
-  aimTipOutline.position.set(0, -0.001, -(lastVisibleDist + 0.24));
-  aimTipMat.color.setHSL(hue, 0.92, 0.52);
-  aimTipMat.opacity = 0.85;
-  aimTipOutlineMat.opacity = 0.65;
-
-  const rearLen = showRear && pullRatio > 0.02 ? 0.18 + pullRatio * 1.25 : 0;
+  const rearLen = showRear && pullRatio > 0.02 ? 0.12 + pullRatio * 1.15 : 0;
   if (rearLen > 0) {
     rearPullLine.visible = true;
-    rearPullOutline.visible = true;
-    rearPullKnob.visible = true;
-    const startZ = DISC_R + 0.08;
-    const midZ = startZ + rearLen * 0.5;
-    rearPullLine.position.set(0, 0, midZ);
-    rearPullOutline.position.set(0, -0.001, midZ);
+    rearPullCap.visible = true;
+    rearPullRim.visible = true;
+    rearPullLine.position.set(0, 0, rearLen * 0.5);
     rearPullLine.scale.set(1, 1, rearLen);
-    rearPullOutline.scale.set(1, 1, rearLen);
-    rearPullMat.color.setHSL(hue, 0.92, 0.54);
-    rearPullKnob.position.set(0, 0.001, startZ + rearLen);
-    rearKnobMat.color.setHSL(hue, 0.92, 0.65);
+    rearPullCap.position.set(0, 0, rearLen);
+    rearPullRim.position.set(0, 0.001, rearLen);
+    rearPullMat.color.setHSL(hue, 0.72, 0.62);
+    rearCapMat.color.setHSL(hue, 0.72, 0.62);
+    rearRimMat.color.setHSL(hue, 0.82, 0.68);
   } else {
     rearPullLine.visible = false;
-    rearPullOutline.visible = false;
-    rearPullKnob.visible = false;
+    rearPullCap.visible = false;
+    rearPullRim.visible = false;
   }
 }
 
 function updateTrajectoryPreview(sx, sz, dx, dz, power, assistLevel) {
-  if (!assistLevel || assistLevel === "short" || power <= 0.02) {
+  if (!assistLevel || power <= 0.02) {
     trajGroup.visible = false;
     return;
   }
@@ -4059,7 +3965,8 @@ function updateTrajectoryPreview(sx, sz, dx, dz, power, assistLevel) {
   const points = [];
   let hitPoint = null;
   let offTable = false;
-  const maxFrames = assistLevel === "medium" ? 22 : 120;
+  const maxFrames =
+    assistLevel === "short" ? 10 : assistLevel === "medium" ? 22 : 120;
   let sampleDistAccum = 0;
   let prevX = x;
   let prevZ = z;
@@ -4156,9 +4063,9 @@ function updateTrajectoryPreview(sx, sz, dx, dz, power, assistLevel) {
       slot.oMesh.position.set(p.x, 0, p.z);
       slot.dMesh.position.set(p.x, 0.001, p.z);
       const tFade =
-        assistLevel === "medium"
-          ? Math.max(0.15, 1 - i / Math.max(1, points.length))
-          : 0.9;
+        assistLevel === "full"
+          ? 0.9
+          : Math.max(0.18, 1 - i / Math.max(1, points.length));
       slot.dMat.color.setHex(p.deflected ? 0x7ce0ff : 0xffe27a);
       slot.dMat.opacity = tFade * 0.92;
       slot.oMat.opacity = tFade * 0.65;
@@ -5721,11 +5628,19 @@ function stepAIPrep() {
     aimGroup.visible = true;
     aimGroup.position.set(activeDisc.x, 0.02, activeDisc.z);
     aimGroup.rotation.y = baseAngle + wobble;
-    trajGroup.visible = false;
 
     const len = 0.65 + powerRatio * 4.2;
     const hue = 0.3 * (1 - powerRatio);
     updateAimDashesVisual(len, hue, 0, false);
+    const aimAngle = baseAngle + wobble;
+    updateTrajectoryPreview(
+      activeDisc.x,
+      activeDisc.z,
+      -Math.sin(aimAngle),
+      -Math.cos(aimAngle),
+      powerRatio * 1.15,
+      "short",
+    );
     return;
   }
 
@@ -6603,16 +6518,25 @@ function computeAimFromScreenDrag() {
 
   const cosA = Math.cos(camYaw);
   const sinA = Math.sin(camYaw);
-  const worldDx = rawDx * cosA + rawDy * sinA;
-  const worldDz = -rawDx * sinA + rawDy * cosA;
+  let worldDx = rawDx * cosA + rawDy * sinA;
+  let worldDz = -rawDx * sinA + rawDy * cosA;
+  // Double aim mode: dragging toward the table aims forward too, never backward (+Z)
+  if (worldDz > 0) {
+    worldDx = -worldDx;
+    worldDz = -worldDz;
+  }
   const len = Math.hypot(worldDx, worldDz) || 1;
+  if (worldDz > -0.05 * len) {
+    worldDz = -0.05 * len;
+  }
+  const normLen = Math.hypot(worldDx, worldDz) || 1;
   const ratio = Math.min(1, pullPx / maxPullPx);
 
   const MAX_POWER = 1.35;
 
   return {
-    dx: worldDx / len,
-    dz: worldDz / len,
+    dx: worldDx / normLen,
+    dz: worldDz / normLen,
     power: ratio * MAX_POWER,
     ratio,
   };
