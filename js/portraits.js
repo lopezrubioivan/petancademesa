@@ -24,9 +24,9 @@ function mouthSVG(cx, cy, { rx = 5.4, ry = 3.0, fill = '#231815', halo = '', lip
   const tensePath = `M${cx - w} ${cy} Q${cx - w * 0.5} ${cy - 1.4} ${cx} ${cy} Q${cx + w * 0.5} ${cy + 1.4} ${cx + w} ${cy}`;
 
   const underLipSvg = underBeardSkin
-    ? `<path d="M${cx - w * 1.15} ${cy + 0.5} A${w * 1.15} ${w * 0.95} 0 0 0 ${cx + w * 1.15} ${cy + 0.5} Z" fill="${underBeardSkin}"/>` +
+    ? `<path d="M${cx - w * 1.22} ${cy + 0.8} A${w * 1.22} ${w * 1.05} 0 0 0 ${cx + w * 1.22} ${cy + 0.8} Z" fill="${underBeardSkin}"/>` +
       (soulPatchColor
-        ? `<polygon points="${cx - 3.0},${cy + 0.8} ${cx + 3.0},${cy + 0.8} ${cx},${cy + 6.4}" fill="${soulPatchColor}"/>`
+        ? `<polygon points="${cx - 4.0},${cy + 2.2} ${cx + 4.0},${cy + 2.2} ${cx},${cy + 8.6}" fill="${soulPatchColor}"/>`
         : '')
     : '';
 
