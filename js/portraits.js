@@ -685,6 +685,7 @@ export const PLAYER_AVATAR_CATALOG = {
     colorKey: 'facialHairColor',
     items: [
       { id: 'none', label: 'Ninguno' },
+      { id: 'stubble', label: '2 días' },
       { id: 'beard', label: 'Barba' },
       { id: 'mustache', label: 'Bigote' },
       {
@@ -854,6 +855,8 @@ export function buildPlayerAvatarSVG(profile = {}, size = 48) {
   const beardTop = `Q50 56.5 ${bxL} 53`;
   if (facialHair === 'beard') {
     facialHairSvg = `<path d="M${bxL} 53 ${beardCurve} ${beardTop} Z" fill="${facialHairColor}" opacity="0.88"/>`;
+  } else if (facialHair === 'stubble') {
+    facialHairSvg = `<path d="M${bxL} 53 ${beardCurve} ${beardTop} Z" fill="${facialHairColor}" opacity="0.32"/>`;
   } else if (facialHair === 'mustache') {
     facialHairSvg = `<path d="M38 58 Q44 54 50 57 Q56 54 62 58 Q56 61 50 59 Q44 61 38 58 Z" fill="${facialHairColor}"/>`;
   } else if (facialHair === 'nico_goatee') {
