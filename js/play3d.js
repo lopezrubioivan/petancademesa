@@ -8799,6 +8799,10 @@ function animate() {
   const aspectFactor =
     camera.aspect < 1 ? 1.12 / Math.max(0.5, camera.aspect) : 1.0;
   const baseDist = 11.6 * sizeScale * aspectFactor * camZoom;
+  if (scene.fog) {
+    scene.fog.near = Math.max(16, baseDist * 1.35);
+    scene.fog.far = Math.max(36, baseDist * 2.6);
+  }
   const horizDist = Math.cos(camPitch) * baseDist;
   const camY = Math.sin(camPitch) * baseDist;
   // Smoothly slide the chair; ease back to center during automatic camera travels or classic top-down view
