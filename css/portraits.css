@@ -53,6 +53,13 @@
   display: inline;
 }
 
+.portrait-box.portrait-static svg,
+.portrait-box.portrait-static .speaker-eyes,
+.portrait-box.portrait-static .speaker-brows,
+.portrait-box.portrait-static .speaker-mouth {
+  animation: none !important;
+}
+
 /* Base: natural blink in every state */
 .portrait-box .speaker-eyes {
   animation: portraitBlink 4.4s ease-in-out infinite;

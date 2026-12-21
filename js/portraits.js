@@ -511,7 +511,6 @@ export const PLAYER_AVATAR_CATALOG = {
   browType: {
     label: 'Cejas',
     colorKey: 'browColor',
-    scaleKey: 'browScale',
     widthKey: 'browWidth',
     gapKey: 'browGap',
     items: [
@@ -563,12 +562,26 @@ export const PLAYER_AVATAR_CATALOG = {
     scaleKey: 'mouthScale',
     yKey: 'mouthY',
     colorKey: 'lipColor',
-    exprKey: 'expression',
     items: [
       { id: 'dark_halo', label: 'Con contorno' },
       { id: 'dark', label: 'Oscura' },
       { id: 'double_arch', label: 'Doble arco' },
       { id: 'rosy', label: 'Rosada' },
+    ],
+  },
+  expression: {
+    label: 'Expresión',
+    items: [
+      { id: 'reposo', label: 'Reposo' },
+      { id: 'alegre', label: 'Alegre' },
+      { id: 'pensativo', label: 'Pensativo' },
+      { id: 'guino', label: 'Guiño' },
+      { id: 'burlon', label: 'Burlón' },
+      { id: 'sorprendido', label: 'Sorprendido' },
+      { id: 'enfadado', label: 'Enfadado' },
+      { id: 'triste', label: 'Triste' },
+      { id: 'nervioso', label: 'Nervioso' },
+      { id: 'celebrar', label: 'Celebrar' },
     ],
   },
   lipColor: {
@@ -700,7 +713,6 @@ export function buildPlayerAvatarSVG(profile = {}, size = 48) {
   const lipColor = profile.lipColor || '#982235';
   const browType = profile.browType || 'normal';
   const browColor = profile.browColor || hairColor;
-  const browScale = Number(profile.browScale) || 1;
   const browWidth = Number(profile.browWidth) || 2.6;
   const browGap = Number(profile.browGap) || 0;
   const bgColor = profile.bgColor || '#171d1a';
@@ -891,8 +903,8 @@ export function buildPlayerAvatarSVG(profile = {}, size = 48) {
     ${hairFront}
     ${hatSvg}
     <g class="speaker-brows">
-      <g transform="translate(${(39.5 - browGap).toFixed(1)}, 34.5) scale(${browScale}) translate(-39.5, -34.5)">${browLeft}</g>
-      <g transform="translate(${(60.5 + browGap).toFixed(1)}, 34.5) scale(${browScale}) translate(-60.5, -34.5)">${browRight}</g>
+      <g transform="translate(${(-browGap).toFixed(1)}, 0)">${browLeft}</g>
+      <g transform="translate(${browGap.toFixed(1)}, 0)">${browRight}</g>
       ${browCenter}
     </g>
     <g class="speaker-eyes">

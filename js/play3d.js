@@ -24,7 +24,7 @@ import {
   getRivalOverrides,
   setRivalOverrides,
   resetRivalOverrides,
-} from "./portraits.js?v=239";
+} from "./portraits.js?v=240";
 
 const container = document.getElementById("scene-container");
 const _elTurnDom = document.getElementById("hud-turn");
@@ -8322,6 +8322,7 @@ if (playerProfileModal) {
 function updatePlayerMapMarker() {
   if (!sgPlayerMarker) return;
   const pEmo = playerProfile.expression || "reposo";
+  sgPlayerMarker.classList.add("portrait-static");
   setPortraitEmotion(sgPlayerMarker, pEmo, 0, pEmo);
   if (!ENABLE_LIVING_MAP_AVATARS) {
     sgPlayerMarker.style.display = "none";
@@ -10409,12 +10410,7 @@ function renderAvatarSubcontrols(cat) {
   if (!avatarSubcontrols) return;
   const hasSub = Boolean(
     cat &&
-      (cat.colorKey ||
-        cat.exprKey ||
-        cat.scaleKey ||
-        cat.widthKey ||
-        cat.gapKey ||
-        cat.yKey),
+      (cat.colorKey || cat.scaleKey || cat.widthKey || cat.gapKey || cat.yKey),
   );
   if (!hasSub) {
     avatarSubcontrols.style.display = "none";
@@ -10424,41 +10420,6 @@ function renderAvatarSubcontrols(cat) {
   avatarSubcontrols.style.display = "flex";
   avatarSubcontrols.innerHTML = "";
   const curProfile = getEditingAvatarProfile();
-
-  if (cat.exprKey && editorTargetId === "player") {
-    const exprRow = document.createElement("div");
-    exprRow.className = "avatar-swatch-row";
-    const lbl = document.createElement("span");
-    lbl.textContent = "Expresión:";
-    exprRow.appendChild(lbl);
-    const sel = document.createElement("select");
-    [
-      ["reposo", "😐 Reposo"],
-      ["hablar", "💬 Hablar"],
-      ["alegre", "😄 Alegre"],
-      ["enfadado", "😠 Enfadado"],
-      ["sorprendido", "😲 Sorprendido"],
-      ["triste", "😢 Triste"],
-      ["pensativo", "🤔 Pensativo"],
-      ["guino", "😉 Guiño"],
-      ["burlon", "😏 Burlón"],
-      ["nervioso", "😬 Nervioso"],
-      ["celebrar", "🎉 Celebrar"],
-    ].forEach(([val, txt]) => {
-      const op = document.createElement("option");
-      op.value = val;
-      op.textContent = txt;
-      sel.appendChild(op);
-    });
-    sel.value = playerProfile.expression || "reposo";
-    sel.addEventListener("change", () => {
-      playerProfile.expression = sel.value;
-      savePlayerProfile();
-      syncTourPlayerSetupUI();
-    });
-    exprRow.appendChild(sel);
-    avatarSubcontrols.appendChild(exprRow);
-  }
 
   if (cat.colorKey && PLAYER_AVATAR_CATALOG[cat.colorKey]) {
     const colorCat = PLAYER_AVATAR_CATALOG[cat.colorKey];
@@ -10552,8 +10513,12 @@ function renderAvatarEditorGrid() {
     const isActive = curProfile[activeAvatarCategory] === opt.id;
     const card = document.createElement("button");
     card.type = "button";
-    const cardEmo = isRivalMode ? "reposo" : playerProfile.expression || "reposo";
-    card.className = `avatar-option-card portrait-box emo-${cardEmo}${isActive ? " active" : ""}${unlocked ? "" : " locked"}`;
+    const cardEmo = isRivalMode
+      ? "reposo"
+      : activeAvatarCategory === "expression"
+        ? opt.id
+        : playerProfile.expression || "reposo";
+    card.className = `avatar-option-card portrait-box portrait-static emo-${cardEmo}${isActive ? " active" : ""}${unlocked ? "" : " locked"}`;
     card.title = unlocked
       ? opt.label
       : `${opt.label} · 🔒 ${opt.unlockLabel || "Desbloqueable"}`;
