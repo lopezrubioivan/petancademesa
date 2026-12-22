@@ -330,6 +330,7 @@
           polygonOffsetFactor: -2,
           polygonOffsetUnits: -2,
         });
+        const coastPts = [];
         for (const w of data.water) {
           if (w.k === "water" && w.p.length >= 3) {
             const shape = makePolygonShape(w.p);
@@ -338,15 +339,31 @@
             const m = new THREE.Mesh(geo, waterMat);
             m.position.y = 0.45;
             groups.water.add(m);
+          } else if (w.k === "coastline") {
+            coastPts.push(...w.p);
           } else {
             addPolylineRibbon(
               groups.water,
               w.p,
-              w.k === "river" || w.k === "stream" ? 26 : 12,
+              w.k === "river" || w.k === "stream" ? 36 : 12,
               0.45,
               waterMat,
             );
           }
+        }
+        if (coastPts.length >= 2) {
+          const seaPoly = [
+            ...coastPts,
+            [2500, coastPts[coastPts.length - 1][1]],
+            [2500, 6500],
+            [coastPts[0][0], 6500],
+          ];
+          const seaShape = makePolygonShape(seaPoly);
+          const seaGeo = new THREE.ShapeGeometry(seaShape);
+          seaGeo.rotateX(-Math.PI / 2);
+          const seaMesh = new THREE.Mesh(seaGeo, waterMat);
+          seaMesh.position.y = 0.42;
+          groups.water.add(seaMesh);
         }
 
         // Roads
