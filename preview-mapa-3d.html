@@ -165,8 +165,8 @@
       const camera = new THREE.PerspectiveCamera(
         45,
         window.innerWidth / window.innerHeight,
-        1,
-        5000,
+        25,
+        2800,
       );
       camera.position.set(-140, 420, 480);
 
@@ -230,12 +230,23 @@
         return shape;
       }
 
-      function addPolylineRibbon(group, pts, width, y, mat) {
-        if (pts.length < 2) return;
+      function addPolylineRibbon(group, rawPts, width, y, mat) {
+        if (rawPts.length < 2) return;
+        // Filter out micro-segments (< 0.8m) to keep curves smooth and lightweight
+        const pts = [rawPts[0]];
+        for (let i = 1; i < rawPts.length - 1; i++) {
+          const prev = pts[pts.length - 1];
+          if (Math.hypot(rawPts[i][0] - prev[0], rawPts[i][1] - prev[1]) >= 0.8) {
+            pts.push(rawPts[i]);
+          }
+        }
+        pts.push(rawPts[rawPts.length - 1]);
+
         const hw = width * 0.5;
         const positions = [];
         const indices = [];
         let vIdx = 0;
+
         for (let i = 0; i < pts.length - 1; i++) {
           const [x1, z1] = pts[i];
           const [x2, z2] = pts[i + 1];
@@ -254,6 +265,25 @@
           indices.push(vIdx, vIdx + 2, vIdx + 1, vIdx + 1, vIdx + 2, vIdx + 3);
           vIdx += 4;
         }
+
+        // Round join/cap disc at every vertex so curves & intersections never show V-cuts
+        const capSegs = 8;
+        for (let i = 0; i < pts.length; i++) {
+          const [cx, cz] = pts[i];
+          const centerIdx = vIdx++;
+          positions.push(cx, y, cz);
+          for (let s = 0; s < capSegs; s++) {
+            const ang = (s / capSegs) * Math.PI * 2;
+            positions.push(cx + Math.cos(ang) * hw, y, cz + Math.sin(ang) * hw);
+            vIdx++;
+          }
+          for (let s = 0; s < capSegs; s++) {
+            const a = centerIdx + 1 + s;
+            const b = centerIdx + 1 + ((s + 1) % capSegs);
+            indices.push(centerIdx, b, a);
+          }
+        }
+
         if (!positions.length) return;
         const geo = new THREE.BufferGeometry();
         geo.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
@@ -275,6 +305,9 @@
         const parkMat = new THREE.MeshStandardMaterial({
           color: 0x76b865,
           roughness: 0.9,
+          polygonOffset: true,
+          polygonOffsetFactor: -1,
+          polygonOffsetUnits: -1,
         });
         for (const pk of data.parks) {
           if (pk.p.length < 3) continue;
@@ -282,16 +315,20 @@
           const geo = new THREE.ShapeGeometry(shape);
           geo.rotateX(-Math.PI / 2);
           const m = new THREE.Mesh(geo, parkMat);
-          m.position.y = 0.12;
+          m.position.y = 0.35;
           m.receiveShadow = true;
           groups.parks.add(m);
         }
 
-        // Water (Barranco + sea/water polygons + simple east sea backdrop)
+        // Water (Barranco + sea/water polygons)
         const waterMat = new THREE.MeshStandardMaterial({
           color: 0x4aa3d8,
           roughness: 0.35,
           metalness: 0.1,
+          side: THREE.DoubleSide,
+          polygonOffset: true,
+          polygonOffsetFactor: -2,
+          polygonOffsetUnits: -2,
         });
         for (const w of data.water) {
           if (w.k === "water" && w.p.length >= 3) {
@@ -299,14 +336,14 @@
             const geo = new THREE.ShapeGeometry(shape);
             geo.rotateX(-Math.PI / 2);
             const m = new THREE.Mesh(geo, waterMat);
-            m.position.y = 0.16;
+            m.position.y = 0.45;
             groups.water.add(m);
           } else {
             addPolylineRibbon(
               groups.water,
               w.p,
               w.k === "river" || w.k === "stream" ? 26 : 12,
-              0.16,
+              0.45,
               waterMat,
             );
           }
@@ -317,29 +354,41 @@
           color: 0x2f363d,
           roughness: 0.85,
           side: THREE.DoubleSide,
+          polygonOffset: true,
+          polygonOffsetFactor: -5,
+          polygonOffsetUnits: -5,
         });
         const roadMatMain = new THREE.MeshStandardMaterial({
           color: 0x434b54,
           roughness: 0.88,
           side: THREE.DoubleSide,
+          polygonOffset: true,
+          polygonOffsetFactor: -4,
+          polygonOffsetUnits: -4,
         });
         const roadMatSide = new THREE.MeshStandardMaterial({
           color: 0x5d6773,
           roughness: 0.9,
           side: THREE.DoubleSide,
+          polygonOffset: true,
+          polygonOffsetFactor: -3,
+          polygonOffsetUnits: -3,
         });
         const roadMatPath = new THREE.MeshStandardMaterial({
           color: 0x9c9384,
           roughness: 0.95,
           side: THREE.DoubleSide,
+          polygonOffset: true,
+          polygonOffsetFactor: -2,
+          polygonOffsetUnits: -2,
         });
         for (const r of data.roads) {
           let width = 7.5;
-          let y = 0.22;
+          let y = 0.8;
           let mat = roadMatSide;
           if (r.k === "motorway" || r.k === "trunk" || r.k === "trunk_link") {
             width = 15;
-            y = 0.26;
+            y = 1.2;
             mat = roadMatTrunk;
           } else if (
             r.k === "primary" ||
@@ -348,11 +397,11 @@
             r.k === "secondary_link"
           ) {
             width = 12.5;
-            y = 0.25;
+            y = 1.05;
             mat = roadMatMain;
           } else if (r.k === "tertiary" || r.k === "tertiary_link") {
             width = 10;
-            y = 0.24;
+            y = 0.95;
             mat = roadMatMain;
           } else if (
             r.k === "footway" ||
@@ -362,7 +411,7 @@
             r.k === "steps"
           ) {
             width = 3.2;
-            y = 0.2;
+            y = 0.6;
             mat = roadMatPath;
           }
           addPolylineRibbon(groups.roads, r.p, width, y, mat);
@@ -372,9 +421,13 @@
         const railMat = new THREE.MeshStandardMaterial({
           color: 0x26292e,
           roughness: 0.7,
+          side: THREE.DoubleSide,
+          polygonOffset: true,
+          polygonOffsetFactor: -6,
+          polygonOffsetUnits: -6,
         });
         for (const rp of data.rails) {
-          addPolylineRibbon(groups.rails, rp, 3.5, 0.3, railMat);
+          addPolylineRibbon(groups.rails, rp, 3.5, 1.4, railMat);
         }
 
         // Buildings (warm Mediterranean palette)
