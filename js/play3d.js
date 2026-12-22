@@ -2507,6 +2507,15 @@ function makeBeachTableTextures() {
   const map = new THREE.CanvasTexture(c);
   map.anisotropy = 8;
   map.colorSpace = THREE.SRGBColorSpace;
+
+  const img = new Image();
+  img.onload = () => {
+    ctx.drawImage(img, 0, 0, size, size);
+    paintTableOverlay(ctx, size, "rgba(24, 68, 64, 0.28)");
+    map.needsUpdate = true;
+  };
+  img.src = "assets/beach-table-top.jpg";
+
   return { map, bumpMap: map };
 }
 
