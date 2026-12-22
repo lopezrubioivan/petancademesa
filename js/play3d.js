@@ -2472,19 +2472,38 @@ function makeBeachTableTextures() {
   c.width = size;
   c.height = size;
   const ctx = c.getContext("2d");
-  // Sun-bleached driftwood + classic surfboard turquoise/coral racing stripes
-  ctx.fillStyle = "#dfd1b6";
+
+  // Mint-teal & off-white herringbone / chevron woven pattern (folding beach table)
+  ctx.fillStyle = "#dce8e3";
   ctx.fillRect(0, 0, size, size);
-  for (let i = 0; i < 8; i++) {
-    ctx.fillStyle =
-      i % 2 === 0 ? "rgba(196, 174, 138, 0.22)" : "rgba(248, 240, 224, 0.22)";
-    ctx.fillRect(0, i * (size / 8), size, size / 8);
+
+  const cols = 12;
+  const colW = size / cols;
+  const stepY = 18;
+  const barH = 10;
+  for (let col = 0; col < cols; col++) {
+    const x0 = col * colW;
+    const dir = col % 2 === 0 ? 1 : -1;
+    for (let y = -colW; y < size + colW; y += stepY) {
+      ctx.fillStyle = "#76b8ad";
+      ctx.beginPath();
+      if (dir > 0) {
+        ctx.moveTo(x0 + 2, y);
+        ctx.lineTo(x0 + colW - 2, y + colW * 0.48);
+        ctx.lineTo(x0 + colW - 2, y + colW * 0.48 + barH);
+        ctx.lineTo(x0 + 2, y + barH);
+      } else {
+        ctx.moveTo(x0 + 2, y + colW * 0.48);
+        ctx.lineTo(x0 + colW - 2, y);
+        ctx.lineTo(x0 + colW - 2, y + barH);
+        ctx.lineTo(x0 + 2, y + colW * 0.48 + barH);
+      }
+      ctx.closePath();
+      ctx.fill();
+    }
   }
-  ctx.fillStyle = "rgba(32, 139, 143, 0.72)";
-  ctx.fillRect(size * 0.43, 0, size * 0.08, size);
-  ctx.fillStyle = "rgba(232, 110, 84, 0.72)";
-  ctx.fillRect(size * 0.52, 0, size * 0.035, size);
-  paintTableOverlay(ctx, size, "rgba(28, 86, 94, 0.26)");
+
+  paintTableOverlay(ctx, size, "rgba(24, 68, 64, 0.28)");
   const map = new THREE.CanvasTexture(c);
   map.anisotropy = 8;
   map.colorSpace = THREE.SRGBColorSpace;
@@ -3260,7 +3279,10 @@ function setBarStyle(style) {
   rebuildMosaicLegs(TABLE_SIZE);
   rebuildRacoLegs(TABLE_SIZE);
   rebuildBenditoLegs(TABLE_SIZE);
+  rebuildBeachTableParts(TABLE_SIZE);
   benditoLegsGroup.visible = style === "bendito";
+  beachLegsGroup.visible = style === "playasangabriel";
+  beachRimGroup.visible = style === "playasangabriel";
 
   if (style === "girasol") {
     tableTopMat.map = girasolTex.map;
@@ -3376,28 +3398,28 @@ function setBarStyle(style) {
     if (!beachTex) beachTex = makeBeachTableTextures();
     tableTopMat.map = beachTex.map;
     tableTopMat.bumpMap = beachTex.bumpMap;
-    tableTopMat.bumpScale = 0.008;
-    tableTopMat.roughness = 0.52;
-    tableTopMat.metalness = 0.02;
-    tableTopMat.clearcoat = 0.22;
-    tableTopMat.clearcoatRoughness = 0.38;
-    tableTopMat.envMapIntensity = 0.25;
+    tableTopMat.bumpScale = 0.005;
+    tableTopMat.roughness = 0.44;
+    tableTopMat.metalness = 0.03;
+    tableTopMat.clearcoat = 0.28;
+    tableTopMat.clearcoatRoughness = 0.3;
+    tableTopMat.envMapIntensity = 0.26;
     tableTopMat.transparent = false;
     tableTopMat.opacity = 1.0;
     tableReflector.visible = false;
     tableSideMat.map = null;
-    tableSideMat.color.setHex(0xcab693);
-    tableSideMat.metalness = 0.02;
-    tableSideMat.roughness = 0.65;
+    tableSideMat.color.setHex(0xcfd5dc);
+    tableSideMat.metalness = 0.78;
+    tableSideMat.roughness = 0.28;
     tableBevelMat.map = null;
-    tableBevelMat.color.setHex(0x208b8f);
-    tableBevelMat.metalness = 0.05;
-    tableBevelMat.roughness = 0.45;
+    tableBevelMat.color.setHex(0xd8dee4);
+    tableBevelMat.metalness = 0.82;
+    tableBevelMat.roughness = 0.25;
     legGroup.visible = false;
     metalLegsGroup.visible = false;
     girasolLegsGroup.visible = false;
     mosaicLegsGroup.visible = false;
-    racoLegsGroup.visible = true;
+    racoLegsGroup.visible = false;
   } else if (style === "mosaic" || style === "noupinet") {
     if (!mosaicTex) mosaicTex = makeMosaicTableTextures();
     tableTopMat.map = mosaicTex.map;
@@ -3690,6 +3712,126 @@ const benditoLegMat = new THREE.MeshStandardMaterial({
 rebuildBenditoLegs(TABLE_SIZE);
 benditoLegsGroup.visible = false;
 scene.add(benditoLegsGroup);
+
+const beachLegsGroup = new THREE.Group();
+const beachRimGroup = new THREE.Group();
+const beachAlumMat = new THREE.MeshStandardMaterial({
+  color: 0xd4dae0,
+  roughness: 0.26,
+  metalness: 0.82,
+});
+const beachFootMat = new THREE.MeshStandardMaterial({
+  color: 0x8b9198,
+  roughness: 0.68,
+  metalness: 0.08,
+});
+function rebuildBeachTableParts(tableSize) {
+  for (const grp of [beachLegsGroup, beachRimGroup]) {
+    while (grp.children.length > 0) {
+      const child = grp.children.pop();
+      if (child.geometry) child.geometry.dispose();
+    }
+  }
+  const half = tableSize / 2;
+  const rimW = 0.14;
+  const rimH = 0.24;
+  const rimY = -0.03; // protrudes +0.09 above tabletop (y = 0)
+  const edgeOffset = half + rimW * 0.5 - 0.015;
+
+  // 4 metallic perimeter rim bars
+  for (const sz of [-1, 1]) {
+    const barX = new THREE.Mesh(
+      new THREE.BoxGeometry(tableSize - 0.04, rimH, rimW),
+      beachAlumMat,
+    );
+    barX.position.set(0, rimY, sz * edgeOffset);
+    barX.castShadow = true;
+    barX.receiveShadow = true;
+    beachRimGroup.add(barX);
+  }
+  for (const sx of [-1, 1]) {
+    const barZ = new THREE.Mesh(
+      new THREE.BoxGeometry(rimW, rimH, tableSize - 0.04),
+      beachAlumMat,
+    );
+    barZ.position.set(sx * edgeOffset, rimY, 0);
+    barZ.castShadow = true;
+    barZ.receiveShadow = true;
+    beachRimGroup.add(barZ);
+  }
+  // Rounded metallic corners + rivets
+  for (const [sx, sz] of corners) {
+    const corner = new THREE.Mesh(
+      new THREE.CylinderGeometry(rimW * 0.55, rimW * 0.55, rimH, 12),
+      beachAlumMat,
+    );
+    corner.position.set(sx * (half - 0.01), rimY, sz * (half - 0.01));
+    beachRimGroup.add(corner);
+  }
+  for (let i = -3; i <= 3; i++) {
+    const pos = (i / 3.4) * (half - 0.4);
+    for (const sz of [-1, 1]) {
+      const riv = new THREE.Mesh(
+        new THREE.SphereGeometry(0.028, 8, 6),
+        beachAlumMat,
+      );
+      riv.position.set(pos, rimY + 0.02, sz * (edgeOffset + rimW * 0.5));
+      beachRimGroup.add(riv);
+    }
+  }
+  // Folding carry handle on player side (+Z)
+  const handle = new THREE.Mesh(
+    new THREE.BoxGeometry(1.15, 0.09, 0.08),
+    beachFootMat,
+  );
+  handle.position.set(0, rimY - 0.01, edgeOffset + rimW * 0.5 + 0.03);
+  beachRimGroup.add(handle);
+
+  // 2 U-shaped tubular aluminum leg frames + diagonal folding braces
+  const lx = half - 0.42;
+  const lz = half - 0.36;
+  const botY = FLOOR_Y + 0.075;
+  for (const sx of [-1, 1]) {
+    const x = sx * lx;
+    const curve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(x, -0.1, -lz),
+      new THREE.Vector3(x, botY + 0.25, -lz),
+      new THREE.Vector3(x, botY, -lz + 0.24),
+      new THREE.Vector3(x, botY, lz - 0.24),
+      new THREE.Vector3(x, botY + 0.25, lz),
+      new THREE.Vector3(x, -0.1, lz),
+    ]);
+    const uLeg = new THREE.Mesh(
+      new THREE.TubeGeometry(curve, 36, 0.068, 10, false),
+      beachAlumMat,
+    );
+    uLeg.castShadow = true;
+    beachLegsGroup.add(uLeg);
+
+    for (const sz of [-1, 1]) {
+      const foot = new THREE.Mesh(
+        new THREE.BoxGeometry(0.15, 0.14, 0.2),
+        beachFootMat,
+      );
+      foot.position.set(x, botY, sz * (lz - 0.03));
+      beachLegsGroup.add(foot);
+
+      // Diagonal folding stay brace
+      const brace = new THREE.Mesh(
+        new THREE.BoxGeometry(0.04, 0.08, 1.32),
+        beachAlumMat,
+      );
+      brace.position.set(x - sx * 0.05, -0.52, sz * (lz - 0.46));
+      brace.rotation.x = sz * -0.78;
+      beachLegsGroup.add(brace);
+    }
+  }
+}
+rebuildBeachTableParts(TABLE_SIZE);
+beachLegsGroup.visible = false;
+beachRimGroup.visible = false;
+scene.add(beachLegsGroup);
+scene.add(beachRimGroup);
 function loadDiscTexture(path) {
   const tex = texLoader.load(path);
   tex.colorSpace = THREE.SRGBColorSpace;
@@ -4089,6 +4231,18 @@ function updateTrajectoryPreview(sx, sz, dx, dz, power, assistLevel) {
       if (isOff) {
         offTable = true;
         break;
+      }
+      // Preview bounce off raised metallic rim on Playa San Gabriel unless speed jumps over
+      if (currentBar === "playasangabriel" && !isRoundTable) {
+        const rimLimit = HALF - DISC_R - 0.02;
+        if (Math.abs(x) > rimLimit && Math.abs(vx) <= 0.36) {
+          x = Math.sign(x) * rimLimit;
+          vx = -vx * 0.72;
+        }
+        if (Math.abs(z) > rimLimit && Math.abs(vz) <= 0.36) {
+          z = Math.sign(z) * rimLimit;
+          vz = -vz * 0.72;
+        }
       }
       if (assistLevel === "full") {
         // Drink bounce prediction
@@ -6400,6 +6554,22 @@ function stepPhysics() {
       // On Playa San Gabriel, a gentle coastal breeze slightly nudges fast-sliding discs
       if (currentBar === "playasangabriel" && spdBefore > 0.03) {
         d.vx += 0.00055 * dt;
+      }
+
+      // On Playa San Gabriel, discs bounce off the raised metallic rim unless moving fast enough to jump it
+      if (currentBar === "playasangabriel" && !isRoundTable) {
+        const rimLimit = HALF - d.r - 0.02;
+        const rimJumpSpeed = 0.36;
+        if (Math.abs(d.x) > rimLimit && Math.abs(d.vx) <= rimJumpSpeed) {
+          d.x = Math.sign(d.x) * rimLimit;
+          d.vx = -d.vx * 0.72;
+          playHitSound(Math.min(0.8, Math.abs(d.vx) * 2.2), true);
+        }
+        if (Math.abs(d.z) > rimLimit && Math.abs(d.vz) <= rimJumpSpeed) {
+          d.z = Math.sign(d.z) * rimLimit;
+          d.vz = -d.vz * 0.72;
+          playHitSound(Math.min(0.8, Math.abs(d.vz) * 2.2), true);
+        }
       }
 
       // Immediately tumble off the table edge keeping actual velocity & direction
