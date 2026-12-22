@@ -7327,10 +7327,12 @@ renderer.domElement.addEventListener("pointermove", (e) => {
     const hit = screenToTable(e.clientX, e.clientY);
     if (hit) {
       const r = draggedObstacle.r;
-      const edgeMax = HALF - r - 0.18;
+      const edgeMaxX = HALF_X - r - 0.18;
+      const edgeMaxZ = HALF_Z - r - 0.18;
       let nx = hit.x;
-      let nz = edgeMax;
+      let nz = edgeMaxZ;
       if (isRoundTable) {
+        const edgeMax = HALF - r - 0.18;
         const ang = Math.max(
           0.18,
           Math.min(Math.PI - 0.18, Math.atan2(Math.max(0.1, hit.z), hit.x)),
@@ -7338,8 +7340,8 @@ renderer.domElement.addEventListener("pointermove", (e) => {
         nx = Math.cos(ang) * edgeMax;
         nz = Math.sin(ang) * edgeMax;
       } else {
-        nx = Math.max(-edgeMax, Math.min(edgeMax, hit.x));
-        nz = edgeMax;
+        nx = Math.max(-edgeMaxX, Math.min(edgeMaxX, hit.x));
+        nz = edgeMaxZ;
       }
       const hitsDisc = discs.some(
         (d) => Math.hypot(nx - d.x, nz - d.z) < r + d.r + 0.08,
