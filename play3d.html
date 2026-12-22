@@ -125,6 +125,23 @@
       bottom: 54px;
     }
 
+    .hud-pips-left {
+      left: 10px;
+      top: 50%;
+      transform: translateY(-50%);
+    }
+
+    .hud-pips-right {
+      left: auto;
+      right: 10px;
+      top: 50%;
+      transform: translateY(-50%);
+    }
+
+    .hud-pips-side .disc-pips {
+      flex-direction: column;
+    }
+
     .chair-pan-wrap {
       position: fixed;
       bottom: 12px;
@@ -2086,6 +2103,12 @@
   <div class="hud-pips-bar hud-pips-bottom" aria-label="Tus fichas">
     <div class="disc-pips" id="pips-player"></div>
   </div>
+  <div class="hud-pips-bar hud-pips-side hud-pips-left" id="pips-left-bar" style="display: none;" aria-label="Fichas rival 1">
+    <div class="disc-pips" id="pips-left"></div>
+  </div>
+  <div class="hud-pips-bar hud-pips-side hud-pips-right" id="pips-right-bar" style="display: none;" aria-label="Fichas rival 2">
+    <div class="disc-pips" id="pips-right"></div>
+  </div>
 
   <div class="chair-pan-wrap" id="chair-pan-wrap" title="Desliza para mover la silla lateralmente (doble clic para centrar)">
     <div class="chair-pan-track" id="chair-pan-track" role="slider" aria-label="Mover la silla" aria-valuemin="-100" aria-valuemax="100" aria-valuenow="0">
@@ -2496,6 +2519,6 @@
       }
     }
   </script>
-  <script type="module" src="js/play3d.js?v=283"></script>
+  <script type="module" src="js/play3d.js?v=284"></script>
 </body>
 </html>

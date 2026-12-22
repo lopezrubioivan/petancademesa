@@ -4479,7 +4479,7 @@ function getDiscContactShadowTexture() {
   return discContactShadowTex;
 }
 
-function createDiscMesh(type, seat = type) {
+function createDiscMesh(type) {
   const h = type === "boliche" ? BOLICHE_H : DISC_H;
   const r = type === "boliche" ? BOLICHE_R : DISC_R;
   const mat =
@@ -4490,17 +4490,6 @@ function createDiscMesh(type, seat = type) {
   mesh.receiveShadow = true;
   mesh.position.y = h / 2;
   mesh.rotation.y = Math.random() * Math.PI * 2;
-
-  if (seat === "partner" || seat === "ai2") {
-    const ringGeo = new THREE.RingGeometry(r * 0.34, r * 0.56, 20);
-    ringGeo.rotateX(-Math.PI / 2);
-    const ringMat = new THREE.MeshBasicMaterial({
-      color: seat === "partner" ? 0x4ea8de : 0xe86e54,
-    });
-    const ringMesh = new THREE.Mesh(ringGeo, ringMat);
-    ringMesh.position.y = h / 2 + 0.002;
-    mesh.add(ringMesh);
-  }
 
   const contactGeo = new THREE.PlaneGeometry(r * 2.45, r * 2.45);
   contactGeo.rotateX(-Math.PI / 2);
@@ -5043,10 +5032,22 @@ function startDiscSpawnAnim(seat, targetX, targetZ) {
   };
 }
 
-function animateReserveTake(team) {
+function animateReserveTake(seatOrTeam) {
   requestAnimationFrame(() => {
     if (document.body.classList.contains("map-screen-open")) return;
-    const container = team === "player" ? elPipsPlayer : elPipsAI;
+    const isLight =
+      seatOrTeam === "player" || seatOrTeam === "partner";
+    const container = doublesMode
+      ? seatOrTeam === "player"
+        ? elPipsPlayer
+        : seatOrTeam === "partner"
+          ? elPipsAI
+          : seatOrTeam === "ai1"
+            ? elPipsLeft
+            : elPipsRight
+      : isLight
+        ? elPipsPlayer
+        : elPipsAI;
     if (!container) return;
     const barRect = container.getBoundingClientRect();
     if (!barRect.width && !barRect.height) return;
@@ -5066,8 +5067,8 @@ function animateReserveTake(team) {
     }
 
     const ghost = document.createElement("span");
-    ghost.className = `pip ${team === "player" ? "pip-reserve-player" : "pip-reserve-ai"} pip-leaving ${
-      team === "player" ? "pip-leaving-player" : "pip-leaving-ai"
+    ghost.className = `pip ${isLight ? "pip-reserve-player" : "pip-reserve-ai"} pip-leaving ${
+      isLight ? "pip-leaving-player" : "pip-leaving-ai"
     }`;
     ghost.style.left = `${leftPx}px`;
     ghost.style.top = `${topPx}px`;
@@ -5297,9 +5298,8 @@ function spawnShooterDisc() {
   };
 
   startDiscSpawnAnim(activeSeat, x, z);
-  renderDiscPips(elPipsPlayer, "player");
-  renderDiscPips(elPipsAI, "ai");
-  animateReserveTake(turn);
+  updateHUD();
+  animateReserveTake(doublesMode ? activeSeat : turn);
 
   if (turn === "ai") {
     const aiBarId =
@@ -6911,6 +6911,33 @@ function updateClosestIndicator() {
   closestRingMesh.visible = true;
 }
 
+const elPipsLeft = document.getElementById("pips-left");
+const elPipsRight = document.getElementById("pips-right");
+const elPipsLeftBar = document.getElementById("pips-left-bar");
+const elPipsRightBar = document.getElementById("pips-right-bar");
+
+function renderSeatPips(container, seat, maxPerSeat = 3) {
+  if (!container) return;
+  const isLight = seat === "player" || seat === "partner";
+  const activeCount =
+    activeDisc && activeDisc.seat === seat && !isDrawPhase ? 1 : 0;
+  const left = Math.max(0, (doublesReserves[seat] || 0) - activeCount);
+  const onTable = isDrawPhase
+    ? 0
+    : discs.filter((d) => d.seat === seat).length + activeCount;
+  const eliminated = isDrawPhase
+    ? 0
+    : Math.max(0, maxPerSeat - left - onTable);
+
+  const reserveCls = isLight ? "pip-reserve-player" : "pip-reserve-ai";
+  let html = "";
+  for (let i = 0; i < left; i++)
+    html += `<span class="pip ${reserveCls}" title="En reserva"></span>`;
+  for (let i = 0; i < eliminated; i++)
+    html += `<span class="pip ${reserveCls} pip-elim" title="Eliminada"></span>`;
+  container.innerHTML = html;
+}
+
 function renderDiscPips(container, team) {
   const activeCount =
     activeDisc && activeDisc.type === team && !isDrawPhase ? 1 : 0;
@@ -6940,8 +6967,19 @@ function updateHUD(msg) {
       ? `${getSeatShortName("ai1")} & ${getSeatShortName("ai2")}`
       : getRivalShortName();
   }
-  renderDiscPips(elPipsPlayer, "player");
-  renderDiscPips(elPipsAI, "ai");
+  if (doublesMode) {
+    renderSeatPips(elPipsPlayer, "player", 3);
+    renderSeatPips(elPipsAI, "partner", 3);
+    renderSeatPips(elPipsLeft, "ai1", 3);
+    renderSeatPips(elPipsRight, "ai2", 3);
+    if (elPipsLeftBar) elPipsLeftBar.style.display = "flex";
+    if (elPipsRightBar) elPipsRightBar.style.display = "flex";
+  } else {
+    renderDiscPips(elPipsPlayer, "player");
+    renderDiscPips(elPipsAI, "ai");
+    if (elPipsLeftBar) elPipsLeftBar.style.display = "none";
+    if (elPipsRightBar) elPipsRightBar.style.display = "none";
+  }
   const activeTurn = !roundOver && !isDrawPhase && !waitingDrawChoice;
   if (boxScorePlayer)
     boxScorePlayer.classList.toggle("is-turn", activeTurn && turn === "player");
