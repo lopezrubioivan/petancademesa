@@ -5625,13 +5625,7 @@ function spawnShooterDisc() {
         activeSeat = "player";
       }
     } else {
-      const preferAi1 = doublesAiTurnIdx % 2 === 0;
-      doublesAiTurnIdx++;
-      if (preferAi1) {
-        activeSeat = doublesReserves.ai1 > 0 ? "ai1" : "ai2";
-      } else {
-        activeSeat = doublesReserves.ai2 > 0 ? "ai2" : "ai1";
-      }
+      activeSeat = chooseBestDoublesAiSeat();
     }
   } else {
     activeSeat = turn;
@@ -6105,7 +6099,7 @@ function simulateSercongoCandidate(
         }
         const off = isRoundTable
           ? Math.hypot(d.x, d.z) > HALF
-          : Math.abs(d.x) > HALF || Math.abs(d.z) > HALF;
+          : Math.abs(d.x) > HALF_X || Math.abs(d.z) > HALF_Z;
         if (off) {
           d.alive = false;
           d.vx = 0;
@@ -6271,12 +6265,49 @@ function chooseSercongoShot(boliche, oppDiscs, closestOpp, aiCfg, seat = "ai") {
   let drawZ = boliche.z + drawOffZ;
   const endRatio =
     candidateRatios[Math.floor(Math.random() * candidateRatios.length)];
+  const tx = drawX + (Math.random() - 0.5) * aiCfg.spread * 0.22;
+  const tz = drawZ + (Math.random() - 0.5) * aiCfg.spread * 0.22;
+  const spd = 1.0 + (Math.random() - 0.5) * aiCfg.speedJitter;
   return {
+    score: simulateSercongoCandidate(endRatio, tx, tz, spd, seat),
     endRatio,
-    targetX: drawX + (Math.random() - 0.5) * aiCfg.spread * 0.22,
-    targetZ: drawZ + (Math.random() - 0.5) * aiCfg.spread * 0.22,
-    speedScale: 1.0 + (Math.random() - 0.5) * aiCfg.speedJitter,
+    targetX: tx,
+    targetZ: tz,
+    speedScale: spd,
   };
+}
+
+function chooseBestDoublesAiSeat() {
+  if (doublesReserves.ai1 <= 0) return "ai2";
+  if (doublesReserves.ai2 <= 0) return "ai1";
+  const boliche = discs.find((d) => d.type === "boliche");
+  if (!boliche) return doublesAiTurnIdx++ % 2 === 0 ? "ai1" : "ai2";
+  const oppDiscs = discs.filter((d) => d.type === "player");
+  const closestOpp = oppDiscs.length
+    ? oppDiscs.reduce((best, d) =>
+        distToBoliche(d, boliche) < distToBoliche(best, boliche) ? d : best,
+      )
+    : null;
+  let bestSeat = "ai1";
+  let bestScore = -Infinity;
+  for (const seat of ["ai1", "ai2"]) {
+    const barId =
+      doublesConfig &&
+      (seat === "ai1" ? doublesConfig.rival1BarId : doublesConfig.rival2BarId);
+    const aiCfg = (STORY_BARS[barId] && STORY_BARS[barId].ai) || {
+      spread: 0.55,
+      knockChance: 0.45,
+      knockThreshold: 0.7,
+      speedJitter: 0.08,
+    };
+    const plan = chooseSercongoShot(boliche, oppDiscs, closestOpp, aiCfg, seat);
+    const totalScore = (plan.score || 0) + doublesReserves[seat] * 0.12;
+    if (totalScore > bestScore) {
+      bestScore = totalScore;
+      bestSeat = seat;
+    }
+  }
+  return bestSeat;
 }
 
 function beginAIPrep(
