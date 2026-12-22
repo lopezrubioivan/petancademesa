@@ -324,7 +324,8 @@ function get2v2PartnerCandidates(ev) {
       !excluded.has(id) &&
       (isDevMode() ||
         id === ev.partnerBarId ||
-        (storyProgress.unlockedBars && storyProgress.unlockedBars.includes(id)) ||
+        (storyProgress.unlockedBars &&
+          storyProgress.unlockedBars.includes(id)) ||
         (storyProgress.beatenBars && storyProgress.beatenBars.includes(id))),
   );
   return pool.length ? pool : [ev.partnerBarId];
@@ -346,7 +347,8 @@ function render2v2InvitationBox(ev) {
   const partnerBtns = candidates
     .map((pId) => {
       const b = STORY_BARS[pId];
-      const shortName = b && b.rival ? b.rival.split(" ")[0].replace(/"/g, "") : pId;
+      const shortName =
+        b && b.rival ? b.rival.split(" ")[0].replace(/"/g, "") : pId;
       const isSel = pId === chosenId;
       return `<button type="button" data-partner-pick="${pId}" data-event-id="${ev.id}" title="Elegir a ${b ? b.rival : pId} como compañero" style="display:inline-flex;flex-direction:column;align-items:center;gap:2px;padding:4px 6px;border-radius:10px;cursor:pointer;border:2px solid ${isSel ? "#f4c542" : "rgba(255,255,255,0.16)"};background:${isSel ? "rgba(244,197,66,0.22)" : "rgba(255,255,255,0.05)"};color:#fff;">
         <span class="portrait-box emo-alegre" style="width:36px;height:36px;border-radius:50%;overflow:hidden;display:inline-flex;">${getRivalPortraitSVG(36, pId)}</span>
@@ -354,8 +356,10 @@ function render2v2InvitationBox(ev) {
       </button>`;
     })
     .join("");
-  const r1Short = STORY_BARS[r1Id]?.rival?.split(" ")[0].replace(/"/g, "") || r1Id;
-  const r2Short = STORY_BARS[r2Id]?.rival?.split(" ")[0].replace(/"/g, "") || r2Id;
+  const r1Short =
+    STORY_BARS[r1Id]?.rival?.split(" ")[0].replace(/"/g, "") || r1Id;
+  const r2Short =
+    STORY_BARS[r2Id]?.rival?.split(" ")[0].replace(/"/g, "") || r2Id;
   const playerShort = getPlayerDisplayName();
   return `<div style="padding:9px 11px; border-radius:10px; background:rgba(244,197,66,0.12); border:1px solid rgba(244,197,66,0.45); font-size:0.8rem; line-height:1.35; color:#fff5d6; display:flex; flex-direction:column; gap:8px;">
     <div style="font-weight:800; color:#f4c542;">📩 ${ev.title}</div>
@@ -390,7 +394,9 @@ function getCompletedChallenges() {
     storyProgress.completedChallenges = [];
   }
   for (const bId of storyProgress.beatenBars || []) {
-    const ch = STORY_CHALLENGES.find((c) => c.mode === "1v1" && c.barId === bId);
+    const ch = STORY_CHALLENGES.find(
+      (c) => c.mode === "1v1" && c.barId === bId,
+    );
     if (ch && !storyProgress.completedChallenges.includes(ch.id)) {
       storyProgress.completedChallenges.push(ch.id);
     }
@@ -1810,7 +1816,9 @@ function renderSanGabrielMarkers() {
       storyProgress.newPlaces.includes(id);
     const isOpenNow = isBarOpenAt(id);
     const activeEvent = getActiveEventForBar(id);
-    const hasEvent = Boolean(activeEvent && unlocked && activeEvent.inTimeWindow);
+    const hasEvent = Boolean(
+      activeEvent && unlocked && activeEvent.inTimeWindow,
+    );
     const eventBadge = hasEvent
       ? activeEvent.mode === "2v2"
         ? "📩 2v2"
@@ -3069,7 +3077,12 @@ function createBeveledTableGeometry(
   shape.lineTo(-innerHalfX + r, innerHalfZ);
   shape.quadraticCurveTo(-innerHalfX, innerHalfZ, -innerHalfX, innerHalfZ - r);
   shape.lineTo(-innerHalfX, -innerHalfZ + r);
-  shape.quadraticCurveTo(-innerHalfX, -innerHalfZ, -innerHalfX + r, -innerHalfZ);
+  shape.quadraticCurveTo(
+    -innerHalfX,
+    -innerHalfZ,
+    -innerHalfX + r,
+    -innerHalfZ,
+  );
 
   const coreDepth = Math.max(0.05, thickness - bevel * 2);
   const geo = new THREE.ExtrudeGeometry(shape, {
@@ -3486,6 +3499,8 @@ function rebuildRacoLegs(tableSize) {
       new THREE.TubeGeometry(curve, 16, 0.085, 10, false),
       racoLegMat,
     );
+    leg.castShadow = true;
+    leg.receiveShadow = true;
     racoLegsGroup.add(leg);
 
     const foot = new THREE.Mesh(
@@ -3493,6 +3508,8 @@ function rebuildRacoLegs(tableSize) {
       racoLegMat,
     );
     foot.position.set(sx * botInset, FLOOR_Y + 0.04, sz * botInset);
+    foot.castShadow = true;
+    foot.receiveShadow = true;
     racoLegsGroup.add(foot);
   }
 }
@@ -3921,9 +3938,6 @@ function setBarStyle(style) {
     floorMesh.material.roughness = 0.95;
   }
   floorMesh.material.needsUpdate = true;
-  if (typeof floorVignetteMesh !== "undefined") {
-    floorVignetteMesh.visible = style === "girasol";
-  }
 
   positionDrinkObstacles();
   clearWetRings();
@@ -4073,35 +4087,6 @@ floorMesh.position.y = FLOOR_Y;
 floorMesh.receiveShadow = true;
 scene.add(floorMesh);
 
-const floorVignetteMesh = (() => {
-  const c = document.createElement("canvas");
-  c.width = 512;
-  c.height = 512;
-  const ctx = c.getContext("2d");
-  const g = ctx.createRadialGradient(256, 256, 48, 256, 256, 250);
-  g.addColorStop(0, "rgba(10, 14, 10, 0)");
-  g.addColorStop(0.42, "rgba(10, 14, 10, 0.22)");
-  g.addColorStop(0.75, "rgba(10, 14, 10, 0.68)");
-  g.addColorStop(1, "rgba(10, 14, 10, 0.94)");
-  ctx.fillStyle = g;
-  ctx.fillRect(0, 0, 512, 512);
-  const tex = new THREE.CanvasTexture(c);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  const m = new THREE.Mesh(
-    new THREE.PlaneGeometry(46, 46),
-    new THREE.MeshBasicMaterial({
-      map: tex,
-      transparent: true,
-      depthWrite: false,
-    }),
-  );
-  m.rotation.x = -Math.PI / 2;
-  m.position.y = FLOOR_Y + 0.002;
-  m.visible = currentBar === "girasol";
-  scene.add(m);
-  return m;
-})();
-
 // Realistic wood textures for discs (Nano Banana based on original photos)
 const texLoader = new THREE.TextureLoader();
 
@@ -4170,7 +4155,12 @@ function rebuildBeachTableParts(tableW, tableD = tableW) {
 
   // Continuous rounded-corner aluminum perimeter frame
   const outerShape = new THREE.Shape(
-    makeRoundedRectPath(halfX + rimW, halfZ + rimW, outerCornerR, false).getPoints(16),
+    makeRoundedRectPath(
+      halfX + rimW,
+      halfZ + rimW,
+      outerCornerR,
+      false,
+    ).getPoints(16),
   );
   outerShape.holes.push(
     makeRoundedRectPath(halfX - 0.015, halfZ - 0.015, innerCornerR, true),
@@ -5273,7 +5263,10 @@ function getLaunchCoords(teamOrSeat, ratio) {
   if (isRoundTable) {
     const angle = ratio * ROUND_LAUNCH_SPREAD;
     if (teamOrSeat === "ai1") {
-      return { x: -Math.cos(angle) * PLAY_HALF, z: Math.sin(angle) * PLAY_HALF };
+      return {
+        x: -Math.cos(angle) * PLAY_HALF,
+        z: Math.sin(angle) * PLAY_HALF,
+      };
     }
     if (teamOrSeat === "ai2") {
       return { x: Math.cos(angle) * PLAY_HALF, z: Math.sin(angle) * PLAY_HALF };
@@ -5408,8 +5401,7 @@ function startDiscSpawnAnim(seat, targetX, targetZ) {
 function animateReserveTake(seatOrTeam) {
   requestAnimationFrame(() => {
     if (document.body.classList.contains("map-screen-open")) return;
-    const isLight =
-      seatOrTeam === "player" || seatOrTeam === "partner";
+    const isLight = seatOrTeam === "player" || seatOrTeam === "partner";
     const container = doublesMode
       ? seatOrTeam === "player"
         ? elPipsPlayer
@@ -6187,13 +6179,7 @@ function simulateSercongoCandidate(
   return score;
 }
 
-function chooseSercongoShot(
-  boliche,
-  oppDiscs,
-  closestOpp,
-  aiCfg,
-  seat = "ai",
-) {
+function chooseSercongoShot(boliche, oppDiscs, closestOpp, aiCfg, seat = "ai") {
   const side = seat === "player" || seat === "partner" ? "player" : "ai";
   const safeOrigin = findSafeLaunchRatio(seat, 0);
   const rawRatios = [-0.78, -0.4, 0, 0.4, 0.78];
@@ -6265,8 +6251,22 @@ function chooseSercongoShot(
   }
 
   // 2. Prioritize drawing close to the boliche (or tucking behind a shield)
-  const drawOffX = seat === "ai1" ? -0.34 : seat === "ai2" ? 0.34 : (Math.random() > 0.5 ? 0.24 : -0.24);
-  const drawOffZ = seat === "ai" || seat === "partner" ? -0.34 : seat === "player" ? 0.34 : (Math.random() > 0.5 ? 0.24 : -0.24);
+  const drawOffX =
+    seat === "ai1"
+      ? -0.34
+      : seat === "ai2"
+        ? 0.34
+        : Math.random() > 0.5
+          ? 0.24
+          : -0.24;
+  const drawOffZ =
+    seat === "ai" || seat === "partner"
+      ? -0.34
+      : seat === "player"
+        ? 0.34
+        : Math.random() > 0.5
+          ? 0.24
+          : -0.24;
   let drawX = boliche.x + drawOffX;
   let drawZ = boliche.z + drawOffZ;
   const endRatio =
@@ -6327,7 +6327,12 @@ function beginAIPrep(
   }
 
   // Occasionally reposition AI's own drink along its throw edge if it blocks the shooting line
-  if (obstacleEnabled && side === "ai" && !tutorialStep && !inAdvancedTutorial) {
+  if (
+    obstacleEnabled &&
+    side === "ai" &&
+    !tutorialStep &&
+    !inAdvancedTutorial
+  ) {
     const launch = getLaunchCoords("ai", endRatio);
     const ldx = targetX - launch.x;
     const ldz = targetZ - launch.z;
@@ -6543,7 +6548,10 @@ function launchPreparedAIShot(plan) {
   } else {
     reserve.ai -= 1;
     if (doublesMode) {
-      doublesReserves[activeSeat] = Math.max(0, doublesReserves[activeSeat] - 1);
+      doublesReserves[activeSeat] = Math.max(
+        0,
+        doublesReserves[activeSeat] - 1,
+      );
     }
     lastShooter = "ai";
   }
@@ -6650,7 +6658,9 @@ function resolveDraw() {
         badge: doublesMode
           ? `🎯 Sorteo 2 vs 2 · ${getRivalName()}`
           : `🎯 Sorteo · ${getRivalName()}`,
-        title: doublesMode ? "¡Vuestra pareja quedó más cerca!" : "¡Quedaste más cerca!",
+        title: doublesMode
+          ? "¡Vuestra pareja quedó más cerca!"
+          : "¡Quedaste más cerca!",
         html: drawSpeech,
         buttons: [
           {
@@ -7329,9 +7339,7 @@ function renderSeatPips(container, seat, maxPerSeat = 3) {
   const onTable = isDrawPhase
     ? 0
     : discs.filter((d) => d.seat === seat).length + activeCount;
-  const eliminated = isDrawPhase
-    ? 0
-    : Math.max(0, maxPerSeat - left - onTable);
+  const eliminated = isDrawPhase ? 0 : Math.max(0, maxPerSeat - left - onTable);
 
   const reserveCls = isLight ? "pip-reserve-player" : "pip-reserve-ai";
   let html = "";
@@ -7381,18 +7389,36 @@ function updateHUD(msg) {
     if (elPipsRightBar) elPipsRightBar.style.display = "flex";
     if (pipAvatarTop) {
       pipAvatarTop.style.display = "inline-flex";
-      pipAvatarTop.innerHTML = getRivalPortraitSVG(26, doublesConfig.partnerBarId);
-      pipAvatarTop.classList.toggle("is-turn", activeTurn && activeSeat === "partner");
+      pipAvatarTop.innerHTML = getRivalPortraitSVG(
+        26,
+        doublesConfig.partnerBarId,
+      );
+      pipAvatarTop.classList.toggle(
+        "is-turn",
+        activeTurn && activeSeat === "partner",
+      );
     }
     if (pipAvatarLeft) {
       pipAvatarLeft.style.display = "inline-flex";
-      pipAvatarLeft.innerHTML = getRivalPortraitSVG(26, doublesConfig.rival1BarId);
-      pipAvatarLeft.classList.toggle("is-turn", activeTurn && activeSeat === "ai1");
+      pipAvatarLeft.innerHTML = getRivalPortraitSVG(
+        26,
+        doublesConfig.rival1BarId,
+      );
+      pipAvatarLeft.classList.toggle(
+        "is-turn",
+        activeTurn && activeSeat === "ai1",
+      );
     }
     if (pipAvatarRight) {
       pipAvatarRight.style.display = "inline-flex";
-      pipAvatarRight.innerHTML = getRivalPortraitSVG(26, doublesConfig.rival2BarId);
-      pipAvatarRight.classList.toggle("is-turn", activeTurn && activeSeat === "ai2");
+      pipAvatarRight.innerHTML = getRivalPortraitSVG(
+        26,
+        doublesConfig.rival2BarId,
+      );
+      pipAvatarRight.classList.toggle(
+        "is-turn",
+        activeTurn && activeSeat === "ai2",
+      );
     }
   } else {
     renderDiscPips(elPipsPlayer, "player");
@@ -7996,7 +8022,10 @@ renderer.domElement.addEventListener("pointermove", (e) => {
     const aspectFactor =
       camera.aspect < 1 ? 1.12 / Math.max(0.5, camera.aspect) : 1.0;
     const baseDist = 11.6 * sizeScale * aspectFactor * camZoom;
-    const viewH = Math.max(300, renderer.domElement.clientHeight || window.innerHeight || 600);
+    const viewH = Math.max(
+      300,
+      renderer.domElement.clientHeight || window.innerHeight || 600,
+    );
     const worldPerPx = (0.77 * baseDist) / viewH;
     const maxPanX = Math.max(2.5, HALF * 0.95);
     const maxPanZ = Math.max(2.5, HALF * 0.95);
@@ -11598,7 +11627,11 @@ if (btnFreeCancel && freeModeModal) {
 if (btnFreePlay && freeModeModal) {
   btnFreePlay.addEventListener("click", () => {
     const is2v2 = freeFormatSel && freeFormatSel.value === "2v2";
-    if (is2v2 ? !freeSlots.partner || !freeSlots.rival1 || !freeSlots.rival2 : !freeSlots.rival1) {
+    if (
+      is2v2
+        ? !freeSlots.partner || !freeSlots.rival1 || !freeSlots.rival2
+        : !freeSlots.rival1
+    ) {
       return;
     }
     const partnerBarId = freeSlots.partner;
