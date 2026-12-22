@@ -1533,9 +1533,15 @@ function setRivalMessage(html, isImportant = false) {
   ensureRivalAvatar();
   rivalToastName.textContent = getRivalName();
   rivalToastMsg.innerHTML = html || "";
-  // Superficial in-game chatter toasts removed for cleanliness; only confirmation dialogs are shown
-  rivalToast.classList.remove("visible");
-  return;
+  // In 2v2 mode, omit superficial chatter toasts for cleanliness (keep confirmation dialogs)
+  if (doublesMode || tutorialStep || tutorialAwaitingAck) {
+    rivalToast.classList.remove("visible");
+    return;
+  }
+  rivalToast.classList.add("visible");
+  if (isImportant && rivalToast.classList.contains("minimized")) {
+    rivalToast.classList.add("has-unread");
+  }
 }
 
 function showRivalComment(eventKey) {
