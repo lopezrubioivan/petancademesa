@@ -1788,7 +1788,7 @@ function buildCartaButtons(
   barId,
   rivalItem,
   onAfterSelect,
-  activeEvent = null,
+  activeEvent = getActiveEventForBar(barId),
 ) {
   const barInfo = STORY_BARS[barId];
   if (!container || !barInfo || !barInfo.menu) return;
@@ -2060,6 +2060,21 @@ function selectMapBar(barId, openCard = true) {
     !isAdvTutorialFullyCompleted() &&
     !storyProgress.beatenBars.includes("noupinet");
 
+  const activeEvent = getActiveEventForBar(barId);
+  const is2v2EventNow = Boolean(
+    activeEvent && activeEvent.mode === "2v2" && activeEvent.inTimeWindow,
+  );
+  const eventBannerHtml = is2v2EventNow
+    ? `<div style="padding:8px 10px; border-radius:10px; background:rgba(244,197,66,0.16); border:1px solid rgba(244,197,66,0.5); font-size:0.82rem; line-height:1.4; color:#fff5d6;">
+         <strong style="color:#f4c542;">📩 ${activeEvent.title}</strong><br>
+         🤝 <strong>2 vs 2:</strong> Tú + ${STORY_BARS[activeEvent.partnerBarId]?.rival || activeEvent.partnerBarId} vs ${STORY_BARS[activeEvent.rival1BarId]?.rival || activeEvent.rival1BarId} y ${STORY_BARS[activeEvent.rival2BarId]?.rival || activeEvent.rival2BarId}
+       </div>`
+    : activeEvent && activeEvent.mode === "2v2"
+      ? `<div style="padding:6px 10px; border-radius:8px; background:rgba(255,255,255,0.05); border:1px solid rgba(244,197,66,0.28); font-size:0.78rem; color:#f4c542;">
+           ⏰ Invitación 2 vs 2 disponible de ${formatGameTime(activeEvent.fromMin)} a ${formatGameTime(activeEvent.toMin)}.
+         </div>`
+      : "";
+
   sgBarDetailEl.innerHTML = `
     <div class="sg-bar-detail-head">
       <h3>${bar.icon} ${bar.name}</h3>
@@ -2073,6 +2088,7 @@ function selectMapBar(barId, openCard = true) {
       <div>${bar.desc}</div>
     </div>
     ${rivalBoxHtml}
+    ${eventBannerHtml}
     ${
       needsAdvTutorial
         ? `<div style="padding:10px 12px; border-radius:10px; background:rgba(244,197,66,0.12); border:1px solid rgba(244,197,66,0.4); font-size:0.84rem; line-height:1.45;">
@@ -2080,7 +2096,7 @@ function selectMapBar(barId, openCard = true) {
            </div>
            <button type="button" class="hud-btn" id="btn-noupinet-start-tut" style="background:var(--boliche); font-weight:700;">🚀 Comenzar tutorial</button>`
         : unlocked && rivalItem
-          ? `<div style="font-size:0.82rem; font-weight:700; color:#f6d57a; margin-top:2px;">${openNow ? "📋 La Carta (elige para empezar)" : `🌙 Cerrado ahora (abre a las ${opensAtStr})`}</div>
+          ? `<div style="font-size:0.82rem; font-weight:700; color:#f6d57a; margin-top:2px;">${openNow || is2v2EventNow ? (is2v2EventNow ? "📩 La Carta (elige ronda para jugar 2 vs 2)" : "📋 La Carta (elige para empezar)") : `🌙 Cerrado ahora (abre a las ${opensAtStr})`}</div>
            <div class="carta-list" id="sg-bar-carta" style="margin:2px 0 0;"></div>`
           : `<button type="button" class="hud-btn" disabled style="opacity: 0.55; cursor: not-allowed;">${
               bar.comingSoon ? "🚧 Próximamente en San Gabriel" : unlockHint
@@ -2108,7 +2124,7 @@ function selectMapBar(barId, openCard = true) {
 
   if (unlocked && rivalItem) {
     const cartaContainer = document.getElementById("sg-bar-carta");
-    buildCartaButtons(cartaContainer, barId, rivalItem);
+    buildCartaButtons(cartaContainer, barId, rivalItem, null, activeEvent);
   }
   if (openCard) {
     sgBarDetailEl.classList.add("open");
