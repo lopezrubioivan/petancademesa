@@ -4425,6 +4425,25 @@ let reserve = { player: 6, ai: 6 };
 let matchScore = { player: 0, ai: 0 };
 let turn = "player";
 let lastShooter = "player";
+let doublesMode = false;
+let doublesConfig = null;
+let doublesReserves = { player: 3, partner: 3, ai1: 3, ai2: 3 };
+let activeSeat = "player";
+let doublesAiTurnIdx = 0;
+
+function getSeatShortName(seat) {
+  if (seat === "player") return getPlayerDisplayName();
+  if (!doublesMode || !doublesConfig) return getRivalShortName();
+  const barId =
+    seat === "partner"
+      ? doublesConfig.partnerBarId
+      : seat === "ai1"
+        ? doublesConfig.rival1BarId
+        : doublesConfig.rival2BarId;
+  const bar = STORY_BARS[barId];
+  if (!bar || !bar.rival) return seat;
+  return bar.rival.split(" ")[0].replace(/"/g, "");
+}
 let activeDisc = null;
 let discSpawnAnim = null;
 let isMoving = false;
@@ -4460,7 +4479,7 @@ function getDiscContactShadowTexture() {
   return discContactShadowTex;
 }
 
-function createDiscMesh(type) {
+function createDiscMesh(type, seat = type) {
   const h = type === "boliche" ? BOLICHE_H : DISC_H;
   const r = type === "boliche" ? BOLICHE_R : DISC_R;
   const mat =
@@ -4471,6 +4490,17 @@ function createDiscMesh(type) {
   mesh.receiveShadow = true;
   mesh.position.y = h / 2;
   mesh.rotation.y = Math.random() * Math.PI * 2;
+
+  if (seat === "partner" || seat === "ai2") {
+    const ringGeo = new THREE.RingGeometry(r * 0.34, r * 0.56, 20);
+    ringGeo.rotateX(-Math.PI / 2);
+    const ringMat = new THREE.MeshBasicMaterial({
+      color: seat === "partner" ? 0x4ea8de : 0xe86e54,
+    });
+    const ringMesh = new THREE.Mesh(ringGeo, ringMat);
+    ringMesh.position.y = h / 2 + 0.002;
+    mesh.add(ringMesh);
+  }
 
   const contactGeo = new THREE.PlaneGeometry(r * 2.45, r * 2.45);
   contactGeo.rotateX(-Math.PI / 2);
@@ -5028,9 +5058,13 @@ function animateReserveTake(team) {
   });
 }
 
-function startMatch() {
+function startMatch(keepDoubles = false) {
   exitAdvancedTutorialState();
   restoreClassicAfterTutorial();
+  if (!keepDoubles) {
+    doublesMode = false;
+    doublesConfig = null;
+  }
   savedPlayerCam = null;
   matchScore = { player: 0, ai: 0 };
   if (classicCameraMode) {
@@ -5063,7 +5097,10 @@ function startDraw() {
   });
 
   reserve = { player: 6, ai: 6 };
+  doublesReserves = { player: 3, partner: 3, ai1: 3, ai2: 3 };
+  doublesAiTurnIdx = 0;
   turn = "player";
+  activeSeat = "player";
   lastShooter = "player";
   roundOver = false;
   isMoving = false;
@@ -5146,7 +5183,10 @@ function startRound(openingTeam = "player") {
   });
 
   reserve = { player: 6, ai: 6 };
+  doublesReserves = { player: 3, partner: 3, ai1: 3, ai2: 3 };
+  doublesAiTurnIdx = 0;
   turn = openingTeam;
+  activeSeat = openingTeam === "player" ? "player" : "ai1";
   lastShooter = openingTeam;
   roundOver = false;
   isMoving = false;
@@ -5181,16 +5221,36 @@ function spawnShooterDisc() {
     turn = other;
   }
 
+  if (doublesMode) {
+    if (turn === "player") {
+      if (doublesReserves.player <= 0 && doublesReserves.partner > 0) {
+        activeSeat = "partner";
+      } else if (activeSeat !== "partner") {
+        activeSeat = "player";
+      }
+    } else {
+      const preferAi1 = doublesAiTurnIdx % 2 === 0;
+      doublesAiTurnIdx++;
+      if (preferAi1) {
+        activeSeat = doublesReserves.ai1 > 0 ? "ai1" : "ai2";
+      } else {
+        activeSeat = doublesReserves.ai2 > 0 ? "ai2" : "ai1";
+      }
+    }
+  } else {
+    activeSeat = turn;
+  }
+
   let launchRatio = 0;
-  if (turn === "player") {
+  if (turn === "player" && activeSeat === "player") {
     discRatio = findSafeLaunchRatio("player", discRatio);
     launchRatio = discRatio;
   } else {
-    launchRatio = findSafeLaunchRatio("ai", 0);
+    launchRatio = findSafeLaunchRatio(turn, 0);
   }
 
   const { x, z } = getLaunchCoords(turn, launchRatio);
-  const mesh = createDiscMesh(turn);
+  const mesh = createDiscMesh(turn, activeSeat);
   mesh.position.set(x, DISC_H / 2, z);
 
   activeDisc = {
@@ -5201,6 +5261,7 @@ function spawnShooterDisc() {
     r: DISC_R,
     mass: 1,
     type: turn,
+    seat: activeSeat,
     hitBy: turn,
     mesh,
   };
@@ -5211,7 +5272,15 @@ function spawnShooterDisc() {
   animateReserveTake(turn);
 
   if (turn === "ai") {
-    beginAIPrep(launchRatio);
+    const aiBarId =
+      doublesMode && doublesConfig
+        ? activeSeat === "ai1"
+          ? doublesConfig.rival1BarId
+          : doublesConfig.rival2BarId
+        : null;
+    beginAIPrep(launchRatio, "ai", aiBarId);
+  } else if (doublesMode && activeSeat === "partner") {
+    beginAIPrep(launchRatio, "player", doublesConfig.partnerBarId);
   }
 }
 
@@ -5565,8 +5634,15 @@ function finishRoundByScoring() {
 
 let aiPrep = null;
 
-function simulateSercongoCandidate(endRatio, targetX, targetZ, speedScale) {
-  const start = getLaunchCoords("ai", endRatio);
+function simulateSercongoCandidate(
+  endRatio,
+  targetX,
+  targetZ,
+  speedScale,
+  side = "ai",
+) {
+  const oppSide = side === "player" ? "ai" : "player";
+  const start = getLaunchCoords(side, endRatio);
   const dx = targetX - start.x;
   const dz = targetZ - start.z;
   const dist = Math.hypot(dx, dz) || 1;
@@ -5590,7 +5666,7 @@ function simulateSercongoCandidate(endRatio, targetX, targetZ, speedScale) {
     vz: (dz / dist) * v0,
     r: DISC_R,
     mass: 1,
-    type: "ai",
+    type: side,
     alive: true,
     isShooter: true,
   };
@@ -5660,51 +5736,60 @@ function simulateSercongoCandidate(endRatio, targetX, targetZ, speedScale) {
   const bol = sim.find((d) => d.type === "boliche");
   if (!bol || !bol.alive || isOutsideSaque(bol)) return -100;
 
-  const pAlive = sim.filter(
-    (d) => d.type === "player" && d.alive && !isOutsideSaque(d),
+  const oppAlive = sim.filter(
+    (d) => d.type === oppSide && d.alive && !isOutsideSaque(d),
   );
-  const aAlive = sim.filter(
-    (d) => d.type === "ai" && d.alive && !isOutsideSaque(d),
+  const myAlive = sim.filter(
+    (d) => d.type === side && d.alive && !isOutsideSaque(d),
   );
-  const bestP = pAlive.length
-    ? Math.min(...pAlive.map((d) => Math.hypot(d.x - bol.x, d.z - bol.z)))
+  const bestOpp = oppAlive.length
+    ? Math.min(...oppAlive.map((d) => Math.hypot(d.x - bol.x, d.z - bol.z)))
     : 5.0;
-  const bestA = aAlive.length
-    ? Math.min(...aAlive.map((d) => Math.hypot(d.x - bol.x, d.z - bol.z)))
+  const bestMy = myAlive.length
+    ? Math.min(...myAlive.map((d) => Math.hypot(d.x - bol.x, d.z - bol.z)))
     : 5.0;
   const shooterAlive = shooter.alive && !isOutsideSaque(shooter);
 
-  let score = (bestP - bestA) * 3.0;
-  if (bestA < bestP) score += 2.5;
+  let score = (bestOpp - bestMy) * 3.0;
+  if (bestMy < bestOpp) score += 2.5;
   if (!shooterAlive) score -= 2.2;
-  // Bonus for knocking player discs out or far away, and tucking behind boliche
   score +=
-    (discs.filter((d) => d.type === "player").length - pAlive.length) * 1.4;
-  if (shooterAlive && shooter.z < bol.z && Math.abs(shooter.x - bol.x) < 0.75)
+    (discs.filter((d) => d.type === oppSide).length - oppAlive.length) * 1.4;
+  if (
+    shooterAlive &&
+    (side === "ai" ? shooter.z < bol.z : shooter.z > bol.z) &&
+    Math.abs(shooter.x - bol.x) < 0.75
+  )
     score += 0.65;
   return score;
 }
 
-function chooseSercongoShot(boliche, pDiscs, closestPlayer, aiCfg) {
-  const safeOrigin = findSafeLaunchRatio("ai", 0);
+function chooseSercongoShot(
+  boliche,
+  oppDiscs,
+  closestOpp,
+  aiCfg,
+  side = "ai",
+) {
+  const safeOrigin = findSafeLaunchRatio(side, 0);
   const rawRatios = [-0.78, -0.4, 0, 0.4, 0.78];
   const candidateRatios = rawRatios.filter(
-    (r) => Math.abs(clampLaunchRatioStep("ai", safeOrigin, r) - r) <= 0.05,
+    (r) => Math.abs(clampLaunchRatioStep(side, safeOrigin, r) - r) <= 0.05,
   );
   if (!candidateRatios.length) candidateRatios.push(safeOrigin);
 
-  const aDiscs = discs.filter((d) => d.type === "ai");
-  const bestA = aDiscs.length
-    ? Math.min(...aDiscs.map((d) => distToBoliche(d, boliche)))
+  const myDiscs = discs.filter((d) => d.type === side);
+  const bestMy = myDiscs.length
+    ? Math.min(...myDiscs.map((d) => distToBoliche(d, boliche)))
     : Infinity;
-  const bestP = pDiscs.length
-    ? Math.min(...pDiscs.map((d) => distToBoliche(d, boliche)))
+  const bestOpp = oppDiscs.length
+    ? Math.min(...oppDiscs.map((d) => distToBoliche(d, boliche)))
     : Infinity;
-  const aiCurrentlyWinning = bestA + 0.03 < bestP;
+  const aiCurrentlyWinning = bestMy + 0.03 < bestOpp;
 
   // 1. Evaluate displacing threatening/scoring rival discs (or high-value caroms)
-  if (pDiscs.length) {
-    const sortedP = [...pDiscs]
+  if (oppDiscs.length) {
+    const sortedOpp = [...oppDiscs]
       .sort((a, b) => distToBoliche(a, boliche) - distToBoliche(b, boliche))
       .slice(0, 2);
     const cutOffsets = [
@@ -5717,28 +5802,27 @@ function chooseSercongoShot(boliche, pDiscs, closestPlayer, aiCfg) {
     const speeds = [1.16, 1.28];
 
     let bestPlan = null;
-    for (const targetP of sortedP) {
-      const pDist = distToBoliche(targetP, boliche);
-      if (pDist > 2.4) continue;
-      // Skip distant rival discs that are not scoring unless we have no close AI disc
+    for (const targetOpp of sortedOpp) {
+      const oppDist = distToBoliche(targetOpp, boliche);
+      if (oppDist > 2.4) continue;
       const isScoringThreat =
-        pDist <= bestA + 0.12 || (bestA > 1.6 && pDist < 1.65);
-      if (aiCurrentlyWinning && pDist > bestA + 0.25) continue;
+        oppDist <= bestMy + 0.12 || (bestMy > 1.6 && oppDist < 1.65);
+      if (aiCurrentlyWinning && oppDist > bestMy + 0.25) continue;
       if (!isScoringThreat) continue;
 
       for (const ratio of candidateRatios) {
-        const launch = getLaunchCoords("ai", ratio);
-        const bdx = targetP.x - launch.x;
-        const bdz = targetP.z - launch.z;
+        const launch = getLaunchCoords(side, ratio);
+        const bdx = targetOpp.x - launch.x;
+        const bdz = targetOpp.z - launch.z;
         const blen = Math.hypot(bdx, bdz) || 1;
         const perpX = -bdz / blen;
         const perpZ = bdx / blen;
 
         for (const off of cutOffsets) {
-          const tx = targetP.x + perpX * off;
-          const tz = targetP.z + perpZ * off;
+          const tx = targetOpp.x + perpX * off;
+          const tz = targetOpp.z + perpZ * off;
           for (const spd of speeds) {
-            const sc = simulateSercongoCandidate(ratio, tx, tz, spd);
+            const sc = simulateSercongoCandidate(ratio, tx, tz, spd, side);
             if (!bestPlan || sc > bestPlan.score) {
               bestPlan = {
                 score: sc,
@@ -5757,16 +5841,17 @@ function chooseSercongoShot(boliche, pDiscs, closestPlayer, aiCfg) {
   }
 
   // 2. Prioritize drawing close to the boliche (or tucking behind a shield)
+  const zDir = side === "ai" ? -1 : 1;
   let drawX = boliche.x + (Math.random() > 0.5 ? 0.24 : -0.24);
-  let drawZ = boliche.z - 0.34;
+  let drawZ = boliche.z + zDir * 0.34;
   if (
     !aiCurrentlyWinning &&
-    pDiscs.length &&
-    closestPlayer &&
-    distToBoliche(closestPlayer, boliche) < 1.6
+    oppDiscs.length &&
+    closestOpp &&
+    distToBoliche(closestOpp, boliche) < 1.6
   ) {
     drawX = boliche.x + (Math.random() > 0.5 ? 0.28 : -0.28);
-    drawZ = boliche.z - 0.42;
+    drawZ = boliche.z + zDir * 0.42;
   }
   const endRatio =
     candidateRatios[Math.floor(Math.random() * candidateRatios.length)];
@@ -5778,18 +5863,23 @@ function chooseSercongoShot(boliche, pDiscs, closestPlayer, aiCfg) {
   };
 }
 
-function beginAIPrep(startRatio = findSafeLaunchRatio("ai", 0)) {
-  if (roundOver || turn !== "ai" || !activeDisc) return;
+function beginAIPrep(
+  startRatio = findSafeLaunchRatio("ai", 0),
+  side = "ai",
+  barDiffId = null,
+) {
+  if (roundOver || turn !== side || !activeDisc) return;
 
+  const oppSide = side === "player" ? "ai" : "player";
   const boliche = discs.find((d) => d.type === "boliche");
-  const pDiscs = discs.filter((d) => d.type === "player");
-  const closestPlayer = pDiscs.length
-    ? pDiscs.reduce((best, d) =>
+  const oppDiscs = discs.filter((d) => d.type === oppSide);
+  const closestOpp = oppDiscs.length
+    ? oppDiscs.reduce((best, d) =>
         distToBoliche(d, boliche) < distToBoliche(best, boliche) ? d : best,
       )
     : null;
 
-  const diffId = getDifficultyBarId();
+  const diffId = barDiffId || getDifficultyBarId();
   const aiCfg = (STORY_BARS[diffId] && STORY_BARS[diffId].ai) || {
     spread: 0.55,
     knockChance: 0.45,
@@ -5803,24 +5893,24 @@ function beginAIPrep(startRatio = findSafeLaunchRatio("ai", 0)) {
   let speedScale = 1 + (Math.random() - 0.5) * aiCfg.speedJitter;
 
   if (diffId === "noupinet") {
-    const plan = chooseSercongoShot(boliche, pDiscs, closestPlayer, aiCfg);
+    const plan = chooseSercongoShot(boliche, oppDiscs, closestOpp, aiCfg, side);
     endRatio = plan.endRatio;
     targetX = plan.targetX;
     targetZ = plan.targetZ;
     speedScale = plan.speedScale;
   } else if (
-    closestPlayer &&
-    distToBoliche(closestPlayer, boliche) < aiCfg.knockThreshold &&
+    closestOpp &&
+    distToBoliche(closestOpp, boliche) < aiCfg.knockThreshold &&
     Math.random() < aiCfg.knockChance
   ) {
     const knockErr = aiCfg.spread * 0.45;
-    targetX = closestPlayer.x + (Math.random() - 0.5) * knockErr;
-    targetZ = closestPlayer.z + (Math.random() - 0.5) * knockErr;
+    targetX = closestOpp.x + (Math.random() - 0.5) * knockErr;
+    targetZ = closestOpp.z + (Math.random() - 0.5) * knockErr;
     speedScale = 1.09 + (Math.random() - 0.5) * (aiCfg.speedJitter * 0.6);
   }
 
   // Occasionally reposition AI's own drink along its throw edge if it blocks the shooting line
-  if (obstacleEnabled && !tutorialStep && !inAdvancedTutorial) {
+  if (obstacleEnabled && side === "ai" && !tutorialStep && !inAdvancedTutorial) {
     const launch = getLaunchCoords("ai", endRatio);
     const ldx = targetX - launch.x;
     const ldz = targetZ - launch.z;
@@ -5889,14 +5979,14 @@ function beginAIPrep(startRatio = findSafeLaunchRatio("ai", 0)) {
     }
   }
 
-  endRatio = clampLaunchRatioStep("ai", startRatio, endRatio);
+  endRatio = clampLaunchRatioStep(side, startRatio, endRatio);
   const nudge = (Math.random() > 0.5 ? 1 : -1) * (0.25 + Math.random() * 0.25);
   const midRatio = clampLaunchRatioStep(
-    "ai",
+    side,
     startRatio,
     Math.max(-1.0, Math.min(1.0, endRatio + nudge)),
   );
-  endRatio = clampLaunchRatioStep("ai", midRatio, endRatio);
+  endRatio = clampLaunchRatioStep(side, midRatio, endRatio);
 
   const prepScale = aiCfg.prepScale || 1.0;
   const wobbleAmp = aiCfg.wobbleAmp || 0.12;
@@ -5905,6 +5995,7 @@ function beginAIPrep(startRatio = findSafeLaunchRatio("ai", 0)) {
     setPortraitEmotion(rivalToastAvatar, "pensativo");
   }
   aiPrep = {
+    side,
     startTime:
       performance.now() + (discSpawnAnim ? discSpawnAnim.duration + 20 : 0),
     startRatio,
@@ -6017,17 +6108,31 @@ function launchPreparedAIShot(plan) {
 
   activeDisc.vx = (dx / dist) * v0;
   activeDisc.vz = (dz / dist) * v0;
+  const shooterName = doublesMode
+    ? getSeatShortName(activeSeat)
+    : getRivalShortName();
   if (prepSide === "player") {
     reserve.player = Math.max(0, reserve.player - 1);
+    if (doublesMode) {
+      doublesReserves.partner = Math.max(0, doublesReserves.partner - 1);
+      activeSeat = "player";
+    }
     lastShooter = "player";
   } else {
     reserve.ai -= 1;
+    if (doublesMode) {
+      doublesReserves[activeSeat] = Math.max(0, doublesReserves[activeSeat] - 1);
+    }
     lastShooter = "ai";
   }
   discs.push(activeDisc);
   activeDisc = null;
   isMoving = true;
-  updateHUD(rivalCallout("ai_throw", `${getRivalShortName()} lanza...`));
+  updateHUD(
+    doublesMode
+      ? `${shooterName} lanza...`
+      : rivalCallout("ai_throw", `${shooterName} lanza...`),
+  );
 }
 
 function resolveDraw() {
@@ -6789,9 +6894,16 @@ function renderDiscPips(container, team) {
   container.innerHTML = html;
 }
 
+const btnPassPartner = document.getElementById("btn-pass-partner");
+
 function updateHUD(msg) {
   elScorePlayer.textContent = matchScore.player;
   elScoreAI.textContent = matchScore.ai;
+  if (elLabelAI) {
+    elLabelAI.textContent = doublesMode
+      ? `${getSeatShortName("ai1")} & ${getSeatShortName("ai2")}`
+      : getRivalShortName();
+  }
   renderDiscPips(elPipsPlayer, "player");
   renderDiscPips(elPipsAI, "ai");
   const activeTurn = !roundOver && !isDrawPhase && !waitingDrawChoice;
@@ -6799,11 +6911,33 @@ function updateHUD(msg) {
     boxScorePlayer.classList.toggle("is-turn", activeTurn && turn === "player");
   if (boxScoreAI)
     boxScoreAI.classList.toggle("is-turn", activeTurn && turn === "ai");
+  if (btnPassPartner) {
+    const canPass =
+      doublesMode &&
+      activeTurn &&
+      !isMoving &&
+      turn === "player" &&
+      activeSeat === "player" &&
+      doublesReserves.partner > 0;
+    btnPassPartner.style.display = canPass ? "inline-flex" : "none";
+    if (canPass) {
+      btnPassPartner.textContent = `🤝 Ceder (${getSeatShortName("partner")})`;
+    }
+  }
   if (activeTurn) {
-    elTurn.textContent =
-      turn === "player"
-        ? "Tu turno (Claras)"
-        : `Turno: ${getRivalShortName()} (Oscuras)`;
+    if (doublesMode) {
+      elTurn.textContent =
+        turn === "player"
+          ? activeSeat === "partner"
+            ? `Turno: ${getSeatShortName("partner")} (Claras)`
+            : `Tu turno · ${doublesReserves.player} tuyas / ${doublesReserves.partner} comp.`
+          : `Turno: ${getSeatShortName(activeSeat)} (Oscuras)`;
+    } else {
+      elTurn.textContent =
+        turn === "player"
+          ? "Tu turno (Claras)"
+          : `Turno: ${getRivalShortName()} (Oscuras)`;
+    }
   }
   if (msg) elMsg.textContent = msg;
 }
@@ -7117,6 +7251,7 @@ renderer.domElement.addEventListener("pointerdown", (e) => {
     !isMoving &&
     !waitingDrawChoice &&
     turn === "player" &&
+    activeSeat === "player" &&
     activeDisc;
 
   if (canPlay) {
@@ -7441,6 +7576,9 @@ function endPointer(e) {
         updateHUD("¡Lanzamiento simultáneo del sorteo!");
       } else {
         reserve.player -= 1;
+        if (doublesMode) {
+          doublesReserves.player = Math.max(0, doublesReserves.player - 1);
+        }
         isMoving = true;
         updateHUD("Lanzamiento...");
       }
@@ -11487,6 +11625,111 @@ window.addEventListener("message", (ev) => {
     }
   }
 });
+
+if (btnPassPartner) {
+  btnPassPartner.addEventListener("click", () => {
+    if (
+      !doublesMode ||
+      roundOver ||
+      isMoving ||
+      isDrawPhase ||
+      waitingDrawChoice ||
+      turn !== "player" ||
+      activeSeat !== "player" ||
+      doublesReserves.partner <= 0
+    ) {
+      return;
+    }
+    if (activeDisc && activeDisc.mesh) {
+      scene.remove(activeDisc.mesh);
+      activeDisc = null;
+    }
+    aimGroup.visible = false;
+    trajGroup.visible = false;
+    activeSeat = "partner";
+    spawnShooterDisc();
+    updateHUD(`🤝 Cedes el lanzamiento a ${getSeatShortName("partner")}…`);
+  });
+}
+
+const doublesModal = document.getElementById("doubles-modal");
+const btnDoublesMode = document.getElementById("btn-doubles-mode");
+const btnDoublesCancel = document.getElementById("btn-doubles-cancel");
+const btnDoublesStart = document.getElementById("btn-doubles-start");
+const selDoublesPartner = document.getElementById("doubles-partner");
+const selDoublesRival1 = document.getElementById("doubles-rival1");
+const selDoublesRival2 = document.getElementById("doubles-rival2");
+const selDoublesBar = document.getElementById("doubles-bar");
+
+function openDoublesModal() {
+  if (!doublesModal) return;
+  const unlockedIds = STORY_ORDER.filter(
+    (id) =>
+      isDevMode() ||
+      id === "girasol" ||
+      (storyProgress.unlockedBars && storyProgress.unlockedBars.includes(id)) ||
+      (storyProgress.beatenBars && storyProgress.beatenBars.includes(id)),
+  );
+  const pool = unlockedIds.length ? unlockedIds : ["girasol"];
+  const fillRivals = (sel, defaultIdx) => {
+    if (!sel) return;
+    sel.innerHTML = "";
+    pool.forEach((id) => {
+      const b = STORY_BARS[id];
+      if (!b) return;
+      const opt = document.createElement("option");
+      opt.value = id;
+      opt.textContent = `${b.icon} ${b.rival || b.name}`;
+      sel.appendChild(opt);
+    });
+    sel.selectedIndex = Math.min(defaultIdx, Math.max(0, pool.length - 1));
+  };
+  fillRivals(selDoublesPartner, 1 % pool.length);
+  fillRivals(selDoublesRival1, 0);
+  fillRivals(selDoublesRival2, 2 % pool.length);
+
+  if (selDoublesBar) {
+    selDoublesBar.innerHTML = "";
+    pool.forEach((id) => {
+      const b = STORY_BARS[id];
+      if (!b) return;
+      const opt = document.createElement("option");
+      opt.value = id;
+      opt.textContent = `${b.icon} ${b.name}`;
+      selDoublesBar.appendChild(opt);
+    });
+  }
+  doublesModal.classList.add("open");
+}
+
+if (btnDoublesMode) {
+  btnDoublesMode.addEventListener("click", openDoublesModal);
+}
+if (btnDoublesCancel && doublesModal) {
+  btnDoublesCancel.addEventListener("click", () => {
+    doublesModal.classList.remove("open");
+  });
+}
+if (btnDoublesStart && doublesModal) {
+  btnDoublesStart.addEventListener("click", () => {
+    const partnerBarId = (selDoublesPartner && selDoublesPartner.value) || "girasol";
+    const rival1BarId = (selDoublesRival1 && selDoublesRival1.value) || "girasol";
+    const rival2BarId = (selDoublesRival2 && selDoublesRival2.value) || "girasol";
+    const barId = (selDoublesBar && selDoublesBar.value) || "girasol";
+    doublesModal.classList.remove("open");
+    closeStoryMap();
+    closeIntroModal();
+    hasEnteredGame = true;
+    isStoryMode = false;
+    customMatchConfig = null;
+    activeStoryStake = null;
+    doublesMode = true;
+    doublesConfig = { partnerBarId, rival1BarId, rival2BarId, barId };
+    setObstacleDrinkAppearance(null);
+    setBarStyle(barId);
+    startMatch(true);
+  });
+}
 
 if (_initParams.has("testAdv")) {
   const testIdx = Math.max(0, parseInt(_initParams.get("testAdv"), 10) || 0);
