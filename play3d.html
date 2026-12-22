@@ -113,8 +113,31 @@
       display: flex;
       align-items: center;
       justify-content: center;
+      gap: 8px;
       pointer-events: none;
       z-index: 9;
+    }
+
+    .hud-pips-side {
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .pip-seat-avatar {
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      overflow: hidden;
+      border: 1.5px solid rgba(255, 255, 255, 0.65);
+      background: #181c22;
+      flex-shrink: 0;
+      display: inline-flex;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.45);
+    }
+
+    .pip-seat-avatar.is-turn {
+      border-color: #f4c542;
+      box-shadow: 0 0 0 2px rgba(244, 197, 66, 0.55);
     }
 
     .hud-pips-top {
@@ -2099,7 +2122,6 @@
     <div class="hud-card">
       <button type="button" class="hud-btn" id="btn-exit-match">← Salir</button>
       <button type="button" class="hud-btn" id="btn-cam-mode" title="Cambiar entre vista 3D y vista cenital clásica">🎥 3D</button>
-      <button type="button" class="hud-btn" id="btn-pass-partner" style="display: none; background: rgba(70, 168, 124, 0.28); border-color: rgba(126, 226, 168, 0.6); color: #d8ffea;" title="Ceder este lanzamiento a tu compañero IA">🤝 Ceder</button>
     </div>
 
     <div class="hud-card">
@@ -2133,15 +2155,19 @@
   </div>
 
   <div class="hud-pips-bar hud-pips-top" aria-label="Fichas del rival">
+    <div class="pip-seat-avatar" id="pip-avatar-top" style="display: none;"></div>
     <div class="disc-pips" id="pips-ai"></div>
   </div>
   <div class="hud-pips-bar hud-pips-bottom" aria-label="Tus fichas">
     <div class="disc-pips" id="pips-player"></div>
+    <button type="button" class="hud-btn" id="btn-pass-partner" style="display: none; pointer-events: auto; padding: 4px 10px; font-size: 0.78rem; background: rgba(43, 122, 87, 0.9); border-color: rgba(126, 226, 168, 0.75); color: #eafff4;" title="Ceder este lanzamiento a tu compañero IA">🤝 Ceder</button>
   </div>
   <div class="hud-pips-bar hud-pips-side hud-pips-left" id="pips-left-bar" style="display: none;" aria-label="Fichas rival 1">
+    <div class="pip-seat-avatar" id="pip-avatar-left" style="display: none;"></div>
     <div class="disc-pips" id="pips-left"></div>
   </div>
   <div class="hud-pips-bar hud-pips-side hud-pips-right" id="pips-right-bar" style="display: none;" aria-label="Fichas rival 2">
+    <div class="pip-seat-avatar" id="pip-avatar-right" style="display: none;"></div>
     <div class="disc-pips" id="pips-right"></div>
   </div>
 
@@ -2564,6 +2590,6 @@
       }
     }
   </script>
-  <script type="module" src="js/play3d.js?v=298"></script>
+  <script type="module" src="js/play3d.js?v=299"></script>
 </body>
 </html>

@@ -1533,14 +1533,9 @@ function setRivalMessage(html, isImportant = false) {
   ensureRivalAvatar();
   rivalToastName.textContent = getRivalName();
   rivalToastMsg.innerHTML = html || "";
-  if (tutorialStep || tutorialAwaitingAck) {
-    rivalToast.classList.remove("visible");
-    return;
-  }
-  rivalToast.classList.add("visible");
-  if (isImportant && rivalToast.classList.contains("minimized")) {
-    rivalToast.classList.add("has-unread");
-  }
+  // Superficial in-game chatter toasts removed for cleanliness; only confirmation dialogs are shown
+  rivalToast.classList.remove("visible");
+  return;
 }
 
 function showRivalComment(eventKey) {
@@ -5856,7 +5851,9 @@ function finishRoundByScoring() {
     }
     matchScore.player += pts;
     nextStarter = "player";
-    finalMsg = `¡Fin de ronda! Te anotas <strong>${pts} ${pts === 1 ? "punto" : "puntos"}</strong>.`;
+    finalMsg = doublesMode
+      ? `¡Fin de ronda! ¡Nos anotamos <strong>${pts} ${pts === 1 ? "punto" : "puntos"}</strong>!`
+      : `¡Fin de ronda! Te anotas <strong>${pts} ${pts === 1 ? "punto" : "puntos"}</strong>.`;
   } else if (
     aItems.length &&
     (!pItems.length || aItems[0].dist < pItems[0].dist)
@@ -5868,7 +5865,9 @@ function finishRoundByScoring() {
       revealQueue.push({
         disc: item.disc,
         color: 0x64d98a,
-        msg: `${idx + 1}ª más cercana: es mía (+1) — Llevo ${idx + 1}`,
+        msg: doublesMode
+          ? `${idx + 1}ª más cercana: punto rival (+1) — Llevan ${idx + 1}`
+          : `${idx + 1}ª más cercana: es mía (+1) — Llevo ${idx + 1}`,
       });
     });
     if (pItems.length) {
@@ -5880,14 +5879,20 @@ function finishRoundByScoring() {
     }
     matchScore.ai += pts;
     nextStarter = "ai";
-    finalMsg = `Fin de ronda: me anoto <strong>${pts} ${pts === 1 ? "punto" : "puntos"}</strong>.`;
+    finalMsg = doublesMode
+      ? `Fin de ronda: los rivales se anotan <strong>${pts} ${pts === 1 ? "punto" : "puntos"}</strong>.`
+      : `Fin de ronda: me anoto <strong>${pts} ${pts === 1 ? "punto" : "puntos"}</strong>.`;
   }
 
   if (matchScore.player >= WIN_SCORE || matchScore.ai >= WIN_SCORE) {
     const winner =
       matchScore.player >= WIN_SCORE
-        ? "¡Has ganado la partida!"
-        : "¡He ganado la partida!";
+        ? doublesMode
+          ? "¡Habéis ganado la partida!"
+          : "¡Has ganado la partida!"
+        : doublesMode
+          ? "¡Los rivales ganan la partida!"
+          : "¡He ganado la partida!";
     finalMsg += ` ${winner}`;
   }
 
@@ -6535,8 +6540,12 @@ function resolveDraw() {
       title: "¡El boliche fuera en el sorteo!",
       emotion: "burlon",
       html: aiCedes
-        ? "«¡Menudo cañonazo en el sorteo! Has sacado el <strong>boliche</strong> de la mesa, así que me quedo el derecho a elegir… y te cedo el primer tiro. ¡Reponemos el boliche y empezamos!»"
-        : "«¡Menudo cañonazo en el sorteo! Has sacado el <strong>boliche</strong> de la mesa, así que me quedo el derecho a elegir y abro yo la ronda. ¡Reponemos el boliche y allá vamos!»",
+        ? doublesMode
+          ? "«¡Menudo cañonazo en el sorteo! Habéis sacado el <strong>boliche</strong> de la mesa, así que nos quedamos el derecho a elegir… y os cedemos el primer tiro. ¡Reponemos el boliche y empezamos!»"
+          : "«¡Menudo cañonazo en el sorteo! Has sacado el <strong>boliche</strong> de la mesa, así que me quedo el derecho a elegir… y te cedo el primer tiro. ¡Reponemos el boliche y empezamos!»"
+        : doublesMode
+          ? "«¡Menudo cañonazo en el sorteo! Habéis sacado el <strong>boliche</strong> de la mesa, así que nos quedamos el derecho a elegir y abrimos nosotros la ronda. ¡Reponemos el boliche y allá vamos!»"
+          : "«¡Menudo cañonazo en el sorteo! Has sacado el <strong>boliche</strong> de la mesa, así que me quedo el derecho a elegir y abro yo la ronda. ¡Reponemos el boliche y allá vamos!»",
       buttons: [
         {
           label: "👍 Continuar",
@@ -6573,8 +6582,9 @@ function resolveDraw() {
     waitingDrawChoice = true;
     elTurn.textContent = "Ganaste el sorteo";
     const rName = getRivalShortName();
-    const drawSpeech =
-      currentBar === "girasol"
+    const drawSpeech = doublesMode
+      ? "Vuestra pareja ha quedado más cerca del boliche. <strong>¿Quién empieza lanzando?</strong> (Lo habitual es cederlo a los rivales)."
+      : currentBar === "girasol"
         ? "Vaya tiro… has quedado más cerca del boliche. <strong>¿Quién empieza lanzando?</strong> (Lo habitual es cedérmelo a mí, aunque seguro que me ganas igual)."
         : "Buen pulso, tu ficha está más cerca del boliche. <strong>Te toca decidir quién abre la ronda</strong> (lo habitual es ceder al rival).";
     if (tutorialStep === 5 && tutorialText) {
@@ -6599,17 +6609,21 @@ function resolveDraw() {
       }
     } else {
       showRivalDialog({
-        badge: `🎯 Sorteo · ${getRivalName()}`,
-        title: "¡Quedaste más cerca!",
+        badge: doublesMode
+          ? `🎯 Sorteo 2 vs 2 · ${getRivalName()}`
+          : `🎯 Sorteo · ${getRivalName()}`,
+        title: doublesMode ? "¡Vuestra pareja quedó más cerca!" : "¡Quedaste más cerca!",
         html: drawSpeech,
         buttons: [
           {
-            label: `Ceder a ${rName} (habitual)`,
+            label: doublesMode
+              ? "Ceder a los rivales (habitual)"
+              : `Ceder a ${rName} (habitual)`,
             primary: true,
             onClick: () => startRound("ai"),
           },
           {
-            label: "Empiezo yo",
+            label: doublesMode ? "Empezamos nosotros" : "Empiezo yo",
             primary: false,
             onClick: () => startRound("player"),
           },
@@ -7264,6 +7278,9 @@ const elPipsLeft = document.getElementById("pips-left");
 const elPipsRight = document.getElementById("pips-right");
 const elPipsLeftBar = document.getElementById("pips-left-bar");
 const elPipsRightBar = document.getElementById("pips-right-bar");
+const pipAvatarTop = document.getElementById("pip-avatar-top");
+const pipAvatarLeft = document.getElementById("pip-avatar-left");
+const pipAvatarRight = document.getElementById("pip-avatar-right");
 
 function renderSeatPips(container, seat, maxPerSeat = 3) {
   if (!container) return;
@@ -7316,18 +7333,36 @@ function updateHUD(msg) {
       ? `${getSeatShortName("ai1")} & ${getSeatShortName("ai2")}`
       : getRivalShortName();
   }
-  if (doublesMode) {
+  if (doublesMode && doublesConfig) {
     renderSeatPips(elPipsPlayer, "player", 3);
     renderSeatPips(elPipsAI, "partner", 3);
     renderSeatPips(elPipsLeft, "ai1", 3);
     renderSeatPips(elPipsRight, "ai2", 3);
     if (elPipsLeftBar) elPipsLeftBar.style.display = "flex";
     if (elPipsRightBar) elPipsRightBar.style.display = "flex";
+    if (pipAvatarTop) {
+      pipAvatarTop.style.display = "inline-flex";
+      pipAvatarTop.innerHTML = getRivalPortraitSVG(26, doublesConfig.partnerBarId);
+      pipAvatarTop.classList.toggle("is-turn", activeTurn && activeSeat === "partner");
+    }
+    if (pipAvatarLeft) {
+      pipAvatarLeft.style.display = "inline-flex";
+      pipAvatarLeft.innerHTML = getRivalPortraitSVG(26, doublesConfig.rival1BarId);
+      pipAvatarLeft.classList.toggle("is-turn", activeTurn && activeSeat === "ai1");
+    }
+    if (pipAvatarRight) {
+      pipAvatarRight.style.display = "inline-flex";
+      pipAvatarRight.innerHTML = getRivalPortraitSVG(26, doublesConfig.rival2BarId);
+      pipAvatarRight.classList.toggle("is-turn", activeTurn && activeSeat === "ai2");
+    }
   } else {
     renderDiscPips(elPipsPlayer, "player");
     renderDiscPips(elPipsAI, "ai");
     if (elPipsLeftBar) elPipsLeftBar.style.display = "none";
     if (elPipsRightBar) elPipsRightBar.style.display = "none";
+    if (pipAvatarTop) pipAvatarTop.style.display = "none";
+    if (pipAvatarLeft) pipAvatarLeft.style.display = "none";
+    if (pipAvatarRight) pipAvatarRight.style.display = "none";
   }
   const activeTurn = !roundOver && !isDrawPhase && !waitingDrawChoice;
   if (boxScorePlayer)
