@@ -617,9 +617,46 @@ const STORY_BARS = {
     icon: "🪕",
     name: "El Llaut",
     address: "Barrio de San Gabriel · 03008 Alicante",
+    openFrom: 12 * 60,
+    openTo: 23 * 60,
+    scheduleLabel: "12:00–23:00 (Mediodía/Noche)",
     comingSoon: true,
+    rival: 'Mateo "El Luthier"',
+    rivalOrder: "vermut",
     stars: "★★★",
+    quip: "«Aquí se come fino y se apunta más fino todavía. Pide un vermut y veamos ese pulso.»",
     desc: "Elegancia discreta y manteles cuidados en pleno San Gabriel, con nombre de laúd y cocina para quedar bien.",
+    ai: {
+      spread: 0.36,
+      knockChance: 0.6,
+      knockThreshold: 0.88,
+      speedJitter: 0.05,
+      prepScale: 0.88,
+      wobbleAmp: 0.09,
+    },
+    menu: [
+      {
+        id: "vermut",
+        label: "🍸 Vermut",
+        price: 2.2,
+        liquid: 0x5c1812,
+        foam: 0xc97b42,
+      },
+      {
+        id: "vino",
+        label: "🍷 Copa de vino",
+        price: 2.6,
+        liquid: 0x6b1224,
+        foam: 0x9b283f,
+      },
+      {
+        id: "agua",
+        label: "💧 Botella de agua",
+        price: 1.5,
+        liquid: 0xbfe6f5,
+        foam: 0xe6f7fc,
+      },
+    ],
   },
   tabernacastellana: {
     icon: "🍷",
@@ -983,9 +1020,22 @@ function isNightClosed(min = storyProgress.timeMin) {
   return min > NIGHT_CLOSE_MIN;
 }
 
+function isBarComingSoonBlocked(bar) {
+  return Boolean(
+    bar &&
+      bar.comingSoon &&
+      !(
+        isDevMode() &&
+        devShowComingSoon &&
+        Array.isArray(bar.menu) &&
+        bar.menu.length > 0
+      ),
+  );
+}
+
 function isBarOpenAt(barId, min = storyProgress.timeMin) {
   const bar = STORY_BARS[barId];
-  if (!bar || bar.comingSoon) return false;
+  if (!bar || isBarComingSoonBlocked(bar)) return false;
   if (isNightClosed(min)) return false;
   const from = typeof bar.openFrom === "number" ? bar.openFrom : 8 * 60 + 30;
   const to = typeof bar.openTo === "number" ? bar.openTo : NIGHT_CLOSE_MIN;
@@ -1878,7 +1928,7 @@ function renderSanGabrielMarkers() {
         storyProgress.discoveredPlaces.includes(id));
     if (!discovered) return;
     const unlocked =
-      !bar.comingSoon &&
+      !isBarComingSoonBlocked(bar) &&
       (storyProgress.unlockedBars.includes(id) || isDevMode());
     const beaten = storyProgress.beatenBars.includes(id);
     const isSel = selectedMapBarId === id;
@@ -2160,13 +2210,13 @@ function selectMapBar(barId, openCard = true) {
   renderSanGabrielMarkers();
 
   const unlocked =
-    !bar.comingSoon &&
+    !isBarComingSoonBlocked(bar) &&
     (storyProgress.unlockedBars.includes(barId) || isDevMode());
   const beaten = storyProgress.beatenBars.includes(barId);
   const openNow = isBarOpenAt(barId);
   const opensAtStr =
     typeof bar.openFrom === "number" ? formatGameTime(bar.openFrom) : "08:30";
-  const statusText = bar.comingSoon
+  const statusText = isBarComingSoonBlocked(bar)
     ? "🔒 Próximamente"
     : !unlocked
       ? "🔒 Bloqueado"
@@ -2868,6 +2918,58 @@ function makeCafeAlbaTableTextures() {
   return { map, bumpMap };
 }
 
+function makeLlautTableTextures() {
+  const size = 1024;
+  const c = document.createElement("canvas");
+  c.width = size;
+  c.height = size;
+  const ctx = c.getContext("2d");
+
+  const grad = ctx.createRadialGradient(
+    size * 0.5,
+    size * 0.48,
+    size * 0.08,
+    size * 0.5,
+    size * 0.5,
+    size * 0.72,
+  );
+  grad.addColorStop(0, "#24272b");
+  grad.addColorStop(1, "#181a1d");
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, size, size);
+
+  const bc = document.createElement("canvas");
+  bc.width = 512;
+  bc.height = 512;
+  const bctx = bc.getContext("2d");
+  bctx.fillStyle = "#808080";
+  bctx.fillRect(0, 0, 512, 512);
+  const imgData = bctx.getImageData(0, 0, 512, 512);
+  const d = imgData.data;
+  for (let i = 0; i < d.length; i += 4) {
+    const n = 122 + Math.floor(Math.random() * 13);
+    d[i] = d[i + 1] = d[i + 2] = n;
+    d[i + 3] = 255;
+  }
+  bctx.putImageData(imgData, 0, 0);
+
+  ctx.save();
+  ctx.globalAlpha = 0.06;
+  ctx.drawImage(bc, 0, 0, size, size);
+  ctx.restore();
+
+  const map = new THREE.CanvasTexture(c);
+  map.anisotropy = 8;
+  map.colorSpace = THREE.SRGBColorSpace;
+
+  const bumpMap = new THREE.CanvasTexture(bc);
+  bumpMap.wrapS = bumpMap.wrapT = THREE.RepeatWrapping;
+  bumpMap.repeat.set(3, 3);
+  bumpMap.anisotropy = 4;
+
+  return { map, bumpMap };
+}
+
 function makeBeachTableTextures() {
   const size = 1024;
   const c = document.createElement("canvas");
@@ -3078,6 +3180,12 @@ const BAR_CONFIGS = {
     friction: 0.892,
     round: false,
     label: "☕ El Café del Alba",
+  },
+  elllaut: {
+    size: 9.8,
+    friction: 0.902,
+    round: false,
+    label: "🪕 El Llaut",
   },
   playasangabriel: {
     size: 10.2,
@@ -3371,6 +3479,7 @@ let turfFloorTex = null;
 let sandFloorTex = null;
 let girasolFloorTex = null;
 let cafeAlbaTex = null;
+let llautTex = null;
 let beachTex = null;
 let mosaicTex = null;
 let metalTex = null;
@@ -3680,14 +3789,14 @@ function setBarStyle(style) {
     ? createRoundTableGeometry(TABLE_SIZE, 0.34, 0.055)
     : createBeveledTableGeometry(
         HALF_X * 2,
-        style === "bendito" || style === "playasangabriel"
+        style === "bendito" || style === "playasangabriel" || style === "elllaut"
           ? 0.12
           : style === "girasol" || style === "raco" || style === "cafealba"
             ? 0.16
             : style === "metal"
               ? 0.18
               : 0.34,
-        style === "bendito"
+        style === "bendito" || style === "elllaut"
           ? 0.055
           : style === "girasol" || style === "cafealba"
             ? 0.1
@@ -3726,8 +3835,10 @@ function setBarStyle(style) {
   rebuildMosaicLegs(TABLE_SIZE);
   rebuildRacoLegs(TABLE_SIZE);
   rebuildBenditoLegs(TABLE_SIZE);
+  rebuildLlautLegs(TABLE_SIZE);
   rebuildBeachTableParts(HALF_X * 2, HALF_Z * 2);
   benditoLegsGroup.visible = style === "bendito";
+  llautLegsGroup.visible = style === "elllaut";
   beachLegsGroup.visible = style === "playasangabriel";
   beachRimGroup.visible = style === "playasangabriel";
 
@@ -3841,6 +3952,34 @@ function setBarStyle(style) {
     legGroup.visible = false;
     metalLegsGroup.visible = false;
     girasolLegsGroup.visible = true;
+    mosaicLegsGroup.visible = false;
+    racoLegsGroup.visible = false;
+  } else if (style === "elllaut") {
+    if (!llautTex) llautTex = makeLlautTableTextures();
+    tableTopMat.map = llautTex.map;
+    tableTopMat.bumpMap = llautTex.bumpMap;
+    tableTopMat.bumpScale = 0.0025;
+    tableTopMat.roughness = 0.44;
+    tableTopMat.metalness = 0.08;
+    tableTopMat.clearcoat = 0.2;
+    tableTopMat.clearcoatRoughness = 0.46;
+    tableTopMat.envMapIntensity = 0.28;
+    tableTopMat.transparent = false;
+    tableTopMat.opacity = 1.0;
+    tableReflector.visible = false;
+    tableSideMat.map = null;
+    tableSideMat.color.setHex(0x16181b);
+    tableSideMat.metalness = 0.08;
+    tableSideMat.roughness = 0.55;
+    tableSideMat.envMapIntensity = 0.16;
+    tableBevelMat.map = null;
+    tableBevelMat.color.setHex(0x1c1f23);
+    tableBevelMat.metalness = 0.12;
+    tableBevelMat.roughness = 0.46;
+    tableBevelMat.envMapIntensity = 0.22;
+    legGroup.visible = false;
+    metalLegsGroup.visible = false;
+    girasolLegsGroup.visible = false;
     mosaicLegsGroup.visible = false;
     racoLegsGroup.visible = false;
   } else if (style === "playasangabriel") {
@@ -3980,8 +4119,8 @@ function setBarStyle(style) {
   tableSideMat.needsUpdate = true;
   tableBevelMat.needsUpdate = true;
 
-  // Switch ground floor between El Bendito's grass, Playa San Gabriel's sand, El Girasol's painted asphalt, and dark bar floor
-  if (style === "bendito") {
+  // Switch ground floor between El Bendito / El Llaut grass, Playa San Gabriel's sand, El Girasol's painted asphalt, and dark bar floor
+  if (style === "bendito" || style === "elllaut") {
     if (!turfFloorTex) turfFloorTex = makeTurfFloorTextures();
     floorMesh.material.map = turfFloorTex.map;
     floorMesh.material.bumpMap = turfFloorTex.bumpMap;
@@ -4170,6 +4309,53 @@ const benditoLegMat = new THREE.MeshStandardMaterial({
 rebuildBenditoLegs(TABLE_SIZE);
 benditoLegsGroup.visible = false;
 scene.add(benditoLegsGroup);
+
+const llautLegsGroup = new THREE.Group();
+const llautLegMat = new THREE.MeshStandardMaterial({
+  color: 0xb6bec4,
+  roughness: 0.42,
+  metalness: 0.55,
+});
+const llautFootMat = new THREE.MeshStandardMaterial({
+  color: 0x2a2d32,
+  roughness: 0.75,
+  metalness: 0.08,
+});
+function rebuildLlautLegs(tableSize) {
+  while (llautLegsGroup.children.length > 0) {
+    const child = llautLegsGroup.children.pop();
+    if (child.geometry) child.geometry.dispose();
+  }
+  const inner = tableSize / 2 - 0.95;
+  const bend = tableSize / 2 - 0.28;
+  const bot = tableSize / 2 - 0.16;
+  for (const [sx, sz] of corners) {
+    const curve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(sx * inner, -0.22, sz * inner),
+      new THREE.Vector3(sx * bend, -0.24, sz * bend),
+      new THREE.Vector3(sx * (bend + 0.06), -0.65, sz * (bend + 0.06)),
+      new THREE.Vector3(sx * bot, FLOOR_Y + 0.05, sz * bot),
+    ]);
+    const leg = new THREE.Mesh(
+      new THREE.TubeGeometry(curve, 18, 0.1, 12, false),
+      llautLegMat,
+    );
+    leg.castShadow = true;
+    leg.receiveShadow = true;
+    llautLegsGroup.add(leg);
+
+    const foot = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.105, 0.115, 0.09, 12),
+      llautFootMat,
+    );
+    foot.position.set(sx * bot, FLOOR_Y + 0.045, sz * bot);
+    foot.castShadow = true;
+    llautLegsGroup.add(foot);
+  }
+}
+rebuildLlautLegs(TABLE_SIZE);
+llautLegsGroup.visible = false;
+scene.add(llautLegsGroup);
 
 const beachLegsGroup = new THREE.Group();
 const beachRimGroup = new THREE.Group();
@@ -8503,7 +8689,7 @@ function openNpcMapDialog(barId) {
   if (!bar) return;
   const atBar = isBarOpenAt(barId);
   const unlocked =
-    !bar.comingSoon &&
+    !isBarComingSoonBlocked(bar) &&
     (storyProgress.unlockedBars.includes(barId) || isDevMode());
   const buttons = [];
   if (unlocked) {
