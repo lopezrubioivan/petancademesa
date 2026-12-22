@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import { Reflector } from "three/addons/objects/Reflector.js";
-import { initSanGabrielMap3D } from "./sg-map-3d.js?v=5";
+import { initSanGabrielMap3D } from "./sg-map-3d.js?v=6";
 import {
   OBSTACLE_R,
   TALL_NOSAUCER_R,
@@ -7922,6 +7922,53 @@ function handleMatchEnd(winner) {
   }, 900);
 }
 
+function openNpcMapDialog(barId) {
+  const bar = STORY_BARS[barId];
+  if (!bar) return;
+  const atBar = isBarOpenAt(barId);
+  const unlocked =
+    !bar.comingSoon &&
+    (storyProgress.unlockedBars.includes(barId) || isDevMode());
+  const buttons = [];
+  if (unlocked) {
+    buttons.push({
+      label: `📍 Ir a ${bar.name}`,
+      primary: true,
+      onClick: () => selectMapBar(barId, true),
+    });
+  }
+  buttons.push({ label: "Cerrar", primary: !unlocked });
+  showRivalDialog({
+    barId,
+    badge: `${bar.icon} ${bar.rival}`,
+    title: bar.rival,
+    emotion: atBar ? "celebrar" : "reposo",
+    html: atBar
+      ? `«¡Buenas! Ahora mismo estoy por <strong>${bar.name}</strong> (${bar.scheduleLabel}). Pásate si quieres echar una partida.»`
+      : `«¡Ey! Estoy dando una vuelta por San Gabriel. Mi horario habitual en <strong>${bar.name}</strong> es <strong>${bar.scheduleLabel}</strong>.»`,
+    buttons,
+  });
+}
+
+function syncMap3DNpcs() {
+  if (!sgMap3D) return;
+  const list = STORY_ORDER.map((id) => {
+    const bar = STORY_BARS[id];
+    if (!bar) return null;
+    const cols = RIVAL_DOT_COLORS[id] || { clothes: "#557799", hair: "#333333" };
+    return {
+      id,
+      barId: id,
+      name: bar.rival || bar.name,
+      icon: bar.icon,
+      clothes: cols.clothes,
+      hair: cols.hair,
+      isAtBar: isBarOpenAt(id),
+    };
+  }).filter(Boolean);
+  sgMap3D.setNpcs(list);
+}
+
 let sgMap3D = null;
 function ensureSgMap3D() {
   if (sgMap3D) return sgMap3D;
@@ -7938,6 +7985,7 @@ function ensureSgMap3D() {
         selectMapBar(id, true);
       }
     },
+    onSelectNpc: (id) => openNpcMapDialog(id),
     onBackgroundTap: () => closeMapBarDetail(),
   });
   return sgMap3D;
@@ -7948,6 +7996,7 @@ function openStoryMap() {
   restoreClassicAfterTutorial();
   ensureSgMap3D();
   refreshStoryUI();
+  syncMap3DNpcs();
   document.body.classList.add("map-screen-open");
   if (btnStoryClose) btnStoryClose.style.display = hasEnteredGame ? "" : "none";
   storyMapModal.classList.add("open");
@@ -9508,6 +9557,20 @@ if (btnDevTogglePlaces) {
     devShowAllPlaces = !devShowAllPlaces;
     refreshStoryUI();
     if (devMenuPopover) devMenuPopover.classList.remove("open");
+  });
+}
+const btnDevWinScore = document.getElementById("btn-dev-win-score");
+if (btnDevWinScore) {
+  const WIN_SCORE_CYCLE = [11, 1, 3, 5];
+  const syncDevWinScoreLabel = () => {
+    btnDevWinScore.textContent = `🏆 Puntos partida: ${WIN_SCORE}`;
+    if (selectWinScore) selectWinScore.value = String(WIN_SCORE);
+  };
+  syncDevWinScoreLabel();
+  btnDevWinScore.addEventListener("click", () => {
+    const idx = WIN_SCORE_CYCLE.indexOf(WIN_SCORE);
+    WIN_SCORE = WIN_SCORE_CYCLE[(idx + 1) % WIN_SCORE_CYCLE.length];
+    syncDevWinScoreLabel();
   });
 }
 const btnDevUnlockAll = document.getElementById("btn-dev-unlock-all");

@@ -99,6 +99,7 @@ export function initSanGabrielMap3D({
   canvasWrap,
   pinsLayer,
   onSelectBar,
+  onSelectNpc,
   onBackgroundTap,
 }) {
   const scene = new THREE.Scene();
@@ -185,6 +186,7 @@ export function initSanGabrielMap3D({
     parks: new THREE.Group(),
     water: new THREE.Group(),
     rails: new THREE.Group(),
+    npcs: new THREE.Group(),
   };
   Object.values(groups).forEach((g) => scene.add(g));
 
@@ -198,6 +200,192 @@ export function initSanGabrielMap3D({
   let currentPins = [];
   const pinEls = new Map();
   const projVec = new THREE.Vector3();
+
+  // OSM street graph & 3D NPC cube walkers
+  const roadNodes = new Map();
+  const roadAdj = new Map();
+  let roadNodeKeys = [];
+  let pendingNpcs = null;
+  const npcEntities = [];
+  let lastNpcTime = performance.now();
+
+  function buildRoadGraph(roads) {
+    roadNodes.clear();
+    roadAdj.clear();
+    const keyOf = (x, z) => `${Math.round(x / 4)},${Math.round(z / 4)}`;
+    for (const r of roads || []) {
+      if (r.k === "steps" || r.k === "cycleway") continue;
+      for (let i = 0; i < r.p.length; i++) {
+        const [x, z] = r.p[i];
+        if (x < -420 || x > 380 || z < -380 || z > 380) continue;
+        const k = keyOf(x, z);
+        if (!roadNodes.has(k)) {
+          roadNodes.set(k, [x, z]);
+          roadAdj.set(k, []);
+        }
+        if (i > 0) {
+          const [px, pz] = r.p[i - 1];
+          if (px < -420 || px > 380 || pz < -380 || pz > 380) continue;
+          const pk = keyOf(px, pz);
+          if (pk !== k) {
+            const w = Math.hypot(x - px, z - pz);
+            roadAdj.get(k).push({ k: pk, w });
+            roadAdj.get(pk).push({ k, w });
+          }
+        }
+      }
+    }
+    roadNodeKeys = Array.from(roadNodes.keys());
+  }
+
+  function nearestRoadKey(tx, tz) {
+    let best = roadNodeKeys[0] || null;
+    let bestD = Infinity;
+    for (const k of roadNodeKeys) {
+      const [nx, nz] = roadNodes.get(k);
+      const d = Math.hypot(nx - tx, nz - tz);
+      if (d < bestD) {
+        bestD = d;
+        best = k;
+      }
+    }
+    return best;
+  }
+
+  function findRoadPath(startKey, endKey) {
+    if (!startKey || !endKey || startKey === endKey) return [];
+    const dist = new Map([[startKey, 0]]);
+    const prev = new Map();
+    const queue = [startKey];
+    let steps = 0;
+    while (queue.length && steps < 900) {
+      steps++;
+      let bestIdx = 0;
+      for (let i = 1; i < queue.length; i++) {
+        if ((dist.get(queue[i]) ?? Infinity) < (dist.get(queue[bestIdx]) ?? Infinity)) {
+          bestIdx = i;
+        }
+      }
+      const u = queue.splice(bestIdx, 1)[0];
+      if (u === endKey) break;
+      const du = dist.get(u) ?? Infinity;
+      for (const edge of roadAdj.get(u) || []) {
+        const alt = du + edge.w;
+        if (alt < (dist.get(edge.k) ?? Infinity)) {
+          dist.set(edge.k, alt);
+          prev.set(edge.k, u);
+          if (!queue.includes(edge.k)) queue.push(edge.k);
+        }
+      }
+    }
+    const out = [];
+    let curr = endKey;
+    while (curr && prev.has(curr)) {
+      out.unshift(roadNodes.get(curr));
+      curr = prev.get(curr);
+    }
+    return out;
+  }
+
+  function rebuildNpcMeshes(list) {
+    while (groups.npcs.children.length) {
+      groups.npcs.remove(groups.npcs.children[0]);
+    }
+    npcEntities.length = 0;
+    if (!isLoaded || !roadNodeKeys.length || !Array.isArray(list)) return;
+
+    for (const npc of list) {
+      const grp = new THREE.Group();
+      const bodyMat = new THREE.MeshStandardMaterial({
+        color: npc.clothes || "#557799",
+        roughness: 0.65,
+      });
+      const headMat = new THREE.MeshStandardMaterial({
+        color: npc.hair || "#333333",
+        roughness: 0.7,
+      });
+      const body = new THREE.Mesh(new THREE.BoxGeometry(4.4, 5.2, 4.4), bodyMat);
+      body.position.y = 3.2;
+      body.castShadow = true;
+      body.userData.npcId = npc.id;
+      const head = new THREE.Mesh(new THREE.BoxGeometry(3.2, 2.5, 3.2), headMat);
+      head.position.y = 7.0;
+      head.castShadow = true;
+      head.userData.npcId = npc.id;
+      grp.add(body, head);
+      grp.userData.npcId = npc.id;
+
+      let startKey = roadNodeKeys[Math.floor(Math.random() * roadNodeKeys.length)];
+      if (npc.isAtBar) {
+        const anchor = getBarAnchor3D(npc.barId);
+        if (anchor) startKey = nearestRoadKey(anchor.x, anchor.z);
+      }
+      const [sx, sz] = roadNodes.get(startKey) || [0, 0];
+      grp.position.set(sx, 0, sz);
+      groups.npcs.add(grp);
+
+      npcEntities.push({
+        id: npc.id,
+        barId: npc.barId,
+        isAtBar: Boolean(npc.isAtBar),
+        grp,
+        x: sx,
+        z: sz,
+        path: [],
+        pauseUntil: performance.now() + Math.random() * 2500,
+        speed: 14 + Math.random() * 8,
+      });
+    }
+  }
+
+  function stepNpcs(now) {
+    const dt = Math.min(0.1, Math.max(0.001, (now - lastNpcTime) / 1000));
+    lastNpcTime = now;
+    if (!npcEntities.length || !roadNodeKeys.length) return;
+    for (const n of npcEntities) {
+      if (n.path.length === 0) {
+        if (now < n.pauseUntil) continue;
+        if (n.isAtBar) {
+          const anchor = getBarAnchor3D(n.barId);
+          if (anchor) {
+            const curK = nearestRoadKey(n.x, n.z);
+            const targetK = nearestRoadKey(anchor.x, anchor.z);
+            if (curK !== targetK) {
+              n.path = findRoadPath(curK, targetK);
+              if (n.path.length) continue;
+            }
+          }
+          n.pauseUntil = now + 4500 + Math.random() * 3500;
+          continue;
+        }
+        const curK = nearestRoadKey(n.x, n.z);
+        const targetK = roadNodeKeys[Math.floor(Math.random() * roadNodeKeys.length)];
+        n.path = findRoadPath(curK, targetK);
+        if (!n.path.length) {
+          n.pauseUntil = now + 2000;
+        }
+        continue;
+      }
+      const [tx, tz] = n.path[0];
+      const dx = tx - n.x;
+      const dz = tz - n.z;
+      const dist = Math.hypot(dx, dz);
+      const step = n.speed * dt;
+      if (dist <= step) {
+        n.x = tx;
+        n.z = tz;
+        n.path.shift();
+        if (!n.path.length) {
+          n.pauseUntil = now + 2000 + Math.random() * 4000;
+        }
+      } else {
+        n.x += (dx / dist) * step;
+        n.z += (dz / dist) * step;
+        n.grp.rotation.y = Math.atan2(dx, dz);
+      }
+      n.grp.position.set(n.x, 0, n.z);
+    }
+  }
 
   function getBarAnchor3D(barId) {
     const val = barMap[barId];
@@ -368,6 +556,7 @@ export function initSanGabrielMap3D({
       return;
     }
     rafId = requestAnimationFrame(frameLoop);
+    stepNpcs(performance.now());
     controls.update();
     clampCameraPan();
     renderer.render(scene, camera);
@@ -399,6 +588,14 @@ export function initSanGabrielMap3D({
     pointerNdc.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
     pointerNdc.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
     raycaster.setFromCamera(pointerNdc, camera);
+    const npcHits = raycaster.intersectObjects(groups.npcs.children, true);
+    if (npcHits.length) {
+      const npcId = npcHits[0].object.userData.npcId;
+      if (npcId && onSelectNpc) {
+        onSelectNpc(npcId);
+        return;
+      }
+    }
     const hits = raycaster.intersectObjects(groups.buildings.children, false);
     if (hits.length) {
       const idx = hits[0].object.userData.buildingIndex;
@@ -722,6 +919,11 @@ export function initSanGabrielMap3D({
       }
 
       isLoaded = true;
+      buildRoadGraph(data.roads);
+      if (pendingNpcs) {
+        rebuildNpcMeshes(pendingNpcs);
+        pendingNpcs = null;
+      }
       refreshBuildingHighlights();
       rebuildPinDOM();
       resetView();
@@ -739,6 +941,13 @@ export function initSanGabrielMap3D({
       currentPins = pins || [];
       refreshBuildingHighlights();
       rebuildPinDOM();
+    },
+    setNpcs(list) {
+      if (!isLoaded) {
+        pendingNpcs = list;
+      } else {
+        rebuildNpcMeshes(list);
+      }
     },
   };
 }
