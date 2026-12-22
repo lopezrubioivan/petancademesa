@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import { Reflector } from "three/addons/objects/Reflector.js";
-import { initSanGabrielMap3D } from "./sg-map-3d.js?v=8";
+import { initSanGabrielMap3D } from "./sg-map-3d.js?v=9";
 import {
   OBSTACLE_R,
   TALL_NOSAUCER_R,

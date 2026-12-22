@@ -189,7 +189,11 @@ export function initSanGabrielMap3D({
   }
 
   let currentNightFactor = 0;
-  function setTimeOfDay(timeMin = 9 * 60 + 30) {
+  let displayedTimeMin = null;
+  let targetTimeMin = 9 * 60 + 30;
+  let lastHighlightNight = -1;
+
+  function applyTimeOfDayVisuals(timeMin) {
     const m = Math.max(360, Math.min(1440, Number(timeMin) || 570));
     // Sun arc from 07:00 (420) in the East (+X) through South (+Z) to 20:30 (1230) in the West (-X)
     const t = Math.max(0, Math.min(1, (m - 420) / (1230 - 420)));
@@ -261,7 +265,35 @@ export function initSanGabrielMap3D({
     for (const pl of nightLights) {
       pl.intensity = nightFactor * 0.68;
     }
-    refreshBuildingHighlights();
+    if (Math.abs(nightFactor - lastHighlightNight) > 0.02) {
+      lastHighlightNight = nightFactor;
+      for (const pin of currentPins) {
+        const val = barMap[pin.id];
+        const mesh = typeof val === "number" ? buildingMeshes[val] : null;
+        if (mesh && mesh.material && mesh.material !== mesh.userData.baseMat) {
+          const col = BAR_COLORS[pin.id] || 0xf4c542;
+          mesh.material.emissive.setHex(
+            pin.isSel || nightFactor > 0.2 ? col : 0x000000,
+          );
+          mesh.material.emissiveIntensity = pin.isSel
+            ? 0.28
+            : nightFactor * 0.18;
+        }
+      }
+    }
+  }
+
+  function setTimeOfDay(timeMin = 9 * 60 + 30, immediate = false) {
+    const next = Math.max(360, Math.min(1440, Number(timeMin) || 570));
+    targetTimeMin = next;
+    if (
+      immediate ||
+      displayedTimeMin === null ||
+      next < displayedTimeMin - 60
+    ) {
+      displayedTimeMin = next;
+      applyTimeOfDayVisuals(displayedTimeMin);
+    }
   }
 
   const ground = new THREE.Mesh(
@@ -668,6 +700,16 @@ export function initSanGabrielMap3D({
       return;
     }
     rafId = requestAnimationFrame(frameLoop);
+    if (
+      displayedTimeMin !== null &&
+      Math.abs(targetTimeMin - displayedTimeMin) > 0.5
+    ) {
+      displayedTimeMin += (targetTimeMin - displayedTimeMin) * 0.08;
+      if (Math.abs(targetTimeMin - displayedTimeMin) <= 0.5) {
+        displayedTimeMin = targetTimeMin;
+      }
+      applyTimeOfDayVisuals(displayedTimeMin);
+    }
     stepNpcs(performance.now());
     controls.update();
     clampCameraPan();
