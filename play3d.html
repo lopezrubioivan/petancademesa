@@ -2500,39 +2500,27 @@
             </select>
           </label>
         </div>
-        <label id="free-partner-wrap" style="display: none; flex-direction: column; gap: 4px;">
-          <span><strong>Compañero (IA)</strong></span>
-          <select id="free-partner" class="hud-btn" style="text-align: left; padding: 7px 10px;">
-            <option value="raco">🍺 Curtis «El Cultureta»</option>
-            <option value="girasol">🌻 Nico «Chicocalla»</option>
-            <option value="bendito">🍷 Valeria «La Marquesa»</option>
-            <option value="noupinet">🐙 Sercongo</option>
-            <option value="cafealba">☕ Maribel «La Tejedora»</option>
-            <option value="playasangabriel">🏖️ Kai «El Olas»</option>
-          </select>
-        </label>
-        <label style="display: flex; flex-direction: column; gap: 4px;">
-          <span><strong id="free-rival-label">Rival</strong></span>
-          <select id="free-rival" class="hud-btn" style="text-align: left; padding: 7px 10px;">
-            <option value="girasol">🌻 Nico «Chicocalla»</option>
-            <option value="raco">🍺 Curtis «El Cultureta»</option>
-            <option value="bendito">🍷 Valeria «La Marquesa»</option>
-            <option value="noupinet">🐙 Sercongo</option>
-            <option value="cafealba">☕ Maribel «La Tejedora»</option>
-            <option value="playasangabriel">🏖️ Kai «El Olas»</option>
-          </select>
-        </label>
-        <label id="free-rival2-wrap" style="display: none; flex-direction: column; gap: 4px;">
-          <span><strong>Rival 2 (IA)</strong></span>
-          <select id="free-rival2" class="hud-btn" style="text-align: left; padding: 7px 10px;">
-            <option value="bendito">🍷 Valeria «La Marquesa»</option>
-            <option value="girasol">🌻 Nico «Chicocalla»</option>
-            <option value="raco">🍺 Curtis «El Cultureta»</option>
-            <option value="noupinet">🐙 Sercongo</option>
-            <option value="cafealba">☕ Maribel «La Tejedora»</option>
-            <option value="playasangabriel">🏖️ Kai «El Olas»</option>
-          </select>
-        </label>
+        <div id="free-teams-strip" style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; align-items: stretch;">
+          <div style="padding: 8px; border-radius: 10px; background: rgba(126, 226, 168, 0.08); border: 1px solid rgba(126, 226, 168, 0.3); display: flex; flex-direction: column; gap: 6px; align-items: center;">
+            <span style="font-size: 0.74rem; font-weight: 800; color: #7ee2a8;">Tu equipo</span>
+            <div style="display: flex; align-items: center; gap: 6px; justify-content: center; flex-wrap: wrap;">
+              <div id="free-slot-player" style="display: inline-flex; flex-direction: column; align-items: center; gap: 3px; padding: 4px 6px; border-radius: 10px; border: 2px solid #7ee2a8; background: rgba(126, 226, 168, 0.12);"></div>
+              <button type="button" id="free-slot-partner" style="display: none; flex-direction: column; align-items: center; gap: 3px; padding: 4px 6px; border-radius: 10px; cursor: pointer; background: rgba(255,255,255,0.06); border: 2px solid rgba(255,255,255,0.22); color: #fff;"></button>
+            </div>
+          </div>
+          <div style="padding: 8px; border-radius: 10px; background: rgba(232, 110, 84, 0.08); border: 1px solid rgba(232, 110, 84, 0.3); display: flex; flex-direction: column; gap: 6px; align-items: center;">
+            <span style="font-size: 0.74rem; font-weight: 800; color: #ff9f89;">Equipo rival</span>
+            <div style="display: flex; align-items: center; gap: 6px; justify-content: center; flex-wrap: wrap;">
+              <button type="button" id="free-slot-rival1" style="display: inline-flex; flex-direction: column; align-items: center; gap: 3px; padding: 4px 6px; border-radius: 10px; cursor: pointer; background: rgba(255,255,255,0.06); border: 2px solid rgba(255,255,255,0.22); color: #fff;"></button>
+              <button type="button" id="free-slot-rival2" style="display: none; flex-direction: column; align-items: center; gap: 3px; padding: 4px 6px; border-radius: 10px; cursor: pointer; background: rgba(255,255,255,0.06); border: 2px solid rgba(255,255,255,0.22); color: #fff;"></button>
+            </div>
+          </div>
+        </div>
+        <div id="free-avatar-picker" style="display: none; flex-direction: column; gap: 6px; padding: 8px; border-radius: 10px; background: rgba(255,255,255,0.05); border: 1px solid rgba(244,197,66,0.38);">
+          <div id="free-picker-title" style="font-size: 0.76rem; font-weight: 800; color: #f4c542;">Elige jugador:</div>
+          <div id="free-picker-grid" style="display: flex; flex-wrap: wrap; gap: 6px; justify-content: center;"></div>
+        </div>
+        <div id="free-slots-hint" style="font-size: 0.75rem; color: #aeb7c2; text-align: center;">Toca un avatar para cambiarlo.</div>
         <label style="display: flex; flex-direction: column; gap: 4px;">
           <span><strong>Mesa</strong></span>
           <select id="free-table" class="hud-btn" style="text-align: left; padding: 7px 10px;">
@@ -2590,6 +2578,6 @@
       }
     }
   </script>
-  <script type="module" src="js/play3d.js?v=299"></script>
+  <script type="module" src="js/play3d.js?v=300"></script>
 </body>
 </html>

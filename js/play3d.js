@@ -11395,29 +11395,159 @@ const btnFreeCancel = document.getElementById("btn-free-cancel");
 const btnFreePlay = document.getElementById("btn-free-play");
 const freeFormatSel = document.getElementById("free-format");
 const freeWinScoreSel = document.getElementById("free-win-score");
-const freePartnerWrap = document.getElementById("free-partner-wrap");
-const freePartnerSel = document.getElementById("free-partner");
-const freeRivalLabel = document.getElementById("free-rival-label");
-const freeRivalSel = document.getElementById("free-rival");
-const freeRival2Wrap = document.getElementById("free-rival2-wrap");
-const freeRival2Sel = document.getElementById("free-rival2");
+const freeSlotPlayer = document.getElementById("free-slot-player");
+const freeSlotPartner = document.getElementById("free-slot-partner");
+const freeSlotRival1 = document.getElementById("free-slot-rival1");
+const freeSlotRival2 = document.getElementById("free-slot-rival2");
+const freeAvatarPicker = document.getElementById("free-avatar-picker");
+const freePickerTitle = document.getElementById("free-picker-title");
+const freePickerGrid = document.getElementById("free-picker-grid");
+const freeSlotsHint = document.getElementById("free-slots-hint");
 const freeTableSel = document.getElementById("free-table");
 const freeDiffSel = document.getElementById("free-difficulty");
 const freeAssistSel = document.getElementById("free-assist");
 
-function syncFreeModeFormatUI() {
-  const is2v2 = freeFormatSel && freeFormatSel.value === "2v2";
-  if (freePartnerWrap) freePartnerWrap.style.display = is2v2 ? "flex" : "none";
-  if (freeRival2Wrap) freeRival2Wrap.style.display = is2v2 ? "flex" : "none";
-  if (freeRivalLabel)
-    freeRivalLabel.textContent = is2v2 ? "Rival 1 (IA)" : "Rival";
+const freeSlots = {
+  partner: "raco",
+  rival1: "girasol",
+  rival2: "bendito",
+};
+let activeFreeSlot = null; // "partner" | "rival1" | "rival2" | null
+
+function getFreeShortName(barId) {
+  const b = STORY_BARS[barId];
+  return b && b.rival ? b.rival.split(" ")[0].replace(/"/g, "") : barId;
 }
 
+function renderFreeSlotBtn(btn, slotKey, placeholder) {
+  if (!btn) return;
+  const charId = freeSlots[slotKey];
+  const isSel = activeFreeSlot === slotKey;
+  btn.style.borderColor = isSel
+    ? "#f4c542"
+    : charId
+      ? "rgba(255,255,255,0.24)"
+      : "#ef5b4c";
+  btn.style.borderStyle = charId ? "solid" : "dashed";
+  btn.style.background = isSel
+    ? "rgba(244, 197, 66, 0.2)"
+    : "rgba(255,255,255,0.06)";
+  if (charId) {
+    btn.innerHTML = `
+      <span class="portrait-box emo-reposo" style="width:40px;height:40px;border-radius:50%;overflow:hidden;display:inline-flex;">${getRivalPortraitSVG(40, charId)}</span>
+      <span style="font-size:0.7rem;font-weight:700;">${getFreeShortName(charId)}</span>
+    `;
+  } else {
+    btn.innerHTML = `
+      <span style="width:40px;height:40px;border-radius:50%;border:2px dashed #ef5b4c;display:inline-flex;align-items:center;justify-content:center;font-weight:900;color:#ffb4a2;">?</span>
+      <span style="font-size:0.68rem;font-weight:700;color:#ffb4a2;">${placeholder}</span>
+    `;
+  }
+}
+
+function renderFreeAvatarPicker() {
+  if (!freeAvatarPicker || !freePickerGrid) return;
+  if (!activeFreeSlot) {
+    freeAvatarPicker.style.display = "none";
+    return;
+  }
+  freeAvatarPicker.style.display = "flex";
+  if (freePickerTitle) {
+    freePickerTitle.textContent =
+      activeFreeSlot === "partner"
+        ? "Elige tu compañero (IA):"
+        : activeFreeSlot === "rival1"
+          ? "Elige Rival 1 (IA):"
+          : "Elige Rival 2 (IA):";
+  }
+  const available = STORY_ORDER.filter(
+    (id) =>
+      isDevMode() ||
+      id === "girasol" ||
+      (storyProgress.unlockedBars && storyProgress.unlockedBars.includes(id)) ||
+      (storyProgress.beatenBars && storyProgress.beatenBars.includes(id)),
+  );
+  freePickerGrid.innerHTML = "";
+  available.forEach((charId) => {
+    const isCurrent = freeSlots[activeFreeSlot] === charId;
+    const usedElsewhere = Object.entries(freeSlots).some(
+      ([k, v]) => k !== activeFreeSlot && v === charId,
+    );
+    const b = document.createElement("button");
+    b.type = "button";
+    b.style.cssText = `display:inline-flex;flex-direction:column;align-items:center;gap:2px;padding:4px 6px;border-radius:10px;cursor:pointer;border:2px solid ${isCurrent ? "#f4c542" : "rgba(255,255,255,0.16)"};background:${isCurrent ? "rgba(244,197,66,0.22)" : "rgba(255,255,255,0.05)"};color:#fff;opacity:${usedElsewhere ? "0.65" : "1"};`;
+    b.innerHTML = `
+      <span class="portrait-box emo-alegre" style="width:36px;height:36px;border-radius:50%;overflow:hidden;display:inline-flex;">${getRivalPortraitSVG(36, charId)}</span>
+      <span style="font-size:0.66rem;font-weight:700;">${getFreeShortName(charId)}</span>
+    `;
+    b.addEventListener("click", () => {
+      for (const k of ["partner", "rival1", "rival2"]) {
+        if (k !== activeFreeSlot && freeSlots[k] === charId) {
+          freeSlots[k] = null;
+        }
+      }
+      freeSlots[activeFreeSlot] = charId;
+      activeFreeSlot = null;
+      syncFreeModeFormatUI();
+    });
+    freePickerGrid.appendChild(b);
+  });
+}
+
+function syncFreeModeFormatUI() {
+  const is2v2 = freeFormatSel && freeFormatSel.value === "2v2";
+  if (freeSlotPlayer) {
+    freeSlotPlayer.innerHTML = `
+      <span style="width:40px;height:40px;border-radius:50%;overflow:hidden;display:inline-flex;">${buildPlayerAvatarSVG(playerProfile, 40)}</span>
+      <span style="font-size:0.7rem;font-weight:800;color:#7ee2a8;">${getPlayerDisplayName()}</span>
+    `;
+  }
+  if (freeSlotPartner)
+    freeSlotPartner.style.display = is2v2 ? "inline-flex" : "none";
+  if (freeSlotRival2)
+    freeSlotRival2.style.display = is2v2 ? "inline-flex" : "none";
+
+  renderFreeSlotBtn(freeSlotPartner, "partner", "Compañero");
+  renderFreeSlotBtn(freeSlotRival1, "rival1", "Rival 1");
+  renderFreeSlotBtn(freeSlotRival2, "rival2", "Rival 2");
+  renderFreeAvatarPicker();
+
+  const missing = is2v2
+    ? !freeSlots.partner || !freeSlots.rival1 || !freeSlots.rival2
+    : !freeSlots.rival1;
+  if (btnFreePlay) {
+    btnFreePlay.disabled = missing;
+    btnFreePlay.style.opacity = missing ? "0.45" : "1";
+  }
+  if (freeSlotsHint) {
+    freeSlotsHint.textContent = missing
+      ? "⚠️ Rellena todos los huecos vacíos para empezar."
+      : "Toca cualquier avatar para cambiarlo.";
+    freeSlotsHint.style.color = missing ? "#ffb4a2" : "#aeb7c2";
+  }
+}
+
+[
+  [freeSlotPartner, "partner"],
+  [freeSlotRival1, "rival1"],
+  [freeSlotRival2, "rival2"],
+].forEach(([btn, key]) => {
+  if (!btn) return;
+  btn.addEventListener("click", () => {
+    activeFreeSlot = activeFreeSlot === key ? null : key;
+    syncFreeModeFormatUI();
+  });
+});
+
 if (freeFormatSel) {
-  freeFormatSel.addEventListener("change", syncFreeModeFormatUI);
+  freeFormatSel.addEventListener("change", () => {
+    activeFreeSlot = null;
+    syncFreeModeFormatUI();
+  });
 }
 if (btnFreeModeOpen && freeModeModal) {
   btnFreeModeOpen.addEventListener("click", () => {
+    activeFreeSlot = null;
     syncFreeModeFormatUI();
     freeModeModal.classList.add("open");
   });
@@ -11430,9 +11560,12 @@ if (btnFreeCancel && freeModeModal) {
 if (btnFreePlay && freeModeModal) {
   btnFreePlay.addEventListener("click", () => {
     const is2v2 = freeFormatSel && freeFormatSel.value === "2v2";
-    const partnerBarId = (freePartnerSel && freePartnerSel.value) || "raco";
-    const rivalId = (freeRivalSel && freeRivalSel.value) || "girasol";
-    const rival2BarId = (freeRival2Sel && freeRival2Sel.value) || "bendito";
+    if (is2v2 ? !freeSlots.partner || !freeSlots.rival1 || !freeSlots.rival2 : !freeSlots.rival1) {
+      return;
+    }
+    const partnerBarId = freeSlots.partner;
+    const rivalId = freeSlots.rival1;
+    const rival2BarId = freeSlots.rival2;
     const tableId = (freeTableSel && freeTableSel.value) || "girasol";
     const difficultyId = (freeDiffSel && freeDiffSel.value) || "raco";
     const assistLevel = (freeAssistSel && freeAssistSel.value) || "full";
