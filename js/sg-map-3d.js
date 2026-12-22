@@ -120,10 +120,40 @@ export function initSanGabrielMap3D({
   const controls = new OrbitControls(camera, renderer.domElement);
   controls.enableDamping = true;
   controls.dampingFactor = 0.08;
-  controls.maxPolarAngle = Math.PI * 0.45;
-  controls.minDistance = 90;
-  controls.maxDistance = 1450;
+  controls.screenSpacePanning = false;
+  controls.enableRotate = false;
+  controls.minAzimuthAngle = 0;
+  controls.maxAzimuthAngle = 0;
+  controls.minPolarAngle = 0.05;
+  controls.maxPolarAngle = 0.65;
+  controls.minDistance = 120;
+  controls.maxDistance = 950;
+  controls.mouseButtons = {
+    LEFT: THREE.MOUSE.PAN,
+    MIDDLE: THREE.MOUSE.DOLLY,
+    RIGHT: THREE.MOUSE.PAN,
+  };
+  controls.touches = {
+    ONE: THREE.TOUCH.PAN,
+    TWO: THREE.TOUCH.DOLLY_PAN,
+  };
   controls.target.set(-120, 0, 40);
+
+  const PAN_MIN_X = -460;
+  const PAN_MAX_X = 430;
+  const PAN_MIN_Z = -420;
+  const PAN_MAX_Z = 420;
+  function clampCameraPan() {
+    const cx = Math.max(PAN_MIN_X, Math.min(PAN_MAX_X, controls.target.x));
+    const cz = Math.max(PAN_MIN_Z, Math.min(PAN_MAX_Z, controls.target.z));
+    const dx = cx - controls.target.x;
+    const dz = cz - controls.target.z;
+    if (dx !== 0 || dz !== 0 || controls.target.y !== 0) {
+      controls.target.set(cx, 0, cz);
+      camera.position.x += dx;
+      camera.position.z += dz;
+    }
+  }
 
   const hemi = new THREE.HemisphereLight(0xf5fbff, 0x6f685c, 0.95);
   scene.add(hemi);
@@ -300,7 +330,12 @@ export function initSanGabrielMap3D({
       dist = Math.min(820, Math.max(300, span * 1.15));
     }
     controls.target.set(tx, 0, tz);
-    camera.position.set(tx - dist * 0.28, dist * 0.78, tz + dist * 0.78);
+    clampCameraPan();
+    camera.position.set(
+      controls.target.x,
+      dist,
+      controls.target.z + dist * 0.08,
+    );
     controls.update();
     updateProjectedPins();
   }
@@ -334,6 +369,7 @@ export function initSanGabrielMap3D({
     }
     rafId = requestAnimationFrame(frameLoop);
     controls.update();
+    clampCameraPan();
     renderer.render(scene, camera);
     updateProjectedPins();
   }
