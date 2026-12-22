@@ -4857,7 +4857,11 @@ function animateReserveTake(team) {
 
 function startMatch() {
   exitAdvancedTutorialState();
+  savedPlayerCam = null;
   matchScore = { player: 0, ai: 0 };
+  if (classicCameraMode) {
+    camTravelTarget = getDefaultCamPose();
+  }
   startDraw();
 }
 
@@ -4945,8 +4949,12 @@ function startRound(openingTeam = "player") {
   isDrawPhase = false;
   waitingDrawChoice = false;
   if (savedPlayerCam) {
-    camTravelTarget = { ...savedPlayerCam };
+    camTravelTarget = classicCameraMode
+      ? getDefaultCamPose()
+      : { ...savedPlayerCam };
     savedPlayerCam = null;
+  } else if (classicCameraMode) {
+    camTravelTarget = getDefaultCamPose();
   }
 
   // Boliche in center
@@ -5266,7 +5274,9 @@ function finishRoundByScoring() {
 
   // Smooth camera traveling to an elevated, centered overview before revealing scoring discs
   savedPlayerCam = { yaw: camYaw, pitch: camPitch, zoom: camZoom };
-  camTravelTarget = { yaw: 0, pitch: 1.24, zoom: 0.98 };
+  camTravelTarget = classicCameraMode
+    ? { yaw: 0, pitch: 1.54, zoom: Math.max(1.38, Math.min(1.65, camZoom)) }
+    : { yaw: 0, pitch: 1.24, zoom: 0.98 };
 
   function addHighlightRing(disc, color) {
     const ringGeo = new THREE.RingGeometry(DISC_R + 0.06, DISC_R + 0.13, 40);
@@ -6635,15 +6645,29 @@ let dragCurrPx = null;
 let slideOffset = 0;
 let holdTimer = null;
 let orbitStart = null;
+let classicPanStart = null;
 let pinchStartDist = 0;
 let pinchStartZoom = 1;
 // Horizontal "move your chair" camera shift: controlled manually via bottom chair slider
 let camPanX = 0;
 let camPanTarget = 0;
+let camPanZ = 0;
+let camPanZTarget = 0;
 let classicCameraMode = false;
 let saved3DCam = { yaw: 0, pitch: 0.62, zoom: 1.0 };
 const camPanLook = new THREE.Vector3();
 let lastAimVec = { dx: 0, dz: 0, power: 0 };
+
+function getDefaultCamPose() {
+  if (classicCameraMode) {
+    return {
+      yaw: 0,
+      pitch: 1.54,
+      zoom: Math.max(0.55, Math.min(1.85, camZoom || 1.38)),
+    };
+  }
+  return { yaw: 0, pitch: 0.62, zoom: 1.0 };
+}
 
 const btnCamMode = document.getElementById("btn-cam-mode");
 const chairPanTrack = document.getElementById("chair-pan-track");
@@ -6683,9 +6707,11 @@ function setClassicCameraMode(enabled) {
       zoom: Math.max(1.38, Math.min(1.65, camZoom * 1.25)),
     };
     camPanTarget = 0;
+    camPanZTarget = 0;
     syncChairKnobUI();
   } else {
     camTravelTarget = { ...saved3DCam };
+    camPanZTarget = 0;
   }
 }
 
@@ -6983,9 +7009,17 @@ renderer.domElement.addEventListener("pointerdown", (e) => {
     }
   }
 
-  // Otherwise: orbit the 3D camera (disabled in classic top-down mode)
+  // Otherwise: orbit the 3D camera, or pan the table in classic top-down mode
   if (classicCameraMode) {
-    activePointers.delete(e.pointerId);
+    camTravelTarget = null;
+    dragMode = "classic-pan";
+    classicPanStart = {
+      x: e.clientX,
+      y: e.clientY,
+      panX: camPanTarget,
+      panZ: camPanZTarget,
+    };
+    if (tutorialHand) tutorialHand.style.display = "none";
     return;
   }
   camTravelTarget = null;
@@ -7118,6 +7152,25 @@ renderer.domElement.addEventListener("pointermove", (e) => {
         draggedObstacle.group.position.set(nx, 0.08, nz);
       }
     }
+  } else if (dragMode === "classic-pan" && classicPanStart) {
+    const dx = e.clientX - classicPanStart.x;
+    const dy = e.clientY - classicPanStart.y;
+    const sizeScale = TABLE_SIZE / 10;
+    const aspectFactor =
+      camera.aspect < 1 ? 1.12 / Math.max(0.5, camera.aspect) : 1.0;
+    const baseDist = 11.6 * sizeScale * aspectFactor * camZoom;
+    const viewH = Math.max(300, renderer.domElement.clientHeight || window.innerHeight || 600);
+    const worldPerPx = (0.77 * baseDist) / viewH;
+    const maxPanX = Math.max(2.5, HALF * 0.95);
+    const maxPanZ = Math.max(2.5, HALF * 0.95);
+    camPanTarget = Math.max(
+      -maxPanX,
+      Math.min(maxPanX, classicPanStart.panX - dx * worldPerPx),
+    );
+    camPanZTarget = Math.max(
+      -maxPanZ,
+      Math.min(maxPanZ, classicPanStart.panZ - dy * worldPerPx),
+    );
   } else if (dragMode === "orbit" && orbitStart) {
     const dx = e.clientX - orbitStart.x;
     const dy = e.clientY - orbitStart.y;
@@ -9224,14 +9277,20 @@ function animate() {
   }
   const horizDist = Math.cos(camPitch) * baseDist;
   const camY = Math.sin(camPitch) * baseDist;
-  // Smoothly slide the chair; ease back to center during automatic camera travels or classic top-down view
-  if (camTravelTarget || tutorialStep || classicCameraMode) {
+  // Smoothly slide the chair; ease back to center during automatic camera travels or tutorials
+  if (camTravelTarget || tutorialStep) {
     if (camPanTarget !== 0) {
       camPanTarget = 0;
       syncChairKnobUI();
     }
   }
-  camPanX += (camPanTarget - camPanX) * 0.07;
+  if (camTravelTarget || tutorialStep || !classicCameraMode) {
+    if (camPanZTarget !== 0) {
+      camPanZTarget = 0;
+    }
+  }
+  camPanX += (camPanTarget - camPanX) * (classicCameraMode ? 0.18 : 0.07);
+  camPanZ += (camPanZTarget - camPanZ) * 0.18;
 
   if (!aimGroup.visible && trajGroup.visible) {
     trajGroup.visible = false;
@@ -9244,7 +9303,7 @@ function animate() {
     }
   }
   const panRightX = Math.cos(camYaw) * camPanX;
-  const panRightZ = -Math.sin(camYaw) * camPanX;
+  const panRightZ = -Math.sin(camYaw) * camPanX + camPanZ;
   camera.position.set(
     Math.sin(camYaw) * horizDist + panRightX,
     camY,
@@ -9579,7 +9638,7 @@ function setTutorialStepCopy(step) {
     tutorialText.innerHTML =
       "Manteniendo pulsada tu ficha (o deslizándola lateralmente) la mueves por la <strong>línea de saque</strong>. Además, en partida puedes <strong>arrastrar tu bebida</strong> por tu borde para buscar mejores ángulos o rebotes.<br><br>👇 <strong>Llévala al círculo amarillo</strong> y suelta.";
   } else if (step === 4) {
-    camTravelTarget = { yaw: 0, pitch: 0.62, zoom: 1.0 };
+    camTravelTarget = getDefaultCamPose();
     if (activeDisc) setDiscLateralX(0);
     tutorialShotTargetGroup.position.set(
       TUTORIAL_SHOT_TARGET.x,
@@ -9683,7 +9742,7 @@ function setupTutorialStep7Knock(isRetry = false) {
   reserve = { player: 6, ai: 5 };
   turn = "player";
   discRatio = 0;
-  camTravelTarget = { yaw: 0, pitch: 0.62, zoom: 1.0 };
+  camTravelTarget = getDefaultCamPose();
 
   const bMesh = createDiscMesh("boliche");
   discs.push({
@@ -9742,7 +9801,7 @@ function setupTutorialStep8SelfOut(isRetry = false) {
   reserve = { player: 6, ai: 6 };
   turn = "player";
   discRatio = 0;
-  camTravelTarget = { yaw: 0, pitch: 0.62, zoom: 1.0 };
+  camTravelTarget = getDefaultCamPose();
 
   const bMesh = createDiscMesh("boliche");
   bMesh.position.set(-1.6, BOLICHE_H / 2, 0);
@@ -9783,7 +9842,7 @@ function setupTutorialStep9RivalOut(isRetry = false) {
   reserve = { player: 6, ai: 5 };
   turn = "player";
   discRatio = 0;
-  camTravelTarget = { yaw: 0, pitch: 0.62, zoom: 1.0 };
+  camTravelTarget = getDefaultCamPose();
 
   const bMesh = createDiscMesh("boliche");
   bMesh.position.set(-1.8, BOLICHE_H / 2, 0);
@@ -10269,7 +10328,7 @@ function startAdvancedTutorial(startIdx = 0, singleStepOnly = false) {
   setObstacleDrinkAppearance(null);
   setBarStyle(advTutorialSteps[safeIdx].table || "girasol");
   matchScore = { player: 0, ai: 0 };
-  camTravelTarget = { yaw: 0, pitch: 0.62, zoom: 1.0 };
+  camTravelTarget = getDefaultCamPose();
   updateHUD();
   setupAdvStepByIndex(safeIdx, false);
 }
@@ -11144,7 +11203,7 @@ window.addEventListener("message", (ev) => {
     if (data.step) {
       advTutorialSteps[idx] = normalizeAdvStep(data.step, idx);
     }
-    camTravelTarget = { yaw: 0, pitch: 0.62, zoom: 1.0 };
+    camTravelTarget = getDefaultCamPose();
     setupAdvStepByIndex(idx, false, data.step || null);
   } else if (data.type === "adv-editor-preview-shot") {
     editorStickyAim = {
