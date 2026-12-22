@@ -123,6 +123,9 @@
         align-items: stretch;
         gap: 6px;
         min-width: 245px;
+        width: 280px;
+        max-height: calc(100vh - 80px);
+        overflow-y: auto;
       }
       .bar-assign-row {
         display: flex;
@@ -269,6 +272,79 @@
         >
           🗑️
         </button>
+      </div>
+      <div
+        id="bar-meta-form"
+        style="display: none; flex-direction: column; gap: 5px; padding: 7px 8px; background: rgba(255, 255, 255, 0.04); border: 1px solid rgba(255, 255, 255, 0.12); border-radius: 8px;"
+      >
+        <div style="font-size: 0.74rem; font-weight: 700; color: #dbe5ee;">
+          ✏️ Datos del bar
+        </div>
+        <div class="bar-assign-row">
+          <input
+            type="text"
+            id="meta-bar-icon"
+            class="bar-select"
+            placeholder="🍺"
+            title="Icono (emoji)"
+            style="width: 42px; flex: none; text-align: center;"
+          />
+          <input
+            type="text"
+            id="meta-bar-name"
+            class="bar-select"
+            placeholder="Nombre del bar"
+            style="flex: 1; min-width: 0;"
+          />
+          <input
+            type="color"
+            id="meta-bar-color"
+            value="#ff9f43"
+            title="Color en el mapa"
+            style="width: 28px; height: 28px; padding: 0; border: none; background: transparent; cursor: pointer;"
+          />
+        </div>
+        <input
+          type="text"
+          id="meta-bar-address"
+          class="bar-select"
+          placeholder="Dirección (ej. C/ ..., 03008 Alicante)"
+          style="width: 100%; box-sizing: border-box;"
+        />
+        <div class="bar-assign-row" style="font-size: 0.74rem; color: #aebbc7;">
+          <span>Horario:</span>
+          <input
+            type="time"
+            id="meta-bar-open"
+            class="bar-select"
+            style="flex: 1; min-width: 0; padding: 3px 5px;"
+          />
+          <span>–</span>
+          <input
+            type="time"
+            id="meta-bar-close"
+            class="bar-select"
+            style="flex: 1; min-width: 0; padding: 3px 5px;"
+          />
+        </div>
+        <textarea
+          id="meta-bar-desc"
+          class="bar-select"
+          rows="2"
+          placeholder="Descripción..."
+          style="width: 100%; box-sizing: border-box; resize: vertical; font-family: inherit;"
+        ></textarea>
+        <div class="bar-assign-row" style="justify-content: space-between;">
+          <label
+            style="display: flex; align-items: center; gap: 5px; font-size: 0.75rem; color: #cfd8e3; cursor: pointer;"
+          >
+            <input type="checkbox" id="meta-bar-coming-soon" />
+            Próximamente
+          </label>
+          <button type="button" class="btn active" id="btn-save-bar-meta">
+            💾 Guardar datos
+          </button>
+        </div>
       </div>
       <div class="bar-assign-row">
         <button type="button" class="btn" id="btn-copy-bars" style="flex: 1">
@@ -743,6 +819,7 @@
           { id: "delicious", label: "🍰 Delancious", color: 0xff9f43 },
         ];
         const CUSTOM_BARS_KEY = "petanca_osm_custom_bars_v1";
+        const BAR_META_KEY = "petanca_osm_bar_meta_v1";
         let customBars = [];
         try {
           const savedCustom = JSON.parse(
@@ -750,16 +827,119 @@
           );
           if (Array.isArray(savedCustom)) customBars = savedCustom;
         } catch {}
-        let BARS = [
-          ...BASE_BARS,
-          ...customBars.map((cb) => ({
-            id: cb.id,
-            label: cb.label,
-            color:
-              parseInt(String(cb.color || "#ff9f43").replace("#", ""), 16) ||
-              0xff9f43,
-          })),
-        ];
+        let barMeta = {};
+        try {
+          const savedMeta = JSON.parse(
+            localStorage.getItem(BAR_META_KEY) || "{}",
+          );
+          if (savedMeta && typeof savedMeta === "object") barMeta = savedMeta;
+        } catch {}
+
+        const DEFAULT_BAR_META = {
+          girasol: {
+            icon: "🌻",
+            name: "Cafetería El Girasol",
+            address: "C/ Ramón Gómez Sempere, 1 · 03008 Alicante",
+            openFrom: "08:30",
+            openTo: "22:30",
+            comingSoon: false,
+            desc: "Tu barrio, tu terraza. Café con leche, mesa verde y las mejores partidas de tarde.",
+          },
+          raco: {
+            icon: "🍺",
+            name: "Bar El Racó",
+            address: "Pl. Enrique López Vidal, 4 · 03008 Alicante",
+            openFrom: "11:00",
+            openTo: "23:30",
+            comingSoon: false,
+            desc: "Cañas bien tiradas y ambiente de plaza. Aquí las chapas vuelan rápido.",
+          },
+          bendito: {
+            icon: "🍷",
+            name: "El Bendito",
+            address: "C/ del Puerto, 12 · 03008 Alicante",
+            openFrom: "12:00",
+            openTo: "23:30",
+            comingSoon: false,
+            desc: "Tapas y copas junto al parque. Cuidado con los rebotes en la mesa.",
+          },
+          noupinet: {
+            icon: "🐙",
+            name: "El Nou Pinet",
+            address: "Av. Elche, 108 · 03008 Alicante",
+            openFrom: "12:00",
+            openTo: "23:30",
+            comingSoon: false,
+            desc: "Arroces, marisco y partidas intensas con sabor a mar.",
+          },
+          cafealba: {
+            icon: "☕",
+            name: "El Café del Alba",
+            address: "C/ Maestro José Garberí, 6 · 03008 Alicante",
+            openFrom: "08:00",
+            openTo: "21:30",
+            comingSoon: false,
+            desc: "Desayunos tempraneros y mesa negra elegante para los más madrugadores.",
+          },
+          dandocana: {
+            icon: "🍻",
+            name: "Dando Caña",
+            address: "C/ de la Era, 11 · 03008 Alicante",
+            openFrom: "08:30",
+            openTo: "22:30",
+            comingSoon: true,
+            desc: "Próximamente en San Gabriel: nueva mesa y rival por descubrir.",
+          },
+          playasangabriel: {
+            icon: "🏖️",
+            name: "Playa de San Gabriel",
+            address: "Paseo Marítimo San Gabriel · 03008 Alicante",
+            openFrom: "09:00",
+            openTo: "22:30",
+            comingSoon: false,
+            desc: "Mesa plegable junto a la arena y la brisa del mar.",
+          },
+        };
+
+        const toHexColor = (c) =>
+          typeof c === "string" && c.startsWith("#")
+            ? c
+            : "#" + (Number(c) || 0xff9f43).toString(16).padStart(6, "0");
+
+        const splitLabel = (lbl) => {
+          const s = String(lbl || "").trim();
+          const sp = s.indexOf(" ");
+          if (sp > 0 && sp <= 4) {
+            return { icon: s.slice(0, sp), name: s.slice(sp + 1).trim() };
+          }
+          return { icon: "🍺", name: s };
+        };
+
+        function buildBarsList() {
+          const raw = [
+            ...BASE_BARS,
+            ...customBars.map((cb) => ({
+              id: cb.id,
+              label: cb.label,
+              color:
+                parseInt(String(cb.color || "#ff9f43").replace("#", ""), 16) ||
+                0xff9f43,
+            })),
+          ];
+          return raw.map((b) => {
+            const ov = barMeta[b.id];
+            if (!ov) return b;
+            const label =
+              ov.icon || ov.name
+                ? `${ov.icon || "🍺"} ${ov.name || splitLabel(b.label).name}`.trim()
+                : b.label;
+            const color = ov.color
+              ? parseInt(String(ov.color).replace("#", ""), 16) || b.color
+              : b.color;
+            return { ...b, label, color };
+          });
+        }
+        let BARS = buildBarsList();
         const LAT0 = 38.3287247,
           LON0 = -0.5121089;
         const M_PER_LAT = 111000;
@@ -810,6 +990,58 @@
         const newBarIdInput = document.getElementById("new-bar-id");
         const newBarLabelInput = document.getElementById("new-bar-label");
         const newBarColorInput = document.getElementById("new-bar-color");
+        const barMetaForm = document.getElementById("bar-meta-form");
+        const metaBarIcon = document.getElementById("meta-bar-icon");
+        const metaBarName = document.getElementById("meta-bar-name");
+        const metaBarColor = document.getElementById("meta-bar-color");
+        const metaBarAddress = document.getElementById("meta-bar-address");
+        const metaBarOpen = document.getElementById("meta-bar-open");
+        const metaBarClose = document.getElementById("meta-bar-close");
+        const metaBarDesc = document.getElementById("meta-bar-desc");
+        const metaBarComingSoon = document.getElementById("meta-bar-coming-soon");
+        const btnSaveBarMeta = document.getElementById("btn-save-bar-meta");
+
+        function getBarMeta(id) {
+          const bar = BARS.find((b) => b.id === id);
+          const def = DEFAULT_BAR_META[id] || {};
+          const ov = barMeta[id] || {};
+          const parsed = splitLabel(bar ? bar.label : id);
+          return {
+            icon: ov.icon ?? def.icon ?? parsed.icon ?? "🍺",
+            name: ov.name ?? def.name ?? parsed.name ?? id,
+            color: ov.color ?? (bar ? toHexColor(bar.color) : "#ff9f43"),
+            address:
+              ov.address ??
+              def.address ??
+              "Barrio de San Gabriel · 03008 Alicante",
+            openFrom: ov.openFrom ?? def.openFrom ?? "09:00",
+            openTo: ov.openTo ?? def.openTo ?? "22:30",
+            desc: ov.desc ?? def.desc ?? "",
+            comingSoon:
+              ov.comingSoon !== undefined
+                ? !!ov.comingSoon
+                : def.comingSoon !== undefined
+                  ? !!def.comingSoon
+                  : true,
+          };
+        }
+
+        function populateMetaForm(id) {
+          if (!id || id === "__new__") {
+            barMetaForm.style.display = "none";
+            return;
+          }
+          const m = getBarMeta(id);
+          barMetaForm.style.display = "flex";
+          metaBarIcon.value = m.icon;
+          metaBarName.value = m.name;
+          metaBarColor.value = m.color;
+          metaBarAddress.value = m.address;
+          metaBarOpen.value = m.openFrom;
+          metaBarClose.value = m.openTo;
+          metaBarDesc.value = m.desc;
+          metaBarComingSoon.checked = m.comingSoon;
+        }
 
         let selectedTarget = null;
 
@@ -933,12 +1165,46 @@
           if (currentId) barSelect.value = currentId;
           newBarForm.style.display =
             barSelect.value === "__new__" ? "flex" : "none";
+          populateMetaForm(barSelect.value);
         }
         refreshBarVisuals();
 
         barSelect.addEventListener("change", () => {
           newBarForm.style.display =
             barSelect.value === "__new__" ? "flex" : "none";
+          populateMetaForm(barSelect.value);
+        });
+
+        btnSaveBarMeta.addEventListener("click", () => {
+          const id = barSelect.value;
+          if (!id || id === "__new__") return;
+          const meta = {
+            icon: (metaBarIcon.value || "🍺").trim() || "🍺",
+            name: (metaBarName.value || "").trim() || id,
+            color: metaBarColor.value || "#ff9f43",
+            address: (metaBarAddress.value || "").trim(),
+            openFrom: metaBarOpen.value || "09:00",
+            openTo: metaBarClose.value || "22:30",
+            desc: (metaBarDesc.value || "").trim(),
+            comingSoon: !!metaBarComingSoon.checked,
+          };
+          barMeta[id] = meta;
+          try {
+            localStorage.setItem(BAR_META_KEY, JSON.stringify(barMeta));
+          } catch {}
+          const cbIdx = customBars.findIndex((cb) => cb.id === id);
+          if (cbIdx >= 0) {
+            customBars[cbIdx].label = `${meta.icon} ${meta.name}`.trim();
+            customBars[cbIdx].color = meta.color;
+            try {
+              localStorage.setItem(CUSTOM_BARS_KEY, JSON.stringify(customBars));
+            } catch {}
+          }
+          BARS = buildBarsList();
+          refreshBarVisuals();
+          barSelect.value = id;
+          populateMetaForm(id);
+          assignHint.textContent = `✅ Datos guardados para "${meta.name}".`;
         });
 
         btnFocusBar.addEventListener("click", () => {
@@ -1013,6 +1279,7 @@
           refreshBarVisuals();
           barSelect.value = targetBarId;
           newBarForm.style.display = "none";
+          populateMetaForm(targetBarId);
           assignHint.textContent = `✅ Asignado a "${targetBarId}".`;
         });
 
@@ -1037,9 +1304,11 @@
           try {
             localStorage.removeItem(STORAGE_KEY);
             localStorage.removeItem(CUSTOM_BARS_KEY);
+            localStorage.removeItem(BAR_META_KEY);
           } catch {}
           customBars = [];
-          BARS = [...BASE_BARS];
+          barMeta = {};
+          BARS = buildBarsList();
           barAssignments = { ...DEFAULT_BAR_ASSIGNMENTS };
           selectedTarget = null;
           refreshBarVisuals();
@@ -1047,9 +1316,16 @@
         });
 
         btnCopyBars.addEventListener("click", async () => {
-          const payload = customBars.length
-            ? { bars: barAssignments, customBars }
-            : barAssignments;
+          const hasCustom = customBars.length > 0;
+          const hasMeta = Object.keys(barMeta).length > 0;
+          const payload =
+            hasCustom || hasMeta
+              ? {
+                  bars: barAssignments,
+                  ...(hasCustom ? { customBars } : {}),
+                  ...(hasMeta ? { barMeta } : {}),
+                }
+              : barAssignments;
           const json = JSON.stringify(payload, null, 2);
           try {
             await navigator.clipboard.writeText(json);
@@ -1098,8 +1374,17 @@
           if (hits.length) {
             const idx = hits[0].object.userData.buildingIndex;
             selectedTarget = { type: "building", idx };
+            const assignedEntry = Object.entries(barAssignments).find(
+              ([, v]) => v === idx,
+            );
+            if (assignedEntry && barSelect.value !== "__new__") {
+              barSelect.value = assignedEntry[0];
+              newBarForm.style.display = "none";
+            }
             refreshBarVisuals();
-            assignHint.textContent = `Edificio #${idx} seleccionado. Pulsa «Asignar a bar».`;
+            assignHint.textContent = assignedEntry
+              ? `Edificio #${idx} (${assignedEntry[0]}). Edita sus datos abajo o reasigna.`
+              : `Edificio #${idx} seleccionado. Pulsa «Asignar a bar».`;
           }
         });
 
