@@ -7950,12 +7950,21 @@ function openNpcMapDialog(barId) {
   });
 }
 
+const NPC_COLORS = {
+  girasol: { clothes: "#b93838", hair: "#2a2420" },
+  raco: { clothes: "#2a8b8f", hair: "#c4946c" },
+  bendito: { clothes: "#8c354c", hair: "#2a1e1a" },
+  noupinet: { clothes: "#23262b", hair: "#3a3634" },
+  cafealba: { clothes: "#3a3d42", hair: "#d8b26e" },
+  playasangabriel: { clothes: "#208b8f", hair: "#cfa053" },
+};
+
 function syncMap3DNpcs() {
   if (!sgMap3D) return;
   const list = STORY_ORDER.map((id) => {
     const bar = STORY_BARS[id];
     if (!bar) return null;
-    const cols = RIVAL_DOT_COLORS[id] || { clothes: "#557799", hair: "#333333" };
+    const cols = NPC_COLORS[id] || { clothes: "#557799", hair: "#333333" };
     return {
       id,
       barId: id,
