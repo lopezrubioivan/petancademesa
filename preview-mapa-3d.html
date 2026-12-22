@@ -251,7 +251,7 @@
             x2 + nx, y, z2 + nz,
             x2 - nx, y, z2 - nz,
           );
-          indices.push(vIdx, vIdx + 1, vIdx + 2, vIdx + 1, vIdx + 3, vIdx + 2);
+          indices.push(vIdx, vIdx + 2, vIdx + 1, vIdx + 1, vIdx + 2, vIdx + 3);
           vIdx += 4;
         }
         if (!positions.length) return;
@@ -313,41 +313,59 @@
         }
 
         // Roads
+        const roadMatTrunk = new THREE.MeshStandardMaterial({
+          color: 0x2f363d,
+          roughness: 0.85,
+          side: THREE.DoubleSide,
+        });
         const roadMatMain = new THREE.MeshStandardMaterial({
           color: 0x434b54,
           roughness: 0.88,
+          side: THREE.DoubleSide,
         });
         const roadMatSide = new THREE.MeshStandardMaterial({
-          color: 0x57606b,
+          color: 0x5d6773,
           roughness: 0.9,
+          side: THREE.DoubleSide,
         });
         const roadMatPath = new THREE.MeshStandardMaterial({
-          color: 0x8e8679,
+          color: 0x9c9384,
           roughness: 0.95,
+          side: THREE.DoubleSide,
         });
         for (const r of data.roads) {
           let width = 7.5;
+          let y = 0.22;
           let mat = roadMatSide;
-          if (
+          if (r.k === "motorway" || r.k === "trunk" || r.k === "trunk_link") {
+            width = 15;
+            y = 0.26;
+            mat = roadMatTrunk;
+          } else if (
             r.k === "primary" ||
+            r.k === "primary_link" ||
             r.k === "secondary" ||
-            r.k === "trunk"
+            r.k === "secondary_link"
           ) {
-            width = 13;
+            width = 12.5;
+            y = 0.25;
             mat = roadMatMain;
-          } else if (r.k === "tertiary") {
+          } else if (r.k === "tertiary" || r.k === "tertiary_link") {
             width = 10;
+            y = 0.24;
             mat = roadMatMain;
           } else if (
             r.k === "footway" ||
             r.k === "path" ||
             r.k === "pedestrian" ||
-            r.k === "cycleway"
+            r.k === "cycleway" ||
+            r.k === "steps"
           ) {
             width = 3.2;
+            y = 0.2;
             mat = roadMatPath;
           }
-          addPolylineRibbon(groups.roads, r.p, width, 0.22, mat);
+          addPolylineRibbon(groups.roads, r.p, width, y, mat);
         }
 
         // Rails
