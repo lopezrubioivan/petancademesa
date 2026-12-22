@@ -10888,14 +10888,34 @@ const freeModeModal = document.getElementById("free-mode-modal");
 const btnFreeModeOpen = document.getElementById("btn-free-mode");
 const btnFreeCancel = document.getElementById("btn-free-cancel");
 const btnFreePlay = document.getElementById("btn-free-play");
+const freeFormatSel = document.getElementById("free-format");
+const freeWinScoreSel = document.getElementById("free-win-score");
+const freePartnerWrap = document.getElementById("free-partner-wrap");
+const freePartnerSel = document.getElementById("free-partner");
+const freeRivalLabel = document.getElementById("free-rival-label");
 const freeRivalSel = document.getElementById("free-rival");
+const freeRival2Wrap = document.getElementById("free-rival2-wrap");
+const freeRival2Sel = document.getElementById("free-rival2");
 const freeTableSel = document.getElementById("free-table");
 const freeDiffSel = document.getElementById("free-difficulty");
 const freeAssistSel = document.getElementById("free-assist");
+
+function syncFreeModeFormatUI() {
+  const is2v2 = freeFormatSel && freeFormatSel.value === "2v2";
+  if (freePartnerWrap) freePartnerWrap.style.display = is2v2 ? "flex" : "none";
+  if (freeRival2Wrap) freeRival2Wrap.style.display = is2v2 ? "flex" : "none";
+  if (freeRivalLabel)
+    freeRivalLabel.textContent = is2v2 ? "Rival 1 (IA)" : "Rival";
+}
+
+if (freeFormatSel) {
+  freeFormatSel.addEventListener("change", syncFreeModeFormatUI);
+}
 if (btnFreeModeOpen && freeModeModal) {
-  btnFreeModeOpen.addEventListener("click", () =>
-    freeModeModal.classList.add("open"),
-  );
+  btnFreeModeOpen.addEventListener("click", () => {
+    syncFreeModeFormatUI();
+    freeModeModal.classList.add("open");
+  });
 }
 if (btnFreeCancel && freeModeModal) {
   btnFreeCancel.addEventListener("click", () =>
@@ -10904,19 +10924,27 @@ if (btnFreeCancel && freeModeModal) {
 }
 if (btnFreePlay && freeModeModal) {
   btnFreePlay.addEventListener("click", () => {
+    const is2v2 = freeFormatSel && freeFormatSel.value === "2v2";
+    const partnerBarId = (freePartnerSel && freePartnerSel.value) || "raco";
     const rivalId = (freeRivalSel && freeRivalSel.value) || "girasol";
+    const rival2BarId = (freeRival2Sel && freeRival2Sel.value) || "bendito";
     const tableId = (freeTableSel && freeTableSel.value) || "girasol";
     const difficultyId = (freeDiffSel && freeDiffSel.value) || "raco";
     const assistLevel = (freeAssistSel && freeAssistSel.value) || "full";
+    WIN_SCORE = Number(freeWinScoreSel && freeWinScoreSel.value) || 11;
     isStoryMode = false;
     activeStoryStake = null;
     customMatchConfig = { rivalId, difficultyId, assistLevel };
+    doublesMode = Boolean(is2v2);
+    doublesConfig = is2v2
+      ? { partnerBarId, rival1BarId: rivalId, rival2BarId, barId: tableId }
+      : null;
     setObstacleDrinkAppearance(null);
     hasEnteredGame = true;
     freeModeModal.classList.remove("open");
     closeStoryMap();
     setBarStyle(tableId);
-    startMatch();
+    startMatch(Boolean(is2v2));
   });
 }
 if (btnIntroTutorial) {
@@ -11727,85 +11755,6 @@ if (btnPassPartner) {
     activeSeat = "partner";
     spawnShooterDisc();
     updateHUD(`🤝 Cedes el lanzamiento a ${getSeatShortName("partner")}…`);
-  });
-}
-
-const doublesModal = document.getElementById("doubles-modal");
-const btnDoublesMode = document.getElementById("btn-doubles-mode");
-const btnDoublesCancel = document.getElementById("btn-doubles-cancel");
-const btnDoublesStart = document.getElementById("btn-doubles-start");
-const selDoublesPartner = document.getElementById("doubles-partner");
-const selDoublesRival1 = document.getElementById("doubles-rival1");
-const selDoublesRival2 = document.getElementById("doubles-rival2");
-const selDoublesBar = document.getElementById("doubles-bar");
-
-function openDoublesModal() {
-  if (!doublesModal) return;
-  const unlockedIds = STORY_ORDER.filter(
-    (id) =>
-      isDevMode() ||
-      id === "girasol" ||
-      (storyProgress.unlockedBars && storyProgress.unlockedBars.includes(id)) ||
-      (storyProgress.beatenBars && storyProgress.beatenBars.includes(id)),
-  );
-  const pool = unlockedIds.length ? unlockedIds : ["girasol"];
-  const fillRivals = (sel, defaultIdx) => {
-    if (!sel) return;
-    sel.innerHTML = "";
-    pool.forEach((id) => {
-      const b = STORY_BARS[id];
-      if (!b) return;
-      const opt = document.createElement("option");
-      opt.value = id;
-      opt.textContent = `${b.icon} ${b.rival || b.name}`;
-      sel.appendChild(opt);
-    });
-    sel.selectedIndex = Math.min(defaultIdx, Math.max(0, pool.length - 1));
-  };
-  fillRivals(selDoublesPartner, 1 % pool.length);
-  fillRivals(selDoublesRival1, 0);
-  fillRivals(selDoublesRival2, 2 % pool.length);
-
-  if (selDoublesBar) {
-    selDoublesBar.innerHTML = "";
-    pool.forEach((id) => {
-      const b = STORY_BARS[id];
-      if (!b) return;
-      const opt = document.createElement("option");
-      opt.value = id;
-      opt.textContent = `${b.icon} ${b.name}`;
-      selDoublesBar.appendChild(opt);
-    });
-  }
-  doublesModal.classList.add("open");
-}
-
-if (btnDoublesMode) {
-  btnDoublesMode.addEventListener("click", openDoublesModal);
-}
-if (btnDoublesCancel && doublesModal) {
-  btnDoublesCancel.addEventListener("click", () => {
-    doublesModal.classList.remove("open");
-  });
-}
-if (btnDoublesStart && doublesModal) {
-  btnDoublesStart.addEventListener("click", () => {
-    const partnerBarId = (selDoublesPartner && selDoublesPartner.value) || "girasol";
-    const rival1BarId = (selDoublesRival1 && selDoublesRival1.value) || "girasol";
-    const rival2BarId = (selDoublesRival2 && selDoublesRival2.value) || "girasol";
-    const barId = (selDoublesBar && selDoublesBar.value) || "girasol";
-    doublesModal.classList.remove("open");
-    closeStoryMap();
-    closeIntroModal();
-    hasEnteredGame = true;
-    isStoryMode = false;
-    customMatchConfig = null;
-    activeStoryStake = null;
-    doublesMode = true;
-    doublesConfig = { partnerBarId, rival1BarId, rival2BarId, barId };
-    setObstacleDrinkAppearance(null);
-    setBarStyle(barId);
-    startMatch(true);
   });
 }
 

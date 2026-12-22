@@ -2243,35 +2243,6 @@
     </div>
   </div>
 
-  <div class="modal-backdrop" id="doubles-modal" style="z-index: 60;" role="dialog" aria-modal="true" aria-labelledby="doubles-modal-title">
-    <div class="modal-box" style="max-width: 420px; text-align: left;">
-      <h3 id="doubles-modal-title" style="margin: 0 0 8px;">🤝 Partida 2 vs 2 (4 jugadores)</h3>
-      <p style="margin: 0 0 12px; font-size: 0.85rem; color: #c7d1db;">Juega por parejas (3 fichas cada jugador). En tu turno puedes tirar tú o cederle el tiro a tu compañero.</p>
-      <div style="display: grid; gap: 10px; margin-bottom: 14px;">
-        <label style="display: grid; gap: 4px; font-size: 0.82rem; font-weight: 700;">
-          <span>👥 Tu compañero (IA)</span>
-          <select id="doubles-partner" class="hud-btn" style="width: 100%; text-align: left;"></select>
-        </label>
-        <label style="display: grid; gap: 4px; font-size: 0.82rem; font-weight: 700;">
-          <span>🎯 Rival 1 (IA)</span>
-          <select id="doubles-rival1" class="hud-btn" style="width: 100%; text-align: left;"></select>
-        </label>
-        <label style="display: grid; gap: 4px; font-size: 0.82rem; font-weight: 700;">
-          <span>🎯 Rival 2 (IA)</span>
-          <select id="doubles-rival2" class="hud-btn" style="width: 100%; text-align: left;"></select>
-        </label>
-        <label style="display: grid; gap: 4px; font-size: 0.82rem; font-weight: 700;">
-          <span>🪑 Mesa / Bar</span>
-          <select id="doubles-bar" class="hud-btn" style="width: 100%; text-align: left;"></select>
-        </label>
-      </div>
-      <div class="modal-actions">
-        <button type="button" class="hud-btn" id="btn-doubles-cancel">Cancelar</button>
-        <button type="button" class="hud-btn" id="btn-doubles-start" style="background: #2b7a57; border-color: #46a87c; color: #fff;">🚀 ¡Empezar 2 vs 2!</button>
-      </div>
-    </div>
-  </div>
-
   <div class="modal-backdrop" id="story-map-modal" role="dialog" aria-modal="true" aria-labelledby="story-map-title">
     <div class="story-map-fullscreen">
       <div class="story-map-topbar">
@@ -2290,7 +2261,6 @@
             <div class="story-stats-popover" id="story-stats"></div>
           </div>
           <button type="button" class="hud-btn" id="btn-free-mode" style="display: none; background: rgba(244, 197, 66, 0.22); border-color: rgba(244, 197, 66, 0.55);">🎨 Modo Libre</button>
-          <button type="button" class="hud-btn" id="btn-doubles-mode" style="background: rgba(70, 168, 124, 0.22); border-color: rgba(126, 226, 168, 0.55); color: #d8ffea;">🤝 2 vs 2</button>
           <div class="story-stats-wrap" id="dev-menu-wrap" style="display: none;">
             <button type="button" class="hud-btn" id="btn-dev-menu" style="background: rgba(91, 192, 255, 0.16); border-color: rgba(91, 192, 255, 0.5); color: #bfe8ff;">🛠️ Dev ▾</button>
             <div class="story-stats-popover dev-menu-popover" id="dev-menu-popover">
@@ -2451,12 +2421,51 @@
         <h2 id="free-mode-title">🎨 Modo Libre</h2>
       </div>
       <div style="display: flex; flex-direction: column; gap: 10px; margin-bottom: 14px; font-size: 0.86rem; color: #dde2ea;">
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
+          <label style="display: flex; flex-direction: column; gap: 4px;">
+            <span><strong>Formato</strong></span>
+            <select id="free-format" class="hud-btn" style="text-align: left; padding: 7px 10px;">
+              <option value="1v1">🎯 1 vs 1</option>
+              <option value="2v2">🤝 2 vs 2</option>
+            </select>
+          </label>
+          <label style="display: flex; flex-direction: column; gap: 4px;">
+            <span><strong>Puntos partida</strong></span>
+            <select id="free-win-score" class="hud-btn" style="text-align: left; padding: 7px 10px;">
+              <option value="3">🏆 A 3 pts</option>
+              <option value="5">🏆 A 5 pts</option>
+              <option value="11" selected>🏆 A 11 pts</option>
+            </select>
+          </label>
+        </div>
+        <label id="free-partner-wrap" style="display: none; flex-direction: column; gap: 4px;">
+          <span><strong>Compañero (IA)</strong></span>
+          <select id="free-partner" class="hud-btn" style="text-align: left; padding: 7px 10px;">
+            <option value="raco">🍺 Curtis «El Cultureta»</option>
+            <option value="girasol">🌻 Nico «Chicocalla»</option>
+            <option value="bendito">🍷 Valeria «La Marquesa»</option>
+            <option value="noupinet">🐙 Sercongo</option>
+            <option value="cafealba">☕ Maribel «La Tejedora»</option>
+            <option value="playasangabriel">🏖️ Kai «El Olas»</option>
+          </select>
+        </label>
         <label style="display: flex; flex-direction: column; gap: 4px;">
-          <span><strong>Rival</strong></span>
+          <span><strong id="free-rival-label">Rival</strong></span>
           <select id="free-rival" class="hud-btn" style="text-align: left; padding: 7px 10px;">
             <option value="girasol">🌻 Nico «Chicocalla»</option>
             <option value="raco">🍺 Curtis «El Cultureta»</option>
             <option value="bendito">🍷 Valeria «La Marquesa»</option>
+            <option value="noupinet">🐙 Sercongo</option>
+            <option value="cafealba">☕ Maribel «La Tejedora»</option>
+            <option value="playasangabriel">🏖️ Kai «El Olas»</option>
+          </select>
+        </label>
+        <label id="free-rival2-wrap" style="display: none; flex-direction: column; gap: 4px;">
+          <span><strong>Rival 2 (IA)</strong></span>
+          <select id="free-rival2" class="hud-btn" style="text-align: left; padding: 7px 10px;">
+            <option value="bendito">🍷 Valeria «La Marquesa»</option>
+            <option value="girasol">🌻 Nico «Chicocalla»</option>
+            <option value="raco">🍺 Curtis «El Cultureta»</option>
             <option value="noupinet">🐙 Sercongo</option>
             <option value="cafealba">☕ Maribel «La Tejedora»</option>
             <option value="playasangabriel">🏖️ Kai «El Olas»</option>
@@ -2470,7 +2479,7 @@
             <option value="bendito">🍷 El Bendito (Fenólica ultra-deslizante)</option>
             <option value="noupinet">🐙 El Nou Pinet (Mosaico redonda)</option>
             <option value="cafealba">☕ El Café del Alba (Nogal)</option>
-            <option value="playasangabriel">🏖️ Playa San Gabriel (Tabla de surf en arena)</option>
+            <option value="playasangabriel">🏖️ Playa San Gabriel (Plegable en arena)</option>
             <option value="stone">🪨 Terraza Piedra</option>
             <option value="metal">🪩 Aluminio de Bar</option>
             <option value="wood">🪵 Madera Rústica</option>
@@ -2519,6 +2528,6 @@
       }
     }
   </script>
-  <script type="module" src="js/play3d.js?v=284"></script>
+  <script type="module" src="js/play3d.js?v=285"></script>
 </body>
 </html>
