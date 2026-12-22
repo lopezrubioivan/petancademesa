@@ -1,0 +1,478 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Mapa 3D San Gabriel (OpenStreetMap) · Dev</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      html,
+      body {
+        margin: 0;
+        padding: 0;
+        width: 100%;
+        height: 100%;
+        overflow: hidden;
+        font-family:
+          system-ui,
+          -apple-system,
+          sans-serif;
+        background: #10161d;
+        color: #f0ede6;
+      }
+      #canvas-wrap {
+        position: fixed;
+        inset: 0;
+      }
+      .topbar {
+        position: fixed;
+        top: 10px;
+        left: 10px;
+        right: 10px;
+        z-index: 10;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        pointer-events: none;
+      }
+      .panel {
+        pointer-events: auto;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 8px;
+        background: rgba(16, 22, 29, 0.86);
+        backdrop-filter: blur(8px);
+        border: 1px solid rgba(255, 255, 255, 0.14);
+        border-radius: 12px;
+        padding: 8px 12px;
+      }
+      .title {
+        font-weight: 800;
+        font-size: 0.95rem;
+        margin-right: 4px;
+      }
+      .badge {
+        font-size: 0.74rem;
+        color: #bfe8ff;
+        background: rgba(91, 192, 255, 0.14);
+        border: 1px solid rgba(91, 192, 255, 0.35);
+        border-radius: 999px;
+        padding: 3px 9px;
+      }
+      .btn {
+        cursor: pointer;
+        border: 1px solid rgba(255, 255, 255, 0.18);
+        background: #202a34;
+        color: #e9eef3;
+        border-radius: 8px;
+        padding: 6px 10px;
+        font-size: 0.8rem;
+        font-weight: 700;
+        text-decoration: none;
+      }
+      .btn:hover {
+        background: #2a3744;
+      }
+      .btn.active {
+        background: #2b7a57;
+        border-color: #46a87c;
+        color: #fff;
+      }
+      .btn.back {
+        background: #2b7a57;
+        border-color: #46a87c;
+        color: #fff;
+      }
+      .layers {
+        position: fixed;
+        bottom: 12px;
+        left: 12px;
+        z-index: 10;
+      }
+      .chk {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        font-size: 0.8rem;
+        cursor: pointer;
+        user-select: none;
+      }
+      .attrib {
+        position: fixed;
+        bottom: 12px;
+        right: 12px;
+        z-index: 10;
+        font-size: 0.74rem;
+        color: #9fb0bf;
+        background: rgba(16, 22, 29, 0.78);
+        padding: 4px 9px;
+        border-radius: 8px;
+        border: 1px solid rgba(255, 255, 255, 0.1);
+      }
+    </style>
+  </head>
+  <body>
+    <div id="canvas-wrap"></div>
+
+    <div class="topbar">
+      <div class="panel">
+        <span class="title">🏙️ San Gabriel 3D (OSM)</span>
+        <span class="badge" id="stats-badge">Cargando datos…</span>
+        <button type="button" class="btn active" id="btn-view-3d">Vista 3D</button>
+        <button type="button" class="btn" id="btn-view-top">Vista Cenital 2D</button>
+      </div>
+      <div class="panel">
+        <a href="calibrar-mapa.html" class="btn">🗺️ Calibrar Mapa</a>
+        <a href="play3d.html" class="btn back">← Volver al juego</a>
+      </div>
+    </div>
+
+    <div class="panel layers">
+      <label class="chk"><input type="checkbox" id="chk-buildings" checked /> Casas</label>
+      <label class="chk"><input type="checkbox" id="chk-roads" checked /> Asfalto</label>
+      <label class="chk"><input type="checkbox" id="chk-trees" checked /> Árboles</label>
+      <label class="chk"><input type="checkbox" id="chk-parks" checked /> Parques</label>
+      <label class="chk"><input type="checkbox" id="chk-water" checked /> Agua</label>
+      <label class="chk"><input type="checkbox" id="chk-rails" checked /> Vías</label>
+    </div>
+
+    <div class="attrib">Datos: © OpenStreetMap contributors</div>
+
+    <script type="importmap">
+      {
+        "imports": {
+          "three": "https://unpkg.com/three@0.169.0/build/three.module.js",
+          "three/addons/": "https://unpkg.com/three@0.169.0/examples/jsm/"
+        }
+      }
+    </script>
+    <script type="module">
+      import * as THREE from "three";
+      import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+
+      const wrap = document.getElementById("canvas-wrap");
+      const statsBadge = document.getElementById("stats-badge");
+
+      const scene = new THREE.Scene();
+      scene.background = new THREE.Color(0x9bc4e2);
+      scene.fog = new THREE.Fog(0x9bc4e2, 950, 2400);
+
+      const camera = new THREE.PerspectiveCamera(
+        45,
+        window.innerWidth / window.innerHeight,
+        1,
+        5000,
+      );
+      camera.position.set(-140, 420, 480);
+
+      const renderer = new THREE.WebGLRenderer({ antialias: true });
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      renderer.shadowMap.enabled = true;
+      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+      wrap.appendChild(renderer.domElement);
+
+      const controls = new OrbitControls(camera, renderer.domElement);
+      controls.enableDamping = true;
+      controls.dampingFactor = 0.08;
+      controls.maxPolarAngle = Math.PI * 0.47;
+      controls.minDistance = 80;
+      controls.maxDistance = 1600;
+      controls.target.set(0, 0, 0);
+
+      // Lighting
+      const hemi = new THREE.HemisphereLight(0xf5fbff, 0x6f685c, 0.95);
+      scene.add(hemi);
+
+      const sun = new THREE.DirectionalLight(0xfff4dd, 1.35);
+      sun.position.set(320, 520, 240);
+      sun.castShadow = true;
+      sun.shadow.mapSize.set(2048, 2048);
+      sun.shadow.camera.left = -750;
+      sun.shadow.camera.right = 750;
+      sun.shadow.camera.top = 750;
+      sun.shadow.camera.bottom = -750;
+      sun.shadow.camera.near = 50;
+      sun.shadow.camera.far = 1600;
+      scene.add(sun);
+
+      // Base ground
+      const ground = new THREE.Mesh(
+        new THREE.PlaneGeometry(2600, 2600),
+        new THREE.MeshStandardMaterial({ color: 0xddd4c3, roughness: 0.95 }),
+      );
+      ground.rotation.x = -Math.PI / 2;
+      ground.receiveShadow = true;
+      scene.add(ground);
+
+      // Layer groups
+      const groups = {
+        buildings: new THREE.Group(),
+        roads: new THREE.Group(),
+        trees: new THREE.Group(),
+        parks: new THREE.Group(),
+        water: new THREE.Group(),
+        rails: new THREE.Group(),
+      };
+      Object.values(groups).forEach((g) => scene.add(g));
+
+      function makePolygonShape(pts) {
+        const shape = new THREE.Shape();
+        shape.moveTo(pts[0][0], -pts[0][1]);
+        for (let i = 1; i < pts.length; i++) {
+          shape.lineTo(pts[i][0], -pts[i][1]);
+        }
+        return shape;
+      }
+
+      function addPolylineRibbon(group, pts, width, y, mat) {
+        if (pts.length < 2) return;
+        const hw = width * 0.5;
+        const positions = [];
+        const indices = [];
+        let vIdx = 0;
+        for (let i = 0; i < pts.length - 1; i++) {
+          const [x1, z1] = pts[i];
+          const [x2, z2] = pts[i + 1];
+          const dx = x2 - x1;
+          const dz = z2 - z1;
+          const len = Math.hypot(dx, dz);
+          if (len < 0.05) continue;
+          const nx = (-dz / len) * hw;
+          const nz = (dx / len) * hw;
+          positions.push(
+            x1 + nx, y, z1 + nz,
+            x1 - nx, y, z1 - nz,
+            x2 + nx, y, z2 + nz,
+            x2 - nx, y, z2 - nz,
+          );
+          indices.push(vIdx, vIdx + 1, vIdx + 2, vIdx + 1, vIdx + 3, vIdx + 2);
+          vIdx += 4;
+        }
+        if (!positions.length) return;
+        const geo = new THREE.BufferGeometry();
+        geo.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
+        geo.setIndex(indices);
+        geo.computeVertexNormals();
+        const mesh = new THREE.Mesh(geo, mat);
+        mesh.receiveShadow = true;
+        group.add(mesh);
+      }
+
+      async function loadMap() {
+        const res = await fetch("assets/san-gabriel-osm.json");
+        const data = await res.json();
+
+        statsBadge.textContent =
+          `${data.buildings.length} edificios · ${data.roads.length} tramos · ${data.trees.length} árboles`;
+
+        // Parks
+        const parkMat = new THREE.MeshStandardMaterial({
+          color: 0x76b865,
+          roughness: 0.9,
+        });
+        for (const pk of data.parks) {
+          if (pk.p.length < 3) continue;
+          const shape = makePolygonShape(pk.p);
+          const geo = new THREE.ShapeGeometry(shape);
+          geo.rotateX(-Math.PI / 2);
+          const m = new THREE.Mesh(geo, parkMat);
+          m.position.y = 0.12;
+          m.receiveShadow = true;
+          groups.parks.add(m);
+        }
+
+        // Water (Barranco + sea/water polygons + simple east sea backdrop)
+        const waterMat = new THREE.MeshStandardMaterial({
+          color: 0x4aa3d8,
+          roughness: 0.35,
+          metalness: 0.1,
+        });
+        for (const w of data.water) {
+          if (w.k === "water" && w.p.length >= 3) {
+            const shape = makePolygonShape(w.p);
+            const geo = new THREE.ShapeGeometry(shape);
+            geo.rotateX(-Math.PI / 2);
+            const m = new THREE.Mesh(geo, waterMat);
+            m.position.y = 0.16;
+            groups.water.add(m);
+          } else {
+            addPolylineRibbon(
+              groups.water,
+              w.p,
+              w.k === "river" || w.k === "stream" ? 26 : 12,
+              0.16,
+              waterMat,
+            );
+          }
+        }
+
+        // Roads
+        const roadMatMain = new THREE.MeshStandardMaterial({
+          color: 0x434b54,
+          roughness: 0.88,
+        });
+        const roadMatSide = new THREE.MeshStandardMaterial({
+          color: 0x57606b,
+          roughness: 0.9,
+        });
+        const roadMatPath = new THREE.MeshStandardMaterial({
+          color: 0x8e8679,
+          roughness: 0.95,
+        });
+        for (const r of data.roads) {
+          let width = 7.5;
+          let mat = roadMatSide;
+          if (
+            r.k === "primary" ||
+            r.k === "secondary" ||
+            r.k === "trunk"
+          ) {
+            width = 13;
+            mat = roadMatMain;
+          } else if (r.k === "tertiary") {
+            width = 10;
+            mat = roadMatMain;
+          } else if (
+            r.k === "footway" ||
+            r.k === "path" ||
+            r.k === "pedestrian" ||
+            r.k === "cycleway"
+          ) {
+            width = 3.2;
+            mat = roadMatPath;
+          }
+          addPolylineRibbon(groups.roads, r.p, width, 0.22, mat);
+        }
+
+        // Rails
+        const railMat = new THREE.MeshStandardMaterial({
+          color: 0x26292e,
+          roughness: 0.7,
+        });
+        for (const rp of data.rails) {
+          addPolylineRibbon(groups.rails, rp, 3.5, 0.3, railMat);
+        }
+
+        // Buildings (warm Mediterranean palette)
+        const bMats = [
+          new THREE.MeshStandardMaterial({ color: 0xf1e5d1, roughness: 0.85 }),
+          new THREE.MeshStandardMaterial({ color: 0xe7cfb2, roughness: 0.85 }),
+          new THREE.MeshStandardMaterial({ color: 0xdfbfa0, roughness: 0.85 }),
+          new THREE.MeshStandardMaterial({ color: 0xd9d2c5, roughness: 0.85 }),
+        ];
+        data.buildings.forEach((b, idx) => {
+          if (b.p.length < 3) return;
+          const shape = makePolygonShape(b.p);
+          const geo = new THREE.ExtrudeGeometry(shape, {
+            depth: b.h,
+            bevelEnabled: false,
+          });
+          geo.rotateX(-Math.PI / 2);
+          const mesh = new THREE.Mesh(geo, bMats[idx % bMats.length]);
+          mesh.castShadow = true;
+          mesh.receiveShadow = true;
+          groups.buildings.add(mesh);
+        });
+
+        // Trees (InstancedMesh for crisp 60fps performance)
+        if (data.trees.length) {
+          const trunkGeo = new THREE.CylinderGeometry(0.65, 0.85, 3.5, 6);
+          const trunkMat = new THREE.MeshStandardMaterial({
+            color: 0x6b4c35,
+            roughness: 0.9,
+          });
+          const crownGeo = new THREE.DodecahedronGeometry(3.2, 0);
+          const crownMat = new THREE.MeshStandardMaterial({
+            color: 0x3e8948,
+            roughness: 0.85,
+          });
+
+          const trunks = new THREE.InstancedMesh(
+            trunkGeo,
+            trunkMat,
+            data.trees.length,
+          );
+          const crowns = new THREE.InstancedMesh(
+            crownGeo,
+            crownMat,
+            data.trees.length,
+          );
+          crowns.castShadow = true;
+
+          const dummy = new THREE.Object3D();
+          data.trees.forEach(([tx, tz], i) => {
+            const s = 0.85 + ((i * 37) % 10) * 0.04;
+            dummy.position.set(tx, 1.75 * s, tz);
+            dummy.scale.set(s, s, s);
+            dummy.updateMatrix();
+            trunks.setMatrixAt(i, dummy.matrix);
+
+            dummy.position.set(tx, 4.8 * s, tz);
+            dummy.scale.set(s, s * 1.1, s);
+            dummy.updateMatrix();
+            crowns.setMatrixAt(i, dummy.matrix);
+          });
+          groups.trees.add(trunks, crowns);
+        }
+      }
+
+      loadMap().catch((err) => {
+        statsBadge.textContent = "Error cargando OSM";
+        console.error(err);
+      });
+
+      // Layer checkboxes
+      const bindToggle = (id, key) => {
+        const el = document.getElementById(id);
+        if (el) {
+          el.addEventListener("change", () => {
+            groups[key].visible = el.checked;
+          });
+        }
+      };
+      bindToggle("chk-buildings", "buildings");
+      bindToggle("chk-roads", "roads");
+      bindToggle("chk-trees", "trees");
+      bindToggle("chk-parks", "parks");
+      bindToggle("chk-water", "water");
+      bindToggle("chk-rails", "rails");
+
+      // View presets
+      const btn3d = document.getElementById("btn-view-3d");
+      const btnTop = document.getElementById("btn-view-top");
+      btn3d.addEventListener("click", () => {
+        btn3d.classList.add("active");
+        btnTop.classList.remove("active");
+        camera.position.set(-140, 420, 480);
+        controls.target.set(0, 0, 0);
+        controls.update();
+      });
+      btnTop.addEventListener("click", () => {
+        btnTop.classList.add("active");
+        btn3d.classList.remove("active");
+        camera.position.set(0, 1100, 10);
+        controls.target.set(0, 0, 0);
+        controls.update();
+      });
+
+      window.addEventListener("resize", () => {
+        camera.aspect = window.innerWidth / window.innerHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(window.innerWidth, window.innerHeight);
+      });
+
+      function animate() {
+        requestAnimationFrame(animate);
+        controls.update();
+        renderer.render(scene, camera);
+      }
+      animate();
+    </script>
+  </body>
+</html>
