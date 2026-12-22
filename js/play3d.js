@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import { Reflector } from "three/addons/objects/Reflector.js";
-import { initSanGabrielMap3D } from "./sg-map-3d.js?v=13";
+import { initSanGabrielMap3D } from "./sg-map-3d.js?v=14";
 import {
   OBSTACLE_R,
   TALL_NOSAUCER_R,
@@ -601,6 +601,70 @@ const STORY_BARS = {
     openFrom: 17 * 60,
     openTo: 22 * 60 + 30,
     scheduleLabel: "17:00–22:30 (Tarde/Noche)",
+    comingSoon: true,
+    stars: "★★★",
+    desc: "Próximamente en San Gabriel: nueva mesa y rival por descubrir.",
+  },
+  lacafe: {
+    icon: "☕",
+    name: "La Cafe",
+    address: "Barrio de San Gabriel · 03008 Alicante",
+    comingSoon: true,
+    stars: "★★★",
+    desc: "Próximamente en San Gabriel: nueva mesa y rival por descubrir.",
+  },
+  elllaut: {
+    icon: "⛵",
+    name: "El Llaut",
+    address: "Barrio de San Gabriel · 03008 Alicante",
+    comingSoon: true,
+    stars: "★★★",
+    desc: "Próximamente en San Gabriel: nueva mesa y rival por descubrir.",
+  },
+  tabernacastellana: {
+    icon: "🍷",
+    name: "La Taberna Castellana",
+    address: "Barrio de San Gabriel · 03008 Alicante",
+    comingSoon: true,
+    stars: "★★★",
+    desc: "Próximamente en San Gabriel: nueva mesa y rival por descubrir.",
+  },
+  poriol: {
+    icon: "🍻",
+    name: "Poriol",
+    address: "Barrio de San Gabriel · 03008 Alicante",
+    comingSoon: true,
+    stars: "★★★",
+    desc: "Próximamente en San Gabriel: nueva mesa y rival por descubrir.",
+  },
+  caero: {
+    icon: "🍺",
+    name: "Rincón Cañero",
+    address: "Barrio de San Gabriel · 03008 Alicante",
+    comingSoon: true,
+    stars: "★★★",
+    desc: "Próximamente en San Gabriel: nueva mesa y rival por descubrir.",
+  },
+  cheos: {
+    icon: "🍔",
+    name: "Cheos",
+    address: "Barrio de San Gabriel · 03008 Alicante",
+    comingSoon: true,
+    stars: "★★★",
+    desc: "Próximamente en San Gabriel: nueva mesa y rival por descubrir.",
+  },
+  marinero: {
+    icon: "⚓",
+    name: "Mesón Marinero",
+    address: "Barrio de San Gabriel · 03008 Alicante",
+    comingSoon: true,
+    stars: "★★★",
+    desc: "Próximamente en San Gabriel: nueva mesa y rival por descubrir.",
+  },
+  delicious: {
+    icon: "🍰",
+    name: "Delancious",
+    address: "Barrio de San Gabriel · 03008 Alicante",
     comingSoon: true,
     stars: "★★★",
     desc: "Próximamente en San Gabriel: nueva mesa y rival por descubrir.",
@@ -1801,8 +1865,9 @@ function renderSanGabrielMarkers() {
 
   const pins = [];
   Object.entries(STORY_BARS).forEach(([id, bar]) => {
+    if (bar.comingSoon && !(isDevMode() && devShowComingSoon)) return;
     const discovered =
-      (isDevMode() && devShowAllPlaces) ||
+      (isDevMode() && (devShowAllPlaces || (bar.comingSoon && devShowComingSoon))) ||
       (storyProgress.discoveredPlaces &&
         storyProgress.discoveredPlaces.includes(id));
     if (!discovered) return;
@@ -10095,6 +10160,18 @@ const btnDevTogglePlaces = document.getElementById("btn-dev-toggle-places");
 if (btnDevTogglePlaces) {
   btnDevTogglePlaces.addEventListener("click", () => {
     devShowAllPlaces = !devShowAllPlaces;
+    refreshStoryUI();
+    if (devMenuPopover) devMenuPopover.classList.remove("open");
+  });
+}
+let devShowComingSoon = false;
+const btnDevToggleComingSoon = document.getElementById(
+  "btn-dev-toggle-coming-soon",
+);
+if (btnDevToggleComingSoon) {
+  btnDevToggleComingSoon.addEventListener("click", () => {
+    devShowComingSoon = !devShowComingSoon;
+    btnDevToggleComingSoon.textContent = `🚧 Ver próximos: ${devShowComingSoon ? "SÍ" : "NO"}`;
     refreshStoryUI();
     if (devMenuPopover) devMenuPopover.classList.remove("open");
   });

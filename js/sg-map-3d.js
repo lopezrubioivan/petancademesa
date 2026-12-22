@@ -845,7 +845,7 @@ export function initSanGabrielMap3D({
   });
 
   // Load OSM static dataset
-  fetch("assets/san-gabriel-osm.json?v=5")
+  fetch("assets/san-gabriel-osm.json?v=6")
     .then((r) => r.json())
     .then((data) => {
       barMap = data.bars || {};
