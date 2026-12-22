@@ -101,6 +101,7 @@ export function initSanGabrielMap3D({
   onSelectBar,
   onSelectNpc,
   onBackgroundTap,
+  viewMode: initialViewMode = "3d",
 }) {
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(0x9bc4e2);
@@ -123,10 +124,10 @@ export function initSanGabrielMap3D({
   controls.dampingFactor = 0.08;
   controls.screenSpacePanning = false;
   controls.enableRotate = false;
-  controls.minAzimuthAngle = 0;
-  controls.maxAzimuthAngle = 0;
+  controls.minAzimuthAngle = -Infinity;
+  controls.maxAzimuthAngle = Infinity;
   controls.minPolarAngle = 0.05;
-  controls.maxPolarAngle = 0.65;
+  controls.maxPolarAngle = 1.25;
   controls.minDistance = 120;
   controls.maxDistance = 950;
   controls.mouseButtons = {
@@ -691,6 +692,41 @@ export function initSanGabrielMap3D({
     }
   }
 
+  let viewMode = initialViewMode === "flat" ? "flat" : "3d";
+  let viewAnim = null;
+
+  function getModeOffset(mode, dist) {
+    if (mode === "flat") {
+      return new THREE.Vector3(0, dist, dist * 0.08);
+    }
+    // Diagonal pitched 3D bird's-eye view
+    return new THREE.Vector3(-dist * 0.34, dist * 0.78, dist * 0.525);
+  }
+
+  function setViewMode(mode, { immediate = false } = {}) {
+    const nextMode = mode === "flat" ? "flat" : "3d";
+    viewMode = nextMode;
+    const curOffset = camera.position.clone().sub(controls.target);
+    const dist = Math.max(
+      controls.minDistance,
+      Math.min(controls.maxDistance, curOffset.length() || 480),
+    );
+    const toOffset = getModeOffset(nextMode, dist);
+    if (immediate || !isActive) {
+      viewAnim = null;
+      camera.position.copy(controls.target).add(toOffset);
+      controls.update();
+      updateProjectedPins();
+      return;
+    }
+    viewAnim = {
+      startTime: performance.now(),
+      durationMs: 340,
+      fromOffset: curOffset,
+      toOffset,
+    };
+  }
+
   function resetView() {
     if (!isLoaded) return;
     const anchors = currentPins
@@ -718,11 +754,8 @@ export function initSanGabrielMap3D({
     }
     controls.target.set(tx, 0, tz);
     clampCameraPan();
-    camera.position.set(
-      controls.target.x,
-      dist,
-      controls.target.z + dist * 0.08,
-    );
+    viewAnim = null;
+    camera.position.copy(controls.target).add(getModeOffset(viewMode, dist));
     controls.update();
     updateProjectedPins();
   }
@@ -773,6 +806,16 @@ export function initSanGabrielMap3D({
       }
     }
     stepNpcs(performance.now());
+    if (viewAnim) {
+      const vp = Math.min(
+        1,
+        Math.max(0, (performance.now() - viewAnim.startTime) / viewAnim.durationMs),
+      );
+      const vease = 1 - Math.pow(1 - vp, 3);
+      const off = viewAnim.fromOffset.clone().lerp(viewAnim.toOffset, vease);
+      camera.position.copy(controls.target).add(off);
+      if (vp >= 1) viewAnim = null;
+    }
     controls.update();
     clampCameraPan();
     renderer.render(scene, camera);
@@ -1173,6 +1216,8 @@ export function initSanGabrielMap3D({
     resize,
     resetView,
     zoomBy,
+    setViewMode,
+    getViewMode: () => viewMode,
     setTimeOfDay,
     animateNightAndLightsOut,
     syncPins(pins) {

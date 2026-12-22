@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import { Reflector } from "three/addons/objects/Reflector.js";
-import { initSanGabrielMap3D } from "./sg-map-3d.js?v=14";
+import { initSanGabrielMap3D } from "./sg-map-3d.js?v=15";
 import {
   OBSTACLE_R,
   TALL_NOSAUCER_R,
@@ -8548,6 +8548,22 @@ function syncMap3DNpcs() {
   sgMap3D.setNpcs(list);
 }
 
+const MAP_VIEW_MODE_KEY = "petanca_sg_map_view_v1";
+let sgMapViewMode = "3d";
+try {
+  const savedMapView = localStorage.getItem(MAP_VIEW_MODE_KEY);
+  if (savedMapView === "flat" || savedMapView === "3d") {
+    sgMapViewMode = savedMapView;
+  }
+} catch {}
+
+function syncMapViewSwitchUI() {
+  const btns = document.querySelectorAll("#sg-map-view-switch .sg-map-view-btn");
+  btns.forEach((btn) => {
+    btn.classList.toggle("active", btn.dataset.view === sgMapViewMode);
+  });
+}
+
 let sgMap3D = null;
 function ensureSgMap3D() {
   if (sgMap3D) return sgMap3D;
@@ -8557,6 +8573,7 @@ function ensureSgMap3D() {
   sgMap3D = initSanGabrielMap3D({
     canvasWrap,
     pinsLayer,
+    viewMode: sgMapViewMode,
     onSelectBar: (id) => {
       if (typeof walkPlayerToAndSelectBar === "function") {
         walkPlayerToAndSelectBar(id);
@@ -9937,6 +9954,21 @@ if (btnMapReset)
     if (sgMap3D) sgMap3D.resetView();
     else resetSgMapView();
   });
+const sgMapViewSwitch = document.getElementById("sg-map-view-switch");
+if (sgMapViewSwitch) {
+  syncMapViewSwitchUI();
+  sgMapViewSwitch.addEventListener("click", (e) => {
+    const btn = e.target.closest(".sg-map-view-btn");
+    if (!btn) return;
+    const mode = btn.dataset.view === "flat" ? "flat" : "3d";
+    sgMapViewMode = mode;
+    try {
+      localStorage.setItem(MAP_VIEW_MODE_KEY, mode);
+    } catch {}
+    syncMapViewSwitchUI();
+    if (sgMap3D) sgMap3D.setViewMode(mode);
+  });
+}
 window.addEventListener("resize", () => {
   if (storyMapModal && storyMapModal.classList.contains("open")) {
     applySgMapTransform();

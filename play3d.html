@@ -1410,6 +1410,37 @@
       background: rgba(74, 159, 184, 0.45);
     }
 
+    .sg-map-view-switch {
+      position: absolute;
+      top: 8px;
+      right: 8px;
+      z-index: 5;
+      display: inline-flex;
+      background: rgba(20, 22, 25, 0.88);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      border-radius: 9px;
+      padding: 2px;
+      gap: 2px;
+    }
+
+    .sg-map-view-btn {
+      border: none;
+      background: transparent;
+      color: rgba(240, 237, 230, 0.72);
+      font-size: 0.74rem;
+      font-weight: 700;
+      padding: 4px 9px;
+      border-radius: 7px;
+      cursor: pointer;
+      line-height: 1.1;
+      transition: background 0.15s, color 0.15s;
+    }
+
+    .sg-map-view-btn.active {
+      background: rgba(74, 159, 184, 0.85);
+      color: #ffffff;
+    }
+
     .sg-map-img {
       display: block;
       width: 100%;
@@ -2357,6 +2388,10 @@
               <button type="button" class="sg-map-ctrl-btn" id="btn-map-zoom-in" title="Acercar">+</button>
               <button type="button" class="sg-map-ctrl-btn" id="btn-map-zoom-out" title="Alejar">−</button>
               <button type="button" class="sg-map-ctrl-btn" id="btn-map-reset" title="Centrar mapa">⌖</button>
+            </div>
+            <div class="sg-map-view-switch" id="sg-map-view-switch" role="group" aria-label="Vista del mapa">
+              <button type="button" class="sg-map-view-btn active" data-view="3d" title="Vista 3D diagonal">3D</button>
+              <button type="button" class="sg-map-view-btn" data-view="flat" title="Vista en plano">Plano</button>
             </div>
             <div class="sg-map-bottom-bar">
               <div style="display:flex;gap:8px;flex-wrap:wrap;">
