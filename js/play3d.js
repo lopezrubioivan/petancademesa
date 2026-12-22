@@ -448,7 +448,7 @@ const STORY_BARS = {
     rivalOrder: "solo",
     stars: "★☆☆",
     quip: "«Tómate un café tranquilo, que aquí se viene a disfrutar.»",
-    desc: "Mesa verde clásica de terraza. Su camarero Ander, joven y simpático, siempre sabe lo que sueles pedir y te lo saca al momento.",
+    desc: "Sol, mesa verde y ritmo tranquilo. Ander ya tiene tu café listo antes de que te sientes.",
     ai: {
       spread: 0.72,
       knockChance: 0.25,
@@ -544,7 +544,7 @@ const STORY_BARS = {
     rivalOrder: "cortado",
     stars: "★★☆",
     quip: "«Siéntate, cielo, que mientras acabo este tapete te cuento un crimen real de los buenos.»",
-    desc: "Bar nocturno donde se junta la gente del barrio a beber cubatas y cerveza.",
+    desc: "De alba solo le queda el nombre: aquí la noche se alarga entre cubatas, jarras frías y partidas con mucha guasa.",
     ai: {
       spread: 0.36,
       knockChance: 0.62,
@@ -590,7 +590,7 @@ const STORY_BARS = {
     scheduleLabel: "08:30–22:30 (Todo el día)",
     comingSoon: true,
     stars: "★★★",
-    desc: "Sirve desayunos por la mañana, pero brilla como restaurante nocturno con el interior decorado con libros antiguos.",
+    desc: "Tostadas al amanecer y cenas entre estanterías de libros antiguos cuando cae la noche. Un rincón con mucho cuento.",
   },
   petanca: {
     icon: "🎯",
@@ -603,7 +603,7 @@ const STORY_BARS = {
     scheduleLabel: "17:00–22:30 (Tarde/Noche)",
     comingSoon: true,
     stars: "★★★",
-    desc: "Bar mítico del barrio donde se juntan todos los crápulas.",
+    desc: "Santuario de crápulas, viejas glorias y leyendas de barra. Si buscas una partida sin piedad, es aquí.",
   },
   lacafe: {
     icon: "☕",
@@ -611,7 +611,7 @@ const STORY_BARS = {
     address: "Urb. El Palmeral · 03008 Alicante",
     comingSoon: true,
     stars: "★★★",
-    desc: "Bar solo para propietarios del Palmeral, aunque los del barrio nos colamos a menudo. Cambia de dueños cada poco porque los del Palmeral, unos rancios, exigen precios populares, abrir siempre y que no entre nadie de fuera.",
+    desc: "El coto privado de los señoritos del Palmeral… aunque medio barrio se cuela como si nada. Cambia de dueño cada dos por tres: quieren precios de saldo, servicio non-stop y cero forasteros.",
   },
   elllaut: {
     icon: "🪕",
@@ -619,7 +619,7 @@ const STORY_BARS = {
     address: "Barrio de San Gabriel · 03008 Alicante",
     comingSoon: true,
     stars: "★★★",
-    desc: "Con nombre de laúd: local de comidas semielegantes y buen ambiente.",
+    desc: "Elegancia discreta y manteles cuidados en pleno San Gabriel, con nombre de laúd y cocina para quedar bien.",
   },
   tabernacastellana: {
     icon: "🍷",
@@ -638,7 +638,7 @@ const STORY_BARS = {
     scheduleLabel: "08:00–13:00 (Mañana)",
     comingSoon: true,
     stars: "★★★",
-    desc: "Panadería muy buena de toda la vida que también sirve desayunos.",
+    desc: "Olor a pan recién horneado desde primera hora. El mejor sitio del barrio para desayunar fuerte antes de retar a nadie.",
   },
   caero: {
     icon: "🎸",
@@ -649,7 +649,7 @@ const STORY_BARS = {
     scheduleLabel: "18:00–23:00 (Noche)",
     comingSoon: true,
     stars: "★★★",
-    desc: "Bar nocturno decorado con vinilos antiguos; el cocinero es músico y hace actuaciones en directo.",
+    desc: "Vinilos en la pared, luces bajas y el cocinero afinando la guitarra entre comanda y comanda. Noche y rock de barrio.",
   },
   cheos: {
     icon: "🍔",
@@ -657,7 +657,7 @@ const STORY_BARS = {
     address: "Barrio de San Gabriel · 03008 Alicante",
     comingSoon: true,
     stars: "★★★",
-    desc: "De comidas y menús con buenas hamburguesas y arroces, aunque también sirve desayunos.",
+    desc: "Aguanta el tirón desde el primer café de la mañana hasta las hamburguesas y arroces del menú de mediodía.",
   },
   marinero: {
     icon: "⚓",
