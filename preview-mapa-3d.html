@@ -301,7 +301,26 @@
         statsBadge.textContent =
           `${data.buildings.length} edificios · ${data.roads.length} tramos · ${data.trees.length} árboles`;
 
-        // Parks
+        // Squares / Plazas (Enrique López Vidal, Menéndez Pelayo, Paco Botella...)
+        const squareMat = new THREE.MeshStandardMaterial({
+          color: 0xc9bba4,
+          roughness: 0.92,
+          polygonOffset: true,
+          polygonOffsetFactor: -1,
+          polygonOffsetUnits: -1,
+        });
+        for (const sq of data.squares || []) {
+          if (sq.p.length < 3) continue;
+          const shape = makePolygonShape(sq.p);
+          const geo = new THREE.ShapeGeometry(shape);
+          geo.rotateX(-Math.PI / 2);
+          const m = new THREE.Mesh(geo, squareMat);
+          m.position.y = 0.28;
+          m.receiveShadow = true;
+          groups.parks.add(m);
+        }
+
+        // Parks & neighborhood gardens
         const parkMat = new THREE.MeshStandardMaterial({
           color: 0x76b865,
           roughness: 0.9,
@@ -493,9 +512,10 @@
             if (z < minZ) minZ = z;
             if (z > maxZ) maxZ = z;
           }
+          let addedInPark = 0;
           const step = 17;
-          for (let gx = minX + 6; gx < maxX - 6; gx += step) {
-            for (let gz = minZ + 6; gz < maxZ - 6; gz += step) {
+          for (let gx = minX + 5; gx < maxX - 5; gx += step) {
+            for (let gz = minZ + 5; gz < maxZ - 5; gz += step) {
               const seed = Math.sin(gx * 12.9898 + gz * 78.233 + pIdx) * 43758.5453;
               const r1 = seed - Math.floor(seed);
               const r2 = (seed * 1.37) - Math.floor(seed * 1.37);
@@ -514,7 +534,21 @@
               const tooClose = allTrees.some(
                 ([ex, ez]) => Math.hypot(ex - tx, ez - tz) < 10,
               );
-              if (!tooClose) allTrees.push([tx, tz]);
+              if (!tooClose) {
+                allTrees.push([tx, tz]);
+                addedInPark++;
+              }
+            }
+          }
+          // Ensure small neighborhood gardens also get at least a tree near center
+          if (addedInPark === 0 && (maxX - minX) >= 7 && (maxZ - minZ) >= 7) {
+            const cx = (minX + maxX) * 0.5;
+            const cz = (minZ + maxZ) * 0.5;
+            if (
+              pointInPoly(cx, cz, pk.p) &&
+              !allTrees.some(([ex, ez]) => Math.hypot(ex - cx, ez - cz) < 8)
+            ) {
+              allTrees.push([cx, cz]);
             }
           }
         }
