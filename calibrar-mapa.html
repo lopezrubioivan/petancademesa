@@ -1,4 +1,4 @@
-﻿<!doctype html>
+<!doctype html>
 <html lang="es">
   <head>
     <meta charset="utf-8" />
@@ -150,47 +150,58 @@
 
     <div class="topbar">
       <div class="panel">
-        <span class="title">ðŸ™ï¸ San Gabriel 3D (OSM)</span>
-        <span class="badge" id="stats-badge">Cargando datosâ€¦</span>
+        <span class="title">🏙️ San Gabriel 3D (OSM)</span>
+        <span class="badge" id="stats-badge">Cargando datos…</span>
         <button type="button" class="btn active" id="btn-view-3d">Vista 3D</button>
         <button type="button" class="btn" id="btn-view-top">Vista Cenital 2D</button>
       </div>
       <div class="panel">
         <a href="preview-personajes.html" class="btn">🧑‍🎨 Personajes</a>
-        <a href="play3d.html" class="btn back">â† Volver al juego</a>
+        <a href="play3d.html" class="btn back">← Volver al juego</a>
       </div>
     </div>
 
     <div class="panel layers">
       <label class="chk"><input type="checkbox" id="chk-buildings" checked /> Casas</label>
       <label class="chk"><input type="checkbox" id="chk-roads" checked /> Asfalto</label>
-      <label class="chk"><input type="checkbox" id="chk-trees" checked /> Ãrboles</label>
+      <label class="chk"><input type="checkbox" id="chk-trees" checked /> Árboles</label>
       <label class="chk"><input type="checkbox" id="chk-parks" checked /> Parques</label>
       <label class="chk"><input type="checkbox" id="chk-water" checked /> Agua</label>
-      <label class="chk"><input type="checkbox" id="chk-rails" checked /> VÃ­as</label>
+      <label class="chk"><input type="checkbox" id="chk-rails" checked /> Vías</label>
     </div>
 
     <div class="panel bar-assign-panel">
       <div class="bar-assign-row">
-        <span style="font-weight: 800; font-size: 0.82rem;">ðŸ  Asignar edificio a bar</span>
+        <span style="font-weight: 800; font-size: 0.82rem;">🏠 Asignar edificio a bar</span>
       </div>
       <div class="bar-assign-row">
         <select id="bar-assign-select" class="bar-select"></select>
       </div>
       <div class="bar-assign-row">
-        <button type="button" class="btn active" id="btn-assign-mode" style="flex:1;">ðŸ“ Clic en edificio: ON</button>
-        <button type="button" class="btn" id="btn-focus-bar" title="Centrar cÃ¡mara en el bar">ðŸŽ¯</button>
+        <button type="button" class="btn active" id="btn-assign-mode" style="flex:1;">📍 Clic en edificio: ON</button>
+        <button type="button" class="btn" id="btn-focus-bar" title="Centrar cámara en el bar">🎯</button>
       </div>
       <div class="bar-assign-row">
-        <button type="button" class="btn" id="btn-copy-bars" style="flex:1;">ðŸ“‹ Copiar JSON</button>
-        <button type="button" class="btn" id="btn-clear-bar" title="Quitar asignaciÃ³n">ðŸ—‘ï¸</button>
+        <button type="button" class="btn" id="btn-copy-bars" style="flex:1;">📋 Copiar JSON</button>
+        <button type="button" class="btn" id="btn-clear-bar" title="Quitar asignación">🗑️</button>
+        <button type="button" class="btn" id="btn-toggle-new-bar" title="Crear nuevo bar">➕</button>
+      </div>
+      <div id="new-bar-form" style="display: none; flex-direction: column; gap: 6px; padding-top: 6px; border-top: 1px solid rgba(255,255,255,0.12);">
+        <div class="bar-assign-row">
+          <input type="text" id="new-bar-id" placeholder="id (ej: tinglao)" class="bar-select" style="width: 95px; flex: 0 0 auto;" />
+          <input type="color" id="new-bar-color" value="#ff9f43" title="Color del bar" style="width: 34px; height: 28px; border: none; background: transparent; cursor: pointer;" />
+        </div>
+        <div class="bar-assign-row">
+          <input type="text" id="new-bar-label" placeholder="🍻 Nombre (ej: El Tinglao)" class="bar-select" />
+        </div>
+        <button type="button" class="btn active" id="btn-add-new-bar">➕ Añadir bar</button>
       </div>
       <div class="bar-assign-hint" id="bar-assign-hint">
-        Haz clic en un edificio para asignarlo al bar seleccionado.
+        Haz clic en un edificio para asignarlo al bar seleccionado (Shift+clic en suelo para zona sin edificio).
       </div>
     </div>
 
-    <div class="attrib">Datos: Â© OpenStreetMap contributors</div>
+    <div class="attrib">Datos: © OpenStreetMap contributors</div>
 
     <script type="importmap">
       {
@@ -348,9 +359,9 @@
         const data = await res.json();
 
         statsBadge.textContent =
-          `${data.buildings.length} edificios Â· ${data.roads.length} tramos Â· ${data.trees.length} Ã¡rboles`;
+          `${data.buildings.length} edificios · ${data.roads.length} tramos · ${data.trees.length} árboles`;
 
-        // Squares / Plazas (Enrique LÃ³pez Vidal, MenÃ©ndez Pelayo, Paco Botella...)
+        // Squares / Plazas (Enrique López Vidal, Menéndez Pelayo, Paco Botella...)
         const squareMat = new THREE.MeshStandardMaterial({
           color: 0xc9bba4,
           roughness: 0.92,
@@ -575,14 +586,25 @@
         });
 
         // Bar-to-building assignment tool
+        const CUSTOM_BARS_KEY = "petanca_osm_custom_bars_v1";
+        let customBars = [];
+        try {
+          const savedCustom = JSON.parse(localStorage.getItem(CUSTOM_BARS_KEY) || "[]");
+          if (Array.isArray(savedCustom)) customBars = savedCustom;
+        } catch {}
         const BARS = [
-          { id: "girasol", label: "ðŸŒ» El Girasol", color: 0xf4c542, lat: 38.3277736, lng: -0.515436 },
-          { id: "raco", label: "ðŸº Bar El RacÃ³", color: 0xeb8c34, lat: 38.3272221, lng: -0.5119933 },
-          { id: "bendito", label: "ðŸ· El Bendito", color: 0xc94a5a, lat: 38.3277235, lng: -0.5172091 },
-          { id: "noupinet", label: "ðŸ™ El Nou Pinet", color: 0x46b884 },
-          { id: "cafealba", label: "â˜• El CafÃ© del Alba", color: 0x62b6e8, lat: 38.3298438, lng: -0.5155117 },
-          { id: "dandocana", label: "ðŸ» Dando CaÃ±a", color: 0xe66e45, lat: 38.3303742, lng: -0.5147849 },
-          { id: "playasangabriel", label: "ðŸ–ï¸ Playa San Gabriel", color: 0x38c4b4 },
+          { id: "girasol", label: "🌻 El Girasol", color: 0xf4c542, lat: 38.3277736, lng: -0.515436 },
+          { id: "raco", label: "🍺 Bar El Racó", color: 0xeb8c34, lat: 38.3272221, lng: -0.5119933 },
+          { id: "bendito", label: "🍷 El Bendito", color: 0xc94a5a, lat: 38.3277235, lng: -0.5172091 },
+          { id: "noupinet", label: "🐙 El Nou Pinet", color: 0x46b884 },
+          { id: "cafealba", label: "☕ El Café del Alba", color: 0x62b6e8, lat: 38.3298438, lng: -0.5155117 },
+          { id: "dandocana", label: "🍻 Dando Caña", color: 0xe66e45, lat: 38.3303742, lng: -0.5147849 },
+          { id: "playasangabriel", label: "🏖️ Playa San Gabriel", color: 0x38c4b4 },
+          ...customBars.map((cb) => ({
+            id: cb.id,
+            label: cb.label,
+            color: parseInt(String(cb.color || "#ff9f43").replace("#", ""), 16) || 0xff9f43,
+          })),
         ];
         const LAT0 = 38.3287247, LON0 = -0.5121089;
         const M_PER_LAT = 111000;
@@ -690,7 +712,7 @@
         btnAssignMode.addEventListener("click", () => {
           assignMode = !assignMode;
           btnAssignMode.classList.toggle("active", assignMode);
-          btnAssignMode.textContent = assignMode ? "ðŸ“ Clic en edificio: ON" : "ðŸ“ Clic en edificio: OFF";
+          btnAssignMode.textContent = assignMode ? "📍 Clic en edificio: ON" : "📍 Clic en edificio: OFF";
         });
 
         btnFocusBar.addEventListener("click", () => {
@@ -718,14 +740,66 @@
             localStorage.setItem(STORAGE_KEY, JSON.stringify(barAssignments));
           } catch {}
           refreshBarVisuals();
-          assignHint.textContent = `AsignaciÃ³n eliminada para ${id}.`;
+          assignHint.textContent = `Asignación eliminada para ${id}.`;
         });
 
+        const btnToggleNewBar = document.getElementById("btn-toggle-new-bar");
+        const newBarForm = document.getElementById("new-bar-form");
+        const newBarIdInput = document.getElementById("new-bar-id");
+        const newBarLabelInput = document.getElementById("new-bar-label");
+        const newBarColorInput = document.getElementById("new-bar-color");
+        const btnAddNewBar = document.getElementById("btn-add-new-bar");
+
+        if (btnToggleNewBar && newBarForm) {
+          btnToggleNewBar.addEventListener("click", () => {
+            newBarForm.style.display =
+              newBarForm.style.display === "none" ? "flex" : "none";
+          });
+        }
+
+        if (btnAddNewBar) {
+          btnAddNewBar.addEventListener("click", () => {
+            const rawId = (newBarIdInput.value || "")
+              .trim()
+              .toLowerCase()
+              .replace(/[^a-z0-9_-]/g, "");
+            const label = (newBarLabelInput.value || "").trim();
+            const colorHex = newBarColorInput.value || "#ff9f43";
+            if (!rawId || !label) {
+              assignHint.textContent = "⚠️ Indica un ID y un nombre para el nuevo bar.";
+              return;
+            }
+            if (BARS.some((b) => b.id === rawId)) {
+              assignHint.textContent = `⚠️ Ya existe un bar con id "${rawId}".`;
+              return;
+            }
+            const entry = { id: rawId, label, color: colorHex };
+            customBars.push(entry);
+            try {
+              localStorage.setItem(CUSTOM_BARS_KEY, JSON.stringify(customBars));
+            } catch {}
+            BARS.push({
+              id: rawId,
+              label,
+              color: parseInt(colorHex.replace("#", ""), 16) || 0xff9f43,
+            });
+            refreshBarVisuals();
+            barSelect.value = rawId;
+            newBarIdInput.value = "";
+            newBarLabelInput.value = "";
+            newBarForm.style.display = "none";
+            assignHint.textContent = `✅ Añadido "${label}". Haz clic en su edificio o Shift+clic en suelo.`;
+          });
+        }
+
         btnCopyBars.addEventListener("click", async () => {
-          const json = JSON.stringify(barAssignments, null, 2);
+          const payload = customBars.length
+            ? { bars: barAssignments, customBars }
+            : barAssignments;
+          const json = JSON.stringify(payload, null, 2);
           try {
             await navigator.clipboard.writeText(json);
-            assignHint.textContent = "âœ… JSON copiado al portapapeles.";
+            assignHint.textContent = "✅ JSON copiado al portapapeles.";
           } catch {
             assignHint.textContent = json;
           }
@@ -838,7 +912,7 @@
         }
 
         statsBadge.textContent =
-          `${data.buildings.length} edificios Â· ${data.roads.length} tramos Â· ${allTrees.length} Ã¡rboles`;
+          `${data.buildings.length} edificios · ${data.roads.length} tramos · ${allTrees.length} árboles`;
 
         if (allTrees.length) {
           const trunkGeo = new THREE.CylinderGeometry(0.65, 0.85, 3.5, 6);
@@ -943,4 +1017,3 @@
     </script>
   </body>
 </html>
-
