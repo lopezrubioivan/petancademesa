@@ -593,9 +593,20 @@
         ];
 
         const STORAGE_KEY = "petanca_osm_bar_buildings_v1";
-        let barAssignments = {};
+        const DEFAULT_BAR_ASSIGNMENTS = {
+          girasol: 225,
+          raco: 65,
+          bendito: 38,
+          noupinet: 182,
+          cafealba: 33,
+          dandocana: 33,
+        };
+        let barAssignments = { ...DEFAULT_BAR_ASSIGNMENTS };
         try {
-          barAssignments = JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}") || {};
+          const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null");
+          if (saved && typeof saved === "object") {
+            barAssignments = { ...DEFAULT_BAR_ASSIGNMENTS, ...saved };
+          }
         } catch {}
 
         const markersGroup = new THREE.Group();
@@ -616,10 +627,10 @@
           while (markersGroup.children.length) {
             markersGroup.remove(markersGroup.children[0]);
           }
-          // Highlight assigned buildings & show GPS reference pins
+          // Highlight assigned buildings / zones & show GPS reference pins
           for (const bar of BARS) {
-            const bIdx = barAssignments[bar.id];
-            const mesh = typeof bIdx === "number" ? buildingMeshes[bIdx] : null;
+            const val = barAssignments[bar.id];
+            const mesh = typeof val === "number" ? buildingMeshes[val] : null;
             if (mesh) {
               mesh.material = new THREE.MeshStandardMaterial({
                 color: bar.color,
@@ -633,6 +644,19 @@
               pin.rotation.x = Math.PI;
               pin.position.set(cx, mesh.userData.height + 10, cz);
               markersGroup.add(pin);
+            } else if (val && typeof val === "object" && typeof val.x === "number") {
+              const zoneDisc = new THREE.Mesh(
+                new THREE.CylinderGeometry(11, 11, 0.8, 24),
+                new THREE.MeshStandardMaterial({ color: bar.color, transparent: true, opacity: 0.65 }),
+              );
+              zoneDisc.position.set(val.x, 0.8, val.z);
+              const pin = new THREE.Mesh(
+                new THREE.ConeGeometry(4.2, 12, 8),
+                new THREE.MeshStandardMaterial({ color: bar.color, emissive: bar.color, emissiveIntensity: 0.25 }),
+              );
+              pin.rotation.x = Math.PI;
+              pin.position.set(val.x, 10, val.z);
+              markersGroup.add(zoneDisc, pin);
             } else if (bar.lat && bar.lng) {
               const [gx, gz] = projLatLng(bar.lat, bar.lng);
               const refRing = new THREE.Mesh(
@@ -648,8 +672,14 @@
           for (const bar of BARS) {
             const opt = document.createElement("option");
             opt.value = bar.id;
-            const bIdx = barAssignments[bar.id];
-            opt.textContent = `${bar.label} ${typeof bIdx === "number" ? `(#${bIdx})` : "(sin asignar)"}`;
+            const val = barAssignments[bar.id];
+            const tag =
+              typeof val === "number"
+                ? `(#${val})`
+                : val && typeof val === "object"
+                  ? `(zona ${val.x}, ${val.z})`
+                  : "(sin asignar)";
+            opt.textContent = `${bar.label} ${tag}`;
             barSelect.appendChild(opt);
           }
           if (currentId) barSelect.value = currentId;
@@ -665,10 +695,13 @@
         btnFocusBar.addEventListener("click", () => {
           const bar = BARS.find((b) => b.id === barSelect.value);
           if (!bar) return;
-          const bIdx = barAssignments[bar.id];
+          const val = barAssignments[bar.id];
           let tx = 0, tz = 0;
-          if (typeof bIdx === "number" && buildingCenters[bIdx]) {
-            [tx, tz] = buildingCenters[bIdx];
+          if (typeof val === "number" && buildingCenters[val]) {
+            [tx, tz] = buildingCenters[val];
+          } else if (val && typeof val === "object" && typeof val.x === "number") {
+            tx = val.x;
+            tz = val.z;
           } else if (bar.lat && bar.lng) {
             [tx, tz] = projLatLng(bar.lat, bar.lng);
           }
@@ -711,16 +744,29 @@
           pointerNdc.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
           pointerNdc.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
           raycaster.setFromCamera(pointerNdc, camera);
+          const id = barSelect.value;
           const hits = raycaster.intersectObjects(groups.buildings.children, false);
-          if (hits.length) {
+          if (hits.length && id !== "playasangabriel") {
             const idx = hits[0].object.userData.buildingIndex;
-            const id = barSelect.value;
             barAssignments[id] = idx;
             try {
               localStorage.setItem(STORAGE_KEY, JSON.stringify(barAssignments));
             } catch {}
             refreshBarVisuals();
             assignHint.textContent = `Asignado edificio #${idx} a ${id}.`;
+          } else if (id === "playasangabriel" || e.shiftKey) {
+            const gHits = raycaster.intersectObjects([ground, ...groups.parks.children, ...groups.water.children], true);
+            if (gHits.length) {
+              const pt = gHits[0].point;
+              const x = Math.round(pt.x * 10) / 10;
+              const z = Math.round(pt.z * 10) / 10;
+              barAssignments[id] = { x, z };
+              try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(barAssignments));
+              } catch {}
+              refreshBarVisuals();
+              assignHint.textContent = `Asignada zona (${x}, ${z}) a ${id}.`;
+            }
           }
         });
 
