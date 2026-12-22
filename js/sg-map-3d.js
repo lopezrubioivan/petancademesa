@@ -208,6 +208,7 @@ export function initSanGabrielMap3D({
   let pendingNpcs = null;
   const npcEntities = [];
   let lastNpcTime = performance.now();
+  let hoveredNpcId = null;
 
   function buildRoadGraph(roads) {
     roadNodes.clear();
@@ -312,7 +313,17 @@ export function initSanGabrielMap3D({
       head.position.y = 7.0;
       head.castShadow = true;
       head.userData.npcId = npc.id;
-      grp.add(body, head);
+      const hitMesh = new THREE.Mesh(
+        new THREE.CylinderGeometry(11, 11, 12, 8),
+        new THREE.MeshBasicMaterial({
+          transparent: true,
+          opacity: 0,
+          depthWrite: false,
+        }),
+      );
+      hitMesh.position.y = 6;
+      hitMesh.userData.npcId = npc.id;
+      grp.add(body, head, hitMesh);
       grp.userData.npcId = npc.id;
 
       let startKey = roadNodeKeys[Math.floor(Math.random() * roadNodeKeys.length)];
@@ -333,7 +344,7 @@ export function initSanGabrielMap3D({
         z: sz,
         path: [],
         pauseUntil: performance.now() + Math.random() * 2500,
-        speed: 14 + Math.random() * 8,
+        speed: 8 + Math.random() * 4,
       });
     }
   }
@@ -343,6 +354,12 @@ export function initSanGabrielMap3D({
     lastNpcTime = now;
     if (!npcEntities.length || !roadNodeKeys.length) return;
     for (const n of npcEntities) {
+      const isHovered = hoveredNpcId === n.id;
+      const targetScale = isHovered ? 1.38 : 1.0;
+      n.grp.scale.setScalar(
+        n.grp.scale.x + (targetScale - n.grp.scale.x) * 0.25,
+      );
+      if (isHovered) continue;
       if (n.path.length === 0) {
         if (now < n.pauseUntil) continue;
         if (n.isAtBar) {
@@ -574,12 +591,32 @@ export function initSanGabrielMap3D({
     }
   }
 
-  // Click on assigned 3D building or background
+  // Click & hover on NPCs or assigned 3D buildings
   const raycaster = new THREE.Raycaster();
   const pointerNdc = new THREE.Vector2();
   let downPx = null;
   renderer.domElement.addEventListener("pointerdown", (e) => {
     downPx = { x: e.clientX, y: e.clientY };
+  });
+  renderer.domElement.addEventListener("pointermove", (e) => {
+    if (!isActive || !isLoaded) return;
+    const rect = renderer.domElement.getBoundingClientRect();
+    pointerNdc.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+    pointerNdc.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+    raycaster.setFromCamera(pointerNdc, camera);
+    const npcHits = raycaster.intersectObjects(groups.npcs.children, true);
+    if (npcHits.length) {
+      hoveredNpcId = npcHits[0].object.userData.npcId || null;
+      renderer.domElement.style.cursor = "pointer";
+      return;
+    }
+    hoveredNpcId = null;
+    const bHits = raycaster.intersectObjects(groups.buildings.children, false);
+    if (bHits.length && buildingToBarId.has(bHits[0].object.userData.buildingIndex)) {
+      renderer.domElement.style.cursor = "pointer";
+      return;
+    }
+    renderer.domElement.style.cursor = "grab";
   });
   renderer.domElement.addEventListener("pointerup", (e) => {
     if (!downPx) return;
