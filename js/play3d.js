@@ -1842,7 +1842,7 @@ function buildCartaButtons(
       hasEnteredGame = true;
       cartaModal.classList.remove("open");
       closeStoryMap();
-      applyBarSelection(barId);
+      applyBarSelection(barId, is2v2Event);
       setObstacleDrinkAppearance(item, rivalItem);
       updateHUD(
         is2v2Event
@@ -7911,13 +7911,13 @@ function isMatchInProgress() {
   return false;
 }
 
-function applyBarSelection(style) {
+function applyBarSelection(style, keepDoubles = false) {
   if (!storyProgress.unlockedBars.includes(style) && !isDevMode()) return;
   document.querySelectorAll("[data-bar]").forEach((b) => {
     b.classList.toggle("active", b.dataset.bar === style);
   });
   setBarStyle(style);
-  startMatch();
+  startMatch(keepDoubles);
 }
 
 function handleMatchEnd(winner) {
