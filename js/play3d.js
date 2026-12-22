@@ -7326,6 +7326,7 @@ function renderDiscPips(container, team) {
 const btnPassPartner = document.getElementById("btn-pass-partner");
 
 function updateHUD(msg) {
+  const activeTurn = !roundOver && !isDrawPhase && !waitingDrawChoice;
   elScorePlayer.textContent = matchScore.player;
   elScoreAI.textContent = matchScore.ai;
   if (elLabelAI) {
@@ -7364,7 +7365,6 @@ function updateHUD(msg) {
     if (pipAvatarLeft) pipAvatarLeft.style.display = "none";
     if (pipAvatarRight) pipAvatarRight.style.display = "none";
   }
-  const activeTurn = !roundOver && !isDrawPhase && !waitingDrawChoice;
   if (boxScorePlayer)
     boxScorePlayer.classList.toggle("is-turn", activeTurn && turn === "player");
   if (boxScoreAI)
