@@ -2942,19 +2942,17 @@ function makeLlautTableTextures() {
   bc.width = 512;
   bc.height = 512;
   const bctx = bc.getContext("2d");
-  bctx.fillStyle = "#808080";
-  bctx.fillRect(0, 0, 512, 512);
-  const imgData = bctx.getImageData(0, 0, 512, 512);
+  const imgData = bctx.createImageData(512, 512);
   const d = imgData.data;
   for (let i = 0; i < d.length; i += 4) {
-    const n = 122 + Math.floor(Math.random() * 13);
+    const n = 108 + Math.floor(Math.random() * 40);
     d[i] = d[i + 1] = d[i + 2] = n;
     d[i + 3] = 255;
   }
   bctx.putImageData(imgData, 0, 0);
 
   ctx.save();
-  ctx.globalAlpha = 0.06;
+  ctx.globalAlpha = 0.14;
   ctx.drawImage(bc, 0, 0, size, size);
   ctx.restore();
 
@@ -2964,7 +2962,7 @@ function makeLlautTableTextures() {
 
   const bumpMap = new THREE.CanvasTexture(bc);
   bumpMap.wrapS = bumpMap.wrapT = THREE.RepeatWrapping;
-  bumpMap.repeat.set(3, 3);
+  bumpMap.repeat.set(6, 6);
   bumpMap.anisotropy = 4;
 
   return { map, bumpMap };
@@ -3958,12 +3956,12 @@ function setBarStyle(style) {
     if (!llautTex) llautTex = makeLlautTableTextures();
     tableTopMat.map = llautTex.map;
     tableTopMat.bumpMap = llautTex.bumpMap;
-    tableTopMat.bumpScale = 0.0025;
-    tableTopMat.roughness = 0.44;
-    tableTopMat.metalness = 0.08;
-    tableTopMat.clearcoat = 0.2;
-    tableTopMat.clearcoatRoughness = 0.46;
-    tableTopMat.envMapIntensity = 0.28;
+    tableTopMat.bumpScale = 0.012;
+    tableTopMat.roughness = 0.26;
+    tableTopMat.metalness = 0.12;
+    tableTopMat.clearcoat = 0.58;
+    tableTopMat.clearcoatRoughness = 0.24;
+    tableTopMat.envMapIntensity = 0.55;
     tableTopMat.transparent = false;
     tableTopMat.opacity = 1.0;
     tableReflector.visible = false;
@@ -4326,18 +4324,32 @@ function rebuildLlautLegs(tableSize) {
     const child = llautLegsGroup.children.pop();
     if (child.geometry) child.geometry.dispose();
   }
-  const inner = tableSize / 2 - 0.95;
-  const bend = tableSize / 2 - 0.28;
-  const bot = tableSize / 2 - 0.16;
+  const half = tableSize / 2;
+  const yTop = -0.215;
+  const arcR = 0.42;
+  const arcStart = half - 0.64;
+  const zInset = half - 0.26;
+  const xFoot = half - 0.2;
+  const zFoot = half - 0.22;
+
   for (const [sx, sz] of corners) {
-    const curve = new THREE.CatmullRomCurve3([
-      new THREE.Vector3(sx * inner, -0.22, sz * inner),
-      new THREE.Vector3(sx * bend, -0.24, sz * bend),
-      new THREE.Vector3(sx * (bend + 0.06), -0.65, sz * (bend + 0.06)),
-      new THREE.Vector3(sx * bot, FLOOR_Y + 0.05, sz * bot),
-    ]);
+    const pts = [new THREE.Vector3(sx * (half - 0.95), yTop, sz * zInset)];
+    const steps = 6;
+    for (let i = 0; i <= steps; i++) {
+      const ang = (Math.PI / 2) * (1 - i / steps);
+      pts.push(
+        new THREE.Vector3(
+          sx * (arcStart + arcR * Math.cos(ang)),
+          yTop - arcR + arcR * Math.sin(ang),
+          sz * zInset,
+        ),
+      );
+    }
+    pts.push(new THREE.Vector3(sx * xFoot, FLOOR_Y + 0.05, sz * zFoot));
+
+    const curve = new THREE.CatmullRomCurve3(pts);
     const leg = new THREE.Mesh(
-      new THREE.TubeGeometry(curve, 18, 0.1, 12, false),
+      new THREE.TubeGeometry(curve, 24, 0.095, 12, false),
       llautLegMat,
     );
     leg.castShadow = true;
@@ -4345,10 +4357,10 @@ function rebuildLlautLegs(tableSize) {
     llautLegsGroup.add(leg);
 
     const foot = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.105, 0.115, 0.09, 12),
+      new THREE.CylinderGeometry(0.1, 0.11, 0.09, 12),
       llautFootMat,
     );
-    foot.position.set(sx * bot, FLOOR_Y + 0.045, sz * bot);
+    foot.position.set(sx * xFoot, FLOOR_Y + 0.045, sz * zFoot);
     foot.castShadow = true;
     llautLegsGroup.add(foot);
   }
