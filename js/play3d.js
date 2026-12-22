@@ -4768,16 +4768,18 @@ function spawnWetRing(
   }
   const ringR = Math.max(0.42, Math.min(0.62, r * 0.9));
   // Clamp ring center so the wet-ring plane never protrudes past the table edge
-  const edgeLimit = HALF - ringR * 1.18;
   if (isRoundTable) {
+    const edgeLimit = HALF - ringR * 1.18;
     const d = Math.hypot(x, z);
     if (d > edgeLimit && d > 1e-4) {
       x = (x / d) * edgeLimit;
       z = (z / d) * edgeLimit;
     }
   } else {
-    x = Math.max(-edgeLimit, Math.min(edgeLimit, x));
-    z = Math.max(-edgeLimit, Math.min(edgeLimit, z));
+    const edgeLimitX = HALF_X - ringR * 1.18;
+    const edgeLimitZ = HALF_Z - ringR * 1.18;
+    x = Math.max(-edgeLimitX, Math.min(edgeLimitX, x));
+    z = Math.max(-edgeLimitZ, Math.min(edgeLimitZ, z));
   }
   const isCoffee = ringStyle === "coffee";
   const maxOpacity = isCoffee ? 0.85 : 0.72;
