@@ -468,8 +468,61 @@
           groups.buildings.add(mesh);
         });
 
-        // Trees (InstancedMesh for crisp 60fps performance)
-        if (data.trees.length) {
+        // Trees: real OSM trees + procedural trees scattered inside park polygons
+        const allTrees = [...data.trees];
+        const pointInPoly = (px, pz, poly) => {
+          let inside = false;
+          for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+            const [xi, zi] = poly[i];
+            const [xj, zj] = poly[j];
+            const intersect =
+              zi > pz !== zj > pz &&
+              px < ((xj - xi) * (pz - zi)) / (zj - zi + 1e-9) + xi;
+            if (intersect) inside = !inside;
+          }
+          return inside;
+        };
+
+        for (let pIdx = 0; pIdx < data.parks.length; pIdx++) {
+          const pk = data.parks[pIdx];
+          if (pk.p.length < 3) continue;
+          let minX = Infinity, maxX = -Infinity, minZ = Infinity, maxZ = -Infinity;
+          for (const [x, z] of pk.p) {
+            if (x < minX) minX = x;
+            if (x > maxX) maxX = x;
+            if (z < minZ) minZ = z;
+            if (z > maxZ) maxZ = z;
+          }
+          const step = 17;
+          for (let gx = minX + 6; gx < maxX - 6; gx += step) {
+            for (let gz = minZ + 6; gz < maxZ - 6; gz += step) {
+              const seed = Math.sin(gx * 12.9898 + gz * 78.233 + pIdx) * 43758.5453;
+              const r1 = seed - Math.floor(seed);
+              const r2 = (seed * 1.37) - Math.floor(seed * 1.37);
+              const tx = gx + (r1 - 0.5) * step * 0.7;
+              const tz = gz + (r2 - 0.5) * step * 0.7;
+              if (!pointInPoly(tx, tz, pk.p)) continue;
+              // Inset slightly from edges so trees don't spill onto roads
+              if (
+                !pointInPoly(tx + 3.5, tz, pk.p) ||
+                !pointInPoly(tx - 3.5, tz, pk.p) ||
+                !pointInPoly(tx, tz + 3.5, pk.p) ||
+                !pointInPoly(tx, tz - 3.5, pk.p)
+              ) {
+                continue;
+              }
+              const tooClose = allTrees.some(
+                ([ex, ez]) => Math.hypot(ex - tx, ez - tz) < 10,
+              );
+              if (!tooClose) allTrees.push([tx, tz]);
+            }
+          }
+        }
+
+        statsBadge.textContent =
+          `${data.buildings.length} edificios · ${data.roads.length} tramos · ${allTrees.length} árboles`;
+
+        if (allTrees.length) {
           const trunkGeo = new THREE.CylinderGeometry(0.65, 0.85, 3.5, 6);
           const trunkMat = new THREE.MeshStandardMaterial({
             color: 0x6b4c35,
@@ -477,24 +530,30 @@
           });
           const crownGeo = new THREE.DodecahedronGeometry(3.2, 0);
           const crownMat = new THREE.MeshStandardMaterial({
-            color: 0x3e8948,
+            color: 0xffffff,
             roughness: 0.85,
           });
 
           const trunks = new THREE.InstancedMesh(
             trunkGeo,
             trunkMat,
-            data.trees.length,
+            allTrees.length,
           );
           const crowns = new THREE.InstancedMesh(
             crownGeo,
             crownMat,
-            data.trees.length,
+            allTrees.length,
           );
           crowns.castShadow = true;
 
+          const treeGreens = [
+            new THREE.Color(0x3e8948),
+            new THREE.Color(0x4b9952),
+            new THREE.Color(0x2f753d),
+            new THREE.Color(0x5da657),
+          ];
           const dummy = new THREE.Object3D();
-          data.trees.forEach(([tx, tz], i) => {
+          allTrees.forEach(([tx, tz], i) => {
             const s = 0.85 + ((i * 37) % 10) * 0.04;
             dummy.position.set(tx, 1.75 * s, tz);
             dummy.scale.set(s, s, s);
@@ -505,7 +564,9 @@
             dummy.scale.set(s, s * 1.1, s);
             dummy.updateMatrix();
             crowns.setMatrixAt(i, dummy.matrix);
+            crowns.setColorAt(i, treeGreens[i % treeGreens.length]);
           });
+          if (crowns.instanceColor) crowns.instanceColor.needsUpdate = true;
           groups.trees.add(trunks, crowns);
         }
       }
