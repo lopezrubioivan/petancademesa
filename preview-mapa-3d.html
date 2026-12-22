@@ -455,36 +455,36 @@
 
         // Rails (surface below roads, bridges above, tunnels faint & underneath everything)
         const railMat = new THREE.MeshStandardMaterial({
-          color: 0x26292e,
-          roughness: 0.7,
+          color: 0x7b828a,
+          roughness: 0.85,
           side: THREE.DoubleSide,
           polygonOffset: true,
           polygonOffsetFactor: -1,
           polygonOffsetUnits: -1,
         });
         const railBridgeMat = new THREE.MeshStandardMaterial({
-          color: 0x26292e,
-          roughness: 0.7,
+          color: 0x7b828a,
+          roughness: 0.85,
           side: THREE.DoubleSide,
           polygonOffset: true,
           polygonOffsetFactor: -6,
           polygonOffsetUnits: -6,
         });
         const railTunnelMat = new THREE.MeshStandardMaterial({
-          color: 0x6b3a36,
-          roughness: 0.9,
+          color: 0x8f887f,
+          roughness: 0.95,
           transparent: true,
-          opacity: 0.22,
+          opacity: 0.14,
           side: THREE.DoubleSide,
         });
         for (const r of data.rails) {
           const pts = Array.isArray(r) ? r : r.p;
           if (r.t) {
-            addPolylineRibbon(groups.rails, pts, 3.2, 0.08, railTunnelMat);
+            addPolylineRibbon(groups.rails, pts, 2.4, 0.08, railTunnelMat);
           } else if (r.b) {
-            addPolylineRibbon(groups.rails, pts, 3.5, 1.45, railBridgeMat);
+            addPolylineRibbon(groups.rails, pts, 2.6, 1.45, railBridgeMat);
           } else {
-            addPolylineRibbon(groups.rails, pts, 3.5, 0.5, railMat);
+            addPolylineRibbon(groups.rails, pts, 2.6, 0.5, railMat);
           }
         }
 
