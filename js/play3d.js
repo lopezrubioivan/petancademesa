@@ -2688,18 +2688,37 @@ function makeCafeAlbaTableTextures() {
   c.width = size;
   c.height = size;
   const ctx = c.getContext("2d");
-  ctx.fillStyle = "#6c4732";
+
+  ctx.fillStyle = "#1f2226";
   ctx.fillRect(0, 0, size, size);
-  for (let y = 0; y < size; y += 6) {
-    ctx.fillStyle =
-      y % 12 === 0 ? "rgba(42, 24, 16, 0.14)" : "rgba(140, 96, 68, 0.12)";
-    ctx.fillRect(0, y, size, 3);
-  }
-  paintTableOverlay(ctx, size, "rgba(255, 232, 198, 0.22)");
+  paintTableOverlay(ctx, size, "rgba(235, 240, 245, 0.24)");
+
   const map = new THREE.CanvasTexture(c);
   map.anisotropy = 8;
   map.colorSpace = THREE.SRGBColorSpace;
-  return { map, bumpMap: map };
+
+  const bumpMap = new THREE.Texture();
+  bumpMap.anisotropy = 4;
+
+  const img = new Image();
+  img.onload = () => {
+    ctx.drawImage(img, 0, 0, size, size);
+    ctx.save();
+    ctx.globalCompositeOperation = "saturation";
+    ctx.fillStyle = "#000000";
+    ctx.fillRect(0, 0, size, size);
+    ctx.globalCompositeOperation = "multiply";
+    ctx.fillStyle = "#3a3e44";
+    ctx.fillRect(0, 0, size, size);
+    ctx.restore();
+    paintTableOverlay(ctx, size, "rgba(235, 240, 245, 0.24)");
+    map.needsUpdate = true;
+    bumpMap.image = img;
+    bumpMap.needsUpdate = true;
+  };
+  img.src = "assets/table3d-girasol.jpg";
+
+  return { map, bumpMap };
 }
 
 function makeBeachTableTextures() {
@@ -3317,6 +3336,8 @@ function rebuildGirasolLegs(tableSize) {
     );
     bar.rotation.x = Math.PI / 2;
     bar.position.set(sx * topX, -0.15, 0);
+    bar.castShadow = true;
+    bar.receiveShadow = true;
     girasolLegsGroup.add(bar);
 
     for (const sz of [-1, 1]) {
@@ -3333,6 +3354,8 @@ function rebuildGirasolLegs(tableSize) {
         new THREE.TubeGeometry(curve, 16, 0.095, 12, false),
         girasolLegMat,
       );
+      leg.castShadow = true;
+      leg.receiveShadow = true;
       girasolLegsGroup.add(leg);
     }
   }
@@ -3502,14 +3525,14 @@ function setBarStyle(style) {
         HALF_X * 2,
         style === "bendito" || style === "playasangabriel"
           ? 0.12
-          : style === "girasol" || style === "raco"
+          : style === "girasol" || style === "raco" || style === "cafealba"
             ? 0.16
             : style === "metal"
               ? 0.18
               : 0.34,
         style === "bendito"
           ? 0.055
-          : style === "girasol"
+          : style === "girasol" || style === "cafealba"
             ? 0.1
             : style === "playasangabriel"
               ? 0.42
@@ -3518,12 +3541,12 @@ function setBarStyle(style) {
                 : 0.22,
         style === "bendito" || style === "playasangabriel"
           ? 0.016
-          : style === "girasol"
+          : style === "girasol" || style === "cafealba"
             ? 0.032
             : style === "raco"
               ? 0.042
               : 0.055,
-        style === "girasol"
+        style === "girasol" || style === "cafealba"
           ? 1
           : style === "bendito" || style === "playasangabriel"
             ? 2
@@ -3535,7 +3558,11 @@ function setBarStyle(style) {
   tableReflector.geometry.dispose();
   tableReflector.geometry = createRoundedPlaneGeometry(
     TABLE_SIZE - 0.1,
-    style === "girasol" ? 0.1 : style === "bendito" ? 0.055 : 0.22,
+    style === "girasol" || style === "cafealba"
+      ? 0.1
+      : style === "bendito"
+        ? 0.055
+        : 0.22,
   );
   rebuildMetalLegs(TABLE_SIZE);
   rebuildGirasolLegs(TABLE_SIZE);
@@ -3636,27 +3663,29 @@ function setBarStyle(style) {
     tableTopMat.map = cafeAlbaTex.map;
     tableTopMat.bumpMap = cafeAlbaTex.bumpMap;
     tableTopMat.bumpScale = 0.005;
-    tableTopMat.roughness = 0.4;
-    tableTopMat.metalness = 0.04;
-    tableTopMat.clearcoat = 0.36;
-    tableTopMat.clearcoatRoughness = 0.24;
-    tableTopMat.envMapIntensity = 0.28;
-    tableTopMat.transparent = false;
-    tableTopMat.opacity = 1.0;
-    tableReflector.visible = false;
+    tableTopMat.roughness = 0.34;
+    tableTopMat.metalness = 0.06;
+    tableTopMat.clearcoat = 0.45;
+    tableTopMat.clearcoatRoughness = 0.22;
+    tableTopMat.envMapIntensity = 0.25;
+    tableTopMat.transparent = true;
+    tableTopMat.opacity = 0.85;
+    tableReflector.visible = true;
     tableSideMat.map = null;
-    tableSideMat.color.setHex(0x4b2f21);
-    tableSideMat.metalness = 0.04;
-    tableSideMat.roughness = 0.56;
+    tableSideMat.color.setHex(0x1b1e21);
+    tableSideMat.metalness = 0.1;
+    tableSideMat.roughness = 0.65;
+    tableSideMat.envMapIntensity = 0.12;
     tableBevelMat.map = null;
-    tableBevelMat.color.setHex(0x8c3f5d);
-    tableBevelMat.metalness = 0.05;
-    tableBevelMat.roughness = 0.45;
+    tableBevelMat.color.setHex(0xd0d5dc);
+    tableBevelMat.metalness = 0.45;
+    tableBevelMat.roughness = 0.32;
+    tableBevelMat.envMapIntensity = 0.35;
     legGroup.visible = false;
     metalLegsGroup.visible = false;
-    girasolLegsGroup.visible = false;
+    girasolLegsGroup.visible = true;
     mosaicLegsGroup.visible = false;
-    racoLegsGroup.visible = true;
+    racoLegsGroup.visible = false;
   } else if (style === "playasangabriel") {
     if (!beachTex) beachTex = makeBeachTableTextures();
     tableTopMat.map = beachTex.map;
