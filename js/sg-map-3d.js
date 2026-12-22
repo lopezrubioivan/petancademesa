@@ -171,6 +171,99 @@ export function initSanGabrielMap3D({
   sun.shadow.camera.far = 1600;
   scene.add(sun);
 
+  // Subtle warm artificial street/plaza lights for evening & night
+  const nightLights = [];
+  const nightLightCoords = [
+    [-280, 34, 100],  // El Girasol
+    [-155, 34, -65],  // Plaza Lopez Vidal
+    [-255, 34, -145], // Cafe del Alba / Dando Cana
+    [55, 34, 85],     // El Raco
+    [145, 34, -110],  // Plaza Menendez Pelayo
+    [290, 34, 35],    // Paseo / Playa
+  ];
+  for (const [lx, ly, lz] of nightLightCoords) {
+    const pl = new THREE.PointLight(0xffb866, 0, 240, 0);
+    pl.position.set(lx, ly, lz);
+    scene.add(pl);
+    nightLights.push(pl);
+  }
+
+  let currentNightFactor = 0;
+  function setTimeOfDay(timeMin = 9 * 60 + 30) {
+    const m = Math.max(360, Math.min(1440, Number(timeMin) || 570));
+    // Sun arc from 07:00 (420) in the East (+X) through South (+Z) to 20:30 (1230) in the West (-X)
+    const t = Math.max(0, Math.min(1, (m - 420) / (1230 - 420)));
+    const nightFactor = Math.max(0, Math.min(1, (m - 1170) / 75));
+    currentNightFactor = nightFactor;
+
+    if (nightFactor < 1) {
+      const sunX = Math.cos(t * Math.PI) * 580;
+      const sunZ = 160 + Math.sin(t * Math.PI) * 240;
+      const sunY = 85 + Math.sin(t * Math.PI) * 485;
+      sun.position.set(sunX, sunY, sunZ);
+    } else {
+      // Soft moonlight from South-East
+      sun.position.set(220, 460, 280);
+    }
+
+    const cMorningSky = new THREE.Color(0xb8d7eb);
+    const cDaySky = new THREE.Color(0x9bc4e2);
+    const cSunsetSky = new THREE.Color(0xd28a6c);
+    const cNightSky = new THREE.Color(0x162033);
+
+    const cMorningSun = new THREE.Color(0xffe1b5);
+    const cDaySun = new THREE.Color(0xfff5e2);
+    const cSunsetSun = new THREE.Color(0xff9b60);
+    const cNightSun = new THREE.Color(0x88a8e6);
+
+    const skyCol = new THREE.Color();
+    const sunCol = new THREE.Color();
+    let sunInt = 1.35;
+    let hemiInt = 0.95;
+
+    if (m < 660) {
+      // 06:00 -> 11:00 (Morning to Midday)
+      const k = Math.max(0, Math.min(1, (m - 480) / 180));
+      skyCol.lerpColors(cMorningSky, cDaySky, k);
+      sunCol.lerpColors(cMorningSun, cDaySun, k);
+      sunInt = 1.1 + 0.3 * k;
+      hemiInt = 0.85 + 0.12 * k;
+    } else if (m < 1050) {
+      // 11:00 -> 17:30 (Bright Day)
+      skyCol.copy(cDaySky);
+      sunCol.copy(cDaySun);
+      sunInt = 1.4;
+      hemiInt = 0.97;
+    } else if (m < 1200) {
+      // 17:30 -> 20:00 (Golden Sunset)
+      const k = (m - 1050) / 150;
+      skyCol.lerpColors(cDaySky, cSunsetSky, k);
+      sunCol.lerpColors(cDaySun, cSunsetSun, k);
+      sunInt = 1.4 - 0.55 * k;
+      hemiInt = 0.97 - 0.25 * k;
+    } else {
+      // 20:00 -> Night
+      const k = Math.min(1, (m - 1200) / 60);
+      skyCol.lerpColors(cSunsetSky, cNightSky, k);
+      sunCol.lerpColors(cSunsetSun, cNightSun, k);
+      sunInt = 0.85 - 0.62 * k;
+      hemiInt = 0.72 - 0.22 * k;
+    }
+
+    scene.background.copy(skyCol);
+    if (scene.fog) scene.fog.color.copy(skyCol);
+    sun.color.copy(sunCol);
+    sun.intensity = sunInt;
+    hemi.intensity = hemiInt;
+    hemi.color.setHex(nightFactor > 0.5 ? 0x354a6e : 0xf5fbff);
+    hemi.groundColor.setHex(nightFactor > 0.5 ? 0x161c26 : 0x6f685c);
+
+    for (const pl of nightLights) {
+      pl.intensity = nightFactor * 0.68;
+    }
+    refreshBuildingHighlights();
+  }
+
   const ground = new THREE.Mesh(
     new THREE.PlaneGeometry(2600, 2600),
     new THREE.MeshStandardMaterial({ color: 0xddd4c3, roughness: 0.95 }),
@@ -431,8 +524,10 @@ export function initSanGabrielMap3D({
         buildingMeshes[val].material = new THREE.MeshStandardMaterial({
           color: col,
           roughness: 0.65,
-          emissive: pin.isSel ? col : 0x000000,
-          emissiveIntensity: pin.isSel ? 0.25 : 0,
+          emissive: pin.isSel || currentNightFactor > 0.2 ? col : 0x000000,
+          emissiveIntensity: pin.isSel
+            ? 0.28
+            : currentNightFactor * 0.18,
         });
       }
     }
@@ -974,6 +1069,7 @@ export function initSanGabrielMap3D({
     resize,
     resetView,
     zoomBy,
+    setTimeOfDay,
     syncPins(pins) {
       currentPins = pins || [];
       refreshBuildingHighlights();

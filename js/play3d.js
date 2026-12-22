@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import { Reflector } from "three/addons/objects/Reflector.js";
-import { initSanGabrielMap3D } from "./sg-map-3d.js?v=7";
+import { initSanGabrielMap3D } from "./sg-map-3d.js?v=8";
 import {
   OBSTACLE_R,
   TALL_NOSAUCER_R,
@@ -1528,6 +1528,7 @@ function setObstacleDrinkAppearance(playerItem, rivalItem) {
 }
 
 function refreshStoryUI() {
+  if (sgMap3D) sgMap3D.setTimeOfDay(storyProgress.timeMin);
   const timeStr = `${formatGameTime(storyProgress.timeMin)} (${getTimeBandLabel(storyProgress.timeMin)})`;
   const summaryText = `📅 Día ${storyProgress.day} · 🕒 ${timeStr} · 💶 ${formatEur(storyProgress.wallet)}`;
   if (hudWallet) hudWallet.textContent = summaryText;
@@ -8011,6 +8012,7 @@ function openStoryMap() {
   storyMapModal.classList.add("open");
   if (sgMap3D) {
     sgMap3D.setActive(true);
+    sgMap3D.setTimeOfDay(storyProgress.timeMin);
     sgMap3D.resize();
     sgMap3D.resetView();
   }
