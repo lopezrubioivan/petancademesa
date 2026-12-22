@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import { Reflector } from "three/addons/objects/Reflector.js";
+import { initSanGabrielMap3D } from "./sg-map-3d.js?v=1";
 import {
   OBSTACLE_R,
   TALL_NOSAUCER_R,
@@ -1621,8 +1622,8 @@ function refreshStoryUI() {
 function renderSanGabrielMarkers() {
   const layer = document.getElementById("sg-pins-layer");
   if (!layer) return;
-  layer.innerHTML = "";
 
+  const pins = [];
   Object.entries(STORY_BARS).forEach(([id, bar]) => {
     const discovered =
       (isDevMode() && devShowAllPlaces) ||
@@ -1638,57 +1639,23 @@ function renderSanGabrielMarkers() {
       Array.isArray(storyProgress.newPlaces) &&
       storyProgress.newPlaces.includes(id);
     const isOpenNow = isBarOpenAt(id);
-    const cls = [
-      "sg-icon-pin",
-      !unlocked ? "locked" : "",
-      beaten ? "beaten" : "",
-      isSel ? "selected" : "",
-    ]
-      .filter(Boolean)
-      .join(" ");
-    const badge = !unlocked
-      ? '<span class="sg-icon-badge">🔒</span>'
-      : beaten
-        ? '<span class="sg-icon-badge">✓</span>'
-        : "";
-    const newBadge = isNew ? '<span class="sg-pin-new-badge">Nuevo</span>' : "";
-    const closedBadge =
-      unlocked && !isOpenNow
-        ? '<span class="sg-pin-closed-badge">Cerrado</span>'
-        : "";
 
-    const leftPct =
-      typeof bar.mapX === "number"
-        ? bar.mapX
-        : ((bar.lng - SG_BOUNDS.minLng) /
-            (SG_BOUNDS.maxLng - SG_BOUNDS.minLng)) *
-          100;
-    const topPct =
-      typeof bar.mapY === "number"
-        ? bar.mapY
-        : (1 -
-            (bar.lat - SG_BOUNDS.minLat) /
-              (SG_BOUNDS.maxLat - SG_BOUNDS.minLat)) *
-          100;
-
-    const btn = document.createElement("button");
-    btn.type = "button";
-    btn.className = cls;
-    btn.dataset.barPin = id;
-    btn.style.left = `${leftPct.toFixed(2)}%`;
-    btn.style.top = `${topPct.toFixed(2)}%`;
-    btn.title = `${bar.name}${bar.scheduleLabel ? ` (${bar.scheduleLabel})` : ""}`;
-    btn.setAttribute("aria-label", bar.name);
-    btn.innerHTML = `${bar.icon}${badge}${newBadge}${closedBadge}`;
-    btn.addEventListener("click", () => {
-      if (typeof walkPlayerToAndSelectBar === "function") {
-        walkPlayerToAndSelectBar(id);
-      } else {
-        selectMapBar(id, true);
-      }
+    pins.push({
+      id,
+      icon: bar.icon,
+      name: bar.name,
+      title: `${bar.name}${bar.scheduleLabel ? ` (${bar.scheduleLabel})` : ""}`,
+      unlocked,
+      beaten,
+      isSel,
+      isNew,
+      isOpenNow,
     });
-    layer.appendChild(btn);
   });
+
+  if (sgMap3D) {
+    sgMap3D.syncPins(pins);
+  }
 }
 
 const dailyRivalOrders = {};
@@ -7514,20 +7481,54 @@ function handleMatchEnd(winner) {
   }, 900);
 }
 
+let sgMap3D = null;
+function ensureSgMap3D() {
+  if (sgMap3D) return sgMap3D;
+  const canvasWrap = document.getElementById("sg-map-3d-canvas");
+  const pinsLayer = document.getElementById("sg-pins-layer");
+  if (!canvasWrap || !pinsLayer) return null;
+  sgMap3D = initSanGabrielMap3D({
+    canvasWrap,
+    pinsLayer,
+    onSelectBar: (id) => {
+      if (typeof walkPlayerToAndSelectBar === "function") {
+        walkPlayerToAndSelectBar(id);
+      } else {
+        selectMapBar(id, true);
+      }
+    },
+    onBackgroundTap: () => closeMapBarDetail(),
+  });
+  return sgMap3D;
+}
+
 function openStoryMap() {
   exitAdvancedTutorialState();
   restoreClassicAfterTutorial();
+  ensureSgMap3D();
   refreshStoryUI();
   document.body.classList.add("map-screen-open");
   if (btnStoryClose) btnStoryClose.style.display = hasEnteredGame ? "" : "none";
   storyMapModal.classList.add("open");
+  if (sgMap3D) {
+    sgMap3D.setActive(true);
+    sgMap3D.resize();
+    sgMap3D.resetView();
+  }
   resetSgMapView();
-  requestAnimationFrame(() => resetSgMapView());
+  requestAnimationFrame(() => {
+    resetSgMapView();
+    if (sgMap3D) {
+      sgMap3D.resize();
+      sgMap3D.resetView();
+    }
+  });
   updatePlayerMapMarker();
   startMapWalkers();
 }
 
 function closeStoryMap() {
+  if (sgMap3D) sgMap3D.setActive(false);
   stopMapWalkers();
   stopPlayerWalk();
   closeMapBarDetail();
@@ -8851,13 +8852,25 @@ function stopMapWalkers() {
 const btnMapZoomIn = document.getElementById("btn-map-zoom-in");
 const btnMapZoomOut = document.getElementById("btn-map-zoom-out");
 const btnMapReset = document.getElementById("btn-map-reset");
-if (btnMapZoomIn) btnMapZoomIn.addEventListener("click", () => zoomSgMap(1.3));
+if (btnMapZoomIn)
+  btnMapZoomIn.addEventListener("click", () => {
+    if (sgMap3D) sgMap3D.zoomBy(1.3);
+    else zoomSgMap(1.3);
+  });
 if (btnMapZoomOut)
-  btnMapZoomOut.addEventListener("click", () => zoomSgMap(0.77));
-if (btnMapReset) btnMapReset.addEventListener("click", resetSgMapView);
+  btnMapZoomOut.addEventListener("click", () => {
+    if (sgMap3D) sgMap3D.zoomBy(0.77);
+    else zoomSgMap(0.77);
+  });
+if (btnMapReset)
+  btnMapReset.addEventListener("click", () => {
+    if (sgMap3D) sgMap3D.resetView();
+    else resetSgMapView();
+  });
 window.addEventListener("resize", () => {
   if (storyMapModal && storyMapModal.classList.contains("open")) {
     applySgMapTransform();
+    if (sgMap3D) sgMap3D.resize();
   }
 });
 
@@ -9402,7 +9415,9 @@ function animate() {
   }
 
   updateClosestIndicator();
-  renderer.render(scene, camera);
+  if (!storyMapModal || !storyMapModal.classList.contains("open")) {
+    renderer.render(scene, camera);
+  }
 }
 
 refreshStoryUI();

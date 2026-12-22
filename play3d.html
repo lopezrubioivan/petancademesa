@@ -2242,74 +2242,8 @@
       <div class="story-map-body">
         <div class="sg-map-frame">
           <div class="sg-map-wrap" id="sg-map-wrap">
-        <div id="sg-map-stage">
-          <img src="assets/san-gabriel-map.jpg" alt="Mapa ilustrado de San Gabriel, Alicante" class="sg-map-img" />
-          <svg class="sg-map-svg" viewBox="0 0 1000 750" preserveAspectRatio="none" aria-hidden="true">
-            <!-- El Palmeral southern zone highlight -->
-            <path d="M175 645 Q380 688 640 658 L625 745 L155 745 Z" fill="rgba(52, 185, 118, 0.14)" stroke="rgba(102, 214, 155, 0.55)" stroke-width="2.5" stroke-dasharray="10 6"/>
-
-            <!-- Train tracks: surface coastal & south curve -->
-            <path d="M960 105 Q845 335 760 465 Q690 570 590 748" fill="none" stroke="#1e2830" stroke-width="7" stroke-linecap="round"/>
-            <path d="M960 105 Q845 335 760 465 Q690 570 590 748" fill="none" stroke="#e9dec7" stroke-width="5.5" stroke-dasharray="2.5 6.5"/>
-            <path d="M960 105 Q845 335 760 465 Q690 570 590 748" fill="none" stroke="#4ea8de" stroke-width="2"/>
-
-            <path d="M665 600 Q610 632 490 645 Q365 630 275 578" fill="none" stroke="#1e2830" stroke-width="7" stroke-linecap="round"/>
-            <path d="M665 600 Q610 632 490 645 Q365 630 275 578" fill="none" stroke="#e9dec7" stroke-width="5.5" stroke-dasharray="2.5 6.5"/>
-            <path d="M665 600 Q610 632 490 645 Q365 630 275 578" fill="none" stroke="#4ea8de" stroke-width="2"/>
-
-            <!-- Train tracks: surface north (C/ Doce Puentes) -->
-            <path d="M155 398 Q140 280 124 115 L114 0" fill="none" stroke="#1e2830" stroke-width="7" stroke-linecap="round"/>
-            <path d="M155 398 Q140 280 124 115 L114 0" fill="none" stroke="#e9dec7" stroke-width="5.5" stroke-dasharray="2.5 6.5"/>
-            <path d="M155 398 Q140 280 124 115 L114 0" fill="none" stroke="#4ea8de" stroke-width="2"/>
-
-            <!-- Train tracks: underground tunnel (Unide -> C/ Doce Puentes) -->
-            <path d="M275 578 L155 398" fill="none" stroke="rgba(25, 16, 16, 0.75)" stroke-width="7" stroke-linecap="round"/>
-            <path d="M275 578 L155 398" fill="none" stroke="#ef5b4c" stroke-width="3.6" stroke-dasharray="9 6" stroke-linecap="round"/>
-            <circle cx="275" cy="578" r="6" fill="#ef5b4c" stroke="#fff" stroke-width="2"/>
-            <circle cx="155" cy="398" r="6" fill="#ef5b4c" stroke="#fff" stroke-width="2"/>
-
-            <!-- Landmark labels -->
-            <g class="sg-landmark-pill zone-water" data-landmark-id="barranco" transform="translate(682, 165) rotate(33)">
-              <rect x="-102" y="-12" width="204" height="24"/>
-              <text x="0" y="0">🌊 Barranco de las Ovejas</text>
-            </g>
-            <g class="sg-landmark-pill zone-water" data-landmark-id="playa" transform="translate(888, 495)">
-              <rect x="-86" y="-12" width="172" height="24"/>
-              <text x="0" y="0">🏖️ Playa San Gabriel</text>
-            </g>
-            <g class="sg-landmark-pill" data-landmark-id="colegio" transform="translate(558, 132)">
-              <rect x="-74" y="-12" width="148" height="24"/>
-              <text x="0" y="0">🏫 CEIP El Palmeral</text>
-            </g>
-            <g class="sg-landmark-pill" data-landmark-id="iglesia" transform="translate(395, 368)">
-              <rect x="-104" y="-12" width="208" height="24"/>
-              <text x="0" y="0">⛪ Iglesia · E. López Vidal</text>
-            </g>
-            <g class="sg-landmark-pill" data-landmark-id="plaza" transform="translate(675, 472)">
-              <rect x="-78" y="-12" width="156" height="24"/>
-              <text x="0" y="0">🌳 Pza. Paco Botella</text>
-            </g>
-            <g class="sg-landmark-pill" data-landmark-id="cooperativa" transform="translate(542, 560)">
-              <rect x="-66" y="-12" width="132" height="24"/>
-              <text x="0" y="0">🏠 Cooperativa</text>
-            </g>
-            <g class="sg-landmark-pill" data-landmark-id="unide" transform="translate(262, 526)">
-              <rect x="-74" y="-12" width="148" height="24"/>
-              <text x="0" y="0">🛒 Maxcop (Unide)</text>
-            </g>
-            <g class="sg-landmark-pill zone-tunnel" data-landmark-id="tunel" transform="translate(178, 470)">
-              <rect x="-62" y="-11" width="124" height="22"/>
-              <text x="0" y="0">🚇 Vía subterránea</text>
-            </g>
-            <g class="sg-landmark-pill zone-palmeral" data-landmark-id="palmeral" transform="translate(390, 712)">
-              <rect x="-68" y="-12" width="136" height="24"/>
-              <text x="0" y="0">🌴 El Palmeral</text>
-            </g>
-          </svg>
-          <div id="sg-walkers-layer"></div>
-          <div id="sg-player-marker" class="sg-player-marker" title="Editar tu personaje"></div>
-          <div id="sg-pins-layer"></div>
-        </div>
+            <div id="sg-map-3d-canvas" style="position:absolute;inset:0;z-index:1;"></div>
+            <div id="sg-pins-layer" style="position:absolute;inset:0;pointer-events:none;z-index:4;overflow:hidden;"></div>
             <div class="sg-map-controls">
               <button type="button" class="sg-map-ctrl-btn" id="btn-map-zoom-in" title="Acercar">+</button>
               <button type="button" class="sg-map-ctrl-btn" id="btn-map-zoom-out" title="Alejar">−</button>
@@ -2508,6 +2442,6 @@
       }
     }
   </script>
-  <script type="module" src="js/play3d.js?v=271"></script>
+  <script type="module" src="js/play3d.js?v=272"></script>
 </body>
 </html>

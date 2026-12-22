@@ -1,0 +1,708 @@
+import * as THREE from "three";
+import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+
+const BAR_COLORS = {
+  girasol: 0xf4c542,
+  raco: 0xeb8c34,
+  bendito: 0xc94a5a,
+  noupinet: 0x46b884,
+  cafealba: 0x62b6e8,
+  dandocana: 0xe66e45,
+  playasangabriel: 0x38c4b4,
+};
+
+function makePolygonShape(pts) {
+  const shape = new THREE.Shape();
+  shape.moveTo(pts[0][0], -pts[0][1]);
+  for (let i = 1; i < pts.length; i++) {
+    shape.lineTo(pts[i][0], -pts[i][1]);
+  }
+  return shape;
+}
+
+function addPolylineRibbon(group, rawPts, width, y, mat) {
+  if (rawPts.length < 2) return;
+  const pts = [rawPts[0]];
+  for (let i = 1; i < rawPts.length - 1; i++) {
+    const prev = pts[pts.length - 1];
+    if (Math.hypot(rawPts[i][0] - prev[0], rawPts[i][1] - prev[1]) >= 0.8) {
+      pts.push(rawPts[i]);
+    }
+  }
+  pts.push(rawPts[rawPts.length - 1]);
+
+  const hw = width * 0.5;
+  const positions = [];
+  const indices = [];
+  let vIdx = 0;
+
+  for (let i = 0; i < pts.length - 1; i++) {
+    const [x1, z1] = pts[i];
+    const [x2, z2] = pts[i + 1];
+    const dx = x2 - x1;
+    const dz = z2 - z1;
+    const len = Math.hypot(dx, dz);
+    if (len < 0.05) continue;
+    const nx = (-dz / len) * hw;
+    const nz = (dx / len) * hw;
+    positions.push(
+      x1 + nx, y, z1 + nz,
+      x1 - nx, y, z1 - nz,
+      x2 + nx, y, z2 + nz,
+      x2 - nx, y, z2 - nz,
+    );
+    indices.push(vIdx, vIdx + 2, vIdx + 1, vIdx + 1, vIdx + 2, vIdx + 3);
+    vIdx += 4;
+  }
+
+  const capSegs = 8;
+  for (let i = 0; i < pts.length; i++) {
+    const [cx, cz] = pts[i];
+    const centerIdx = vIdx++;
+    positions.push(cx, y, cz);
+    for (let s = 0; s < capSegs; s++) {
+      const ang = (s / capSegs) * Math.PI * 2;
+      positions.push(cx + Math.cos(ang) * hw, y, cz + Math.sin(ang) * hw);
+      vIdx++;
+    }
+    for (let s = 0; s < capSegs; s++) {
+      const a = centerIdx + 1 + s;
+      const b = centerIdx + 1 + ((s + 1) % capSegs);
+      indices.push(centerIdx, b, a);
+    }
+  }
+
+  if (!positions.length) return;
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
+  geo.setIndex(indices);
+  geo.computeVertexNormals();
+  const mesh = new THREE.Mesh(geo, mat);
+  mesh.receiveShadow = true;
+  group.add(mesh);
+}
+
+function pointInPoly(px, pz, poly) {
+  let inside = false;
+  for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+    const [xi, zi] = poly[i];
+    const [xj, zj] = poly[j];
+    const intersect =
+      zi > pz !== zj > pz &&
+      px < ((xj - xi) * (pz - zi)) / (zj - zi + 1e-9) + xi;
+    if (intersect) inside = !inside;
+  }
+  return inside;
+}
+
+export function initSanGabrielMap3D({
+  canvasWrap,
+  pinsLayer,
+  onSelectBar,
+  onBackgroundTap,
+}) {
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(0x9bc4e2);
+  scene.fog = new THREE.Fog(0x9bc4e2, 950, 2400);
+
+  const w0 = Math.max(300, canvasWrap.clientWidth || window.innerWidth);
+  const h0 = Math.max(300, canvasWrap.clientHeight || window.innerHeight);
+  const camera = new THREE.PerspectiveCamera(45, w0 / h0, 25, 2800);
+  camera.position.set(-140, 420, 480);
+
+  const renderer = new THREE.WebGLRenderer({ antialias: true });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  renderer.setSize(w0, h0);
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  canvasWrap.appendChild(renderer.domElement);
+
+  const controls = new OrbitControls(camera, renderer.domElement);
+  controls.enableDamping = true;
+  controls.dampingFactor = 0.08;
+  controls.maxPolarAngle = Math.PI * 0.45;
+  controls.minDistance = 90;
+  controls.maxDistance = 1450;
+  controls.target.set(-120, 0, 40);
+
+  const hemi = new THREE.HemisphereLight(0xf5fbff, 0x6f685c, 0.95);
+  scene.add(hemi);
+
+  const sun = new THREE.DirectionalLight(0xfff4dd, 1.35);
+  sun.position.set(320, 520, 240);
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(2048, 2048);
+  sun.shadow.camera.left = -750;
+  sun.shadow.camera.right = 750;
+  sun.shadow.camera.top = 750;
+  sun.shadow.camera.bottom = -750;
+  sun.shadow.camera.near = 50;
+  sun.shadow.camera.far = 1600;
+  scene.add(sun);
+
+  const ground = new THREE.Mesh(
+    new THREE.PlaneGeometry(2600, 2600),
+    new THREE.MeshStandardMaterial({ color: 0xddd4c3, roughness: 0.95 }),
+  );
+  ground.rotation.x = -Math.PI / 2;
+  ground.receiveShadow = true;
+  scene.add(ground);
+
+  const groups = {
+    buildings: new THREE.Group(),
+    roads: new THREE.Group(),
+    trees: new THREE.Group(),
+    parks: new THREE.Group(),
+    water: new THREE.Group(),
+    rails: new THREE.Group(),
+  };
+  Object.values(groups).forEach((g) => scene.add(g));
+
+  let isLoaded = false;
+  let isActive = false;
+  let rafId = null;
+  let barMap = {};
+  const buildingMeshes = [];
+  const buildingCenters = [];
+  const buildingToBarId = new Map();
+  let currentPins = [];
+  const pinEls = new Map();
+  const projVec = new THREE.Vector3();
+
+  function getBarAnchor3D(barId) {
+    const val = barMap[barId];
+    if (typeof val === "number" && buildingMeshes[val]) {
+      const m = buildingMeshes[val];
+      const [cx, cz] = m.userData.center;
+      return { x: cx, y: m.userData.height + 7, z: cz };
+    }
+    if (val && typeof val === "object" && typeof val.x === "number") {
+      return { x: val.x, y: 8, z: val.z };
+    }
+    return null;
+  }
+
+  function refreshBuildingHighlights() {
+    if (!isLoaded) return;
+    buildingToBarId.clear();
+    for (const m of buildingMeshes) {
+      if (m) m.material = m.userData.baseMat;
+    }
+    for (const pin of currentPins) {
+      const val = barMap[pin.id];
+      if (typeof val === "number" && buildingMeshes[val]) {
+        buildingToBarId.set(val, pin.id);
+        const col = BAR_COLORS[pin.id] || 0xf4c542;
+        buildingMeshes[val].material = new THREE.MeshStandardMaterial({
+          color: col,
+          roughness: 0.65,
+          emissive: pin.isSel ? col : 0x000000,
+          emissiveIntensity: pin.isSel ? 0.25 : 0,
+        });
+      }
+    }
+  }
+
+  function rebuildPinDOM() {
+    if (!pinsLayer) return;
+    pinsLayer.innerHTML = "";
+    pinEls.clear();
+    for (const pin of currentPins) {
+      const cls = [
+        "sg-icon-pin",
+        !pin.unlocked ? "locked" : "",
+        pin.beaten ? "beaten" : "",
+        pin.isSel ? "selected" : "",
+      ]
+        .filter(Boolean)
+        .join(" ");
+      const badge = !pin.unlocked
+        ? '<span class="sg-icon-badge">🔒</span>'
+        : pin.beaten
+          ? '<span class="sg-icon-badge">✓</span>'
+          : "";
+      const newBadge = pin.isNew
+        ? '<span class="sg-pin-new-badge">Nuevo</span>'
+        : "";
+      const closedBadge =
+        pin.unlocked && !pin.isOpenNow
+          ? '<span class="sg-pin-closed-badge">Cerrado</span>'
+          : "";
+
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = cls;
+      btn.dataset.barPin = pin.id;
+      btn.style.pointerEvents = "auto";
+      btn.title = pin.title || pin.name;
+      btn.setAttribute("aria-label", pin.name);
+      btn.innerHTML = `${pin.icon}${badge}${newBadge}${closedBadge}`;
+      btn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        if (onSelectBar) onSelectBar(pin.id);
+      });
+      pinsLayer.appendChild(btn);
+      pinEls.set(pin.id, btn);
+    }
+    updateProjectedPins();
+  }
+
+  function updateProjectedPins() {
+    if (!isLoaded || !pinsLayer) return;
+    const w = canvasWrap.clientWidth || renderer.domElement.clientWidth;
+    const h = canvasWrap.clientHeight || renderer.domElement.clientHeight;
+    if (!w || !h) return;
+
+    for (const pin of currentPins) {
+      const el = pinEls.get(pin.id);
+      if (!el) continue;
+      const anchor = getBarAnchor3D(pin.id);
+      if (!anchor) {
+        el.style.display = "none";
+        continue;
+      }
+      projVec.set(anchor.x, anchor.y, anchor.z).project(camera);
+      if (projVec.z > 1) {
+        el.style.display = "none";
+        continue;
+      }
+      const sx = (projVec.x * 0.5 + 0.5) * w;
+      const sy = (-projVec.y * 0.5 + 0.5) * h;
+      el.style.display = "";
+      el.style.left = `${sx.toFixed(1)}px`;
+      el.style.top = `${sy.toFixed(1)}px`;
+    }
+  }
+
+  function resetView() {
+    if (!isLoaded) return;
+    const anchors = currentPins
+      .map((p) => getBarAnchor3D(p.id))
+      .filter(Boolean);
+    let tx = -120;
+    let tz = 30;
+    let dist = 480;
+    if (anchors.length === 1) {
+      tx = anchors[0].x;
+      tz = anchors[0].z;
+      dist = 240;
+    } else if (anchors.length > 1) {
+      let minX = Infinity, maxX = -Infinity, minZ = Infinity, maxZ = -Infinity;
+      for (const a of anchors) {
+        if (a.x < minX) minX = a.x;
+        if (a.x > maxX) maxX = a.x;
+        if (a.z < minZ) minZ = a.z;
+        if (a.z > maxZ) maxZ = a.z;
+      }
+      tx = (minX + maxX) * 0.5;
+      tz = (minZ + maxZ) * 0.5;
+      const span = Math.max(220, maxX - minX, maxZ - minZ);
+      dist = Math.min(820, Math.max(300, span * 1.15));
+    }
+    controls.target.set(tx, 0, tz);
+    camera.position.set(tx - dist * 0.28, dist * 0.78, tz + dist * 0.78);
+    controls.update();
+    updateProjectedPins();
+  }
+
+  function zoomBy(factor) {
+    const offset = camera.position.clone().sub(controls.target);
+    const len = offset.length();
+    const nextLen = Math.max(
+      controls.minDistance,
+      Math.min(controls.maxDistance, len / factor),
+    );
+    offset.setLength(nextLen);
+    camera.position.copy(controls.target).add(offset);
+    controls.update();
+  }
+
+  function resize() {
+    const w = canvasWrap.clientWidth || window.innerWidth;
+    const h = canvasWrap.clientHeight || window.innerHeight;
+    if (!w || !h) return;
+    camera.aspect = w / h;
+    camera.updateProjectionMatrix();
+    renderer.setSize(w, h);
+    updateProjectedPins();
+  }
+
+  function frameLoop() {
+    if (!isActive) {
+      rafId = null;
+      return;
+    }
+    rafId = requestAnimationFrame(frameLoop);
+    controls.update();
+    renderer.render(scene, camera);
+    updateProjectedPins();
+  }
+
+  function setActive(active) {
+    isActive = Boolean(active);
+    if (isActive && !rafId) {
+      resize();
+      frameLoop();
+    } else if (!isActive && rafId) {
+      cancelAnimationFrame(rafId);
+      rafId = null;
+    }
+  }
+
+  // Click on assigned 3D building or background
+  const raycaster = new THREE.Raycaster();
+  const pointerNdc = new THREE.Vector2();
+  let downPx = null;
+  renderer.domElement.addEventListener("pointerdown", (e) => {
+    downPx = { x: e.clientX, y: e.clientY };
+  });
+  renderer.domElement.addEventListener("pointerup", (e) => {
+    if (!downPx) return;
+    if (Math.hypot(e.clientX - downPx.x, e.clientY - downPx.y) > 7) return;
+    const rect = renderer.domElement.getBoundingClientRect();
+    pointerNdc.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+    pointerNdc.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+    raycaster.setFromCamera(pointerNdc, camera);
+    const hits = raycaster.intersectObjects(groups.buildings.children, false);
+    if (hits.length) {
+      const idx = hits[0].object.userData.buildingIndex;
+      const barId = buildingToBarId.get(idx);
+      if (barId && onSelectBar) {
+        onSelectBar(barId);
+        return;
+      }
+    }
+    if (onBackgroundTap) onBackgroundTap();
+  });
+
+  // Load OSM static dataset
+  fetch("assets/san-gabriel-osm.json")
+    .then((r) => r.json())
+    .then((data) => {
+      barMap = data.bars || {};
+
+      // Squares
+      const squareMat = new THREE.MeshStandardMaterial({
+        color: 0xc9bba4,
+        roughness: 0.92,
+        polygonOffset: true,
+        polygonOffsetFactor: -1,
+        polygonOffsetUnits: -1,
+      });
+      for (const sq of data.squares || []) {
+        if (sq.p.length < 3) continue;
+        const geo = new THREE.ShapeGeometry(makePolygonShape(sq.p));
+        geo.rotateX(-Math.PI / 2);
+        const m = new THREE.Mesh(geo, squareMat);
+        m.position.y = 0.28;
+        m.receiveShadow = true;
+        groups.parks.add(m);
+      }
+
+      // Parks
+      const parkMat = new THREE.MeshStandardMaterial({
+        color: 0x76b865,
+        roughness: 0.9,
+        polygonOffset: true,
+        polygonOffsetFactor: -1,
+        polygonOffsetUnits: -1,
+      });
+      for (const pk of data.parks || []) {
+        if (pk.p.length < 3) continue;
+        const geo = new THREE.ShapeGeometry(makePolygonShape(pk.p));
+        geo.rotateX(-Math.PI / 2);
+        const m = new THREE.Mesh(geo, parkMat);
+        m.position.y = 0.35;
+        m.receiveShadow = true;
+        groups.parks.add(m);
+      }
+
+      // Water (Barranco + Sea)
+      const waterMat = new THREE.MeshStandardMaterial({
+        color: 0x4aa3d8,
+        roughness: 0.35,
+        metalness: 0.1,
+        side: THREE.DoubleSide,
+        polygonOffset: true,
+        polygonOffsetFactor: -2,
+        polygonOffsetUnits: -2,
+      });
+      const coastPts = [];
+      for (const w of data.water || []) {
+        if (w.k === "water" && w.p.length >= 3) {
+          const geo = new THREE.ShapeGeometry(makePolygonShape(w.p));
+          geo.rotateX(-Math.PI / 2);
+          const m = new THREE.Mesh(geo, waterMat);
+          m.position.y = 0.45;
+          groups.water.add(m);
+        } else if (w.k === "coastline") {
+          coastPts.push(...w.p);
+        } else {
+          addPolylineRibbon(
+            groups.water,
+            w.p,
+            w.k === "river" || w.k === "stream" ? 36 : 12,
+            0.45,
+            waterMat,
+          );
+        }
+      }
+      if (coastPts.length >= 2) {
+        const seaPoly = [
+          ...coastPts,
+          [2500, coastPts[coastPts.length - 1][1]],
+          [2500, 6500],
+          [coastPts[0][0], 6500],
+        ];
+        const seaGeo = new THREE.ShapeGeometry(makePolygonShape(seaPoly));
+        seaGeo.rotateX(-Math.PI / 2);
+        const seaMesh = new THREE.Mesh(seaGeo, waterMat);
+        seaMesh.position.y = 0.42;
+        groups.water.add(seaMesh);
+      }
+
+      // Roads
+      const roadMatTrunk = new THREE.MeshStandardMaterial({
+        color: 0x2f363d,
+        roughness: 0.85,
+        side: THREE.DoubleSide,
+        polygonOffset: true,
+        polygonOffsetFactor: -5,
+        polygonOffsetUnits: -5,
+      });
+      const roadMatMain = new THREE.MeshStandardMaterial({
+        color: 0x434b54,
+        roughness: 0.88,
+        side: THREE.DoubleSide,
+        polygonOffset: true,
+        polygonOffsetFactor: -4,
+        polygonOffsetUnits: -4,
+      });
+      const roadMatSide = new THREE.MeshStandardMaterial({
+        color: 0x5d6773,
+        roughness: 0.9,
+        side: THREE.DoubleSide,
+        polygonOffset: true,
+        polygonOffsetFactor: -3,
+        polygonOffsetUnits: -3,
+      });
+      const roadMatPath = new THREE.MeshStandardMaterial({
+        color: 0x9c9384,
+        roughness: 0.95,
+        side: THREE.DoubleSide,
+        polygonOffset: true,
+        polygonOffsetFactor: -2,
+        polygonOffsetUnits: -2,
+      });
+      for (const r of data.roads || []) {
+        let width = 7.5;
+        let y = 0.8;
+        let mat = roadMatSide;
+        if (r.k === "motorway" || r.k === "trunk" || r.k === "trunk_link") {
+          width = 15;
+          y = 1.2;
+          mat = roadMatTrunk;
+        } else if (
+          r.k === "primary" ||
+          r.k === "primary_link" ||
+          r.k === "secondary" ||
+          r.k === "secondary_link"
+        ) {
+          width = 12.5;
+          y = 1.05;
+          mat = roadMatMain;
+        } else if (r.k === "tertiary" || r.k === "tertiary_link") {
+          width = 10;
+          y = 0.95;
+          mat = roadMatMain;
+        } else if (
+          r.k === "footway" ||
+          r.k === "path" ||
+          r.k === "pedestrian" ||
+          r.k === "cycleway" ||
+          r.k === "steps"
+        ) {
+          width = 3.2;
+          y = 0.6;
+          mat = roadMatPath;
+        }
+        addPolylineRibbon(groups.roads, r.p, width, y, mat);
+      }
+
+      // Rails
+      const railMat = new THREE.MeshStandardMaterial({
+        color: 0x7b828a,
+        roughness: 0.85,
+        side: THREE.DoubleSide,
+        polygonOffset: true,
+        polygonOffsetFactor: -1,
+        polygonOffsetUnits: -1,
+      });
+      const railBridgeMat = new THREE.MeshStandardMaterial({
+        color: 0x7b828a,
+        roughness: 0.85,
+        side: THREE.DoubleSide,
+        polygonOffset: true,
+        polygonOffsetFactor: -6,
+        polygonOffsetUnits: -6,
+      });
+      const railTunnelMat = new THREE.MeshStandardMaterial({
+        color: 0x8f887f,
+        roughness: 0.95,
+        transparent: true,
+        opacity: 0.14,
+        side: THREE.DoubleSide,
+      });
+      for (const r of data.rails || []) {
+        const pts = Array.isArray(r) ? r : r.p;
+        if (r.t) {
+          addPolylineRibbon(groups.rails, pts, 2.4, 0.08, railTunnelMat);
+        } else if (r.b) {
+          addPolylineRibbon(groups.rails, pts, 2.6, 1.45, railBridgeMat);
+        } else {
+          addPolylineRibbon(groups.rails, pts, 2.6, 0.5, railMat);
+        }
+      }
+
+      // Buildings
+      const bMats = [
+        new THREE.MeshStandardMaterial({ color: 0xf1e5d1, roughness: 0.85 }),
+        new THREE.MeshStandardMaterial({ color: 0xe7cfb2, roughness: 0.85 }),
+        new THREE.MeshStandardMaterial({ color: 0xdfbfa0, roughness: 0.85 }),
+        new THREE.MeshStandardMaterial({ color: 0xd9d2c5, roughness: 0.85 }),
+      ];
+      (data.buildings || []).forEach((b, idx) => {
+        if (b.p.length < 3) return;
+        const shape = makePolygonShape(b.p);
+        const geo = new THREE.ExtrudeGeometry(shape, {
+          depth: b.h,
+          bevelEnabled: false,
+        });
+        geo.rotateX(-Math.PI / 2);
+        const baseMat = bMats[idx % bMats.length];
+        const mesh = new THREE.Mesh(geo, baseMat);
+        mesh.castShadow = true;
+        mesh.receiveShadow = true;
+        mesh.userData.buildingIndex = idx;
+        mesh.userData.baseMat = baseMat;
+        mesh.userData.height = b.h;
+        let sx = 0, sz = 0;
+        for (const [px, pz] of b.p) {
+          sx += px;
+          sz += pz;
+        }
+        const cx = sx / b.p.length;
+        const cz = sz / b.p.length;
+        mesh.userData.center = [cx, cz];
+        buildingMeshes[idx] = mesh;
+        buildingCenters[idx] = [cx, cz];
+        groups.buildings.add(mesh);
+      });
+
+      // Trees
+      const allTrees = [...(data.trees || [])];
+      for (let pIdx = 0; pIdx < (data.parks || []).length; pIdx++) {
+        const pk = data.parks[pIdx];
+        if (pk.p.length < 3) continue;
+        let minX = Infinity, maxX = -Infinity, minZ = Infinity, maxZ = -Infinity;
+        for (const [x, z] of pk.p) {
+          if (x < minX) minX = x;
+          if (x > maxX) maxX = x;
+          if (z < minZ) minZ = z;
+          if (z > maxZ) maxZ = z;
+        }
+        let addedInPark = 0;
+        const step = 17;
+        for (let gx = minX + 5; gx < maxX - 5; gx += step) {
+          for (let gz = minZ + 5; gz < maxZ - 5; gz += step) {
+            const seed = Math.sin(gx * 12.9898 + gz * 78.233 + pIdx) * 43758.5453;
+            const r1 = seed - Math.floor(seed);
+            const r2 = seed * 1.37 - Math.floor(seed * 1.37);
+            const tx = gx + (r1 - 0.5) * step * 0.7;
+            const tz = gz + (r2 - 0.5) * step * 0.7;
+            if (!pointInPoly(tx, tz, pk.p)) continue;
+            if (
+              !pointInPoly(tx + 3.5, tz, pk.p) ||
+              !pointInPoly(tx - 3.5, tz, pk.p) ||
+              !pointInPoly(tx, tz + 3.5, pk.p) ||
+              !pointInPoly(tx, tz - 3.5, pk.p)
+            ) {
+              continue;
+            }
+            if (!allTrees.some(([ex, ez]) => Math.hypot(ex - tx, ez - tz) < 10)) {
+              allTrees.push([tx, tz]);
+              addedInPark++;
+            }
+          }
+        }
+        if (addedInPark === 0 && maxX - minX >= 7 && maxZ - minZ >= 7) {
+          const cx = (minX + maxX) * 0.5;
+          const cz = (minZ + maxZ) * 0.5;
+          if (
+            pointInPoly(cx, cz, pk.p) &&
+            !allTrees.some(([ex, ez]) => Math.hypot(ex - cx, ez - cz) < 8)
+          ) {
+            allTrees.push([cx, cz]);
+          }
+        }
+      }
+
+      if (allTrees.length) {
+        const trunkGeo = new THREE.CylinderGeometry(0.65, 0.85, 3.5, 6);
+        const trunkMat = new THREE.MeshStandardMaterial({
+          color: 0x6b4c35,
+          roughness: 0.9,
+        });
+        const crownGeo = new THREE.DodecahedronGeometry(3.2, 0);
+        const crownMat = new THREE.MeshStandardMaterial({
+          color: 0xffffff,
+          roughness: 0.85,
+        });
+        const trunks = new THREE.InstancedMesh(trunkGeo, trunkMat, allTrees.length);
+        const crowns = new THREE.InstancedMesh(crownGeo, crownMat, allTrees.length);
+        crowns.castShadow = true;
+        const treeGreens = [
+          new THREE.Color(0x3e8948),
+          new THREE.Color(0x4b9952),
+          new THREE.Color(0x2f753d),
+          new THREE.Color(0x5da657),
+        ];
+        const dummy = new THREE.Object3D();
+        allTrees.forEach(([tx, tz], i) => {
+          const s = 0.85 + ((i * 37) % 10) * 0.04;
+          dummy.position.set(tx, 1.75 * s, tz);
+          dummy.scale.set(s, s, s);
+          dummy.updateMatrix();
+          trunks.setMatrixAt(i, dummy.matrix);
+
+          dummy.position.set(tx, 4.8 * s, tz);
+          dummy.scale.set(s, s * 1.1, s);
+          dummy.updateMatrix();
+          crowns.setMatrixAt(i, dummy.matrix);
+          crowns.setColorAt(i, treeGreens[i % treeGreens.length]);
+        });
+        if (crowns.instanceColor) crowns.instanceColor.needsUpdate = true;
+        groups.trees.add(trunks, crowns);
+      }
+
+      isLoaded = true;
+      refreshBuildingHighlights();
+      rebuildPinDOM();
+      resetView();
+    })
+    .catch((err) => {
+      console.error("Error cargando mapa 3D OSM:", err);
+    });
+
+  return {
+    setActive,
+    resize,
+    resetView,
+    zoomBy,
+    syncPins(pins) {
+      currentPins = pins || [];
+      refreshBuildingHighlights();
+      rebuildPinDOM();
+    },
+  };
+}
