@@ -4907,15 +4907,31 @@ function clearDiscs() {
 
 const ROUND_LAUNCH_SPREAD = 1.42;
 
-function getLaunchCoords(team, ratio) {
+function getLaunchCoords(teamOrSeat, ratio) {
   if (isRoundTable) {
     const angle = ratio * ROUND_LAUNCH_SPREAD;
+    if (teamOrSeat === "ai1") {
+      return { x: -Math.cos(angle) * PLAY_HALF, z: Math.sin(angle) * PLAY_HALF };
+    }
+    if (teamOrSeat === "ai2") {
+      return { x: Math.cos(angle) * PLAY_HALF, z: Math.sin(angle) * PLAY_HALF };
+    }
     const x = Math.sin(angle) * PLAY_HALF;
-    const z = (team === "player" ? 1 : -1) * Math.cos(angle) * PLAY_HALF;
+    const z = (teamOrSeat === "player" ? 1 : -1) * Math.cos(angle) * PLAY_HALF;
     return { x, z };
   }
-  const limit = HALF_X - DISC_R - 0.03;
-  return { x: ratio * limit, z: team === "player" ? PLAY_HALF_Z : -PLAY_HALF_Z };
+  const limitX = HALF_X - DISC_R - 0.03;
+  const limitZ = HALF_Z - DISC_R - 0.03;
+  if (teamOrSeat === "ai1") {
+    return { x: -PLAY_HALF_X, z: ratio * limitZ };
+  }
+  if (teamOrSeat === "ai2") {
+    return { x: PLAY_HALF_X, z: ratio * limitZ };
+  }
+  return {
+    x: ratio * limitX,
+    z: teamOrSeat === "player" ? PLAY_HALF_Z : -PLAY_HALF_Z,
+  };
 }
 
 function getActiveDrinkObstacles() {
@@ -4997,12 +5013,21 @@ function finishDiscSpawnAnim() {
   }
 }
 
-function startDiscSpawnAnim(team, targetX, targetZ) {
+function startDiscSpawnAnim(seat, targetX, targetZ) {
   if (!activeDisc || !activeDisc.mesh) return;
-  const startZ = team === "player" ? PLAY_HALF + 2.1 : -(PLAY_HALF + 2.1);
-  const startX = targetX * 0.35;
+  let startX = targetX * 0.35;
+  let startZ = seat === "player" ? PLAY_HALF_Z + 2.1 : -(PLAY_HALF_Z + 2.1);
+  let tiltStart = seat === "player" ? -0.34 : 0.34;
+  if (seat === "ai1") {
+    startX = -(PLAY_HALF_X + 2.1);
+    startZ = targetZ * 0.35;
+    tiltStart = 0;
+  } else if (seat === "ai2") {
+    startX = PLAY_HALF_X + 2.1;
+    startZ = targetZ * 0.35;
+    tiltStart = 0;
+  }
   const startY = DISC_H / 2 + 1.05;
-  const tiltStart = team === "player" ? -0.34 : 0.34;
   activeDisc.mesh.position.set(startX, startY, startZ);
   activeDisc.mesh.rotation.x = tiltStart;
   activeDisc.mesh.scale.setScalar(0.8);
@@ -5125,21 +5150,26 @@ function startDraw() {
   };
   startDiscSpawnAnim("player", px, pz);
 
-  const aiDrawRatio = findSafeLaunchRatio("ai", (Math.random() - 0.5) * 1.1);
-  const { x: aiStartX, z: aiStartZ } = getLaunchCoords("ai", aiDrawRatio);
-  const aMesh = createDiscMesh("ai");
-  aMesh.position.set(aiStartX, DISC_H / 2, aiStartZ);
-  discs.push({
-    x: aiStartX,
-    z: aiStartZ,
-    vx: 0,
-    vz: 0,
-    r: DISC_R,
-    mass: 1,
-    type: "ai",
-    hitBy: "ai",
-    mesh: aMesh,
-  });
+  const drawSeats = doublesMode ? ["partner", "ai1", "ai2"] : ["ai"];
+  for (const s of drawSeats) {
+    const sType = s === "partner" ? "player" : "ai";
+    const aiDrawRatio = findSafeLaunchRatio(s, (Math.random() - 0.5) * 1.1);
+    const { x: aiStartX, z: aiStartZ } = getLaunchCoords(s, aiDrawRatio);
+    const aMesh = createDiscMesh(sType, s);
+    aMesh.position.set(aiStartX, DISC_H / 2, aiStartZ);
+    discs.push({
+      x: aiStartX,
+      z: aiStartZ,
+      vx: 0,
+      vz: 0,
+      r: DISC_R,
+      mass: 1,
+      type: sType,
+      seat: s,
+      hitBy: sType,
+      mesh: aMesh,
+    });
+  }
 
   elTurn.textContent = "Sorteo inicial";
   updateHUD(
@@ -5246,10 +5276,10 @@ function spawnShooterDisc() {
     discRatio = findSafeLaunchRatio("player", discRatio);
     launchRatio = discRatio;
   } else {
-    launchRatio = findSafeLaunchRatio(turn, 0);
+    launchRatio = findSafeLaunchRatio(activeSeat, 0);
   }
 
-  const { x, z } = getLaunchCoords(turn, launchRatio);
+  const { x, z } = getLaunchCoords(activeSeat, launchRatio);
   const mesh = createDiscMesh(turn, activeSeat);
   mesh.position.set(x, DISC_H / 2, z);
 
@@ -5266,7 +5296,7 @@ function spawnShooterDisc() {
     mesh,
   };
 
-  startDiscSpawnAnim(turn, x, z);
+  startDiscSpawnAnim(activeSeat, x, z);
   renderDiscPips(elPipsPlayer, "player");
   renderDiscPips(elPipsAI, "ai");
   animateReserveTake(turn);
@@ -5278,9 +5308,9 @@ function spawnShooterDisc() {
           ? doublesConfig.rival1BarId
           : doublesConfig.rival2BarId
         : null;
-    beginAIPrep(launchRatio, "ai", aiBarId);
+    beginAIPrep(launchRatio, activeSeat, aiBarId);
   } else if (doublesMode && activeSeat === "partner") {
-    beginAIPrep(launchRatio, "player", doublesConfig.partnerBarId);
+    beginAIPrep(launchRatio, "partner", doublesConfig.partnerBarId);
   }
 }
 
@@ -5639,10 +5669,11 @@ function simulateSercongoCandidate(
   targetX,
   targetZ,
   speedScale,
-  side = "ai",
+  seat = "ai",
 ) {
+  const side = seat === "player" || seat === "partner" ? "player" : "ai";
   const oppSide = side === "player" ? "ai" : "player";
-  const start = getLaunchCoords(side, endRatio);
+  const start = getLaunchCoords(seat, endRatio);
   const dx = targetX - start.x;
   const dz = targetZ - start.z;
   const dist = Math.hypot(dx, dz) || 1;
@@ -5769,12 +5800,13 @@ function chooseSercongoShot(
   oppDiscs,
   closestOpp,
   aiCfg,
-  side = "ai",
+  seat = "ai",
 ) {
-  const safeOrigin = findSafeLaunchRatio(side, 0);
+  const side = seat === "player" || seat === "partner" ? "player" : "ai";
+  const safeOrigin = findSafeLaunchRatio(seat, 0);
   const rawRatios = [-0.78, -0.4, 0, 0.4, 0.78];
   const candidateRatios = rawRatios.filter(
-    (r) => Math.abs(clampLaunchRatioStep(side, safeOrigin, r) - r) <= 0.05,
+    (r) => Math.abs(clampLaunchRatioStep(seat, safeOrigin, r) - r) <= 0.05,
   );
   if (!candidateRatios.length) candidateRatios.push(safeOrigin);
 
@@ -5811,7 +5843,7 @@ function chooseSercongoShot(
       if (!isScoringThreat) continue;
 
       for (const ratio of candidateRatios) {
-        const launch = getLaunchCoords(side, ratio);
+        const launch = getLaunchCoords(seat, ratio);
         const bdx = targetOpp.x - launch.x;
         const bdz = targetOpp.z - launch.z;
         const blen = Math.hypot(bdx, bdz) || 1;
@@ -5822,7 +5854,7 @@ function chooseSercongoShot(
           const tx = targetOpp.x + perpX * off;
           const tz = targetOpp.z + perpZ * off;
           for (const spd of speeds) {
-            const sc = simulateSercongoCandidate(ratio, tx, tz, spd, side);
+            const sc = simulateSercongoCandidate(ratio, tx, tz, spd, seat);
             if (!bestPlan || sc > bestPlan.score) {
               bestPlan = {
                 score: sc,
@@ -5841,18 +5873,10 @@ function chooseSercongoShot(
   }
 
   // 2. Prioritize drawing close to the boliche (or tucking behind a shield)
-  const zDir = side === "ai" ? -1 : 1;
-  let drawX = boliche.x + (Math.random() > 0.5 ? 0.24 : -0.24);
-  let drawZ = boliche.z + zDir * 0.34;
-  if (
-    !aiCurrentlyWinning &&
-    oppDiscs.length &&
-    closestOpp &&
-    distToBoliche(closestOpp, boliche) < 1.6
-  ) {
-    drawX = boliche.x + (Math.random() > 0.5 ? 0.28 : -0.28);
-    drawZ = boliche.z + zDir * 0.42;
-  }
+  const drawOffX = seat === "ai1" ? -0.34 : seat === "ai2" ? 0.34 : (Math.random() > 0.5 ? 0.24 : -0.24);
+  const drawOffZ = seat === "ai" || seat === "partner" ? -0.34 : seat === "player" ? 0.34 : (Math.random() > 0.5 ? 0.24 : -0.24);
+  let drawX = boliche.x + drawOffX;
+  let drawZ = boliche.z + drawOffZ;
   const endRatio =
     candidateRatios[Math.floor(Math.random() * candidateRatios.length)];
   return {
@@ -5865,9 +5889,10 @@ function chooseSercongoShot(
 
 function beginAIPrep(
   startRatio = findSafeLaunchRatio("ai", 0),
-  side = "ai",
+  seat = "ai",
   barDiffId = null,
 ) {
+  const side = seat === "player" || seat === "partner" ? "player" : "ai";
   if (roundOver || turn !== side || !activeDisc) return;
 
   const oppSide = side === "player" ? "ai" : "player";
@@ -5893,7 +5918,7 @@ function beginAIPrep(
   let speedScale = 1 + (Math.random() - 0.5) * aiCfg.speedJitter;
 
   if (diffId === "noupinet") {
-    const plan = chooseSercongoShot(boliche, oppDiscs, closestOpp, aiCfg, side);
+    const plan = chooseSercongoShot(boliche, oppDiscs, closestOpp, aiCfg, seat);
     endRatio = plan.endRatio;
     targetX = plan.targetX;
     targetZ = plan.targetZ;
@@ -5979,14 +6004,14 @@ function beginAIPrep(
     }
   }
 
-  endRatio = clampLaunchRatioStep(side, startRatio, endRatio);
+  endRatio = clampLaunchRatioStep(seat, startRatio, endRatio);
   const nudge = (Math.random() > 0.5 ? 1 : -1) * (0.25 + Math.random() * 0.25);
   const midRatio = clampLaunchRatioStep(
-    side,
+    seat,
     startRatio,
     Math.max(-1.0, Math.min(1.0, endRatio + nudge)),
   );
-  endRatio = clampLaunchRatioStep(side, midRatio, endRatio);
+  endRatio = clampLaunchRatioStep(seat, midRatio, endRatio);
 
   const prepScale = aiCfg.prepScale || 1.0;
   const wobbleAmp = aiCfg.wobbleAmp || 0.12;
@@ -5995,7 +6020,7 @@ function beginAIPrep(
     setPortraitEmotion(rivalToastAvatar, "pensativo");
   }
   aiPrep = {
-    side,
+    side: seat,
     startTime:
       performance.now() + (discSpawnAnim ? discSpawnAnim.duration + 20 : 0),
     startRatio,
@@ -6012,11 +6037,14 @@ function beginAIPrep(
 }
 
 function stepAIPrep() {
+  const prepSeat = aiPrep ? aiPrep.side || "ai" : "ai";
+  const prepTeam =
+    prepSeat === "player" || prepSeat === "partner" ? "player" : "ai";
   if (!aiPrep || roundOver || (!aiPrep.side && turn !== "ai") || !activeDisc)
     return;
   const elapsed = (performance.now() - aiPrep.startTime) / 1000;
   if (elapsed < 0) return;
-  const prepSide = aiPrep.side || "ai";
+  const prepSide = prepSeat;
 
   if (elapsed < aiPrep.t1) {
     const t = elapsed / aiPrep.t1;
@@ -6094,6 +6122,8 @@ function stepAIPrep() {
 function launchPreparedAIShot(plan) {
   if (roundOver || (!plan.side && turn !== "ai") || !activeDisc) return;
   const prepSide = plan.side || "ai";
+  const prepTeam =
+    prepSide === "player" || prepSide === "partner" ? "player" : "ai";
   const { x: startX, z: startZ } = getLaunchCoords(prepSide, plan.endRatio);
   activeDisc.x = startX;
   activeDisc.z = startZ;
@@ -6111,7 +6141,7 @@ function launchPreparedAIShot(plan) {
   const shooterName = doublesMode
     ? getSeatShortName(activeSeat)
     : getRivalShortName();
-  if (prepSide === "player") {
+  if (prepTeam === "player") {
     reserve.player = Math.max(0, reserve.player - 1);
     if (doublesMode) {
       doublesReserves.partner = Math.max(0, doublesReserves.partner - 1);
@@ -6137,8 +6167,8 @@ function launchPreparedAIShot(plan) {
 
 function resolveDraw() {
   const boliche = discs.find((d) => d.type === "boliche");
-  const pDisc = discs.find((d) => d.type === "player");
-  const aDisc = discs.find((d) => d.type === "ai");
+  const pDiscs = discs.filter((d) => d.type === "player");
+  const aDiscs = discs.filter((d) => d.type === "ai");
 
   if (!boliche || isOutsideSaque(boliche)) {
     if (boliche) {
@@ -6169,10 +6199,16 @@ function resolveDraw() {
     return;
   }
 
-  const pOut = !pDisc || isOutsideSaque(pDisc);
-  const aOut = !aDisc || isOutsideSaque(aDisc);
-  const pDist = pOut ? Infinity : distToBoliche(pDisc, boliche);
-  const aDist = aOut ? Infinity : distToBoliche(aDisc, boliche);
+  const pAlive = pDiscs.filter((d) => !isOutsideSaque(d));
+  const aAlive = aDiscs.filter((d) => !isOutsideSaque(d));
+  const pOut = pAlive.length === 0;
+  const aOut = aAlive.length === 0;
+  const pDist = pOut
+    ? Infinity
+    : Math.min(...pAlive.map((d) => distToBoliche(d, boliche)));
+  const aDist = aOut
+    ? Infinity
+    : Math.min(...aAlive.map((d) => distToBoliche(d, boliche)));
 
   if (Math.abs(pDist - aDist) < 0.04 || (pOut && aOut)) {
     updateHUD("Empate en el sorteo: ¡repetimos el lanzamiento!");
@@ -7560,17 +7596,21 @@ function endPointer(e) {
       activeDisc = null;
 
       if (isDrawPhase) {
-        const aiDraw = discs.find((d) => d.type === "ai");
         const boliche = discs.find((d) => d.type === "boliche");
-        if (aiDraw && boliche) {
-          const tx = boliche.x + (Math.random() - 0.5) * 0.7;
-          const tz = boliche.z + (Math.random() - 0.5) * 0.7;
-          const dx = tx - aiDraw.x;
-          const dz = tz - aiDraw.z;
-          const dist = Math.hypot(dx, dz);
-          const v0 = speedForDistance(dist, FRICTION, 1);
-          aiDraw.vx = (dx / dist) * v0;
-          aiDraw.vz = (dz / dist) * v0;
+        const aiDraws = discs.filter(
+          (d) => d !== boliche && d.vx === 0 && d.vz === 0,
+        );
+        if (boliche) {
+          for (const ad of aiDraws) {
+            const tx = boliche.x + (Math.random() - 0.5) * 0.7;
+            const tz = boliche.z + (Math.random() - 0.5) * 0.7;
+            const dx = tx - ad.x;
+            const dz = tz - ad.z;
+            const dist = Math.hypot(dx, dz) || 1;
+            const v0 = speedForDistance(dist, FRICTION, 1);
+            ad.vx = (dx / dist) * v0;
+            ad.vz = (dz / dist) * v0;
+          }
         }
         isMoving = true;
         updateHUD("¡Lanzamiento simultáneo del sorteo!");
