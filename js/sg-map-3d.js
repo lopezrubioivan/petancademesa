@@ -602,10 +602,15 @@ export function initSanGabrielMap3D({
         buildingMeshes[val].material = new THREE.MeshStandardMaterial({
           color: col,
           roughness: 0.65,
-          emissive: pin.isSel || currentNightFactor > 0.2 ? col : 0x000000,
+          emissive:
+            pin.isSel || pin.hasEvent || currentNightFactor > 0.2
+              ? col
+              : 0x000000,
           emissiveIntensity: pin.isSel
             ? 0.28
-            : currentNightFactor * 0.18,
+            : pin.hasEvent
+              ? 0.24
+              : currentNightFactor * 0.18,
         });
       }
     }
@@ -620,6 +625,7 @@ export function initSanGabrielMap3D({
         "sg-icon-pin",
         !pin.unlocked ? "locked" : "",
         pin.beaten ? "beaten" : "",
+        pin.hasEvent ? "has-event" : "",
         pin.isSel ? "selected" : "",
       ]
         .filter(Boolean)
@@ -629,6 +635,9 @@ export function initSanGabrielMap3D({
         : pin.beaten
           ? '<span class="sg-icon-badge">✓</span>'
           : "";
+      const eventBadge = pin.eventBadge
+        ? `<span class="sg-pin-event-badge">${pin.eventBadge}</span>`
+        : "";
       const newBadge = pin.isNew
         ? '<span class="sg-pin-new-badge">Nuevo</span>'
         : "";
@@ -644,7 +653,7 @@ export function initSanGabrielMap3D({
       btn.style.pointerEvents = "auto";
       btn.title = pin.title || pin.name;
       btn.setAttribute("aria-label", pin.name);
-      btn.innerHTML = `${pin.icon}${badge}${newBadge}${closedBadge}`;
+      btn.innerHTML = `${pin.icon}${badge}${eventBadge}${newBadge}${closedBadge}`;
       btn.addEventListener("click", (e) => {
         e.stopPropagation();
         if (onSelectBar) onSelectBar(pin.id);

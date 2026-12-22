@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import { Reflector } from "three/addons/objects/Reflector.js";
-import { initSanGabrielMap3D } from "./sg-map-3d.js?v=11";
+import { initSanGabrielMap3D } from "./sg-map-3d.js?v=12";
 import {
   OBSTACLE_R,
   TALL_NOSAUCER_R,
@@ -251,6 +251,100 @@ const STORY_ORDER = [
   "cafealba",
   "playasangabriel",
 ];
+
+const STORY_CHALLENGES = [
+  {
+    id: "c_girasol_1v1",
+    mode: "1v1",
+    barId: "girasol",
+    title: "Mañana en El Girasol",
+    desc: "Nico te espera para tu primer reto individual.",
+    requires: [],
+  },
+  {
+    id: "c_raco_1v1",
+    mode: "1v1",
+    barId: "raco",
+    title: "Mediodía en El Racó",
+    desc: "Curtis te reta en su mesa de madera.",
+    requires: ["c_girasol_1v1"],
+  },
+  {
+    id: "c_bendito_1v1",
+    mode: "1v1",
+    barId: "bendito",
+    title: "Tarde en El Bendito",
+    desc: "Valeria te espera en la mesa ultradeslizante.",
+    requires: ["c_raco_1v1"],
+  },
+  {
+    id: "c_noupinet_1v1",
+    mode: "1v1",
+    barId: "noupinet",
+    title: "Noche en El Nou Pinet",
+    desc: "Sercongo te reta en la mesa redonda.",
+    requires: ["c_bendito_1v1"],
+  },
+  {
+    id: "c_alba_2v2",
+    mode: "2v2",
+    barId: "cafealba",
+    partnerBarId: "girasol",
+    rival1BarId: "cafealba",
+    rival2BarId: "raco",
+    fromMin: 16 * 60 + 30,
+    toMin: 20 * 60 + 30,
+    title: "Quedada 2 vs 2 en El Café del Alba",
+    desc: "Nico hace pareja contigo contra Maribel y Curtis (16:30–20:30).",
+    requires: ["c_raco_1v1"],
+  },
+  {
+    id: "c_playa_2v2",
+    mode: "2v2",
+    barId: "playasangabriel",
+    partnerBarId: "bendito",
+    rival1BarId: "playasangabriel",
+    rival2BarId: "noupinet",
+    fromMin: 18 * 60,
+    toMin: 22 * 60 + 30,
+    title: "Torneo 2 vs 2 en Playa San Gabriel",
+    desc: "Valeria y tú contra Kai y Sercongo en la mesa plegable (18:00–22:30).",
+    requires: ["c_bendito_1v1"],
+  },
+];
+
+let activeStoryChallengeId = null;
+
+function getCompletedChallenges() {
+  if (!Array.isArray(storyProgress.completedChallenges)) {
+    storyProgress.completedChallenges = [];
+  }
+  for (const bId of storyProgress.beatenBars || []) {
+    const ch = STORY_CHALLENGES.find((c) => c.mode === "1v1" && c.barId === bId);
+    if (ch && !storyProgress.completedChallenges.includes(ch.id)) {
+      storyProgress.completedChallenges.push(ch.id);
+    }
+  }
+  return storyProgress.completedChallenges;
+}
+
+function getActiveEventForBar(barId, timeMin = storyProgress.timeMin) {
+  const done = getCompletedChallenges();
+  const candidates = STORY_CHALLENGES.filter(
+    (c) =>
+      c.barId === barId &&
+      !done.includes(c.id) &&
+      c.requires.every((req) => done.includes(req)),
+  );
+  if (!candidates.length) return null;
+  const ev2v2 = candidates.find((c) => c.mode === "2v2");
+  const picked = ev2v2 || candidates[0];
+  const inTimeWindow =
+    typeof picked.fromMin === "number" && typeof picked.toMin === "number"
+      ? timeMin >= picked.fromMin && timeMin <= picked.toMin
+      : isBarOpenAt(barId, timeMin);
+  return { ...picked, inTimeWindow };
+}
 const LANDMARK_COORDS = {
   barranco: { x: 68.2, y: 22.0, label: "🌊 Barranco de las Ovejas" },
   playa: { x: 88.8, y: 66.0, label: "🏖️ Playa San Gabriel" },
@@ -800,6 +894,9 @@ function loadStoryProgress() {
       raw.friendship && typeof raw.friendship === "object"
         ? { ...raw.friendship }
         : {};
+    const completedChallenges = Array.isArray(raw.completedChallenges)
+      ? [...raw.completedChallenges]
+      : [];
     return {
       unlockedBars: unlocked,
       beatenBars: beaten,
@@ -812,6 +909,7 @@ function loadStoryProgress() {
       discoveredPlaces,
       newPlaces,
       friendship,
+      completedChallenges,
     };
   } catch {
     return {
@@ -1640,17 +1738,26 @@ function renderSanGabrielMarkers() {
       Array.isArray(storyProgress.newPlaces) &&
       storyProgress.newPlaces.includes(id);
     const isOpenNow = isBarOpenAt(id);
+    const activeEvent = getActiveEventForBar(id);
+    const hasEvent = Boolean(activeEvent && unlocked && activeEvent.inTimeWindow);
+    const eventBadge = hasEvent
+      ? activeEvent.mode === "2v2"
+        ? "📩 2v2"
+        : "⭐ Reto"
+      : "";
 
     pins.push({
       id,
       icon: bar.icon,
       name: bar.name,
-      title: `${bar.name}${bar.scheduleLabel ? ` (${bar.scheduleLabel})` : ""}`,
+      title: `${bar.name}${bar.scheduleLabel ? ` (${bar.scheduleLabel})` : ""}${hasEvent ? ` · ${activeEvent.title}` : ""}`,
       unlocked,
       beaten,
       isSel,
       isNew,
       isOpenNow,
+      hasEvent,
+      eventBadge,
     });
   });
 
@@ -1676,12 +1783,21 @@ function getDailyRivalOrder(barId) {
   return dailyRivalOrders[key];
 }
 
-function buildCartaButtons(container, barId, rivalItem, onAfterSelect) {
+function buildCartaButtons(
+  container,
+  barId,
+  rivalItem,
+  onAfterSelect,
+  activeEvent = null,
+) {
   const barInfo = STORY_BARS[barId];
   if (!container || !barInfo || !barInfo.menu) return;
   container.innerHTML = "";
 
-  const barOpenNow = isBarOpenAt(barId);
+  const is2v2Event = Boolean(
+    activeEvent && activeEvent.mode === "2v2" && activeEvent.inTimeWindow,
+  );
+  const barOpenNow = is2v2Event || isBarOpenAt(barId);
   let anyAffordable = false;
   barInfo.menu.forEach((item) => {
     const totalRound = Number((item.price + rivalItem.price).toFixed(2));
@@ -1695,7 +1811,7 @@ function buildCartaButtons(container, barId, rivalItem, onAfterSelect) {
     if (!canAfford || !barOpenNow) btn.style.opacity = "0.45";
     btn.innerHTML = `
       <span>${item.label} <small style="color:#aeb7c2;">(${formatEur(item.price)})</small></span>
-      <span class="carta-item-price">${barOpenNow ? `Ronda: ${formatEur(totalRound)}` : "Cerrado"}</span>
+      <span class="carta-item-price">${barOpenNow ? (is2v2Event ? `📩 2vs2 · ${formatEur(totalRound)}` : `Ronda: ${formatEur(totalRound)}`) : "Cerrado"}</span>
     `;
     btn.addEventListener("click", () => {
       if (!canAfford || !barOpenNow) return;
@@ -1710,13 +1826,28 @@ function buildCartaButtons(container, barId, rivalItem, onAfterSelect) {
       isStoryMode = true;
       customMatchConfig = null;
       activeStoryStake = { barId, item, rivalItem };
+      activeStoryChallengeId = activeEvent ? activeEvent.id : null;
+      if (is2v2Event) {
+        doublesMode = true;
+        doublesConfig = {
+          partnerBarId: activeEvent.partnerBarId,
+          rival1BarId: activeEvent.rival1BarId,
+          rival2BarId: activeEvent.rival2BarId,
+          barId,
+        };
+      } else {
+        doublesMode = false;
+        doublesConfig = null;
+      }
       hasEnteredGame = true;
       cartaModal.classList.remove("open");
       closeStoryMap();
       applyBarSelection(barId);
       setObstacleDrinkAppearance(item, rivalItem);
       updateHUD(
-        `Día ${storyProgress.day} · ${barInfo.name} · Ronda: ${item.label} + ${rivalItem.label} (${formatEur(totalRound)})`,
+        is2v2Event
+          ? `🤝 Invitación 2 vs 2 · ${barInfo.name} · Ronda: ${item.label} + ${rivalItem.label}`
+          : `Día ${storyProgress.day} · ${barInfo.name} · Ronda: ${item.label} + ${rivalItem.label} (${formatEur(totalRound)})`,
       );
       if (onAfterSelect) onAfterSelect();
     });
@@ -7811,6 +7942,29 @@ function handleMatchEnd(winner) {
     if (!storyProgress.beatenBars.includes(barId)) {
       storyProgress.beatenBars.push(barId);
     }
+    const doneCh = getCompletedChallenges();
+    if (activeStoryChallengeId && !doneCh.includes(activeStoryChallengeId)) {
+      doneCh.push(activeStoryChallengeId);
+    }
+    if (!doublesMode) {
+      const ch1v1 = STORY_CHALLENGES.find(
+        (c) => c.mode === "1v1" && c.barId === barId,
+      );
+      if (ch1v1 && !doneCh.includes(ch1v1.id)) doneCh.push(ch1v1.id);
+    }
+    // Unlock bars for any newly unlocked 2v2 challenges
+    for (const ch of STORY_CHALLENGES) {
+      if (
+        ch.mode === "2v2" &&
+        !doneCh.includes(ch.id) &&
+        ch.requires.every((req) => doneCh.includes(req))
+      ) {
+        if (!storyProgress.unlockedBars.includes(ch.barId)) {
+          storyProgress.unlockedBars.push(ch.barId);
+        }
+        discoverPlace(ch.barId);
+      }
+    }
     const idx = STORY_ORDER.indexOf(barId);
     if (idx >= 0 && idx + 1 < STORY_ORDER.length) {
       const nextId = STORY_ORDER[idx + 1];
@@ -9420,12 +9574,35 @@ function openCartaForBar(barId) {
   }
   const rivalItem = getDailyRivalOrder(barId);
   if (!rivalItem) return;
-  cartaTitle.textContent = `📋 Carta · ${barInfo.icon} ${barInfo.name}`;
-  cartaRivalInfo.innerHTML =
-    `<strong>Rival:</strong> ${barInfo.rival} (${barInfo.stars})<br>` +
-    `<strong>Hoy pide:</strong> ${rivalItem.label} (${formatEur(rivalItem.price)})<br>` +
-    `<em>${barInfo.quip}</em>`;
-  buildCartaButtons(cartaItemsEl, barId, rivalItem);
+  const activeEvent = getActiveEventForBar(barId);
+  cartaTitle.textContent =
+    activeEvent && activeEvent.mode === "2v2" && activeEvent.inTimeWindow
+      ? `📩 Invitación 2 vs 2 · ${barInfo.icon} ${barInfo.name}`
+      : `📋 Carta · ${barInfo.icon} ${barInfo.name}`;
+  if (activeEvent && activeEvent.mode === "2v2" && activeEvent.inTimeWindow) {
+    const pName =
+      STORY_BARS[activeEvent.partnerBarId]?.rival || activeEvent.partnerBarId;
+    const r1Name =
+      STORY_BARS[activeEvent.rival1BarId]?.rival || activeEvent.rival1BarId;
+    const r2Name =
+      STORY_BARS[activeEvent.rival2BarId]?.rival || activeEvent.rival2BarId;
+    cartaRivalInfo.innerHTML =
+      `<span style="color:#f4c542;font-weight:800;">📩 ${activeEvent.title}</span><br>` +
+      `<strong>Modalidad:</strong> 🤝 2 vs 2 · <strong>Pareja:</strong> Tú + ${pName}<br>` +
+      `<strong>Rivales:</strong> ${r1Name} y ${r2Name}<br>` +
+      `<strong>Hoy piden:</strong> ${rivalItem.label} (${formatEur(rivalItem.price)})`;
+  } else {
+    const upcoming2v2 =
+      activeEvent && activeEvent.mode === "2v2" && !activeEvent.inTimeWindow
+        ? `<br><span style="color:#f4c542;">⏰ Invitación 2 vs 2 disponible de ${formatGameTime(activeEvent.fromMin)} a ${formatGameTime(activeEvent.toMin)}.</span>`
+        : "";
+    cartaRivalInfo.innerHTML =
+      `<strong>Rival:</strong> ${barInfo.rival} (${barInfo.stars})<br>` +
+      `<strong>Hoy pide:</strong> ${rivalItem.label} (${formatEur(rivalItem.price)})<br>` +
+      `<em>${barInfo.quip}</em>` +
+      upcoming2v2;
+  }
+  buildCartaButtons(cartaItemsEl, barId, rivalItem, null, activeEvent);
   storyMapModal.classList.remove("open");
   cartaModal.classList.add("open");
 }
