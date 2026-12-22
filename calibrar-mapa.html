@@ -123,7 +123,7 @@
         align-items: stretch;
         gap: 6px;
         min-width: 245px;
-        width: 400px;
+        width: 410px;
         max-width: calc(100vw - 20px);
         max-height: calc(100vh - 80px);
         overflow-y: auto;
@@ -276,9 +276,17 @@
       </div>
       <div
         id="bar-meta-form"
-        style="display: none; flex-direction: column; gap: 5px; padding: 7px 8px; background: rgba(255, 255, 255, 0.04); border: 1px solid rgba(255, 255, 255, 0.12); border-radius: 8px;"
+        style="
+          display: none;
+          flex-direction: column;
+          gap: 5px;
+          padding: 7px 8px;
+          background: rgba(255, 255, 255, 0.04);
+          border: 1px solid rgba(255, 255, 255, 0.12);
+          border-radius: 8px;
+        "
       >
-        <div style="font-size: 0.74rem; font-weight: 700; color: #dbe5ee;">
+        <div style="font-size: 0.74rem; font-weight: 700; color: #dbe5ee">
           ✏️ Datos del bar
         </div>
         <div class="bar-assign-row">
@@ -288,37 +296,44 @@
             class="bar-select"
             placeholder="🍺"
             title="Icono (emoji)"
-            style="width: 42px; flex: none; text-align: center;"
+            style="width: 42px; flex: none; text-align: center"
           />
           <input
             type="text"
             id="meta-bar-name"
             class="bar-select"
             placeholder="Nombre del bar"
-            style="flex: 1; min-width: 0;"
+            style="flex: 1; min-width: 0"
           />
           <input
             type="color"
             id="meta-bar-color"
             value="#ff9f43"
             title="Color en el mapa"
-            style="width: 28px; height: 28px; padding: 0; border: none; background: transparent; cursor: pointer;"
+            style="
+              width: 28px;
+              height: 28px;
+              padding: 0;
+              border: none;
+              background: transparent;
+              cursor: pointer;
+            "
           />
         </div>
-        <div class="bar-assign-row" style="font-size: 0.74rem; color: #aebbc7;">
+        <div class="bar-assign-row" style="font-size: 0.74rem; color: #aebbc7">
           <input
             type="text"
             id="meta-bar-address"
             class="bar-select"
             placeholder="Dirección (ej. C/ ..., 03008 Alicante)"
-            style="flex: 1; min-width: 0;"
+            style="flex: 1; min-width: 0"
           />
           <input
             type="time"
             id="meta-bar-open"
             class="bar-select"
             title="Hora de apertura"
-            style="width: 82px; flex: none; padding: 4px 5px;"
+            style="width: 82px; flex: none; padding: 4px 5px"
           />
           <span>–</span>
           <input
@@ -326,7 +341,7 @@
             id="meta-bar-close"
             class="bar-select"
             title="Hora de cierre"
-            style="width: 82px; flex: none; padding: 4px 5px;"
+            style="width: 82px; flex: none; padding: 4px 5px"
           />
         </div>
         <textarea
@@ -334,11 +349,23 @@
           class="bar-select"
           rows="2"
           placeholder="Descripción..."
-          style="width: 100%; box-sizing: border-box; resize: vertical; font-family: inherit;"
+          style="
+            width: 100%;
+            box-sizing: border-box;
+            resize: vertical;
+            font-family: inherit;
+          "
         ></textarea>
-        <div class="bar-assign-row" style="justify-content: space-between;">
+        <div class="bar-assign-row" style="justify-content: space-between">
           <label
-            style="display: flex; align-items: center; gap: 5px; font-size: 0.75rem; color: #cfd8e3; cursor: pointer;"
+            style="
+              display: flex;
+              align-items: center;
+              gap: 5px;
+              font-size: 0.75rem;
+              color: #cfd8e3;
+              cursor: pointer;
+            "
           >
             <input type="checkbox" id="meta-bar-coming-soon" />
             Próximamente
@@ -362,7 +389,8 @@
         </button>
       </div>
       <div class="bar-assign-hint" id="bar-assign-hint">
-        Haz clic en un edificio (o Shift+clic en suelo) para seleccionarlo y luego pulsa «Asignar a bar».
+        Haz clic en un edificio (o Shift+clic en suelo) para seleccionarlo y
+        luego pulsa «Asignar a bar».
       </div>
     </div>
 
@@ -807,17 +835,17 @@
             color: 0x38c4b4,
           },
           { id: "lacafe", label: "☕ La Cafe", color: 0xff9f43 },
-          { id: "elllaut", label: "⛵ El Llaut", color: 0xff9f43 },
+          { id: "elllaut", label: "🪕 El Llaut", color: 0xff9f43 },
           {
             id: "tabernacastellana",
             label: "🍷 La Taberna Castellana",
             color: 0xff9f43,
           },
-          { id: "poriol", label: "🍻 Poriol", color: 0xff9f43 },
-          { id: "caero", label: "🍺 Rincón Cañero", color: 0xff9f43 },
+          { id: "poriol", label: "🥐 El Poriol", color: 0xff9f43 },
+          { id: "caero", label: "🎸 Rincón Cañero", color: 0xff9f43 },
           { id: "cheos", label: "🍔 Cheos", color: 0xff9f43 },
           { id: "marinero", label: "⚓ Mesón Marinero", color: 0xff9f43 },
-          { id: "petanca", label: "🎯 Petanca", color: 0xff9f43 },
+          { id: "petanca", label: "🎯 La Petanca", color: 0xff9f43 },
           { id: "delicious", label: "🍰 Delancious", color: 0xff9f43 },
         ];
         const CUSTOM_BARS_KEY = "petanca_osm_custom_bars_v1";
@@ -845,7 +873,7 @@
             openFrom: "08:30",
             openTo: "22:30",
             comingSoon: false,
-            desc: "Tu barrio, tu terraza. Café con leche, mesa verde y las mejores partidas de tarde.",
+            desc: "Mesa verde clásica de terraza. Su camarero Ander, joven y simpático, siempre sabe lo que sueles pedir y te lo saca al momento.",
           },
           raco: {
             icon: "🍺",
@@ -877,11 +905,11 @@
           cafealba: {
             icon: "☕",
             name: "El Café del Alba",
-            address: "C/ Maestro José Garberí, 6 · 03008 Alicante",
-            openFrom: "08:00",
-            openTo: "21:30",
+            address: "C/ Armonía, 2 · 03008 Alicante",
+            openFrom: "17:00",
+            openTo: "22:30",
             comingSoon: false,
-            desc: "Desayunos tempraneros y mesa negra elegante para los más madrugadores.",
+            desc: "Bar nocturno donde se junta la gente del barrio a beber cubatas y cerveza.",
           },
           dandocana: {
             icon: "🍻",
@@ -890,7 +918,61 @@
             openFrom: "08:30",
             openTo: "22:30",
             comingSoon: true,
-            desc: "Próximamente en San Gabriel: nueva mesa y rival por descubrir.",
+            desc: "Sirve desayunos por la mañana, pero brilla como restaurante nocturno con el interior decorado con libros antiguos.",
+          },
+          petanca: {
+            icon: "🎯",
+            name: "La Petanca",
+            address: "Barrio de San Gabriel · 03008 Alicante",
+            openFrom: "17:00",
+            openTo: "22:30",
+            comingSoon: true,
+            desc: "Bar mítico del barrio donde se juntan todos los crápulas.",
+          },
+          lacafe: {
+            icon: "☕",
+            name: "La Cafe",
+            address: "Urb. El Palmeral · 03008 Alicante",
+            openFrom: "09:00",
+            openTo: "22:30",
+            comingSoon: true,
+            desc: "Bar solo para propietarios del Palmeral, aunque los del barrio nos colamos a menudo. Cambia de dueños cada poco porque los del Palmeral, unos rancios, exigen precios populares, abrir siempre y que no entre nadie de fuera.",
+          },
+          elllaut: {
+            icon: "🪕",
+            name: "El Llaut",
+            address: "Barrio de San Gabriel · 03008 Alicante",
+            openFrom: "12:00",
+            openTo: "23:00",
+            comingSoon: true,
+            desc: "Con nombre de laúd: local de comidas semielegantes y buen ambiente.",
+          },
+          poriol: {
+            icon: "🥐",
+            name: "El Poriol",
+            address: "Barrio de San Gabriel · 03008 Alicante",
+            openFrom: "08:00",
+            openTo: "13:00",
+            comingSoon: true,
+            desc: "Panadería muy buena de toda la vida que también sirve desayunos.",
+          },
+          caero: {
+            icon: "🎸",
+            name: "Rincón Cañero",
+            address: "Barrio de San Gabriel · 03008 Alicante",
+            openFrom: "18:00",
+            openTo: "23:00",
+            comingSoon: true,
+            desc: "Bar nocturno decorado con vinilos antiguos; el cocinero es músico y hace actuaciones en directo.",
+          },
+          cheos: {
+            icon: "🍔",
+            name: "Cheos",
+            address: "Barrio de San Gabriel · 03008 Alicante",
+            openFrom: "08:30",
+            openTo: "22:30",
+            comingSoon: true,
+            desc: "De comidas y menús con buenas hamburguesas y arroces, aunque también sirve desayunos.",
           },
           playasangabriel: {
             icon: "🏖️",
@@ -981,7 +1063,9 @@
         const markersGroup = new THREE.Group();
         scene.add(markersGroup);
         const barSelect = document.getElementById("bar-assign-select");
-        const selectedTargetLabel = document.getElementById("selected-target-label");
+        const selectedTargetLabel = document.getElementById(
+          "selected-target-label",
+        );
         const btnFocusBar = document.getElementById("btn-focus-bar");
         const btnAssignTarget = document.getElementById("btn-assign-target");
         const btnCopyBars = document.getElementById("btn-copy-bars");
@@ -1000,7 +1084,9 @@
         const metaBarOpen = document.getElementById("meta-bar-open");
         const metaBarClose = document.getElementById("meta-bar-close");
         const metaBarDesc = document.getElementById("meta-bar-desc");
-        const metaBarComingSoon = document.getElementById("meta-bar-coming-soon");
+        const metaBarComingSoon = document.getElementById(
+          "meta-bar-coming-soon",
+        );
         const btnSaveBarMeta = document.getElementById("btn-save-bar-meta");
 
         function getBarMeta(id) {
