@@ -314,6 +314,76 @@ const STORY_CHALLENGES = [
 ];
 
 let activeStoryChallengeId = null;
+const selected2v2Partner = {};
+
+function get2v2PartnerCandidates(ev) {
+  if (!ev) return [];
+  const excluded = new Set([ev.rival1BarId, ev.rival2BarId]);
+  const pool = STORY_ORDER.filter(
+    (id) =>
+      !excluded.has(id) &&
+      (isDevMode() ||
+        id === ev.partnerBarId ||
+        (storyProgress.unlockedBars && storyProgress.unlockedBars.includes(id)) ||
+        (storyProgress.beatenBars && storyProgress.beatenBars.includes(id))),
+  );
+  return pool.length ? pool : [ev.partnerBarId];
+}
+
+function getSelectedPartnerForEvent(ev) {
+  if (!ev) return "girasol";
+  const chosen = selected2v2Partner[ev.id];
+  const candidates = get2v2PartnerCandidates(ev);
+  if (chosen && candidates.includes(chosen)) return chosen;
+  return candidates[0] || ev.partnerBarId;
+}
+
+function render2v2InvitationBox(ev) {
+  const candidates = get2v2PartnerCandidates(ev);
+  const chosenId = getSelectedPartnerForEvent(ev);
+  const r1Id = ev.rival1BarId;
+  const r2Id = ev.rival2BarId;
+  const partnerBtns = candidates
+    .map((pId) => {
+      const b = STORY_BARS[pId];
+      const shortName = b && b.rival ? b.rival.split(" ")[0].replace(/"/g, "") : pId;
+      const isSel = pId === chosenId;
+      return `<button type="button" data-partner-pick="${pId}" data-event-id="${ev.id}" title="Elegir a ${b ? b.rival : pId} como compañero" style="display:inline-flex;flex-direction:column;align-items:center;gap:2px;padding:4px 6px;border-radius:10px;cursor:pointer;border:2px solid ${isSel ? "#f4c542" : "rgba(255,255,255,0.16)"};background:${isSel ? "rgba(244,197,66,0.22)" : "rgba(255,255,255,0.05)"};color:#fff;">
+        <span class="portrait-box emo-alegre" style="width:36px;height:36px;border-radius:50%;overflow:hidden;display:inline-flex;">${getRivalPortraitSVG(36, pId)}</span>
+        <span style="font-size:0.68rem;font-weight:${isSel ? "800" : "600"};color:${isSel ? "#f4c542" : "#cfd8e3"};">${shortName}</span>
+      </button>`;
+    })
+    .join("");
+  const r1Short = STORY_BARS[r1Id]?.rival?.split(" ")[0].replace(/"/g, "") || r1Id;
+  const r2Short = STORY_BARS[r2Id]?.rival?.split(" ")[0].replace(/"/g, "") || r2Id;
+  const playerShort = getPlayerDisplayName();
+  return `<div style="padding:9px 11px; border-radius:10px; background:rgba(244,197,66,0.12); border:1px solid rgba(244,197,66,0.45); font-size:0.8rem; line-height:1.35; color:#fff5d6; display:flex; flex-direction:column; gap:8px;">
+    <div style="font-weight:800; color:#f4c542;">📩 ${ev.title}</div>
+    <div style="display:flex; flex-direction:column; gap:4px;">
+      <span style="font-size:0.74rem; color:#d8e2ec;"><strong>Tu pareja</strong> (toca un avatar para elegir compañero):</span>
+      <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+        <div style="display:inline-flex;flex-direction:column;align-items:center;gap:2px;padding:4px 6px;border-radius:10px;border:2px solid #7ee2a8;background:rgba(126,226,168,0.14);">
+          <span style="width:36px;height:36px;border-radius:50%;overflow:hidden;display:inline-flex;">${buildPlayerAvatarSVG(playerProfile, 36)}</span>
+          <span style="font-size:0.68rem;font-weight:800;color:#7ee2a8;">${playerShort}</span>
+        </div>
+        <span style="font-weight:900;color:#f4c542;">+</span>
+        ${partnerBtns}
+      </div>
+    </div>
+    <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+      <span style="font-size:0.74rem; color:#d8e2ec;"><strong>Rivales:</strong></span>
+      <div style="display:inline-flex;align-items:center;gap:5px;">
+        <span class="portrait-box emo-reposo" style="width:32px;height:32px;border-radius:50%;overflow:hidden;border:1.5px solid #e86e54;display:inline-flex;">${getRivalPortraitSVG(32, r1Id)}</span>
+        <span style="font-size:0.74rem;font-weight:700;">${r1Short}</span>
+      </div>
+      <span style="color:#aeb7c2;">&amp;</span>
+      <div style="display:inline-flex;align-items:center;gap:5px;">
+        <span class="portrait-box emo-reposo" style="width:32px;height:32px;border-radius:50%;overflow:hidden;border:1.5px solid #e86e54;display:inline-flex;">${getRivalPortraitSVG(32, r2Id)}</span>
+        <span style="font-size:0.74rem;font-weight:700;">${r2Short}</span>
+      </div>
+    </div>
+  </div>`;
+}
 
 function getCompletedChallenges() {
   if (!Array.isArray(storyProgress.completedChallenges)) {
@@ -1830,7 +1900,7 @@ function buildCartaButtons(
       if (is2v2Event) {
         doublesMode = true;
         doublesConfig = {
-          partnerBarId: activeEvent.partnerBarId,
+          partnerBarId: getSelectedPartnerForEvent(activeEvent),
           rival1BarId: activeEvent.rival1BarId,
           rival2BarId: activeEvent.rival2BarId,
           barId,
@@ -2065,10 +2135,7 @@ function selectMapBar(barId, openCard = true) {
     activeEvent && activeEvent.mode === "2v2" && activeEvent.inTimeWindow,
   );
   const eventBannerHtml = is2v2EventNow
-    ? `<div style="padding:8px 10px; border-radius:10px; background:rgba(244,197,66,0.16); border:1px solid rgba(244,197,66,0.5); font-size:0.82rem; line-height:1.4; color:#fff5d6;">
-         <strong style="color:#f4c542;">📩 ${activeEvent.title}</strong><br>
-         🤝 <strong>2 vs 2:</strong> Tú + ${STORY_BARS[activeEvent.partnerBarId]?.rival || activeEvent.partnerBarId} vs ${STORY_BARS[activeEvent.rival1BarId]?.rival || activeEvent.rival1BarId} y ${STORY_BARS[activeEvent.rival2BarId]?.rival || activeEvent.rival2BarId}
-       </div>`
+    ? render2v2InvitationBox(activeEvent)
     : activeEvent && activeEvent.mode === "2v2"
       ? `<div style="padding:6px 10px; border-radius:8px; background:rgba(255,255,255,0.05); border:1px solid rgba(244,197,66,0.28); font-size:0.78rem; color:#f4c542;">
            ⏰ Invitación 2 vs 2 disponible de ${formatGameTime(activeEvent.fromMin)} a ${formatGameTime(activeEvent.toMin)}.
@@ -2106,6 +2173,17 @@ function selectMapBar(barId, openCard = true) {
 
   const closeBtn = document.getElementById("btn-close-bar-detail");
   if (closeBtn) closeBtn.addEventListener("click", closeMapBarDetail);
+
+  sgBarDetailEl.querySelectorAll("[data-partner-pick]").forEach((pBtn) => {
+    pBtn.addEventListener("click", () => {
+      const evId = pBtn.dataset.eventId;
+      const pId = pBtn.dataset.partnerPick;
+      if (evId && pId) {
+        selected2v2Partner[evId] = pId;
+        selectMapBar(barId, true);
+      }
+    });
+  });
 
   if (needsAdvTutorial) {
     const tutBtn = document.getElementById("btn-noupinet-start-tut");
@@ -5466,8 +5544,17 @@ function spawnShooterDisc() {
           ? doublesConfig.rival1BarId
           : doublesConfig.rival2BarId
         : null;
+    if (doublesMode && aiBarId && rivalToastAvatar) {
+      rivalToastAvatar.innerHTML = getRivalPortraitSVG(42, aiBarId);
+    }
     beginAIPrep(launchRatio, activeSeat, aiBarId);
   } else if (doublesMode && activeSeat === "partner") {
+    if (rivalToastAvatar) {
+      rivalToastAvatar.innerHTML = getRivalPortraitSVG(
+        42,
+        doublesConfig.partnerBarId,
+      );
+    }
     beginAIPrep(launchRatio, "partner", doublesConfig.partnerBarId);
   }
 }
@@ -9596,17 +9683,19 @@ function openCartaForBar(barId) {
       ? `📩 Invitación 2 vs 2 · ${barInfo.icon} ${barInfo.name}`
       : `📋 Carta · ${barInfo.icon} ${barInfo.name}`;
   if (activeEvent && activeEvent.mode === "2v2" && activeEvent.inTimeWindow) {
-    const pName =
-      STORY_BARS[activeEvent.partnerBarId]?.rival || activeEvent.partnerBarId;
-    const r1Name =
-      STORY_BARS[activeEvent.rival1BarId]?.rival || activeEvent.rival1BarId;
-    const r2Name =
-      STORY_BARS[activeEvent.rival2BarId]?.rival || activeEvent.rival2BarId;
     cartaRivalInfo.innerHTML =
-      `<span style="color:#f4c542;font-weight:800;">📩 ${activeEvent.title}</span><br>` +
-      `<strong>Modalidad:</strong> 🤝 2 vs 2 · <strong>Pareja:</strong> Tú + ${pName}<br>` +
-      `<strong>Rivales:</strong> ${r1Name} y ${r2Name}<br>` +
-      `<strong>Hoy piden:</strong> ${rivalItem.label} (${formatEur(rivalItem.price)})`;
+      render2v2InvitationBox(activeEvent) +
+      `<div style="margin-top:6px;"><strong>Hoy piden:</strong> ${rivalItem.label} (${formatEur(rivalItem.price)})</div>`;
+    cartaRivalInfo.querySelectorAll("[data-partner-pick]").forEach((pBtn) => {
+      pBtn.addEventListener("click", () => {
+        const evId = pBtn.dataset.eventId;
+        const pId = pBtn.dataset.partnerPick;
+        if (evId && pId) {
+          selected2v2Partner[evId] = pId;
+          openCartaForBar(barId);
+        }
+      });
+    });
   } else {
     const upcoming2v2 =
       activeEvent && activeEvent.mode === "2v2" && !activeEvent.inTimeWindow
