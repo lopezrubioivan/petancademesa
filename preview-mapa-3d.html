@@ -453,8 +453,16 @@
           addPolylineRibbon(groups.roads, r.p, width, y, mat);
         }
 
-        // Rails
+        // Rails (surface below roads, bridges above, tunnels faint & underneath everything)
         const railMat = new THREE.MeshStandardMaterial({
+          color: 0x26292e,
+          roughness: 0.7,
+          side: THREE.DoubleSide,
+          polygonOffset: true,
+          polygonOffsetFactor: -1,
+          polygonOffsetUnits: -1,
+        });
+        const railBridgeMat = new THREE.MeshStandardMaterial({
           color: 0x26292e,
           roughness: 0.7,
           side: THREE.DoubleSide,
@@ -462,8 +470,22 @@
           polygonOffsetFactor: -6,
           polygonOffsetUnits: -6,
         });
-        for (const rp of data.rails) {
-          addPolylineRibbon(groups.rails, rp, 3.5, 1.4, railMat);
+        const railTunnelMat = new THREE.MeshStandardMaterial({
+          color: 0x6b3a36,
+          roughness: 0.9,
+          transparent: true,
+          opacity: 0.22,
+          side: THREE.DoubleSide,
+        });
+        for (const r of data.rails) {
+          const pts = Array.isArray(r) ? r : r.p;
+          if (r.t) {
+            addPolylineRibbon(groups.rails, pts, 3.2, 0.08, railTunnelMat);
+          } else if (r.b) {
+            addPolylineRibbon(groups.rails, pts, 3.5, 1.45, railBridgeMat);
+          } else {
+            addPolylineRibbon(groups.rails, pts, 3.5, 0.5, railMat);
+          }
         }
 
         // Buildings (warm Mediterranean palette)
