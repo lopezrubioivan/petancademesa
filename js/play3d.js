@@ -3915,6 +3915,9 @@ function setBarStyle(style) {
     floorMesh.material.roughness = 0.95;
   }
   floorMesh.material.needsUpdate = true;
+  if (typeof floorVignetteMesh !== "undefined") {
+    floorVignetteMesh.visible = style === "girasol";
+  }
 
   positionDrinkObstacles();
   clearWetRings();
@@ -4063,6 +4066,35 @@ floorMesh.rotation.x = -Math.PI / 2;
 floorMesh.position.y = FLOOR_Y;
 floorMesh.receiveShadow = true;
 scene.add(floorMesh);
+
+const floorVignetteMesh = (() => {
+  const c = document.createElement("canvas");
+  c.width = 512;
+  c.height = 512;
+  const ctx = c.getContext("2d");
+  const g = ctx.createRadialGradient(256, 256, 48, 256, 256, 250);
+  g.addColorStop(0, "rgba(10, 14, 10, 0)");
+  g.addColorStop(0.42, "rgba(10, 14, 10, 0.22)");
+  g.addColorStop(0.75, "rgba(10, 14, 10, 0.68)");
+  g.addColorStop(1, "rgba(10, 14, 10, 0.94)");
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, 512, 512);
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  const m = new THREE.Mesh(
+    new THREE.PlaneGeometry(46, 46),
+    new THREE.MeshBasicMaterial({
+      map: tex,
+      transparent: true,
+      depthWrite: false,
+    }),
+  );
+  m.rotation.x = -Math.PI / 2;
+  m.position.y = FLOOR_Y + 0.002;
+  m.visible = currentBar === "girasol";
+  scene.add(m);
+  return m;
+})();
 
 // Realistic wood textures for discs (Nano Banana based on original photos)
 const texLoader = new THREE.TextureLoader();
