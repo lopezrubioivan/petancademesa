@@ -4857,6 +4857,7 @@ function animateReserveTake(team) {
 
 function startMatch() {
   exitAdvancedTutorialState();
+  restoreClassicAfterTutorial();
   savedPlayerCam = null;
   matchScore = { player: 0, ai: 0 };
   if (classicCameraMode) {
@@ -6654,6 +6655,7 @@ let camPanTarget = 0;
 let camPanZ = 0;
 let camPanZTarget = 0;
 let classicCameraMode = false;
+let restoreClassicAfterBasicTutorial = false;
 let saved3DCam = { yaw: 0, pitch: 0.62, zoom: 1.0 };
 const camPanLook = new THREE.Vector3();
 let lastAimVec = { dx: 0, dz: 0, power: 0 };
@@ -6687,14 +6689,16 @@ function syncChairKnobUI() {
 
 const CAM_MODE_STORAGE_KEY = "petanca3d_cam_mode_v1";
 
-function setClassicCameraMode(enabled) {
+function setClassicCameraMode(enabled, { persist = true } = {}) {
   classicCameraMode = Boolean(enabled);
-  try {
-    localStorage.setItem(
-      CAM_MODE_STORAGE_KEY,
-      classicCameraMode ? "classic" : "3d",
-    );
-  } catch {}
+  if (persist) {
+    try {
+      localStorage.setItem(
+        CAM_MODE_STORAGE_KEY,
+        classicCameraMode ? "classic" : "3d",
+      );
+    } catch {}
+  }
   document.body.classList.toggle("classic-cam-mode", classicCameraMode);
   if (btnCamMode) {
     btnCamMode.textContent = classicCameraMode ? "🔝 Clásico" : "🎥 3D";
@@ -6721,8 +6725,18 @@ try {
   }
 } catch {}
 
+function restoreClassicAfterTutorial() {
+  if (!restoreClassicAfterBasicTutorial) return;
+  restoreClassicAfterBasicTutorial = false;
+  setClassicCameraMode(true, { persist: false });
+}
+
 if (btnCamMode) {
   btnCamMode.addEventListener("click", () => {
+    if (tutorialStep >= 1 && tutorialStep <= 10) {
+      updateHUD("En el tutorial de Nico la cámara se mantiene en modo 3D.");
+      return;
+    }
     setClassicCameraMode(!classicCameraMode);
   });
 }
@@ -7502,6 +7516,7 @@ function handleMatchEnd(winner) {
 
 function openStoryMap() {
   exitAdvancedTutorialState();
+  restoreClassicAfterTutorial();
   refreshStoryUI();
   document.body.classList.add("map-screen-open");
   if (btnStoryClose) btnStoryClose.style.display = hasEnteredGame ? "" : "none";
@@ -9992,6 +10007,11 @@ function setupTutorialStep6() {
 
 function startTutorialStep1() {
   exitAdvancedTutorialState();
+  if (classicCameraMode) {
+    restoreClassicAfterBasicTutorial = true;
+    setClassicCameraMode(false, { persist: false });
+  }
+  camTravelTarget = { yaw: 0, pitch: 0.62, zoom: 1.0 };
   closeIntroModal();
   closeStoryMap();
   hasEnteredGame = true;
@@ -10311,6 +10331,7 @@ function setupAdvStepByIndex(
 }
 
 function startAdvancedTutorial(startIdx = 0, singleStepOnly = false) {
+  restoreClassicAfterTutorial();
   inAdvancedTutorial = true;
   if (rivalToast) rivalToast.classList.remove("visible");
   advTutorialSteps = cloneDefaultAdvSteps();
