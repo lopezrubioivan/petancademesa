@@ -197,7 +197,9 @@ export function initSanGabrielMap3D({
     const m = Math.max(360, Math.min(1440, Number(timeMin) || 570));
     // Sun arc from 07:00 (420) in the East (+X) through South (+Z) to 20:30 (1230) in the West (-X)
     const t = Math.max(0, Math.min(1, (m - 420) / (1230 - 420)));
-    const nightFactor = Math.max(0, Math.min(1, (m - 1170) / 75));
+    const dawnNight = m < 450 ? Math.max(0, Math.min(1, (450 - m) / 65)) : 0;
+    const eveningNight = Math.max(0, Math.min(1, (m - 1170) / 75));
+    const nightFactor = Math.max(dawnNight, eveningNight);
     currentNightFactor = nightFactor;
 
     if (nightFactor < 1) {
@@ -225,9 +227,23 @@ export function initSanGabrielMap3D({
     let sunInt = 1.35;
     let hemiInt = 0.95;
 
-    if (m < 660) {
-      // 06:00 -> 11:00 (Morning to Midday)
-      const k = Math.max(0, Math.min(1, (m - 480) / 180));
+    if (m < 420) {
+      // 06:00 -> 07:00 (Night to Dawn)
+      const k = Math.max(0, Math.min(1, (m - 360) / 60));
+      skyCol.lerpColors(cNightSky, cSunsetSky, k);
+      sunCol.lerpColors(cNightSun, cSunsetSun, k);
+      sunInt = 0.23 + 0.62 * k;
+      hemiInt = 0.5 + 0.25 * k;
+    } else if (m < 490) {
+      // 07:00 -> 08:10 (Dawn to Morning)
+      const k = (m - 420) / 70;
+      skyCol.lerpColors(cSunsetSky, cMorningSky, k);
+      sunCol.lerpColors(cSunsetSun, cMorningSun, k);
+      sunInt = 0.85 + 0.25 * k;
+      hemiInt = 0.75 + 0.1 * k;
+    } else if (m < 660) {
+      // 08:10 -> 11:00 (Morning to Midday)
+      const k = Math.max(0, Math.min(1, (m - 490) / 170));
       skyCol.lerpColors(cMorningSky, cDaySky, k);
       sunCol.lerpColors(cMorningSun, cDaySun, k);
       sunInt = 1.1 + 0.3 * k;
@@ -286,12 +302,12 @@ export function initSanGabrielMap3D({
   function setTimeOfDay(timeMin = 9 * 60 + 30, immediate = false) {
     const next = Math.max(360, Math.min(1440, Number(timeMin) || 570));
     targetTimeMin = next;
-    if (
-      immediate ||
-      displayedTimeMin === null ||
-      next < displayedTimeMin - 60
-    ) {
+    if (immediate || displayedTimeMin === null) {
       displayedTimeMin = next;
+      applyTimeOfDayVisuals(displayedTimeMin);
+    } else if (next < displayedTimeMin - 60) {
+      // Advancing to next morning: start at pre-dawn night (06:00) and animate to sunrise
+      displayedTimeMin = 360;
       applyTimeOfDayVisuals(displayedTimeMin);
     }
   }
