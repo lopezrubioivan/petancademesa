@@ -4325,45 +4325,87 @@ function rebuildLlautLegs(tableSize) {
     if (child.geometry) child.geometry.dispose();
   }
   const half = tableSize / 2;
-  const yTop = -0.215;
+  const footR = (half - 0.18) * Math.SQRT2;
+  const vertR = (half - 0.22) * Math.SQRT2;
   const arcR = 0.42;
-  const arcStart = half - 0.64;
-  const zInset = half - 0.26;
-  const xFoot = half - 0.2;
-  const zFoot = half - 0.22;
+  const horizR = vertR - arcR;
 
-  for (const [sx, sz] of corners) {
-    const pts = [new THREE.Vector3(sx * (half - 0.95), yTop, sz * zInset)];
+  const diags = [
+    { ux: Math.SQRT1_2, uz: Math.SQRT1_2, yTop: -0.22 },
+    { ux: Math.SQRT1_2, uz: -Math.SQRT1_2, yTop: -0.26 },
+  ];
+
+  for (const { ux, uz, yTop } of diags) {
+    const pts = [];
+    const yFoot = FLOOR_Y + 0.05;
+    const yArcBot = yTop - arcR;
+
+    // Straight leg going up from -1 foot
+    pts.push(new THREE.Vector3(-ux * footR, yFoot, -uz * footR));
+    pts.push(
+      new THREE.Vector3(
+        -ux * ((footR + vertR) * 0.5),
+        (yFoot + yArcBot) * 0.5,
+        -uz * ((footR + vertR) * 0.5),
+      ),
+    );
+    // Quarter-circle transition at -1 corner
     const steps = 6;
     for (let i = 0; i <= steps; i++) {
-      const ang = (Math.PI / 2) * (1 - i / steps);
-      pts.push(
-        new THREE.Vector3(
-          sx * (arcStart + arcR * Math.cos(ang)),
-          yTop - arcR + arcR * Math.sin(ang),
-          sz * zInset,
-        ),
-      );
+      const ang = (Math.PI / 2) * (i / steps);
+      const r = horizR + arcR * Math.cos(ang);
+      const y = yArcBot + arcR * Math.sin(ang);
+      pts.push(new THREE.Vector3(-ux * r, y, -uz * r));
     }
-    pts.push(new THREE.Vector3(sx * xFoot, FLOOR_Y + 0.05, sz * zFoot));
+    // Straight horizontal bar under the table through the center
+    pts.push(new THREE.Vector3(-ux * (horizR * 0.5), yTop, -uz * (horizR * 0.5)));
+    pts.push(new THREE.Vector3(0, yTop, 0));
+    pts.push(new THREE.Vector3(ux * (horizR * 0.5), yTop, uz * (horizR * 0.5)));
+    // Quarter-circle transition at +1 corner
+    for (let i = 0; i <= steps; i++) {
+      const ang = (Math.PI / 2) * (1 - i / steps);
+      const r = horizR + arcR * Math.cos(ang);
+      const y = yArcBot + arcR * Math.sin(ang);
+      pts.push(new THREE.Vector3(ux * r, y, uz * r));
+    }
+    // Straight leg going down to +1 foot
+    pts.push(
+      new THREE.Vector3(
+        ux * ((footR + vertR) * 0.5),
+        (yFoot + yArcBot) * 0.5,
+        uz * ((footR + vertR) * 0.5),
+      ),
+    );
+    pts.push(new THREE.Vector3(ux * footR, yFoot, uz * footR));
 
-    const curve = new THREE.CatmullRomCurve3(pts);
-    const leg = new THREE.Mesh(
-      new THREE.TubeGeometry(curve, 24, 0.095, 12, false),
+    const curve = new THREE.CatmullRomCurve3(pts, false, "centripetal", 0.5);
+    const frame = new THREE.Mesh(
+      new THREE.TubeGeometry(curve, 64, 0.095, 12, false),
       llautLegMat,
     );
-    leg.castShadow = true;
-    leg.receiveShadow = true;
-    llautLegsGroup.add(leg);
+    frame.castShadow = true;
+    frame.receiveShadow = true;
+    llautLegsGroup.add(frame);
 
-    const foot = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.1, 0.11, 0.09, 12),
-      llautFootMat,
-    );
-    foot.position.set(sx * xFoot, FLOOR_Y + 0.045, sz * zFoot);
-    foot.castShadow = true;
-    llautLegsGroup.add(foot);
+    for (const dir of [-1, 1]) {
+      const foot = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.1, 0.11, 0.09, 12),
+        llautFootMat,
+      );
+      foot.position.set(dir * ux * footR, yFoot - 0.005, dir * uz * footR);
+      foot.castShadow = true;
+      llautLegsGroup.add(foot);
+    }
   }
+
+  // Center cross-joint hub where both pieces meet under the table
+  const hub = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.18, 0.18, 0.16, 16),
+    llautFootMat,
+  );
+  hub.position.set(0, -0.24, 0);
+  hub.castShadow = true;
+  llautLegsGroup.add(hub);
 }
 rebuildLlautLegs(TABLE_SIZE);
 llautLegsGroup.visible = false;
