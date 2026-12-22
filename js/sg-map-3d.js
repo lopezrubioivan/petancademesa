@@ -204,10 +204,10 @@ export function initSanGabrielMap3D({
     if (typeof val === "number" && buildingMeshes[val]) {
       const m = buildingMeshes[val];
       const [cx, cz] = m.userData.center;
-      return { x: cx, y: m.userData.height + 7, z: cz };
+      return { x: cx, y: m.userData.height + 1.5, z: cz };
     }
     if (val && typeof val === "object" && typeof val.x === "number") {
-      return { x: val.x, y: 8, z: val.z };
+      return { x: val.x, y: 1.5, z: val.z };
     }
     return null;
   }
@@ -412,7 +412,7 @@ export function initSanGabrielMap3D({
   });
 
   // Load OSM static dataset
-  fetch("assets/san-gabriel-osm.json?v=3")
+  fetch("assets/san-gabriel-osm.json?v=4")
     .then((r) => r.json())
     .then((data) => {
       barMap = data.bars || {};
