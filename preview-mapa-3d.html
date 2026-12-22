@@ -114,6 +114,35 @@
         border-radius: 8px;
         border: 1px solid rgba(255, 255, 255, 0.1);
       }
+      .bar-assign-panel {
+        position: fixed;
+        top: 64px;
+        right: 10px;
+        z-index: 10;
+        flex-direction: column;
+        align-items: stretch;
+        gap: 6px;
+        min-width: 245px;
+      }
+      .bar-assign-row {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+      }
+      .bar-select {
+        flex: 1;
+        background: #172029;
+        color: #f0ede6;
+        border: 1px solid rgba(255, 255, 255, 0.2);
+        border-radius: 8px;
+        padding: 5px 8px;
+        font-size: 0.8rem;
+      }
+      .bar-assign-hint {
+        font-size: 0.73rem;
+        color: #aebbc7;
+        line-height: 1.3;
+      }
     </style>
   </head>
   <body>
@@ -139,6 +168,26 @@
       <label class="chk"><input type="checkbox" id="chk-parks" checked /> Parques</label>
       <label class="chk"><input type="checkbox" id="chk-water" checked /> Agua</label>
       <label class="chk"><input type="checkbox" id="chk-rails" checked /> Vías</label>
+    </div>
+
+    <div class="panel bar-assign-panel">
+      <div class="bar-assign-row">
+        <span style="font-weight: 800; font-size: 0.82rem;">🏠 Asignar edificio a bar</span>
+      </div>
+      <div class="bar-assign-row">
+        <select id="bar-assign-select" class="bar-select"></select>
+      </div>
+      <div class="bar-assign-row">
+        <button type="button" class="btn active" id="btn-assign-mode" style="flex:1;">📍 Clic en edificio: ON</button>
+        <button type="button" class="btn" id="btn-focus-bar" title="Centrar cámara en el bar">🎯</button>
+      </div>
+      <div class="bar-assign-row">
+        <button type="button" class="btn" id="btn-copy-bars" style="flex:1;">📋 Copiar JSON</button>
+        <button type="button" class="btn" id="btn-clear-bar" title="Quitar asignación">🗑️</button>
+      </div>
+      <div class="bar-assign-hint" id="bar-assign-hint">
+        Haz clic en un edificio para asignarlo al bar seleccionado.
+      </div>
     </div>
 
     <div class="attrib">Datos: © OpenStreetMap contributors</div>
@@ -495,6 +544,8 @@
           new THREE.MeshStandardMaterial({ color: 0xdfbfa0, roughness: 0.85 }),
           new THREE.MeshStandardMaterial({ color: 0xd9d2c5, roughness: 0.85 }),
         ];
+        const buildingMeshes = [];
+        const buildingCenters = [];
         data.buildings.forEach((b, idx) => {
           if (b.p.length < 3) return;
           const shape = makePolygonShape(b.p);
@@ -503,10 +554,174 @@
             bevelEnabled: false,
           });
           geo.rotateX(-Math.PI / 2);
-          const mesh = new THREE.Mesh(geo, bMats[idx % bMats.length]);
+          const baseMat = bMats[idx % bMats.length];
+          const mesh = new THREE.Mesh(geo, baseMat);
           mesh.castShadow = true;
           mesh.receiveShadow = true;
+          mesh.userData.buildingIndex = idx;
+          mesh.userData.baseMat = baseMat;
+          mesh.userData.height = b.h;
+          let sx = 0, sz = 0;
+          for (const [px, pz] of b.p) {
+            sx += px;
+            sz += pz;
+          }
+          const cx = sx / b.p.length;
+          const cz = sz / b.p.length;
+          mesh.userData.center = [cx, cz];
+          buildingMeshes[idx] = mesh;
+          buildingCenters[idx] = [cx, cz];
           groups.buildings.add(mesh);
+        });
+
+        // Bar-to-building assignment tool
+        const BARS = [
+          { id: "girasol", label: "🌻 El Girasol", color: 0xf4c542, lat: 38.3277736, lng: -0.515436 },
+          { id: "raco", label: "🍺 Bar El Racó", color: 0xeb8c34, lat: 38.3272221, lng: -0.5119933 },
+          { id: "bendito", label: "🍷 El Bendito", color: 0xc94a5a, lat: 38.3277235, lng: -0.5172091 },
+          { id: "noupinet", label: "🐙 El Nou Pinet", color: 0x46b884 },
+          { id: "cafealba", label: "☕ El Café del Alba", color: 0x62b6e8, lat: 38.3298438, lng: -0.5155117 },
+          { id: "dandocana", label: "🍻 Dando Caña", color: 0xe66e45, lat: 38.3303742, lng: -0.5147849 },
+          { id: "playasangabriel", label: "🏖️ Playa San Gabriel", color: 0x38c4b4 },
+        ];
+        const LAT0 = 38.3287247, LON0 = -0.5121089;
+        const M_PER_LAT = 111000;
+        const M_PER_LON = 111320 * Math.cos((LAT0 * Math.PI) / 180);
+        const projLatLng = (lat, lng) => [
+          (lng - LON0) * M_PER_LON,
+          -(lat - LAT0) * M_PER_LAT,
+        ];
+
+        const STORAGE_KEY = "petanca_osm_bar_buildings_v1";
+        let barAssignments = {};
+        try {
+          barAssignments = JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}") || {};
+        } catch {}
+
+        const markersGroup = new THREE.Group();
+        scene.add(markersGroup);
+        const barSelect = document.getElementById("bar-assign-select");
+        const btnAssignMode = document.getElementById("btn-assign-mode");
+        const btnFocusBar = document.getElementById("btn-focus-bar");
+        const btnCopyBars = document.getElementById("btn-copy-bars");
+        const btnClearBar = document.getElementById("btn-clear-bar");
+        const assignHint = document.getElementById("bar-assign-hint");
+        let assignMode = true;
+
+        function refreshBarVisuals() {
+          // Reset all building materials
+          for (const m of buildingMeshes) {
+            if (m) m.material = m.userData.baseMat;
+          }
+          while (markersGroup.children.length) {
+            markersGroup.remove(markersGroup.children[0]);
+          }
+          // Highlight assigned buildings & show GPS reference pins
+          for (const bar of BARS) {
+            const bIdx = barAssignments[bar.id];
+            const mesh = typeof bIdx === "number" ? buildingMeshes[bIdx] : null;
+            if (mesh) {
+              mesh.material = new THREE.MeshStandardMaterial({
+                color: bar.color,
+                roughness: 0.65,
+              });
+              const [cx, cz] = mesh.userData.center;
+              const pin = new THREE.Mesh(
+                new THREE.ConeGeometry(4.2, 12, 8),
+                new THREE.MeshStandardMaterial({ color: bar.color, emissive: bar.color, emissiveIntensity: 0.25 }),
+              );
+              pin.rotation.x = Math.PI;
+              pin.position.set(cx, mesh.userData.height + 10, cz);
+              markersGroup.add(pin);
+            } else if (bar.lat && bar.lng) {
+              const [gx, gz] = projLatLng(bar.lat, bar.lng);
+              const refRing = new THREE.Mesh(
+                new THREE.CylinderGeometry(4, 4, 1.5, 16),
+                new THREE.MeshStandardMaterial({ color: bar.color, transparent: true, opacity: 0.7 }),
+              );
+              refRing.position.set(gx, 2, gz);
+              markersGroup.add(refRing);
+            }
+          }
+          const currentId = barSelect.value;
+          barSelect.innerHTML = "";
+          for (const bar of BARS) {
+            const opt = document.createElement("option");
+            opt.value = bar.id;
+            const bIdx = barAssignments[bar.id];
+            opt.textContent = `${bar.label} ${typeof bIdx === "number" ? `(#${bIdx})` : "(sin asignar)"}`;
+            barSelect.appendChild(opt);
+          }
+          if (currentId) barSelect.value = currentId;
+        }
+        refreshBarVisuals();
+
+        btnAssignMode.addEventListener("click", () => {
+          assignMode = !assignMode;
+          btnAssignMode.classList.toggle("active", assignMode);
+          btnAssignMode.textContent = assignMode ? "📍 Clic en edificio: ON" : "📍 Clic en edificio: OFF";
+        });
+
+        btnFocusBar.addEventListener("click", () => {
+          const bar = BARS.find((b) => b.id === barSelect.value);
+          if (!bar) return;
+          const bIdx = barAssignments[bar.id];
+          let tx = 0, tz = 0;
+          if (typeof bIdx === "number" && buildingCenters[bIdx]) {
+            [tx, tz] = buildingCenters[bIdx];
+          } else if (bar.lat && bar.lng) {
+            [tx, tz] = projLatLng(bar.lat, bar.lng);
+          }
+          controls.target.set(tx, 0, tz);
+          camera.position.set(tx - 60, 180, tz + 190);
+          controls.update();
+        });
+
+        btnClearBar.addEventListener("click", () => {
+          const id = barSelect.value;
+          delete barAssignments[id];
+          try {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(barAssignments));
+          } catch {}
+          refreshBarVisuals();
+          assignHint.textContent = `Asignación eliminada para ${id}.`;
+        });
+
+        btnCopyBars.addEventListener("click", async () => {
+          const json = JSON.stringify(barAssignments, null, 2);
+          try {
+            await navigator.clipboard.writeText(json);
+            assignHint.textContent = "✅ JSON copiado al portapapeles.";
+          } catch {
+            assignHint.textContent = json;
+          }
+        });
+
+        // Raycaster click to assign building
+        const raycaster = new THREE.Raycaster();
+        const pointerNdc = new THREE.Vector2();
+        let downPx = null;
+        renderer.domElement.addEventListener("pointerdown", (e) => {
+          downPx = { x: e.clientX, y: e.clientY };
+        });
+        renderer.domElement.addEventListener("pointerup", (e) => {
+          if (!assignMode || !downPx) return;
+          if (Math.hypot(e.clientX - downPx.x, e.clientY - downPx.y) > 6) return;
+          const rect = renderer.domElement.getBoundingClientRect();
+          pointerNdc.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+          pointerNdc.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+          raycaster.setFromCamera(pointerNdc, camera);
+          const hits = raycaster.intersectObjects(groups.buildings.children, false);
+          if (hits.length) {
+            const idx = hits[0].object.userData.buildingIndex;
+            const id = barSelect.value;
+            barAssignments[id] = idx;
+            try {
+              localStorage.setItem(STORAGE_KEY, JSON.stringify(barAssignments));
+            } catch {}
+            refreshBarVisuals();
+            assignHint.textContent = `Asignado edificio #${idx} a ${id}.`;
+          }
         });
 
         // Trees: real OSM trees + procedural trees scattered inside park polygons
