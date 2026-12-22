@@ -2657,6 +2657,73 @@ function makeTurfFloorTextures() {
   return { map, bumpMap };
 }
 
+function makeGirasolFloorTextures() {
+  const size = 512;
+  const c = document.createElement("canvas");
+  c.width = size;
+  c.height = size;
+  const ctx = c.getContext("2d");
+
+  const bc = document.createElement("canvas");
+  bc.width = size;
+  bc.height = size;
+  const bctx = bc.getContext("2d");
+
+  // Warm sage-olive outdoor terrace paint over coarse asphalt/concrete
+  ctx.fillStyle = "#7a8f61";
+  ctx.fillRect(0, 0, size, size);
+  bctx.fillStyle = "#b8b8b8";
+  bctx.fillRect(0, 0, size, size);
+
+  // Subtle sun-faded & scuffed patches
+  for (let i = 0; i < 45; i++) {
+    const x = Math.random() * size;
+    const y = Math.random() * size;
+    const r = 18 + Math.random() * 44;
+    ctx.fillStyle =
+      Math.random() > 0.5
+        ? "rgba(155, 175, 128, 0.12)"
+        : "rgba(92, 110, 72, 0.12)";
+    ctx.beginPath();
+    ctx.arc(x, y, r, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // Coarse asphalt pores ("poros gordos") + aggregate bumps
+  for (let i = 0; i < 2600; i++) {
+    const x = Math.random() * size;
+    const y = Math.random() * size;
+    const r = 1.1 + Math.random() * 2.9;
+    const isDeepPore = Math.random() < 0.62;
+    ctx.fillStyle = isDeepPore
+      ? `rgba(54, 66, 42, ${0.22 + Math.random() * 0.25})`
+      : `rgba(158, 176, 134, ${0.14 + Math.random() * 0.16})`;
+    ctx.beginPath();
+    ctx.arc(x, y, r, 0, Math.PI * 2);
+    ctx.fill();
+
+    bctx.fillStyle = isDeepPore
+      ? `rgba(30, 30, 30, ${0.4 + Math.random() * 0.35})`
+      : `rgba(235, 235, 235, ${0.25 + Math.random() * 0.25})`;
+    bctx.beginPath();
+    bctx.arc(x, y, r, 0, Math.PI * 2);
+    bctx.fill();
+  }
+
+  const map = new THREE.CanvasTexture(c);
+  map.wrapS = THREE.RepeatWrapping;
+  map.wrapT = THREE.RepeatWrapping;
+  map.repeat.set(7, 7);
+  map.colorSpace = THREE.SRGBColorSpace;
+
+  const bumpMap = new THREE.CanvasTexture(bc);
+  bumpMap.wrapS = THREE.RepeatWrapping;
+  bumpMap.wrapT = THREE.RepeatWrapping;
+  bumpMap.repeat.set(7, 7);
+
+  return { map, bumpMap };
+}
+
 function makeSandFloorTextures() {
   const size = 512;
   const c = document.createElement("canvas");
@@ -3217,6 +3284,7 @@ let racoTex = null;
 let benditoTex = null;
 let turfFloorTex = null;
 let sandFloorTex = null;
+let girasolFloorTex = null;
 let cafeAlbaTex = null;
 let beachTex = null;
 let mosaicTex = null;
@@ -3823,7 +3891,7 @@ function setBarStyle(style) {
   tableSideMat.needsUpdate = true;
   tableBevelMat.needsUpdate = true;
 
-  // Switch ground floor between El Bendito's grass, Playa San Gabriel's sand, and dark bar floor
+  // Switch ground floor between El Bendito's grass, Playa San Gabriel's sand, El Girasol's painted asphalt, and dark bar floor
   if (style === "bendito") {
     if (!turfFloorTex) turfFloorTex = makeTurfFloorTextures();
     floorMesh.material.map = turfFloorTex.map;
@@ -3831,6 +3899,13 @@ function setBarStyle(style) {
     floorMesh.material.bumpScale = 0.05;
     floorMesh.material.color.setHex(0xffffff);
     floorMesh.material.roughness = 0.9;
+  } else if (style === "girasol") {
+    if (!girasolFloorTex) girasolFloorTex = makeGirasolFloorTextures();
+    floorMesh.material.map = girasolFloorTex.map;
+    floorMesh.material.bumpMap = girasolFloorTex.bumpMap;
+    floorMesh.material.bumpScale = 0.085;
+    floorMesh.material.color.setHex(0xffffff);
+    floorMesh.material.roughness = 0.92;
   } else if (style === "playasangabriel") {
     if (!sandFloorTex) sandFloorTex = makeSandFloorTextures();
     floorMesh.material.map = sandFloorTex.map;
