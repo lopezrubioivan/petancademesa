@@ -190,10 +190,10 @@ export function initSanGabrielMap3D({
 
   let currentNightFactor = 0;
   let displayedTimeMin = null;
-  let targetTimeMin = 9 * 60 + 30;
+  let timeAnim = null;
   let lastHighlightNight = -1;
 
-  function applyTimeOfDayVisuals(timeMin) {
+  function applyTimeOfDayVisuals(timeMin, lightsMul = 1) {
     const m = Math.max(360, Math.min(1440, Number(timeMin) || 570));
     // Sun arc from 07:00 (420) in the East (+X) through South (+Z) to 20:30 (1230) in the West (-X)
     const t = Math.max(0, Math.min(1, (m - 420) / (1230 - 420)));
@@ -279,37 +279,67 @@ export function initSanGabrielMap3D({
     hemi.groundColor.setHex(nightFactor > 0.5 ? 0x161c26 : 0x6f685c);
 
     for (const pl of nightLights) {
-      pl.intensity = nightFactor * 0.68;
+      pl.intensity = nightFactor * 0.68 * lightsMul;
     }
-    if (Math.abs(nightFactor - lastHighlightNight) > 0.02) {
-      lastHighlightNight = nightFactor;
+    if (Math.abs(nightFactor * lightsMul - lastHighlightNight) > 0.02) {
+      lastHighlightNight = nightFactor * lightsMul;
       for (const pin of currentPins) {
         const val = barMap[pin.id];
         const mesh = typeof val === "number" ? buildingMeshes[val] : null;
         if (mesh && mesh.material && mesh.material !== mesh.userData.baseMat) {
           const col = BAR_COLORS[pin.id] || 0xf4c542;
           mesh.material.emissive.setHex(
-            pin.isSel || nightFactor > 0.2 ? col : 0x000000,
+            pin.isSel || nightFactor * lightsMul > 0.2 ? col : 0x000000,
           );
           mesh.material.emissiveIntensity = pin.isSel
             ? 0.28
-            : nightFactor * 0.18;
+            : nightFactor * lightsMul * 0.18;
         }
       }
     }
   }
 
-  function setTimeOfDay(timeMin = 9 * 60 + 30, immediate = false) {
+  function setTimeOfDay(timeMin = 9 * 60 + 30, opts = {}) {
     const next = Math.max(360, Math.min(1440, Number(timeMin) || 570));
-    targetTimeMin = next;
+    const immediate = typeof opts === "boolean" ? opts : Boolean(opts.immediate);
+    const durationMs = typeof opts === "object" && opts.durationMs ? opts.durationMs : 1100;
+    const lightsFrom = typeof opts === "object" && typeof opts.lightsFrom === "number" ? opts.lightsFrom : 1;
+    const lightsTo = typeof opts === "object" && typeof opts.lightsTo === "number" ? opts.lightsTo : 1;
+    const onComplete = typeof opts === "object" ? opts.onComplete : null;
+
     if (immediate || displayedTimeMin === null) {
+      timeAnim = null;
       displayedTimeMin = next;
-      applyTimeOfDayVisuals(displayedTimeMin);
-    } else if (next < displayedTimeMin - 60) {
-      // Advancing to next morning: start at pre-dawn night (06:00) and animate to sunrise
-      displayedTimeMin = 360;
-      applyTimeOfDayVisuals(displayedTimeMin);
+      applyTimeOfDayVisuals(displayedTimeMin, lightsTo);
+      if (onComplete) onComplete();
+      return;
     }
+    timeAnim = {
+      startTime: performance.now(),
+      durationMs,
+      fromMin: displayedTimeMin,
+      toMin: next,
+      lightsFrom,
+      lightsTo,
+      onComplete,
+    };
+  }
+
+  function animateNightAndLightsOut(onComplete) {
+    const startMin = displayedTimeMin !== null ? displayedTimeMin : 9 * 60 + 30;
+    setTimeOfDay(Math.max(startMin, 1340), {
+      durationMs: 700,
+      lightsFrom: 1,
+      lightsTo: 1,
+      onComplete: () => {
+        setTimeOfDay(1420, {
+          durationMs: 420,
+          lightsFrom: 1,
+          lightsTo: 0,
+          onComplete,
+        });
+      },
+    });
   }
 
   const ground = new THREE.Mesh(
@@ -716,15 +746,22 @@ export function initSanGabrielMap3D({
       return;
     }
     rafId = requestAnimationFrame(frameLoop);
-    if (
-      displayedTimeMin !== null &&
-      Math.abs(targetTimeMin - displayedTimeMin) > 0.5
-    ) {
-      displayedTimeMin += (targetTimeMin - displayedTimeMin) * 0.08;
-      if (Math.abs(targetTimeMin - displayedTimeMin) <= 0.5) {
-        displayedTimeMin = targetTimeMin;
+    if (timeAnim) {
+      const p = Math.min(
+        1,
+        Math.max(0, (performance.now() - timeAnim.startTime) / timeAnim.durationMs),
+      );
+      const ease = p * p * (3 - 2 * p);
+      displayedTimeMin =
+        timeAnim.fromMin + (timeAnim.toMin - timeAnim.fromMin) * ease;
+      const lm =
+        timeAnim.lightsFrom + (timeAnim.lightsTo - timeAnim.lightsFrom) * ease;
+      applyTimeOfDayVisuals(displayedTimeMin, lm);
+      if (p >= 1) {
+        const cb = timeAnim.onComplete;
+        timeAnim = null;
+        if (cb) cb();
       }
-      applyTimeOfDayVisuals(displayedTimeMin);
     }
     stepNpcs(performance.now());
     controls.update();
@@ -1128,6 +1165,7 @@ export function initSanGabrielMap3D({
     resetView,
     zoomBy,
     setTimeOfDay,
+    animateNightAndLightsOut,
     syncPins(pins) {
       currentPins = pins || [];
       refreshBuildingHighlights();

@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import { Reflector } from "three/addons/objects/Reflector.js";
-import { initSanGabrielMap3D } from "./sg-map-3d.js?v=10";
+import { initSanGabrielMap3D } from "./sg-map-3d.js?v=11";
 import {
   OBSTACLE_R,
   TALL_NOSAUCER_R,
@@ -1827,24 +1827,34 @@ function passToNextDay(barId = selectedMapBarId || "girasol") {
   }
   if (msgEl) msgEl.innerHTML = quip.text;
 
-  overlay.classList.add("open");
-
   const btnContinue = document.getElementById("btn-day-continue");
   const finish = () => {
     if (btnContinue) btnContinue.removeEventListener("click", finish);
+    overlay.classList.remove("open");
+    if (sgMap3D) {
+      sgMap3D.setTimeOfDay(360, { immediate: true, lightsTo: 1 });
+    }
     refreshStoryUI();
     if (cartaModal.classList.contains("open")) openCartaForBar(barId);
-    overlay.classList.remove("open");
     setTimeout(() => {
       dayTransitionActive = false;
     }, 460);
   };
 
-  if (btnContinue) {
-    btnContinue.addEventListener("click", finish);
-    setTimeout(() => btnContinue.focus(), 50);
+  const showMorningCard = () => {
+    overlay.classList.add("open");
+    if (btnContinue) {
+      btnContinue.addEventListener("click", finish);
+      setTimeout(() => btnContinue.focus(), 50);
+    } else {
+      overlay.addEventListener("click", finish, { once: true });
+    }
+  };
+
+  if (sgMap3D && storyMapModal && storyMapModal.classList.contains("open")) {
+    sgMap3D.animateNightAndLightsOut(showMorningCard);
   } else {
-    overlay.addEventListener("click", finish, { once: true });
+    showMorningCard();
   }
 }
 
