@@ -2711,7 +2711,11 @@ let currentBar = "girasol";
 let isRoundTable = false;
 let TABLE_SIZE = BAR_CONFIGS.girasol.size;
 let HALF = TABLE_SIZE / 2;
+let HALF_X = HALF;
+let HALF_Z = HALF;
 let PLAY_HALF = HALF - SAQUE;
+let PLAY_HALF_X = PLAY_HALF;
+let PLAY_HALF_Z = PLAY_HALF;
 
 function createBeveledTableGeometry(
   size,
@@ -2719,19 +2723,21 @@ function createBeveledTableGeometry(
   cornerR = 0.28,
   bevel = 0.07,
   bevelSegments = 5,
+  sizeZ = size,
 ) {
-  const innerHalf = size / 2 - bevel;
-  const r = Math.min(cornerR, innerHalf * 0.4);
+  const innerHalfX = size / 2 - bevel;
+  const innerHalfZ = sizeZ / 2 - bevel;
+  const r = Math.min(cornerR, innerHalfX * 0.4, innerHalfZ * 0.4);
   const shape = new THREE.Shape();
-  shape.moveTo(-innerHalf + r, -innerHalf);
-  shape.lineTo(innerHalf - r, -innerHalf);
-  shape.quadraticCurveTo(innerHalf, -innerHalf, innerHalf, -innerHalf + r);
-  shape.lineTo(innerHalf, innerHalf - r);
-  shape.quadraticCurveTo(innerHalf, innerHalf, innerHalf - r, innerHalf);
-  shape.lineTo(-innerHalf + r, innerHalf);
-  shape.quadraticCurveTo(-innerHalf, innerHalf, -innerHalf, innerHalf - r);
-  shape.lineTo(-innerHalf, -innerHalf + r);
-  shape.quadraticCurveTo(-innerHalf, -innerHalf, -innerHalf + r, -innerHalf);
+  shape.moveTo(-innerHalfX + r, -innerHalfZ);
+  shape.lineTo(innerHalfX - r, -innerHalfZ);
+  shape.quadraticCurveTo(innerHalfX, -innerHalfZ, innerHalfX, -innerHalfZ + r);
+  shape.lineTo(innerHalfX, innerHalfZ - r);
+  shape.quadraticCurveTo(innerHalfX, innerHalfZ, innerHalfX - r, innerHalfZ);
+  shape.lineTo(-innerHalfX + r, innerHalfZ);
+  shape.quadraticCurveTo(-innerHalfX, innerHalfZ, -innerHalfX, innerHalfZ - r);
+  shape.lineTo(-innerHalfX, -innerHalfZ + r);
+  shape.quadraticCurveTo(-innerHalfX, -innerHalfZ, -innerHalfX + r, -innerHalfZ);
 
   const coreDepth = Math.max(0.05, thickness - bevel * 2);
   const geo = new THREE.ExtrudeGeometry(shape, {
@@ -2740,7 +2746,7 @@ function createBeveledTableGeometry(
     bevelThickness: bevel,
     bevelSize: bevel,
     bevelSegments,
-    curveSegments: 10,
+    curveSegments: 12,
   });
 
   // Rotate so extrusion is along +Y, then shift so top surface is at y = 0
@@ -2749,13 +2755,13 @@ function createBeveledTableGeometry(
   const maxY = geo.boundingBox.max.y;
   geo.translate(0, -maxY, 0);
 
-  // Planar top-down UVs so the stone texture and línea de saque map 1:1 onto [-HALF, +HALF]
+  // Planar top-down UVs so the stone texture and línea de saque map 1:1 onto [-HALF_X, +HALF_X] x [-HALF_Z, +HALF_Z]
   const pos = geo.attributes.position;
   const uv = geo.attributes.uv;
   for (let i = 0; i < pos.count; i++) {
     const x = pos.getX(i);
     const z = pos.getZ(i);
-    uv.setXY(i, x / size + 0.5, 1 - (z / size + 0.5));
+    uv.setXY(i, x / size + 0.5, 1 - (z / sizeZ + 0.5));
   }
   uv.needsUpdate = true;
   geo.computeVertexNormals();
@@ -3232,15 +3238,24 @@ function setBarStyle(style) {
   isRoundTable = Boolean(cfg.round);
   TABLE_SIZE = cfg.size;
   HALF = TABLE_SIZE / 2;
+  if (style === "playasangabriel" && !isRoundTable) {
+    HALF_X = HALF * 0.78;
+    HALF_Z = HALF * 1.12;
+  } else {
+    HALF_X = HALF;
+    HALF_Z = HALF;
+  }
   PLAY_HALF = HALF - SAQUE;
+  PLAY_HALF_X = HALF_X - SAQUE;
+  PLAY_HALF_Z = HALF_Z - SAQUE;
   FRICTION = cfg.friction;
 
   tableMesh.geometry.dispose();
   tableMesh.geometry = isRoundTable
     ? createRoundTableGeometry(TABLE_SIZE, 0.34, 0.055)
     : createBeveledTableGeometry(
-        TABLE_SIZE,
-        style === "bendito"
+        HALF_X * 2,
+        style === "bendito" || style === "playasangabriel"
           ? 0.12
           : style === "girasol" || style === "raco"
             ? 0.16
@@ -3251,10 +3266,12 @@ function setBarStyle(style) {
           ? 0.055
           : style === "girasol"
             ? 0.1
-            : style === "raco"
-              ? 0.34
-              : 0.22,
-        style === "bendito"
+            : style === "playasangabriel"
+              ? 0.42
+              : style === "raco"
+                ? 0.34
+                : 0.22,
+        style === "bendito" || style === "playasangabriel"
           ? 0.016
           : style === "girasol"
             ? 0.032
@@ -3263,11 +3280,12 @@ function setBarStyle(style) {
               : 0.055,
         style === "girasol"
           ? 1
-          : style === "bendito"
+          : style === "bendito" || style === "playasangabriel"
             ? 2
             : style === "raco"
               ? 3
               : 5,
+        HALF_Z * 2,
       );
   tableReflector.geometry.dispose();
   tableReflector.geometry = createRoundedPlaneGeometry(
@@ -3279,7 +3297,7 @@ function setBarStyle(style) {
   rebuildMosaicLegs(TABLE_SIZE);
   rebuildRacoLegs(TABLE_SIZE);
   rebuildBenditoLegs(TABLE_SIZE);
-  rebuildBeachTableParts(TABLE_SIZE);
+  rebuildBeachTableParts(HALF_X * 2, HALF_Z * 2);
   benditoLegsGroup.visible = style === "bendito";
   beachLegsGroup.visible = style === "playasangabriel";
   beachRimGroup.visible = style === "playasangabriel";
@@ -3588,12 +3606,14 @@ function positionDrinkObstacles() {
     playerObstaclePos.x = pr * 0.707;
     playerObstaclePos.z = pr * 0.707;
   } else {
-    const rMargin = HALF - rivalObstacleR - 0.18;
-    const pMargin = HALF - playerObstacleR - 0.18;
-    obstaclePos.x = -rMargin;
-    obstaclePos.z = -rMargin;
-    playerObstaclePos.x = pMargin;
-    playerObstaclePos.z = pMargin;
+    const rMarginX = HALF_X - rivalObstacleR - 0.18;
+    const rMarginZ = HALF_Z - rivalObstacleR - 0.18;
+    const pMarginX = HALF_X - playerObstacleR - 0.18;
+    const pMarginZ = HALF_Z - playerObstacleR - 0.18;
+    obstaclePos.x = -rMarginX;
+    obstaclePos.z = -rMarginZ;
+    playerObstaclePos.x = pMarginX;
+    playerObstaclePos.z = pMarginZ;
   }
   coffeeGroup.position.set(obstaclePos.x, 0, obstaclePos.z);
   playerCoffeeGroup.position.set(playerObstaclePos.x, 0, playerObstaclePos.z);
@@ -3725,71 +3745,92 @@ const beachFootMat = new THREE.MeshStandardMaterial({
   roughness: 0.68,
   metalness: 0.08,
 });
-function rebuildBeachTableParts(tableSize) {
+function rebuildBeachTableParts(tableW, tableD = tableW) {
   for (const grp of [beachLegsGroup, beachRimGroup]) {
     while (grp.children.length > 0) {
       const child = grp.children.pop();
       if (child.geometry) child.geometry.dispose();
     }
   }
-  const half = tableSize / 2;
-  const rimW = 0.14;
-  const rimH = 0.24;
-  const rimY = -0.03; // protrudes +0.09 above tabletop (y = 0)
-  const edgeOffset = half + rimW * 0.5 - 0.015;
+  const halfX = tableW / 2;
+  const halfZ = tableD / 2;
+  const rimW = 0.12;
+  const rimH = 0.16; // low sleek aluminum lip (+0.035 above tabletop y = 0)
+  const innerCornerR = 0.42;
+  const outerCornerR = innerCornerR + rimW;
 
-  // 4 metallic perimeter rim bars
-  for (const sz of [-1, 1]) {
-    const barX = new THREE.Mesh(
-      new THREE.BoxGeometry(tableSize - 0.04, rimH, rimW),
-      beachAlumMat,
-    );
-    barX.position.set(0, rimY, sz * edgeOffset);
-    barX.castShadow = true;
-    barX.receiveShadow = true;
-    beachRimGroup.add(barX);
-  }
-  for (const sx of [-1, 1]) {
-    const barZ = new THREE.Mesh(
-      new THREE.BoxGeometry(rimW, rimH, tableSize - 0.04),
-      beachAlumMat,
-    );
-    barZ.position.set(sx * edgeOffset, rimY, 0);
-    barZ.castShadow = true;
-    barZ.receiveShadow = true;
-    beachRimGroup.add(barZ);
-  }
-  // Rounded metallic corners + rivets
-  for (const [sx, sz] of corners) {
-    const corner = new THREE.Mesh(
-      new THREE.CylinderGeometry(rimW * 0.55, rimW * 0.55, rimH, 12),
-      beachAlumMat,
-    );
-    corner.position.set(sx * (half - 0.01), rimY, sz * (half - 0.01));
-    beachRimGroup.add(corner);
-  }
+  const makeRoundedRectPath = (hx, hz, cr, cw = false) => {
+    const r = Math.min(cr, hx * 0.45, hz * 0.45);
+    const p = new THREE.Path();
+    if (!cw) {
+      p.moveTo(-hx + r, -hz);
+      p.lineTo(hx - r, -hz);
+      p.quadraticCurveTo(hx, -hz, hx, -hz + r);
+      p.lineTo(hx, hz - r);
+      p.quadraticCurveTo(hx, hz, hx - r, hz);
+      p.lineTo(-hx + r, hz);
+      p.quadraticCurveTo(-hx, hz, -hx, hz - r);
+      p.lineTo(-hx, -hz + r);
+      p.quadraticCurveTo(-hx, -hz, -hx + r, -hz);
+    } else {
+      p.moveTo(-hx + r, -hz);
+      p.quadraticCurveTo(-hx, -hz, -hx, -hz + r);
+      p.lineTo(-hx, hz - r);
+      p.quadraticCurveTo(-hx, hz, -hx + r, hz);
+      p.lineTo(hx - r, hz);
+      p.quadraticCurveTo(hx, hz, hx, hz - r);
+      p.lineTo(hx, -hz + r);
+      p.quadraticCurveTo(hx, -hz, hx - r, -hz);
+      p.lineTo(-hx + r, -hz);
+    }
+    return p;
+  };
+
+  // Continuous rounded-corner aluminum perimeter frame
+  const outerShape = new THREE.Shape(
+    makeRoundedRectPath(halfX + rimW, halfZ + rimW, outerCornerR, false).getPoints(16),
+  );
+  outerShape.holes.push(
+    makeRoundedRectPath(halfX - 0.015, halfZ - 0.015, innerCornerR, true),
+  );
+  const rimGeo = new THREE.ExtrudeGeometry(outerShape, {
+    depth: rimH,
+    bevelEnabled: true,
+    bevelThickness: 0.012,
+    bevelSize: 0.01,
+    bevelSegments: 2,
+    curveSegments: 14,
+  });
+  rimGeo.rotateX(-Math.PI / 2);
+  const rimMesh = new THREE.Mesh(rimGeo, beachAlumMat);
+  rimMesh.position.y = -0.125;
+  rimMesh.castShadow = true;
+  rimMesh.receiveShadow = true;
+  beachRimGroup.add(rimMesh);
+
+  // Rivets along front & back edges
   for (let i = -3; i <= 3; i++) {
-    const pos = (i / 3.4) * (half - 0.4);
+    const pos = (i / 3.4) * (halfX - 0.5);
     for (const sz of [-1, 1]) {
       const riv = new THREE.Mesh(
-        new THREE.SphereGeometry(0.028, 8, 6),
+        new THREE.SphereGeometry(0.024, 8, 6),
         beachAlumMat,
       );
-      riv.position.set(pos, rimY + 0.02, sz * (edgeOffset + rimW * 0.5));
+      riv.position.set(pos, -0.03, sz * (halfZ + rimW + 0.005));
       beachRimGroup.add(riv);
     }
   }
   // Folding carry handle on player side (+Z)
   const handle = new THREE.Mesh(
-    new THREE.BoxGeometry(1.15, 0.09, 0.08),
+    new THREE.BoxGeometry(1.1, 0.07, 0.07),
     beachFootMat,
   );
-  handle.position.set(0, rimY - 0.01, edgeOffset + rimW * 0.5 + 0.03);
+  handle.position.set(0, -0.04, halfZ + rimW + 0.025);
   beachRimGroup.add(handle);
 
   // 2 U-shaped tubular aluminum leg frames + diagonal folding braces
-  const lx = half - 0.42;
-  const lz = half - 0.36;
+  const lx = halfX - 0.36;
+  const lz = halfZ - 0.38;
   const botY = FLOOR_Y + 0.075;
   for (const sx of [-1, 1]) {
     const x = sx * lx;
@@ -3802,7 +3843,7 @@ function rebuildBeachTableParts(tableSize) {
       new THREE.Vector3(x, -0.1, lz),
     ]);
     const uLeg = new THREE.Mesh(
-      new THREE.TubeGeometry(curve, 36, 0.068, 10, false),
+      new THREE.TubeGeometry(curve, 36, 0.064, 10, false),
       beachAlumMat,
     );
     uLeg.castShadow = true;
@@ -3810,15 +3851,14 @@ function rebuildBeachTableParts(tableSize) {
 
     for (const sz of [-1, 1]) {
       const foot = new THREE.Mesh(
-        new THREE.BoxGeometry(0.15, 0.14, 0.2),
+        new THREE.BoxGeometry(0.14, 0.13, 0.19),
         beachFootMat,
       );
       foot.position.set(x, botY, sz * (lz - 0.03));
       beachLegsGroup.add(foot);
 
-      // Diagonal folding stay brace
       const brace = new THREE.Mesh(
-        new THREE.BoxGeometry(0.04, 0.08, 1.32),
+        new THREE.BoxGeometry(0.038, 0.075, 1.32),
         beachAlumMat,
       );
       brace.position.set(x - sx * 0.05, -0.52, sz * (lz - 0.46));
@@ -3827,7 +3867,7 @@ function rebuildBeachTableParts(tableSize) {
     }
   }
 }
-rebuildBeachTableParts(TABLE_SIZE);
+rebuildBeachTableParts(HALF_X * 2, HALF_Z * 2);
 beachLegsGroup.visible = false;
 beachRimGroup.visible = false;
 scene.add(beachLegsGroup);
@@ -4227,20 +4267,21 @@ function updateTrajectoryPreview(sx, sz, dx, dz, power, assistLevel) {
       }
       const isOff = isRoundTable
         ? Math.hypot(x, z) > HALF
-        : Math.abs(x) > HALF || Math.abs(z) > HALF;
+        : Math.abs(x) > HALF_X || Math.abs(z) > HALF_Z;
       if (isOff) {
         offTable = true;
         break;
       }
       // Preview bounce off raised metallic rim on Playa San Gabriel unless speed jumps over
       if (currentBar === "playasangabriel" && !isRoundTable) {
-        const rimLimit = HALF - DISC_R - 0.02;
-        if (Math.abs(x) > rimLimit && Math.abs(vx) <= 0.36) {
-          x = Math.sign(x) * rimLimit;
+        const rimLimitX = HALF_X - DISC_R - 0.02;
+        const rimLimitZ = HALF_Z - DISC_R - 0.02;
+        if (Math.abs(x) > rimLimitX && Math.abs(vx) <= 0.36) {
+          x = Math.sign(x) * rimLimitX;
           vx = -vx * 0.72;
         }
-        if (Math.abs(z) > rimLimit && Math.abs(vz) <= 0.36) {
-          z = Math.sign(z) * rimLimit;
+        if (Math.abs(z) > rimLimitZ && Math.abs(vz) <= 0.36) {
+          z = Math.sign(z) * rimLimitZ;
           vz = -vz * 0.72;
         }
       }
@@ -4832,8 +4873,8 @@ function getLaunchCoords(team, ratio) {
     const z = (team === "player" ? 1 : -1) * Math.cos(angle) * PLAY_HALF;
     return { x, z };
   }
-  const limit = HALF - DISC_R - 0.03;
-  return { x: ratio * limit, z: team === "player" ? PLAY_HALF : -PLAY_HALF };
+  const limit = HALF_X - DISC_R - 0.03;
+  return { x: ratio * limit, z: team === "player" ? PLAY_HALF_Z : -PLAY_HALF_Z };
 }
 
 function getActiveDrinkObstacles() {
@@ -5172,10 +5213,10 @@ function isOutsideSaque(d) {
     return Math.hypot(d.x, d.z) + d.r >= PLAY_HALF;
   }
   return (
-    d.x - d.r <= -PLAY_HALF ||
-    d.x + d.r >= PLAY_HALF ||
-    d.z - d.r <= -PLAY_HALF ||
-    d.z + d.r >= PLAY_HALF
+    d.x - d.r <= -PLAY_HALF_X ||
+    d.x + d.r >= PLAY_HALF_X ||
+    d.z - d.r <= -PLAY_HALF_Z ||
+    d.z + d.r >= PLAY_HALF_Z
   );
 }
 
@@ -6558,15 +6599,16 @@ function stepPhysics() {
 
       // On Playa San Gabriel, discs bounce off the raised metallic rim unless moving fast enough to jump it
       if (currentBar === "playasangabriel" && !isRoundTable) {
-        const rimLimit = HALF - d.r - 0.02;
+        const rimLimitX = HALF_X - d.r - 0.02;
+        const rimLimitZ = HALF_Z - d.r - 0.02;
         const rimJumpSpeed = 0.36;
-        if (Math.abs(d.x) > rimLimit && Math.abs(d.vx) <= rimJumpSpeed) {
-          d.x = Math.sign(d.x) * rimLimit;
+        if (Math.abs(d.x) > rimLimitX && Math.abs(d.vx) <= rimJumpSpeed) {
+          d.x = Math.sign(d.x) * rimLimitX;
           d.vx = -d.vx * 0.72;
           playHitSound(Math.min(0.8, Math.abs(d.vx) * 2.2), true);
         }
-        if (Math.abs(d.z) > rimLimit && Math.abs(d.vz) <= rimJumpSpeed) {
-          d.z = Math.sign(d.z) * rimLimit;
+        if (Math.abs(d.z) > rimLimitZ && Math.abs(d.vz) <= rimJumpSpeed) {
+          d.z = Math.sign(d.z) * rimLimitZ;
           d.vz = -d.vz * 0.72;
           playHitSound(Math.min(0.8, Math.abs(d.vz) * 2.2), true);
         }
@@ -6575,7 +6617,7 @@ function stepPhysics() {
       // Immediately tumble off the table edge keeping actual velocity & direction
       const offEdge = isRoundTable
         ? Math.hypot(d.x, d.z) > HALF
-        : Math.abs(d.x) > HALF || Math.abs(d.z) > HALF;
+        : Math.abs(d.x) > HALF_X || Math.abs(d.z) > HALF_Z;
       if (offEdge) {
         d.mesh.position.x = d.x;
         d.mesh.position.z = d.z;
@@ -7012,7 +7054,7 @@ function setDiscLateralX(worldX) {
       Math.asin(Math.max(-1, Math.min(1, clamped / PLAY_HALF))) /
       ROUND_LAUNCH_SPREAD;
   } else {
-    const limit = HALF - DISC_R - 0.03;
+    const limit = HALF_X - DISC_R - 0.03;
     const clamped = Math.max(-limit, Math.min(limit, worldX));
     targetRatio = clamped / limit;
   }
