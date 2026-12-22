@@ -129,7 +129,7 @@ export function initSanGabrielMap3D({
   controls.minPolarAngle = 0.05;
   controls.maxPolarAngle = 1.25;
   controls.minDistance = 120;
-  controls.maxDistance = 950;
+  controls.maxDistance = 760;
   controls.mouseButtons = {
     LEFT: THREE.MOUSE.PAN,
     MIDDLE: THREE.MOUSE.DOLLY,
@@ -141,13 +141,33 @@ export function initSanGabrielMap3D({
   };
   controls.target.set(-120, 0, 40);
 
-  const PAN_MIN_X = -460;
-  const PAN_MAX_X = 430;
-  const PAN_MIN_Z = -420;
-  const PAN_MAX_Z = 420;
+  const BASE_PAN_MIN_X = -340;
+  const BASE_PAN_MAX_X = 350;
+  const BASE_PAN_MIN_Z = -260;
+  const BASE_PAN_MAX_Z = 200;
+  let panMinX = BASE_PAN_MIN_X;
+  let panMaxX = BASE_PAN_MAX_X;
+  let panMinZ = BASE_PAN_MIN_Z;
+  let panMaxZ = BASE_PAN_MAX_Z;
+
+  function updatePanBoundsFromPins() {
+    panMinX = BASE_PAN_MIN_X;
+    panMaxX = BASE_PAN_MAX_X;
+    panMinZ = BASE_PAN_MIN_Z;
+    panMaxZ = BASE_PAN_MAX_Z;
+    for (const p of currentPins) {
+      const a = getBarAnchor3D(p.id);
+      if (!a) continue;
+      if (a.x - 60 < panMinX) panMinX = a.x - 60;
+      if (a.x + 60 > panMaxX) panMaxX = a.x + 60;
+      if (a.z - 60 < panMinZ) panMinZ = a.z - 60;
+      if (a.z + 60 > panMaxZ) panMaxZ = a.z + 60;
+    }
+  }
+
   function clampCameraPan() {
-    const cx = Math.max(PAN_MIN_X, Math.min(PAN_MAX_X, controls.target.x));
-    const cz = Math.max(PAN_MIN_Z, Math.min(PAN_MAX_Z, controls.target.z));
+    const cx = Math.max(panMinX, Math.min(panMaxX, controls.target.x));
+    const cz = Math.max(panMinZ, Math.min(panMaxZ, controls.target.z));
     const dx = cx - controls.target.x;
     const dz = cz - controls.target.z;
     if (dx !== 0 || dz !== 0 || controls.target.y !== 0) {
@@ -1222,6 +1242,7 @@ export function initSanGabrielMap3D({
     animateNightAndLightsOut,
     syncPins(pins) {
       currentPins = pins || [];
+      updatePanBoundsFromPins();
       refreshBuildingHighlights();
       rebuildPinDOM();
     },
