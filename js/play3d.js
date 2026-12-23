@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import { Reflector } from "three/addons/objects/Reflector.js";
-import { initSanGabrielMap3D } from "./sg-map-3d.js?v=20";
+import { initSanGabrielMap3D } from "./sg-map-3d.js?v=21";
 import {
   OBSTACLE_R,
   TALL_NOSAUCER_R,
@@ -2928,7 +2928,7 @@ function renderSanGabrielMarkers() {
       id,
       icon: bar.icon,
       name: bar.name,
-      title: `${bar.name}${bar.scheduleLabel ? ` (${bar.scheduleLabel})` : ""}${hasEvent ? ` · ${activeEvent.title}` : ""}`,
+      title: `${bar.name}${bar.scheduleLabel ? ` (${bar.scheduleLabel})` : ""}${hasEvent ? ` · ${activeEvent ? activeEvent.title : "Tutorial básico"}` : ""}`,
       unlocked,
       beaten,
       isSel,
