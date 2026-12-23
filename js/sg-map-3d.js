@@ -662,9 +662,10 @@ export function initSanGabrielMap3D({
         : pin.isGoal
           ? '<span class="sg-pin-goal-badge">🎯 Objetivo</span>'
           : "";
-      const newBadge = pin.isNew
-        ? '<span class="sg-pin-new-badge">Nuevo</span>'
-        : "";
+      const newBadge =
+        !eventBadge && pin.isNew
+          ? '<span class="sg-pin-new-badge">Nuevo</span>'
+          : "";
       const closedBadge =
         pin.unlocked && !pin.isOpenNow
           ? '<span class="sg-pin-closed-badge">Cerrado</span>'
