@@ -3,10 +3,12 @@ import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 
 const BAR_COLORS = {
   girasol: 0xf4c542,
+  elllaut: 0xd8a96e,
   raco: 0xeb8c34,
   bendito: 0xc94a5a,
   noupinet: 0x46b884,
   cafealba: 0x62b6e8,
+  poriol: 0xe6959c,
   dandocana: 0xe66e45,
   playasangabriel: 0x38c4b4,
 };
@@ -112,12 +114,30 @@ export function initSanGabrielMap3D({
   const camera = new THREE.PerspectiveCamera(45, w0 / h0, 25, 2800);
   camera.position.set(-140, 420, 480);
 
-  const renderer = new THREE.WebGLRenderer({ antialias: true });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-  renderer.setSize(w0, h0);
-  renderer.shadowMap.enabled = true;
-  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-  canvasWrap.appendChild(renderer.domElement);
+  let renderer;
+  try {
+    renderer = new THREE.WebGLRenderer({
+      antialias: true,
+      failIfMajorPerformanceCaveat: false,
+    });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setSize(w0, h0);
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    canvasWrap.appendChild(renderer.domElement);
+  } catch (err) {
+    console.warn("WebGL no disponible en mapa 3D:", err);
+    const fallbackCanvas = document.createElement("canvas");
+    fallbackCanvas.style.width = "100%";
+    fallbackCanvas.style.height = "100%";
+    canvasWrap.appendChild(fallbackCanvas);
+    renderer = {
+      domElement: fallbackCanvas,
+      setPixelRatio() {},
+      setSize() {},
+      render() {},
+    };
+  }
 
   const controls = new OrbitControls(camera, renderer.domElement);
   controls.enableDamping = true;

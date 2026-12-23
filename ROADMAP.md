@@ -1,161 +1,186 @@
-# Hoja de ruta y mejoras futuras — Petanca de Mesa
-
-Ordenado por prioridad práctica y dependencias técnicas (primero física y controles base, luego ayudas/IA/progresión, después pulido visual, expansión de mapa/personajes y por último decisiones de arquitectura).
+# Hoja de ruta y mejoras — Petanca de Mesa 3D
 
 ---
 
-## Fase 1 — Ajustes rápidos de físicas y controles en mesa
-*Cambios directos que mejoran la sensación de juego al instante y dejan la base lista para las ayudas de tiro.*
+## Resumen del roadmap anterior (Fases 1–6)
 
-### 1. Guía visual y diálogo cuando hay empate de distancia al boliche
-- **Problema actual**: Cuando dos fichas de jugadores contrarios quedan a prácticamente la misma distancia del boliche (`Math.abs(bestP - bestA) < 0.03` en `determineNextTurn` de `js/play3d.js`), el cambio de turno puede pasar desapercibido o resultar confuso.
-- **Decisión cerrada**:
-  - Mostrar **dos líneas punteadas desde el boliche** hacia ambas fichas empatadas + **anillos parpadeantes** sobre las 2 fichas.
-  - Lanzar una **línea de diálogo clara del rival** (en modo bocadillo) explicando que, como hay dudas de cuál está más cerca, **se cambia el turno** al jugador contrario.
+### Fase 1 — Ajustes rápidos de físicas y controles en mesa
 
-### 2. Ajuste de deslizamiento (`FRICTION`) y frenada realista (sin cola lenta)
-- **Valores actuales** (en `BAR_CONFIGS` de `js/play3d.js` y `ADV_TABLES` de `js/adv-tutorial-data.js` — cuanto más cerca de `1.0`, más desliza):
-  - `bendito`: `0.922` | `metal`: `0.914` | `girasol`: `0.904` | `raco`: `0.895` | `noupinet`: `0.858`
-- **Ajuste de mesas**:
-  - Bajar **El Bendito** al nivel actual de **El Girasol** (`0.904`, o ~`0.905` para seguir siendo la más deslizante de las mesas de bar).
-  - Bajar **El Girasol** un poco por debajo de su valor actual (alrededor de `0.896–0.898`).
-  - Actualizar tanto `js/play3d.js` como `js/adv-tutorial-data.js` y verificar que los tiros `"Resolver"` del tutorial avanzado en `girasol` siguen entrando bien.
-- **Problema de física actual — "Cola lenta" poco realista**:
-  - Ahora mismo la física usa rozamiento puramente exponencial (`d.vx *= Math.pow(FRICTION, dt)` con `MIN_SPEED = 0.006`). Eso provoca que, al final del recorrido, la ficha vaya perdiendo velocidad de forma asintótica y se quede arrastrándose muy despacio durante bastante tiempo, algo que **no ocurre en la realidad** (una ficha de madera sobre mesa seca desliza y se frena en seco, casi sin movimientos lentos).
-- **Decisión cerrada (física)**:
-  - Migrar a **rozamiento seco de Coulomb** (desaceleración constante `v = Math.max(0, v - dryDecel * dt)`) para que la ficha frene en seco sin la cola lenta asintótica.
-  - **Recalibrar la IA y `"Resolver"`** (`predictSlide` / `v0`) y verificar que los pasos del tutorial avanzado en `girasol` siguen entrando tras ajustar `bendito` (~`0.904`) y `girasol` (~`0.896–0.898`).
+- [x] **1. Guía visual y diálogo cuando hay empate de distancia al boliche** (`showTieGuide3D` con dos líneas punteadas + anillos parpadeantes y diálogo explicando el cambio de turno).
+- [x] **2. Ajuste de deslizamiento (`FRICTION`) y frenada realista (sin cola lenta)**: migrado a rozamiento seco de Coulomb (`getDryDecel`, `speedForDistance`, `predictSlideDistance`) y recalibrado `bendito` (`0.905`) y `girasol` (`0.897`) en `js/play3d.js` y `js/adv-tutorial-data.js`.
+- [x] **3. Control de cámara ("mover la silla" manual) y vista 3D / Clásico**: eliminado el seguimiento automático al soltar, añadido deslizador `🪑` inferior (`chair-pan-wrap`) y toggle `🎥 3D / 🔝 Clásico`.
+- [x] **4. Movimiento de bebidas durante la partida**: explicado en el paso 3 del tutorial básico y la IA ya recoloca ocasionalmente su bebida en `beginAIPrep` si estorba la línea de tiro.
 
-### 3. Control de cámara ("mover la silla" manual) y vista 3D / Clásico
-- **Problema actual**: Al mover la ficha lateralmente por la línea de saque (`camPanTarget = activeDisc.x * 0.9` en `js/play3d.js`), la cámara se desplaza sola y resulta incómodo.
-- **Decisión cerrada**:
-  - Quitar el seguimiento automático de la cámara al soltar la ficha (`camPanTarget = activeDisc.x * 0.9`).
-  - Añadir un **botón «🪑» deslizable abajo al centro** del HUD para mover la silla (eje horizontal `camPanX`) manualmente.
-  - Añadir un **toggle «🎥 3D / 🔝 Clásico»** en la esquina superior junto a Salir; en modo Clásico la cámara pasa a **vista cenital fija desde arriba** (sin órbita).
+### Fase 2 — Línea de proyección y ayudas de tiro
 
-### 4. Movimiento de bebidas durante la partida
-- **Decisión cerrada**:
-  - La mecánica actual de arrastre del jugador por su borde de saque **se mantiene tal cual** (está correcta).
-  - **Añadir explicación en el tutorial** para que el jugador descubra que puede recolocar su bebida para buscar mejores ángulos/rebotes.
-  - **Permitir a la IA** recolocar ocasionalmente su propia bebida si le estorba en su línea de tiro.
+- [x] **5. Mejora de la línea de proyección del tiro**:
+  - Puntos de trayectoria (`trajDots`) con borde oscuro de contraste y color según desvío, punto final (`trajEndRing`) y objetivo impactado (`trajHitRing`).
+  - Indicador trasero de arrastre (`rearPullLine` / `rearPullCap` / `rearPullRim`) y anillo circular de fuerza en modo experto.
+  - Niveles de asistencia (`full`, `medium`, `short`, `expert`) por reto en Modo Historia y configurables en Modo Libre.
 
----
+### Fase 3 — IA de Sercongo y desbloqueo de El Nou Pinet
 
-## Fase 2 — Línea de proyección y ayudas de tiro
-*Conviene hacerlo después del ajuste de `FRICTION` para calibrar bien la predicción de distancia.*
+- [x] **6. Mejora de la IA de Sercongo (`noupinet`)**: implementada en `chooseSercongoShot` y `simulateSercongoCandidate` (prioriza acercar si va ganando y evalúa despejes reales).
+- [x] **7. Requisito del Tutorial Avanzado para jugar contra Sercongo**: invitación emocionada (`showNouPinetTutorialInvite`), selector de pasos (`adv-step-nav`), checks verdes (`✓`) y guardado en `localStorage`.
 
-### 5. Mejora de la línea de proyección del tiro
-- **Contraste**: Ajustar la paleta de `aimDashes` / `aimTip` en `js/play3d.js`, ya que el tono amarillo/ámbar pierde visibilidad en mesas claras (El Racó, El Bendito, Terraza Piedra). Valorar borde oscuro o doble trazo (oscuro + color).
-- **Progresión suave sin saltos**: Hacer que el último segmento crezca de forma continua (escala/opacidad progresiva) en lugar de aparecer/desaparecer a saltos según `dist <= len`.
-- **Indicador en la zona trasera de arrastre**: Añadir feedback visual en la parte posterior de la ficha (donde el dedo/ratón tira hacia atrás) para ver mejor dirección y fuerza sin que el dedo tape la vista.
-- **Pistas de trayectoria según dificultad (decisión cerrada)**:
-  - **Automático en Modo Historia** según la dificultad del bar: **El Girasol** muestra el **recorrido completo** (con `FRICTION` real, punto final aproximado y predicción de rebotes/carambolas); **El Racó** muestra guía media; **El Bendito** y **El Nou Pinet** mantienen la guía corta.
-  - **Configurable en Modo Libre** para elegir nivel de asistencia/dificultad.
+### Fase 4 — Pulido visual: sombras 3D, avatares y emociones
 
----
+- [x] **Sombra de las fichas**: ajustado `sun.shadow.normalBias = 0.003` y `bias = -0.0002` en `js/play3d.js`.
+- [x] **Formas de boca por emoción, labios de Valeria, contraste en Nico/Sercongo y canas de Nico**: implementado en `js/portraits.js` (`mouthSVG`, halos color carne, `NICO_PROFILE`, `VALERIA`).
 
-## Fase 3 — IA de Sercongo y desbloqueo de El Nou Pinet
-*Cierra el arco de campaña actual y la experiencia contra el jefe final.*
+### Fase 5 — Mapa vivo y nuevos bares/rivales
 
-### 6. Mejora de la IA de Sercongo (`noupinet`)
-- **Problema detectado**: Tiende a intentar despejar fichas del rival incluso cuando **no están puntuando** o están lejos del boliche.
-- **Comportamiento deseado**:
-  - Priorizar **acercar** ficha propia cuando ya va ganando o cuando la ficha rival objetivo está alejada del boliche y despejarla no mejora la puntuación.
-  - Solo elegir despeje (`knock`) cuando:
-    1. La ficha rival esté puntuando (más cerca del boliche que nuestra mejor ficha), **o**
-    2. Alejar esa ficha rival deje inmediatamente a una ficha propia como la siguiente más cercana (cambio real de marcador), **o**
-    3. Permita una carambola/bloqueo que complique claramente el tiro del jugador.
+- [x] **8. Mejoras del mapa de San Gabriel**:
+  - [x] Tarjeta flotante cerrable (`#sg-bar-detail`), tour de Curtis actualizado (`WELCOME_TOUR_STEPS`) y soporte _pinch-to-zoom_ + mapa 3D OSM (`js/sg-map-3d.js`) con cambio 3D/Plano.
+  - [x] NPCs paseando por las calles OSM en el mapa 3D (cubos 3D clicables con `openNpcMapDialog`). _(Nota: los paseantes 2D con desplazamiento animado del jugador por calles y `checkWalkDiscovery` quedaron desactivados bajo `ENABLE_LIVING_MAP_AVATARS = false` tras migrar al mapa 3D)._
+  - [x] Editor de mapa (`calibrar-mapa.html`): permite asignar edificios o puntos de suelo, crear nuevos bares, editar metadatos (icono, nombre, color, horario, descripción, `comingSoon`) y exportar JSON.
+  - [ ] _Pendiente si se retoma en bares_: definir polígonos de zona/lugares de interés en `calibrar-mapa.html` y reactivar encuentros callejeros / desplazamiento del avatar del jugador sobre el mapa 3D.
+- [x] **9. Sistema de horarios, paso del tiempo y botón de dormir**: implementado (`openFrom`/`openTo`, `NIGHT_CLOSE_MIN`, `⏩ Esperar`, `🌙 Dormir` con transición animada noche → amanecer, `+3,00 €` diarios y propina al ganar).
+- [x] **10. Nuevos personajes rivales y mesas**:
+  - [x] **Maribel «La Tejedora»** (fan del _true crime_ y ganchillo) en _El Café del Alba_.
+  - [x] **Kai «El Olas»** y mesa plegable sobre arena en _Playa San Gabriel_.
+  - [x] Extra añadido: **Mateo «El Luthier»** en _El Llaut_ (mesa negro mate con patas tubulares curvas; `comingSoon: true` en historia).
+  - [ ] _Opcional_: activar los bares marcados como `comingSoon` (_Dando Caña_, _La Petanca_, _El Llaut_, etc.) si se continúa ampliando la ruta de bares.
+- [x] **11. Identidad del jugador y sistema de amistad**:
+  - [x] Nombre + editor modular de avatar SVG en el tour de Curtis y desde la esquina del mapa.
+  - [~] Sistema de amistad (`Amigo` / `Neutro` / `Enemigo` + `ENCOUNTER_DIALOGS` en `js/play3d.js`): implementado en código, aunque actualmente sin disparadores activos al estar `ENABLE_LIVING_MAP_AVATARS = false`.
 
-### 7. Requisito del Tutorial Avanzado para jugar contra Sercongo
-- **Acceso a El Nou Pinet**: Exigir haber completado entero el **Tutorial Avanzado** antes de enfrentarse a **Sercongo** en modo historia.
-- **Diálogo de invitación emocionado**: Si se intenta retar sin haberlo completado, Sercongo lo pide entusiasmado (emoción `celebrar`/`alegre`):
-  - Estilo: *«¡Este juego mola una montoná! Antes de echarnos la partida, déjame que te explique cómo puedes rebotar en las bebidas, mover el boliche y hacer carambolas… ¡ya verás qué pasada!»*, con botón directo al Tutorial Avanzado.
-- **Navegación entre pasos y progreso guardado**:
-  - Poder **cambiar libremente de paso** dentro del Tutorial Avanzado (selector o pestañas/indicadores `1..N`).
-  - **Marcar visualmente qué pasos están completados** (`✓` verde en cada paso superado) y persistir el progreso en `localStorage`.
+### Fase 6 — Arquitectura a medio plazo (en curso)
+
+- [ ] **12. Modularización progresiva en ES Modules (sin migrar a React todavía)**: `js/sg-map-3d.js` ya se extrajo con éxito; `js/play3d.js` supera las 13.000 líneas, por lo que sigue siendo recomendable extraer `js/ai.js`, `js/story-ui.js`, `js/tutorial.js` y separar los datos de historia de campaña.
 
 ---
 
-## Fase 4 — Pulido visual: sombras 3D, avatares y emociones
-- **Revisar sombra de las fichas (`js/play3d.js`)**:
-  - Se ve cortada/separada junto al borde de la ficha (probable efecto de `sun.shadow.normalBias = 0.015` sobre fichas finas de altura `0.12`, combinado con el `shadow.camera` ampliado para cubrir las patas de la mesa).
-  - Ajustar `normalBias` / `bias` o usar una luz/shadow-caster dedicado o plano de sombra suave bajo las fichas para que la sombra nazca pegada al borde sin peter-panning.
-- **Formas de boca por emoción**:
-  - Sustituir/combinar la elipse actual de `.speaker-mouth` con trazos SVG dedicados por emoción (sonrisa curvada hacia arriba en `alegre`/`celebrar`/`guino`, comisuras hacia abajo en `triste`/`enfadado`, sonrisa asimétrica en `burlon`, boca en `o` en `sorprendido` y recta tensa/ondulada en `nervioso`), manteniendo la elipse animada para `hablar`.
-- **Labios de Valeria («La Marquesa»)**:
-  - Hacer que sus labios carmín cambien y se deformen junto con la boca según la emoción o al hablar.
-- **Contraste de boca en Nico y Sercongo**:
-  - Añadir un borde exterior color carne alrededor de la boca (o ampliar la zona de piel que la rodea) para que no pierda contraste sobre la barba oscura al cambiar de forma.
-- **Retoque de Nico («Chicocalla»)**:
-  - Añadir algo de canas en el pelo.
-  - Hacer la barba un poco más canosa en la zona de la barbilla.
+# Siguiente Hoja de Ruta — Jugabilidad, Selector de Personaje, Fiestas de San Gabriel y Personajes 3D
+
+Ordenado para cerrar primero ajustes rápidos de control/tutorial y entrada de personaje, validar después la dirección visual (personajes 3D) y el soporte de zonas en el mapa, y construir encima la campaña festiva.
 
 ---
 
-## Fase 5 — Mapa vivo y nuevos bares/rivales
+## Fase 7 — Ajustes rápidos de jugabilidad y tutorial
 
-### 8. Mejoras del mapa de San Gabriel (`play3d.html` / `js/play3d.js`)
-- **Panel de detalles del bar como flotante cerrable**:
-  - Quitar el panel lateral fijo (`story-map-sidebar` / `#sg-bar-detail`) para que el mapa ocupe casi toda la pantalla y mostrar los detalles como **tarjeta flotante con botón de cerrar (`×`)** al pulsar un pin.
-  - **Actualizar el tour de Curtis (`WELCOME_TOUR_STEPS`)**: asegurar que al llegar a los pasos que señalan la ficha del bar / la carta (`#sg-bar-detail`, `#sg-bar-carta`), se abra automáticamente la tarjeta flotante para poder destacarla con el foco del tour (y cerrarla/limpiar estado al terminar o saltar el tour).
-- **Pellizcar para hacer zoom (*pinch-to-zoom*)**:
-  - Añadir soporte multitáctil de dos punteros en `#sg-map-wrap` además de la rueda y los botones `+` / `−`.
-- **Dar vida al mapa**:
-  - Añadir **personajes paseando por las calles** del mapa usando sus mini-avatares, soltando **frases aleatorias** en pequeños bocadillos (de forma ocasional o al tocarlos).
-  - **Desplazamiento del jugador por el mapa**: al seleccionar un bar/destino, el icono/avatar del jugador **se desplaza por las calles** hasta llegar al lugar elegido.
-  - **Encuentros callejeros**: al cruzarte con un vecino/rival por la calle durante el trayecto, puede saltar un breve diálogo interactivo (ver punto #11).
-- **Descubrimiento progresivo de lugares en el mapa (decisión cerrada)**:
-  - Al inicio **no aparecen todos los sitios visibles**, incluidos los **lugares de interés** (solo el punto de partida, El Girasol).
-  - Los bares y lugares de interés se van **descubriendo al caminar** por el mapa o **por recomendación** de los rivales al ganar partidas (*"tendrías que pasarte por..."* / *"pregunta por..."*), apareciendo entonces en el mapa con marcador de "Nuevo".
-- **Editor de mapa (`calibrar-mapa.html`)**:
-  - Añadir un botón para **crear nuevos lugares** eligiendo el tipo (**bar/terraza**, **lugar de interés** o **zona/polígono**).
-  - Al seleccionarlo en el mapa, permitir **editar sus características** (nombre, icono, descripción, dirección/horario, color o coordenadas/vértices) y exportar el JSON actualizado.
-
-### 9. Sistema de horarios, paso del tiempo y botón de dormir
-- **Reglas y horarios por bar/terraza**:
-  - **El Girasol**: solo por la **mañana** (ej. `08:30–12:30`).
-  - **El Nou Pinet**: solo a **mediodía** (ej. `12:30–16:30`).
-  - **El Petanca** y **El Café del Alba**: solo por la **tarde/noche** (ej. `17:00–22:30`).
-  - **El resto** (**El Racó**, **El Bendito**, **Dando Caña**): abiertos **todo el día** (ej. `08:30–22:30`).
-  - **Cierre nocturno**: cuando se hace demasiado tarde (`> 22:30` / madrugada), **todas las terrazas cierran** y toca irse a dormir.
-- **UI en el mapa**:
-  - Mostrar la hora/franja actual en la barra superior junto al día y el saldo (`📅 Día 1 · 🕒 10:30 (Mañana) · 💶 15,00 €`).
-  - En los pines/tarjetas del mapa, indicar si el bar está **Abierto** o **Cerrado (abre a las X)** según la hora.
-  - Añadir un **botón en la esquina inferior del mapa** (`🌙 Irse a dormir / Pasar al día siguiente`) disponible en cualquier momento (y obligatorio si ya han cerrado todos los bares), manteniendo la animación de transición al amanecer.
-- **Economía e ingresos diarios (decisión cerrada)**:
-  - **Propina al ganar**: cuando paga el rival, el jugador se queda con una **propina/cambio** (permite ahorrar poco a poco para consumiciones caras, p. ej. de 20 €).
-  - **Ingreso al dormir (`+3,00 €`)**: cobrar los `+3,00 €` diarios al pulsar dormir **si has jugado al menos 1 partida ese día** (o si estás sin saldo para ninguna consumición), evitando el spam infinito de dormir sin jugar pero sin impedir ahorrar.
-- **Gestión del paso del tiempo (decisión cerrada)**:
-  - Avance por **partida/práctica + botón manual de pasar horas (`⏩ Esperar`)** para llegar a la franja de bares concretos sin meter prisa en tiempo real mientras apuntas o lees diálogos.
-
-### 10. Nuevos personajes rivales y mesas
-- **Nueva rival (para El Café del Alba / Dando Caña / El Petanca)**:
-  - **Perfil y personalidad**: mujer, algo obesa, rostro risueño y expresivo; verborreica, muy alegre y bromista.
-  - **Aficiones**: fan del **true crime** y del **ganchillo** (mezclando referencias a ambos en sus diálogos: *"esto tiene más giro que un episodio de crímenes mientras remato un tapete de cadeneta"*).
-  - **Integración**: retrato SVG animado en `js/portraits.js` + `preview-personajes.html`, con sus `RIVAL_QUIPS`, `RIVAL_CALLOUTS`, `FORFEIT_QUOTES` y `DAY_QUIPS`.
-- **Mesa de playa + surfista en Playa San Gabriel (`🏖️ Playa San Gabriel`)**:
-  - **Mesa / escenario**: mesa de chiringuito/playa (madera desgastada por el salitre o tabla de surf adaptada, con suelo de **arena** en lugar del suelo oscuro/césped) y posible física especial (algo de arena fina que frena más o brisa).
-  - **Rival surfista**: personaje relajado y playero (pelo largo/mechón rubio por el sol, collar o neopreno/camiseta hawaiana), jerga de olas y marea (*"remando la ronda"*, *"menudo tubo"*), con bebida típica de chiringuito/playa.
-
-### 11. Identidad del jugador y sistema de amistad con vecinos/rivales
-- **Personalización en el Tour de Curtis (decisión cerrada)**:
-  - En el paso 1 del tour, te pregunta por **tu nombre** (campo de texto editable) para que los personajes se dirijan a ti por él.
-  - **Selector de aspecto SVG modular ligero**: elegir piel, peinado, color de pelo, gafas, barba/accesorio o pulsar **🎲 Aleatorio**; guardado en `localStorage` y usado como tu icono en el mapa.
-- **Amistad por encuentros callejeros y ánimo en partida (decisión cerrada)**:
-  - Al cruzarte con un vecino/rival mientras caminas por el mapa, **el paseo se pausa**, aparece un **diálogo con 2–4 respuestas** y al responder **sigues caminando hasta el bar**.
-  - Las respuestas combinan opciones amigables/bordes y **preguntas tipo trivial sobre sus gustos** (ej. Sercongo preguntando por juegos de mesa / *Spiel des Jahres*, Curtis sobre libros, Valeria sobre etiqueta/vinos, etc.), subiendo o bajando la amistad con reacción de emoción en su retrato.
-  - Cada personaje guarda su nivel de amistad en **3 estados**: **`Enemigo`**, **`Neutro`** y **`Amigo`**, modificando sus muletillas y expresiones (`enfadado`/`burlon`, normal, o `alegre`/`guino`) durante las partidas.
+- [x] **Atravesar la bebida al colocar la ficha**: al deslizar lateralmente la ficha por la línea de saque, permite traspasar tu propia bebida y ajusta a la posición libre más cercana si se suelta encima.
+- [x] **Cambio de vista (`3D / Clásico`) en el tutorial inicial**: añadido en el paso 2 del tutorial básico de Nico (`Hacer zoom y cambiar vista`).
+- [x] **Umbral mínimo de arrastre y cancelación de tiro**: ampliado el umbral mínimo (`minPullPx`) y potencia mínima (`MIN_AIM_RATIO`) para cancelar fácil cerca de la ficha y evitar tiros flojos accidentales.
+- [x] **Detección radial de arrastre en mesa redonda**: `classifyDiscDragMode` usa el centro de la mesa `(0, 0)` para distinguir movimiento radial (apuntar/lanzar) vs tangencial (mover la ficha por el arco), y el deslizamiento en mesa redonda sigue el ángulo respecto al centro.
 
 ---
 
-## Fase 6 — Arquitectura a medio plazo
+## Fase 8 — Mejoras del selector/editor de personaje y bienvenida
 
-### 12. Valoración técnica: ¿merece la pena migrar a React?
-- **Contexto actual**: Web estática sin bundler (`play3d.html`, `js/play3d.js`, `js/portraits.js`, `js/drinks3d.js`, `js/adv-tutorial-data.js`, `css/portraits.css`) con Three.js + DOM directo, desplegable sin `npm build`.
-- **Pros de migrar a React (con Vite)**: mejor organización de modales, cartas, HUD, mapa, modo libre y editor, con estado reactivo limpio.
-- **Contras en este punto**:
-  - El núcleo 3D/física/cámara (~6.500 líneas en `js/play3d.js`) seguiría siendo imperativo fuera del render de React (o exigiría reescribir a `@react-three/fiber`).
-  - Añade `node_modules`, build step y riesgo de regresiones mientras quedan mecánicas clave por cerrar.
-- **Recomendación**:
-  - **No migrar a React todavía**: priorizar cerrar mecánicas, IA y nuevos bares haciendo **refactorización modular progresiva en ES Modules** (extraer `js/ai.js`, `js/story-ui.js`, `js/map-tour.js`, `js/tutorial.js` como ya se hizo con `js/portraits.js` y `js/drinks3d.js`).
-  - Reevaluar React solo si en el futuro crece mucho la interfaz de gestión/tienda/multijugador o se empaqueta como app.
+- [x] **Personajes precargados al iniciar**: añadidos 6 presets (`PLAYER_PRESETS`: Elena, Javi, Lucía, Mateo, Sofía, Rafa) accesibles tanto en el paso 1 de Curtis como en el editor completo (`renderPresetButtons`).
+- [x] **Enlace específico con personaje de inicio**: botón `🔗 Enlace` (`encodeAvatarToUrl`) y carga automática desde `?avatar=...` o `?preset=...` en `loadAvatarFromUrlParams`.
+- [x] **Aleatorio mejorado**:
+  - Cambia también el **nombre de forma aleatoria** (`RANDOM_PLAYER_NAMES`).
+  - Usa **probabilidades ponderadas** (`pickWeighted` en `randomizePlayerProfile`) para favorecer rasgos naturales (sin gorro, sin gafas, sin barba/accesorios recargados y color de cejas/vello coherente con el pelo).
+- [x] **Presentación de Curtis más ligera**: el paso 1 del tour muestra el selector compacto (`#tour-player-compact`) con presets rápidos, nombre, `🎲 Aleatorio` y el botón **«🎨 Ajustar»** para abrir el editor completo solo si se desea.
+
+---
+
+## Fase 9 — Reorganización de la historia de bares, personajes y mesas
+
+- [x] **Nico en El Llaut (tutorial + bar de Nico)**: movidos **Nico «Chicocalla»** y el tutorial inicial a **El Llaut** (`elllaut`, ya visible/desbloqueado desde el inicio), y añadida la capa de desacoplamiento `characterId` (`getCharacterIdForBar` / `getRivalQuipKey` en `js/play3d.js` y `LEGACY_BAR_TO_CHAR` en `js/portraits.js`).
+- [x] **Curtis en El Girasol (primer reto de historia)**: movido **Curtis «El Cultureta»** a **El Girasol** (`characterId: "curtis"`, `c_girasol_1v1` como primer reto principal de historia y `c_elllaut_1v1` como partida opcional con Nico), actualizados los 2 vs 2 (`c_alba_2v2`, `c_playa_2v2`, `c_final_noupinet_2v2`).
+- [x] **Nuevo personaje para El Racó**: creado **Guille** (`GUILLE_PROFILE` en `js/portraits.js` y `characterId: "guille"` en `STORY_BARS.raco`), con personalidad empática, tranquila y reflexiva (`RIVAL_QUIPS`, `RIVAL_CALLOUTS`, `FORFEIT_QUOTES`, `DAY_QUIPS`, `c_raco_1v1` y `c_raco_2v2`), conservando todas las líneas de Curtis bajo `curtis`.
+- [x] **Maribel en El Poriol + nueva mesa de mármol**:
+  - [x] **Nueva mesa circular de mármol blanco** para **El Poriol** (`poriol` en `BAR_CONFIGS` y `makeMarbleTableTextures()` en `js/play3d.js`: mármol blanco con vetas claras, borde negro de hierro, patas de `noupinet` y diámetro `9.8`, menor que `noupinet`).
+  - [x] Movida **Maribel «La Tejedora»** a **El Poriol** (`STORY_BARS.poriol`, `STORY_CHALLENGES` `c_poriol_1v1` y `c_poriol_2v2`, `DAY_QUIPS`, retratos y desbloqueos en `js/portraits.js`, color en `js/sg-map-3d.js` y migración de partidas guardadas).
+- [x] **Nuevo personaje para El Café del Alba**: creada **Lorena «La Brava»** (`LORENA_PROFILE` + peinado desbloqueable `lorena_blonde` en `js/portraits.js`, `characterId: "lorena"` en `STORY_BARS.cafealba` y reto `c_alba_1v1`), conservando todas las líneas de Maribel bajo `maribel`.
+- [ ] **Revisar mesa de El Nou Pinet**: la mesa redonda de mosaico actual era temporal (funciona bien para jugar, pero no encaja con la estética real del bar); reasignarla a otro local/zona donde pegue o diseñar la mesa definitiva de **El Nou Pinet**.
+- [x] **Revisión de guión, referencias cruzadas y compatibilidad**:
+  - [x] **Desacoplar `characterId` de `barId`** (`getCharacterIdForBar` / `getRivalQuipKey`, `LEGACY_BAR_TO_CHAR`, `LEGACY_CHAR_TO_QUIP_KEY`, fallbacks de resultado/abandono/emociones).
+  - [x] **Actualizar guiones y diálogos**: tour de Curtis, objetivo inicial, retos `STORY_CHALLENGES` (incluidos 2 vs 2), `ENCOUNTER_DIALOGS`, `FORFEIT_QUOTES` y `DAY_QUIPS`.
+  - [x] **Migración y verificación de progresión**: `STORY_ORDER`, `discoveredPlaces`, `unlockedBars`, `beatenBars`, `basicTutorialDone`, desbloqueos `unlockBar` en `js/portraits.js` y selector de Modo Libre.
+
+---
+
+## Fase 10 — Valoración: Personajes 3D (cubo cabeza + cubo cuerpo) por coherencia estilística
+
+### Contexto actual en el proyecto
+
+- El **mapa 3D** (`js/sg-map-3d.js`, función `rebuildNpcMeshes`) ya representa a los vecinos paseando por las calles con **geometría de dos cubos** (`BoxGeometry` para el cuerpo y `BoxGeometry` para la cabeza).
+- La **partida** es 3D (`js/play3d.js`), pero los **retratos en diálogos, HUD, selector de equipos y editor de personaje** siguen siendo **SVG 2D** (`js/portraits.js`).
+
+### Comparativa técnica y artística
+
+| Aspecto                        | Mantener SVG 2D en UI + Cubos 3D en mapa                                                             | Cambiar todo a Personajes 3D (cubo cabeza + cubo cuerpo)                                                                                                                       |
+| :----------------------------- | :--------------------------------------------------------------------------------------------------- | :----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Coherencia visual**          | Media: estilo distinto entre el muñeco del mapa y su retrato en diálogos.                            | **Alta**: el mismo muñeco 3D del mapa protagoniza diálogos, HUD, cartas y editor.                                                                                              |
+| **Expresividad emocional**     | Muy alta (`alegre`, `enfadado`, `burlon`, `sorprendido`, `pensativo`, `hablar`, labios y cejas SVG). | Baja si el cubo es de color liso; **alta si se proyecta una cara 2D (CanvasTexture)** en el frontal de la cabeza.                                                              |
+| **Rendimiento en HUD**         | Ligero (SVG inline directo en el DOM).                                                               | Crear muchos `<canvas>` WebGL a la vez (4 en 2v2 + tarjetas + pins) satura contextos WebGL. Requiere **renderizado offscreen a imagen/sprite** o un único viewport compartido. |
+| **Personalización y temática** | Ya implementada (`buildPlayerAvatarSVG`), pero no se ve reflejada en los muñecos 3D del mapa.        | Un único perfil (`pelo`, `piel`, `gafas`, `barba`, `camiseta/blusón de penya`, `pañuelo festivo`) alimenta mapa, mesa y diálogos.                                              |
+| **Esfuerzo de migración**      | Nulo.                                                                                                | Medio: construir módulo `js/characters3d.js` + caché de retratos 3D para UI.                                                                                                   |
+
+### Decisión recomendada: Cubos 3D con «cara pintada» (CanvasTexture) + caché de retratos
+
+En lugar de cubos mudos sin rostro, la mejor vía si se apuesta por el estilo 3D es un **sistema unificado minimalista**:
+
+1. **Geometría simple**:
+   - **Cuerpo**: 1 cubo/prisma rectangular (`BoxGeometry`) con textura/color de camiseta, sudadera o **blusón/pañuelo de penya**.
+   - **Cabeza**: 1 cubo ligeramente más ancho o cúbico (`BoxGeometry`) con material múltiple (color de pelo/piel en laterales y trasera, y **`CanvasTexture` expresiva en la cara frontal**).
+   - **Accesorios opcionales mínimos** (1 caja extra como mucho): gorra, sombrero o moño, para reconocer siluetas desde lejos en el mapa.
+2. **No perder las emociones de los diálogos**:
+   - La `CanvasTexture` frontal dibuja ojos, cejas, gafas, barba y boca según la emoción (`reposo`, `alegre`, `enfadado`, `burlon`, `sorprendido`, `pensativo`, `hablar`) y gira ligeramente la cabeza en el retrato activo.
+3. **Estrategia de rendimiento en DOM/HUD**:
+   - Usar **un único `WebGLRenderer` offscreen pequeño** (p. ej. 160×160 px) para generar y cachear `dataURL` / `<img>` por `(personajeId, emoción)` para los avatares pequeños del HUD, tarjetas y pins, reservando el `<canvas>` 3D en vivo solo para el **editor de personaje** (y opcionalmente el diálogo principal si se quiere rotación en tiempo real).
+4. **Paso intermedio de bajo riesgo (prototipo)**:
+   - Empezar aplicándolo al **mapa 3D** (`sg-map-3d.js`) y a los **personajes de las Fiestas de San Gabriel** (o en un pequeño `preview-personajes-3d.html`), comprobando cómo leen las emociones antes de retirar `portraits.js`.
+
+---
+
+## Fase 11 — Mapa festivo y Penyas asignadas a zonas
+
+### 1. Selector de historia / campaña: _Ruta de Bares_ vs _Fiestas de San Gabriel_
+
+- Separar la definición de lugares, retos, diálogos y progresión por **capítulo/campaña** (`bars` vs `fiestas`) con guardado independiente en `localStorage` (compartiendo el perfil del jugador y el tutorial básico).
+- Permitir cambiar de historia desde la pantalla de inicio o desde un selector en la barra superior del mapa.
+
+### 2. Cambio del mapa al modo Fiestas de San Gabriel
+
+- **De bares a Penyas**: en la historia de Fiestas, el mapa deja de mostrar pines de bares y muestra las **Penyas de San Gabriel** (con icono, color representativo de cada penya, blusón/pañuelo y estado de reto).
+- **Ambiente festivo en `js/sg-map-3d.js`**:
+  - Iluminación adaptada al ciclo festivo (tardeo, cena y verbena nocturna con farolillos/luces de colores sobre las zonas de las penyas).
+  - Decoración ligera por zona de penya: carpa/toldo del color de la penya, mesas corridas, vallas o guirnaldas de banderines entre postes.
+
+### 3. Penyas asignadas a zonas abiertas (parques, parkings, plazas)
+
+- **Problema actual**: en `assets/san-gabriel-osm.json`, los bares apuntan mayoritariamente a un `buildingIndex` (edificio) o a un punto suelto `{ x, z }`. Una penya suele montarse en un **espacio abierto** (parque, parking, plaza o solar).
+- **Soporte de zonas en datos y render 3D**:
+  - Admitir un nuevo formato de asignación para lugares:
+    - `zonePoly`: polígono `[[x1, z1], [x2, z2], ...]` (p. ej. un parque existente de `data.parks`, una plaza de `data.squares`, o un área custom dibujada sobre un parking/descampado).
+    - Centroide automático para el pin, anclaje de NPCs y spawn de decoración festiva (carpa + suelo delimitado del color de la penya).
+  - Resaltar visualmente toda la **zona/recinto** de la penya en el mapa 3D (borde luminoso o suelo tintado al pasar el ratón o al ser el objetivo actual), igual que hoy se resaltan los edificios de los bares.
+- **Ampliación de `calibrar-mapa.html`**:
+  - Añadir herramienta para **seleccionar directamente un parque/plaza existente** o **dibujar un polígono de zona** (clic a clic para delimitar parkings o solares) y asignarlo a una Penya.
+  - Permitir alternar en el calibrador entre capa de **Bares** y capa de **Penyas (Fiestas)** para exportar sus datos sin mezclar campañas.
+
+---
+
+## Fase 12 — Nueva historia, personajes, mesas y objetivos de las Fiestas
+
+### 1. Estructura narrativa y objetivos
+
+- **Premisa**: llegan las **Fiestas de San Gabriel** y cada penya organiza su propio torneo de Petanca de Mesa en su recinto. El objetivo de la campaña es recorrer las penyas del barrio, superar sus pruebas (individuales, por parejas y rondas especiales) y ganar el **Trofeo / Pañuelo de Honor de las Fiestas**.
+- **Claridad de objetivos**: mantener el sistema de objetivo activo en el bocadillo del jugador (esquina del mapa) + botón de enfoque al pin/zona correspondiente, combinando:
+  - Retos principales por penya (1v1 y 2v2 entre peñistas).
+  - Retos con **condiciones especiales de fiesta** (p. ej. partida nocturna con focos de verbena, mesa con más bebidas/tapas obstáculo en medio, o reto sin guía de trayectoria).
+- **Reutilizar el sistema de franjas horarias** adaptado a fiestas:
+  - _Mañana_ (almuerzo / despertà / parque), _Mediodía_ (paellas / tardeo), _Tarde-Noche_ (cena de sobaquillo / verbena).
+
+### 2. Penyas, mesas y nuevos personajes (propuesta base para diseñar)
+
+- **Zonas candidatas reales en el mapa de San Gabriel** (a calibrar en `calibrar-mapa.html`):
+  - Parque / Plaza d'Enrique López Vidal.
+  - Plaza de Menéndez Pelayo / Paco Botella.
+  - Parkings y solares del barrio (junto al Barranco, zona de El Palmeral, entorno del colegio o paseo marítimo).
+- **Mesas al aire libre de verbena**:
+  - Tablón de madera con caballetes, mesa plegable de cátering/verbena con mantel de papel o hule festivo, o mesa de hormigón/ping-pong de parque (con físicas y fricción propias).
+- **Personajes peñistas**:
+  - 4–6 rivales nuevos (y cameos de personajes de la Ruta de Bares en modo peñista con su camiseta/pañuelo), cada uno con su personalidad, frases (`RIVAL_QUIPS`, `RIVAL_CALLOUTS`), consumición festiva (horchata, agua de Valencia, litrona, bocata/tapa, granizado) y diseño de cubos 3D (o retrato + cubo).
+
+### 3. Pasos técnicos sugeridos para ejecutar esta hoja de ruta
+
+1. **Refactor ligero previo**: extraer los datos de la campaña actual (`STORY_BARS`, `STORY_CHALLENGES`, `RIVAL_QUIPS`) a un módulo de datos (p. ej. `js/campaign-bars.js`) para que `js/play3d.js` no siga creciendo al añadir la campaña de Fiestas.
+2. **Prototipo de personaje 3D de cubos**: crear el componente de personaje 3D (cuerpo + cabeza + `CanvasTexture` facial con emociones) y probarlo en `sg-map-3d.js` y en una vista de prueba.
+3. **Soporte de zonas/polígonos en `calibrar-mapa.html` y `js/sg-map-3d.js`**: permitir dibujar/asignar parques y parkings como recintos de penya y renderizar su decoración festiva.
+4. **Campaña de Fiestas de San Gabriel**: definir penyas, personajes, consumiciones, mesas de parque/verbena, objetivos y selector de historia.

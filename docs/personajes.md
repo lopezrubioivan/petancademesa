@@ -5,7 +5,7 @@ Guía de tono y personalidad para diálogos, tutoriales y comentarios en partida
 ---
 
 ## 1. Nico «Chicocalla»
-- **Rol:** Narrador del tutorial y rival del Nivel 1 (**🌻 Cafetería El Girasol**).
+- **Rol:** Narrador del tutorial y rival inicial (**🪕 El Llaut**).
 - **Dificultad:** `★☆☆` (Principiante).
 - **Carta habitual:** Café solo / Cortado.
 
@@ -19,9 +19,9 @@ Guía de tono y personalidad para diálogos, tutoriales y comentarios en partida
 ---
 
 ## 2. Curtis «El Cultureta»
-- **Rol:** Rival del Nivel 2 (**🍺 Bar El Racó**).
-- **Dificultad:** `★★☆` (Intermedio).
-- **Carta habitual:** Café con leche / Café con hielo / Caña fría.
+- **Rol:** Rival de la primera batalla de historia (**🌻 Cafetería El Girasol**).
+- **Dificultad:** `★☆☆` (Principiante–Intermedio).
+- **Carta habitual:** Café del tiempo / Café solo.
 
 ### Aspecto
 - Calvo y rapado, gafas Ray-Ban de pasta grandes y barba tupida, larga, desaliñada, canosa y de corte más cuadrado.

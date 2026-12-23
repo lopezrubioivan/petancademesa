@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import { Reflector } from "three/addons/objects/Reflector.js";
-import { initSanGabrielMap3D } from "./sg-map-3d.js?v=19";
+import { initSanGabrielMap3D } from "./sg-map-3d.js?v=20";
 import {
   OBSTACLE_R,
   TALL_NOSAUCER_R,
@@ -25,7 +25,7 @@ import {
   getRivalOverrides,
   setRivalOverrides,
   resetRivalOverrides,
-} from "./portraits.js?v=269";
+} from "./portraits.js?v=270";
 
 const container = document.getElementById("scene-container");
 const _elTurnDom = document.getElementById("hud-turn");
@@ -52,6 +52,8 @@ const elMsg = {
 };
 const btnRestartMatch = document.getElementById("btn-restart-match");
 const selectWinScore = document.getElementById("select-win-score");
+const btnDevOneDisc = document.getElementById("btn-dev-one-disc");
+let devOneDiscMode = false;
 const rivalChoiceRow = document.getElementById("rival-choice-row");
 const btnBarMenu = document.getElementById("btn-bar-menu");
 const barDropdown = document.getElementById("bar-dropdown");
@@ -245,8 +247,10 @@ const ENABLE_LIVING_MAP_AVATARS = false;
 const DAILY_INCOME = 3.0;
 const NIGHT_CLOSE_MIN = 22 * 60 + 30;
 const STORY_ORDER = [
+  "elllaut",
   "girasol",
   "raco",
+  "poriol",
   "cafealba",
   "bendito",
   "noupinet",
@@ -255,27 +259,52 @@ const STORY_ORDER = [
 
 const STORY_CHALLENGES = [
   {
-    id: "c_girasol_1v1",
+    id: "c_elllaut_1v1",
     mode: "1v1",
-    barId: "girasol",
+    barId: "elllaut",
     assistLevel: "full",
-    title: "Mañana en El Girasol",
-    desc: "Nico te espera para tu primer reto individual.",
+    optional: true,
+    title: "Partida en El Llaut (Opcional)",
+    desc: "Nico te espera en El Llaut si quieres practicar o ficharlo antes para 2 vs 2.",
     requires: [],
     introDialog: {
-      title: "¡Bienvenido a El Girasol!",
+      title: "¡Bienvenido a El Llaut!",
       emotion: "alegre",
-      text: "«¡Buenas! ¿Nuevo por San Gabriel? Siéntate tranquilo, que Ander ya sabe lo que sueles pedir. Empezamos con una partida suave para que le cojas el punto a la mesa verde.»",
+      text: "«¡Buenas! Si quieres echar otra partida tranquila conmigo en El Llaut antes o después de retar a Curtis en El Girasol, aquí estoy.»",
     },
     outroWinDialog: {
       title: "¡Buen estreno!",
       emotion: "guiño",
-      text: "«¡Oye, qué mano tienes! Aquí ya me has ganado. Tienes que pasarte por <strong>Bar El Racó</strong> y conocer a <strong>Curtis</strong>: le encantan las partidas con cañas de por medio. Dile que vas de mi parte.»",
+      text: "«¡Oye, qué mano tienes! Aquí ya me has ganado. Pásate por <strong>Cafetería El Girasol</strong> si aún no has retado a <strong>Curtis</strong>.»",
     },
     outroLoseDialog: {
       title: "Por los pelos…",
       emotion: "sorprendido",
-      text: "«¡Eh, que he ganado yo! Bueno, no te preocupes, pide otro café y echamos la revancha cuando quieras.»",
+      text: "«¡Eh, que he ganado yo! Bueno, no te preocupes, pide otra consumición y echamos la revancha cuando quieras.»",
+    },
+  },
+  {
+    id: "c_girasol_1v1",
+    mode: "1v1",
+    barId: "girasol",
+    assistLevel: "full",
+    title: "Primera batalla en El Girasol",
+    desc: "Curtis te espera en El Girasol para tu primera batalla de la historia.",
+    requires: [],
+    introDialog: {
+      title: "¡Curtis te espera en El Girasol!",
+      emotion: "alegre",
+      text: "«¿Así que ya te ha enseñado Nico a tirar en El Llaut? Aquí en la mesa verde de El Girasol empieza la historia de verdad. ¡Veamos si tienes pulso de protagonista!»",
+    },
+    outroWinDialog: {
+      title: "¡Menudo estreno, tronco!",
+      emotion: "celebrar",
+      text: "«¡Ostras, qué mano tienes! Me has ganado en mi propia mesa. Pásate por <strong>Bar El Racó</strong> para seguir subiendo el nivel… aunque allí ya no tendrás toda la guía.»",
+    },
+    outroLoseDialog: {
+      title: "Victoria de fanzine",
+      emotion: "alegre",
+      text: "«¡Eso merece salir en un fanzine! Gracias por la ronda, pide otro café y echamos la revancha cuando quieras.»",
     },
   },
   {
@@ -284,22 +313,22 @@ const STORY_CHALLENGES = [
     barId: "raco",
     assistLevel: "medium",
     title: "Mediodía en El Racó",
-    desc: "Curtis te reta en su mesa de madera.",
+    desc: "Guille te reta en su mesa de madera.",
     requires: ["c_girasol_1v1"],
     introDialog: {
-      title: "Curtis te da la bienvenida",
+      title: "Guille te da la bienvenida",
       emotion: "hablar",
-      text: "«¿Así que vienes de parte de Nico? En esta mesa de madera las chapas corren distinto y la guía ya no te lo chiva todo. ¡A ver cómo te defiendes!»",
+      text: "«Pasa, siéntate sin prisa. Curtis me ha dicho que vienes con buena mano de El Girasol. Aquí en la madera la guía es más corta, así que respira hondo y disfruta la partida.»",
     },
     outroWinDialog: {
-      title: "¡Menuda paliza, tronco!",
-      emotion: "celebrar",
-      text: "«Me has dejado seco. Pásate por <strong>El Café del Alba</strong> a conocer a <strong>Maribel</strong>; cuando la ganes, ya seremos bastantes para montar partidas <strong>2 vs 2</strong>. Y si quieres algo más informal, en <strong>Playa San Gabriel</strong> anda <strong>Kai</strong> (opcional).»",
+      title: "¡Qué calma tienes!",
+      emotion: "alegre",
+      text: "«Me alegro mucho, de verdad; has leído la mesa con mucha cabeza. Pásate por <strong>El Poriol</strong> a conocer a <strong>Maribel</strong>; cuando la ganes, ya seremos bastantes para montar partidas <strong>2 vs 2</strong>. Y si quieres aire de mar, en <strong>Playa San Gabriel</strong> anda <strong>Kai</strong> (opcional).»",
     },
     outroLoseDialog: {
-      title: "Victoria en la plaza",
-      emotion: "alegre",
-      text: "«¡Eso merece salir en un fanzine! Gracias por la ronda, cuando quieras repetimos.»",
+      title: "Buena partida igualmente",
+      emotion: "pensativo",
+      text: "«Has estado muy cerca, no te rayes por un par de milímetros. Tómate algo tranquilo y cuando te apetezca echamos otra.»",
     },
   },
   {
@@ -328,27 +357,51 @@ const STORY_CHALLENGES = [
     },
   },
   {
-    id: "c_alba_1v1",
+    id: "c_poriol_1v1",
     mode: "1v1",
-    barId: "cafealba",
+    barId: "poriol",
     assistLevel: "short",
-    title: "Tarde en El Café del Alba",
-    desc: "Gana a Maribel antes de desbloquear los retos 2 vs 2.",
+    title: "Mañana en El Poriol",
+    desc: "Gana a Maribel en su mesa de mármol antes de desbloquear los retos 2 vs 2.",
     requires: ["c_raco_1v1"],
     introDialog: {
-      title: "Mesa negra y mucho ambiente",
+      title: "Mesa de mármol y mucho salero",
       emotion: "hablar",
-      text: "«¡Bienvenido, cielo! Aquí se viene a tomar algo y echar buenas partidas, pero antes de montar quedadas <strong>2 vs 2</strong> tendrás que ganarme a mí mano a mano.»",
+      text: "«¡Bienvenido, cielo! Aquí en El Poriol se desayuna fuerte y se echan buenas partidas, pero antes de montar quedadas <strong>2 vs 2</strong> tendrás que ganarme en esta mesa redonda de mármol.»",
     },
     outroWinDialog: {
       title: "¡Ya eres de los nuestros!",
       emotion: "celebrar",
-      text: "«¡Olé tú! Ya nos conoces a Nico, a Curtis y a mí, así que ya podemos montar retos <strong>2 vs 2</strong> aquí mismo. Además, te recomiendo visitar a <strong>Valeria</strong> en <strong>El Bendito</strong>.»",
+      text: "«¡Olé tú! Ya nos conoces a Nico, a Curtis, a Guille y a mí, así que ya podemos montar retos <strong>2 vs 2</strong> aquí mismo. Además, pásate por <strong>El Café del Alba</strong> a ver si aguantas el carácter de <strong>Lorena</strong>.»",
     },
     outroLoseDialog: {
       title: "Esta ronda es mía",
       emotion: "guiño",
-      text: "«¡Casi me pillas, cielo! Tómate otra y vuelve a intentarlo.»",
+      text: "«¡Casi me pillas, cielo! Tómate otro cortado y vuelve a intentarlo.»",
+    },
+  },
+  {
+    id: "c_alba_1v1",
+    mode: "1v1",
+    barId: "cafealba",
+    assistLevel: "short",
+    title: "Noche en El Café del Alba",
+    desc: "Lorena te reta entre jarras frías y música alta.",
+    requires: ["c_poriol_1v1"],
+    introDialog: {
+      title: "A ver qué aguantas aquí",
+      emotion: "burlon",
+      text: "«¿Qué pasa, {player}? Si vienes buscando cafelitos suaves te has equivocado de garito. Aquí se tira con ganas… o con pulso, pero sin llorar. ¡Dale!»",
+    },
+    outroWinDialog: {
+      title: "¡Ole ahí, con dos narices!",
+      emotion: "alegre",
+      text: "«Hostia, pues tienes buena mano y todo. Venga, si quieres más finura vete con <strong>Valeria</strong> a <strong>El Bendito</strong>, pero aquí ya tienes tu sitio en la barra.»",
+    },
+    outroLoseDialog: {
+      title: "Te he barrido la mesa",
+      emotion: "celebrar",
+      text: "«¡Jajaja, te ha faltado chicha, guapo! Pide otro tercio y vuelve cuando te atrevas.»",
     },
   },
   {
@@ -376,20 +429,20 @@ const STORY_CHALLENGES = [
     },
   },
   {
-    id: "c_alba_2v2",
+    id: "c_poriol_2v2",
     mode: "2v2",
-    barId: "cafealba",
+    barId: "poriol",
     assistLevel: "short",
-    partnerBarId: "raco",
-    rival1BarId: "cafealba",
-    rival2BarId: "girasol",
-    fromMin: 16 * 60 + 30,
-    toMin: 22 * 60 + 30,
-    title: "Quedada 2 vs 2 en El Café del Alba",
-    desc: "Primera partida por parejas: contra Maribel y Nico (16:30–22:30).",
-    requires: ["c_alba_1v1"],
+    partnerBarId: "girasol",
+    rival1BarId: "poriol",
+    rival2BarId: "elllaut",
+    fromMin: 8 * 60 + 30,
+    toMin: 13 * 60,
+    title: "Quedada 2 vs 2 en El Poriol",
+    desc: "Primera partida por parejas: contra Maribel y Nico (08:30–13:00).",
+    requires: ["c_poriol_1v1"],
     introDialog: {
-      title: "Noche de parejas en El Café del Alba",
+      title: "Mañana de parejas en El Poriol",
       emotion: "alegre",
       text: "«¡Por fin montamos el primer <strong>2 vs 2</strong>! Elige a tu compañero y coordínate con él o cédele el turno cuando lo veas mejor colocado.»",
     },
@@ -401,7 +454,7 @@ const STORY_CHALLENGES = [
     outroLoseDialog: {
       title: "Nos llevamos la ronda",
       emotion: "guiño",
-      text: "«¡Esta noche la copa la pagáis vosotros! Cuando queráis os damos la revancha.»",
+      text: "«¡Hoy el desayuno lo pagáis vosotros! Cuando queráis os damos la revancha.»",
     },
   },
   {
@@ -409,28 +462,28 @@ const STORY_CHALLENGES = [
     mode: "2v2",
     barId: "raco",
     assistLevel: "short",
-    partnerBarId: "cafealba",
+    partnerBarId: "poriol",
     rival1BarId: "raco",
     rival2BarId: "bendito",
     fromMin: 12 * 60,
     toMin: 22 * 60 + 30,
     title: "Reto 2 vs 2 en Bar El Racó",
-    desc: "Duelo en la plaza contra Curtis y Valeria (12:00–22:30).",
-    requires: ["c_bendito_1v1", "c_alba_2v2"],
+    desc: "Duelo en la plaza contra Guille y Valeria (12:00–22:30).",
+    requires: ["c_bendito_1v1", "c_poriol_2v2"],
     introDialog: {
       title: "Duelo de parejas en la plaza",
       emotion: "hablar",
-      text: "«¡Aquí nadie regala ni un punto! Valeria y yo formamos pareja hoy en la mesa de madera. ¡A ver quién manda en El Racó!»",
+      text: "«Hoy jugamos con calma pero en serio: Valeria y yo hacemos pareja en la mesa de madera. ¡Disfrutemos una buena partida!»",
     },
     outroWinDialog: {
-      title: "¡Dominio en la plaza!",
-      emotion: "sorprendido",
-      text: "«¡Increíble cómo os entendéis en la mesa! Ya solo os queda demostrarlo en la playa y contra los pesos pesados de El Nou Pinet.»",
+      title: "¡Qué compenetración!",
+      emotion: "alegre",
+      text: "«Da gusto veros jugar en equipo, enhorabuena. Ya solo os queda demostrarlo en la playa y contra los pesos pesados de El Nou Pinet.»",
     },
     outroLoseDialog: {
-      title: "La plaza resiste",
-      emotion: "alegre",
-      text: "«¡Juntos no hay quien nos gane aquí! Volved cuando queráis revancha.»",
+      title: "Buen intento en la plaza",
+      emotion: "pensativo",
+      text: "«Habéis peleado cada ficha con mucha clase. Tomad aire y volved cuando queráis revancha.»",
     },
   },
   {
@@ -438,14 +491,14 @@ const STORY_CHALLENGES = [
     mode: "2v2",
     barId: "playasangabriel",
     assistLevel: "expert",
-    partnerBarId: "girasol",
+    partnerBarId: "elllaut",
     rival1BarId: "playasangabriel",
-    rival2BarId: "cafealba",
+    rival2BarId: "poriol",
     fromMin: 17 * 60,
     toMin: 22 * 60 + 30,
     title: "Torneo 2 vs 2 en Playa San Gabriel",
-    desc: "Contra El Olas (Kai) y Maribel en la mesa plegable, modo Experto (17:00–22:30).",
-    requires: ["c_bendito_1v1", "c_alba_2v2"],
+    desc: "Contra Kai y Maribel en la mesa plegable, modo Experto (17:00–22:30).",
+    requires: ["c_bendito_1v1", "c_poriol_2v2"],
     introDialog: {
       title: "Duelo experto en la arena",
       emotion: "alegre",
@@ -478,7 +531,7 @@ const STORY_CHALLENGES = [
     outroWinDialog: {
       title: "¡Me has tumbado!",
       emotion: "enfadado",
-      text: "«¡TOCOTÓ! ¡Me has ganado en mi propia mesa! Acabas de desbloquear el <strong>Modo Libre</strong>… pero ojo, que si ya ganaste el 2 vs 2 de El Café del Alba, <strong>Curtis y yo</strong> te esperamos aquí para el <strong>Gran Reto Final 2 vs 2</strong>.»",
+      text: "«¡TOCOTÓ! ¡Me has ganado en mi propia mesa! Acabas de desbloquear el <strong>Modo Libre</strong>… pero ojo, que si ya ganaste el 2 vs 2 de El Poriol, <strong>Curtis y yo</strong> te esperamos aquí para el <strong>Gran Reto Final 2 vs 2</strong>.»",
     },
     outroLoseDialog: {
       title: "Aquí mando yo",
@@ -493,12 +546,12 @@ const STORY_CHALLENGES = [
     assistLevel: "expert",
     partnerBarId: "bendito",
     rival1BarId: "noupinet",
-    rival2BarId: "raco",
+    rival2BarId: "girasol",
     fromMin: 18 * 60,
     toMin: 22 * 60 + 30,
     title: "Gran Final 2 vs 2: Sercongo y Curtis",
     desc: "El reto definitivo del barrio en El Nou Pinet contra Sercongo y Curtis (18:00–22:30).",
-    requires: ["c_noupinet_1v1", "c_alba_2v2"],
+    requires: ["c_noupinet_1v1", "c_poriol_2v2"],
     introDialog: {
       title: "¡La Gran Final de San Gabriel!",
       emotion: "hablar",
@@ -590,6 +643,15 @@ function render2v2InvitationBox(ev) {
   </div>`;
 }
 
+function isStoryCampaignCompleted() {
+  const done = getCompletedChallenges();
+  const mainChallenges = STORY_CHALLENGES.filter((c) => !c.optional);
+  return (
+    mainChallenges.length > 0 &&
+    mainChallenges.every((c) => done.includes(c.id))
+  );
+}
+
 function getCompletedChallenges() {
   if (!Array.isArray(storyProgress.completedChallenges)) {
     storyProgress.completedChallenges = [];
@@ -645,18 +707,19 @@ const STORY_BARS = {
     openFrom: 8 * 60 + 30,
     openTo: 12 * 60 + 30,
     scheduleLabel: "08:30–12:30 (Mañana)",
-    rival: 'Nico "Chicocalla"',
-    rivalOrder: "solo",
+    characterId: "curtis",
+    rival: "Curtis",
+    rivalOrder: "tiempo",
     stars: "★☆☆",
-    quip: "«Tómate un café tranquilo, que aquí se viene a disfrutar.»",
-    desc: "Sol, mesa verde y ritmo tranquilo. Ander ya tiene tu café listo antes de que te sientes.",
+    quip: "«Esto tiene más tensión que un fanzine de ciencia ficción madrileño de los setenta.»",
+    desc: "Sol, mesa verde y ritmo tranquilo. Curtis ya está hojeando un fanzine antes de que te sientes.",
     ai: {
-      spread: 0.72,
-      knockChance: 0.25,
-      knockThreshold: 0.65,
-      speedJitter: 0.12,
-      prepScale: 1.68,
-      wobbleAmp: 0.19,
+      spread: 0.56,
+      knockChance: 0.42,
+      knockThreshold: 0.78,
+      speedJitter: 0.08,
+      prepScale: 1.15,
+      wobbleAmp: 0.13,
     },
     menu: [
       {
@@ -693,11 +756,12 @@ const STORY_BARS = {
     openFrom: 8 * 60 + 30,
     openTo: 22 * 60 + 30,
     scheduleLabel: "08:30–22:30 (Todo el día)",
-    rival: 'Curtis "El Cultureta"',
+    characterId: "guille",
+    rival: "Guille",
     rivalOrder: "leche",
     stars: "★★☆",
-    quip: "«Esto tiene más tensión que un fanzine de ciencia ficción madrileño de los setenta.»",
-    desc: "Mesa compacta de madera desgastada. Carta más variada y rival más fino.",
+    quip: "«Sin prisa. A veces el mejor tiro es el que se piensa respirando hondo.»",
+    desc: "Mesa compacta de madera desgastada. Guille escucha más que habla, pero lee cada jugada con calma.",
     ai: {
       spread: 0.4,
       knockChance: 0.58,
@@ -741,32 +805,40 @@ const STORY_BARS = {
     openFrom: 17 * 60,
     openTo: 22 * 60 + 30,
     scheduleLabel: "17:00–22:30 (Tarde/Noche)",
-    rival: 'Maribel "La Tejedora"',
-    rivalOrder: "cortado",
+    characterId: "lorena",
+    rival: "Lorena",
+    rivalOrder: "tercio",
     stars: "★★☆",
-    quip: "«Siéntate, cielo, que mientras acabo este tapete te cuento un crimen real de los buenos.»",
-    desc: "De alba solo le queda el nombre: aquí la noche se alarga entre cubatas, jarras frías y partidas con mucha guasa.",
+    quip: "«Pide algo frío y tira con ganas, que aquí no venimos a dormirnos.»",
+    desc: "De alba solo le queda el nombre: música alta, jarras frías y Lorena repartiendo leña sobre la mesa de nogal.",
     ai: {
-      spread: 0.36,
-      knockChance: 0.62,
-      knockThreshold: 0.9,
+      spread: 0.34,
+      knockChance: 0.66,
+      knockThreshold: 0.92,
       speedJitter: 0.05,
-      prepScale: 0.85,
-      wobbleAmp: 0.09,
+      prepScale: 0.82,
+      wobbleAmp: 0.08,
     },
     menu: [
+      {
+        id: "tercio",
+        label: "🍺 Tercio frío",
+        price: 2.4,
+        liquid: 0xd99b26,
+        foam: 0xf7f2e4,
+      },
+      {
+        id: "vermut",
+        label: "🍷 Vermut",
+        price: 2.6,
+        liquid: 0x7d2318,
+        foam: 0xb8523b,
+      },
       {
         id: "cortado",
         label: "🥛 Cortado",
         price: 1.5,
         liquid: 0x8b5a36,
-        foam: 0xe8d4b8,
-      },
-      {
-        id: "leche",
-        label: "☕ Café con leche",
-        price: 1.8,
-        liquid: 0xb68150,
         foam: 0xe8d4b8,
       },
       {
@@ -818,37 +890,44 @@ const STORY_BARS = {
     icon: "🪕",
     name: "El Llaut",
     address: "Barrio de San Gabriel · 03008 Alicante",
-    openFrom: 12 * 60,
-    openTo: 23 * 60,
-    scheduleLabel: "12:00–23:00 (Mediodía/Noche)",
-    comingSoon: true,
-    rival: 'Mateo "El Luthier"',
-    rivalOrder: "vermut",
-    stars: "★★★",
-    quip: "«Aquí se come fino y se apunta más fino todavía. Pide un vermut y veamos ese pulso.»",
-    desc: "Elegancia discreta y manteles cuidados en pleno San Gabriel, con nombre de laúd y cocina para quedar bien.",
+    openFrom: 8 * 60 + 30,
+    openTo: 22 * 60 + 30,
+    scheduleLabel: "08:30–22:30 (Todo el día)",
+    characterId: "nico",
+    rival: "Nico",
+    rivalOrder: "solo",
+    stars: "★☆☆",
+    quip: "«Tómate un café tranquilo, que aquí se viene a disfrutar.»",
+    desc: "Elegancia discreta y manteles cuidados en pleno San Gabriel, con nombre de laúd y la mesa donde Nico da sus primeros pasos.",
     ai: {
-      spread: 0.36,
-      knockChance: 0.6,
-      knockThreshold: 0.88,
-      speedJitter: 0.05,
-      prepScale: 0.88,
-      wobbleAmp: 0.09,
+      spread: 0.72,
+      knockChance: 0.25,
+      knockThreshold: 0.65,
+      speedJitter: 0.12,
+      prepScale: 1.68,
+      wobbleAmp: 0.19,
     },
     menu: [
+      {
+        id: "solo",
+        label: "☕ Café solo",
+        price: 1.4,
+        liquid: 0x2c1a10,
+        foam: 0x8f5b38,
+      },
+      {
+        id: "cortado",
+        label: "🥛 Cortado",
+        price: 1.5,
+        liquid: 0x8b5a36,
+        foam: 0xe8d4b8,
+      },
       {
         id: "vermut",
         label: "🍸 Vermut",
         price: 2.2,
         liquid: 0x5c1812,
         foam: 0xc97b42,
-      },
-      {
-        id: "vino",
-        label: "🍷 Copa de vino",
-        price: 2.6,
-        liquid: 0x6b1224,
-        foam: 0x9b283f,
       },
       {
         id: "agua",
@@ -874,9 +953,43 @@ const STORY_BARS = {
     openFrom: 8 * 60,
     openTo: 13 * 60,
     scheduleLabel: "08:00–13:00 (Mañana)",
-    comingSoon: true,
-    stars: "★★★",
-    desc: "Olor a pan recién horneado desde primera hora. El mejor sitio del barrio para desayunar fuerte antes de retar a nadie.",
+    characterId: "maribel",
+    rival: "Maribel",
+    rivalOrder: "cortado",
+    stars: "★★☆",
+    quip: "«Siéntate, cielo, que mientras acabo este tapete te cuento un crimen real de los buenos.»",
+    desc: "Olor a pan recién horneado desde primera hora y mesa circular de mármol blanco. El mejor sitio del barrio para desayunar fuerte.",
+    ai: {
+      spread: 0.36,
+      knockChance: 0.62,
+      knockThreshold: 0.9,
+      speedJitter: 0.05,
+      prepScale: 0.85,
+      wobbleAmp: 0.09,
+    },
+    menu: [
+      {
+        id: "cortado",
+        label: "🥛 Cortado",
+        price: 1.5,
+        liquid: 0x8b5a36,
+        foam: 0xe8d4b8,
+      },
+      {
+        id: "leche",
+        label: "☕ Café con leche",
+        price: 1.8,
+        liquid: 0xb68150,
+        foam: 0xe8d4b8,
+      },
+      {
+        id: "tortilla",
+        label: "🥚 Pincho de tortilla",
+        price: 2.4,
+        liquid: 0xe2b84b,
+        foam: 0xf4dc8d,
+      },
+    ],
   },
   caero: {
     icon: "🎸",
@@ -922,7 +1035,7 @@ const STORY_BARS = {
     openFrom: 8 * 60 + 30,
     openTo: 22 * 60 + 30,
     scheduleLabel: "08:30–22:30 (Todo el día)",
-    rival: 'Kai "El Olas"',
+    rival: "Kai",
     rivalOrder: "lata",
     stars: "★★★",
     quip: "«Pasa, colega, rema esta ronda sobre la tabla que hoy hay buena marea.»",
@@ -1023,7 +1136,7 @@ const STORY_BARS = {
     openFrom: 8 * 60 + 30,
     openTo: 22 * 60 + 30,
     scheduleLabel: "08:30–22:30 (Todo el día)",
-    rival: 'Valeria "La Marquesa"',
+    rival: "Valeria",
     rivalOrder: "vermut",
     stars: "★★☆",
     quip: "«Querido, en esta mesa la fuerza bruta es una vulgaridad; aquí todo es cuestión de tacto y elegancia.»",
@@ -1557,7 +1670,8 @@ function loadStoryProgress() {
     const unlocked =
       Array.isArray(raw.unlockedBars) && raw.unlockedBars.length
         ? [...raw.unlockedBars]
-        : ["girasol"];
+        : ["elllaut", "girasol"];
+    if (!unlocked.includes("elllaut")) unlocked.unshift("elllaut");
     const beaten = Array.isArray(raw.beatenBars) ? raw.beatenBars : [];
     for (let i = 0; i < STORY_ORDER.length - 1; i++) {
       if (
@@ -1576,13 +1690,20 @@ function loadStoryProgress() {
     const discoveredPlaces =
       Array.isArray(raw.discoveredPlaces) && raw.discoveredPlaces.length
         ? [...raw.discoveredPlaces]
-        : ["girasol"];
+        : ["elllaut", "girasol"];
+    if (!discoveredPlaces.includes("elllaut")) discoveredPlaces.unshift("elllaut");
     const extraRecs = {
       girasol: "plaza",
-      raco: "cafealba",
+      raco: "poriol",
       bendito: "playasangabriel",
       noupinet: "playa",
     };
+    if (beaten.includes("cafealba") && !discoveredPlaces.includes("poriol")) {
+      discoveredPlaces.push("poriol");
+    }
+    if (beaten.includes("cafealba") && !unlocked.includes("poriol")) {
+      unlocked.push("poriol");
+    }
     beaten.forEach((bId) => {
       if (!discoveredPlaces.includes(bId)) discoveredPlaces.push(bId);
       const ex = extraRecs[bId];
@@ -1594,6 +1715,18 @@ function loadStoryProgress() {
     unlocked.forEach((uId) => {
       if (!discoveredPlaces.includes(uId)) discoveredPlaces.push(uId);
     });
+    if (beaten.includes("poriol") && !discoveredPlaces.includes("cafealba")) {
+      discoveredPlaces.push("cafealba");
+    }
+    if (beaten.includes("poriol") && !unlocked.includes("cafealba")) {
+      unlocked.push("cafealba");
+    }
+    if (beaten.includes("bendito") && !discoveredPlaces.includes("cafealba")) {
+      discoveredPlaces.push("cafealba");
+    }
+    if (beaten.includes("bendito") && !unlocked.includes("cafealba")) {
+      unlocked.push("cafealba");
+    }
     const newPlaces = Array.isArray(raw.newPlaces) ? [...raw.newPlaces] : [];
     const friendship =
       raw.friendship && typeof raw.friendship === "object"
@@ -1605,6 +1738,7 @@ function loadStoryProgress() {
     const seenIntros = Array.isArray(raw.seenIntros)
       ? [...raw.seenIntros]
       : [];
+    const seenFinaleCelebration = Boolean(raw.seenFinaleCelebration);
     const basicTutorialDone = Boolean(
       raw.basicTutorialDone ||
         beaten.includes("girasol") ||
@@ -1624,11 +1758,12 @@ function loadStoryProgress() {
       friendship,
       completedChallenges,
       seenIntros,
+      seenFinaleCelebration,
       basicTutorialDone,
     };
   } catch {
     return {
-      unlockedBars: ["girasol"],
+      unlockedBars: ["elllaut", "girasol"],
       beatenBars: [],
       day: 1,
       timeMin: 9 * 60 + 30,
@@ -1636,11 +1771,12 @@ function loadStoryProgress() {
       wallet: 15.0,
       tabSaved: 0,
       tabPaid: 0,
-      discoveredPlaces: ["girasol"],
+      discoveredPlaces: ["elllaut", "girasol"],
       newPlaces: [],
       friendship: {},
       completedChallenges: [],
       seenIntros: [],
+      seenFinaleCelebration: false,
       basicTutorialDone: false,
     };
   }
@@ -1649,7 +1785,15 @@ function loadStoryProgress() {
 function markBasicTutorialDone() {
   if (!storyProgress.basicTutorialDone) {
     storyProgress.basicTutorialDone = true;
-    saveStoryProgress();
+    if (
+    winner === "player" &&
+    isStoryCampaignCompleted() &&
+    !storyProgress.seenFinaleCelebration
+  ) {
+    pendingStoryFinaleCelebration = true;
+  }
+
+  saveStoryProgress();
   }
 }
 
@@ -1666,6 +1810,14 @@ function adjustFriendship(barId, delta) {
   if (!storyProgress.friendship) storyProgress.friendship = {};
   const prev = Number(storyProgress.friendship[barId] || 0);
   storyProgress.friendship[barId] = Math.max(-5, Math.min(5, prev + delta));
+  if (
+    winner === "player" &&
+    isStoryCampaignCompleted() &&
+    !storyProgress.seenFinaleCelebration
+  ) {
+    pendingStoryFinaleCelebration = true;
+  }
+
   saveStoryProgress();
   return getFriendshipState(barId);
 }
@@ -1679,6 +1831,14 @@ function discoverPlace(placeId) {
   storyProgress.discoveredPlaces.push(placeId);
   if (!storyProgress.newPlaces.includes(placeId))
     storyProgress.newPlaces.push(placeId);
+  if (
+    winner === "player" &&
+    isStoryCampaignCompleted() &&
+    !storyProgress.seenFinaleCelebration
+  ) {
+    pendingStoryFinaleCelebration = true;
+  }
+
   saveStoryProgress();
   return true;
 }
@@ -1724,7 +1884,7 @@ const RIVAL_QUIPS = {
       "¡Uy, el boliche fuera! Son 5 puntos directos por reglamento, perdón si suena muy técnico.",
     ],
   },
-  raco: {
+  curtis: {
     ai_good: [
       "Un tiro digno de un relato pulp checoslovaco de 1954 que nadie tradujo, tronco.",
       "Pura balística retrofuturista, como en los tebeos de Bruguera que ya ni se encuentran.",
@@ -1742,6 +1902,26 @@ const RIVAL_QUIPS = {
     ],
     boliche_out: [
       "Sacar el boliche de la línea de saque son 5 puntos directos. Ley marcial de terraza.",
+    ],
+  },
+  raco: {
+    ai_good: [
+      "A veces basta con soltar la mano sin pensarlo demasiado y dejar que la madera haga el resto.",
+      "Qué bien ha corrido esa… la paciencia casi siempre acaba encontrando hueco.",
+    ],
+    round_win_ai: [
+      "Esta ronda cae de mi lado, pero la has planteado muy bien.",
+      "Poco a poco, sin ruido. Me gusta cómo se está quedando la partida.",
+    ],
+    round_win_player: [
+      "Muy bien jugada, de verdad. Se nota cuando alguien lee la mesa con calma.",
+      "Qué buen toque tienes. Merecida la ronda.",
+    ],
+    round_tie: [
+      "Empate a cero. La mesa también sabe pedir una tregua de vez en cuando.",
+    ],
+    boliche_out: [
+      "Se nos fue el boliche fuera… son 5 puntos directos por reglamento, qué le vamos a hacer.",
     ],
   },
   bendito: {
@@ -1782,7 +1962,7 @@ const RIVAL_QUIPS = {
       "¡El boliche fuera! ¡5 puntazos directos de reglamento, esto es épico!",
     ],
   },
-  cafealba: {
+  maribel: {
     ai_good: [
       "¡Ay, qué puntería! Esto tiene más giro que un episodio de crímenes mientras remato un tapete de cadeneta.",
       "¡Uy, qué tiro más majo! Igual que cuando descubres al culpable en el minuto cuarenta del pódcast.",
@@ -1800,6 +1980,26 @@ const RIVAL_QUIPS = {
     ],
     boliche_out: [
       "¡Hala, el boliche al suelo! Son 5 puntazos directos, vaya giro de guion.",
+    ],
+  },
+  cafealba: {
+    ai_good: [
+      "¡Toma castañazo! Así se mete una ficha con fundamento, chaval.",
+      "¡Joder qué fina me ha salido! Y eso que ni he apuntado dos veces.",
+    ],
+    round_win_ai: [
+      "¡Pa' la saca! Hoy no me tose ni Dios en esta barra.",
+      "¡Venga, a recoger! Que me se está calentando el tercio.",
+    ],
+    round_win_player: [
+      "¡Hostia, qué tiro te has marcado, {player}! Me quito el sombrero.",
+      "¡Cabrón, qué buena mano tienes! Venga, esta ronda te la compro.",
+    ],
+    round_tie: [
+      "¡Empate a cero! Menuda pérdida de tiempo, tiramos otra vez y a correr.",
+    ],
+    boliche_out: [
+      "¡A tomar viento el boliche! Son 5 puntos directos por bocazas.",
     ],
   },
   playasangabriel: {
@@ -1858,7 +2058,7 @@ const RIVAL_CALLOUTS = {
     boliche_player_out:
       "¡Sacaste el boliche! Perdón… creo que me anoto <strong>5 puntos directos</strong>.",
   },
-  raco: {
+  curtis: {
     turn_player_far:
       "Tu ficha queda más lejos: <strong>te toca lanzar</strong>, colega.",
     turn_ai_far:
@@ -1890,6 +2090,39 @@ const RIVAL_CALLOUTS = {
       "¡Desastre! Saqué el boliche de la línea de saque: <strong>5 puntos para ti</strong>.",
     boliche_player_out:
       "Sacaste el boliche, colega: ley de terraza, <strong>me anoto 5 puntos</strong>.",
+  },
+  raco: {
+    turn_player_far:
+      "Tu ficha queda un pelín más lejos: <strong>te toca a ti</strong>, sin prisa.",
+    turn_ai_far:
+      "Me toca a mí acercar… voy a intentar dejarla suave.",
+    draw_start:
+      "<strong>Sorteo inicial:</strong> lancemos a la vez y que decida la mesa.",
+    player_start:
+      "<strong>Tu turno:</strong> tómate tu tiempo para leer la madera.",
+    ai_start: "Empiezo yo la ronda, a ver cómo está hoy el tablero.",
+    tie: "Están prácticamente igual… por si acaso, <strong>cambiamos el turno</strong>.",
+    player_empty:
+      "Ya no te quedan fichas… <strong>intento cerrar yo la ronda</strong>.",
+    ai_empty:
+      "Me quedé sin fichas, <strong>todo tuyo</strong> para rematar tranquilo.",
+    ai_throw: "Ahí va la mía, suavita…",
+    ai_draw_cedes:
+      "Quedé un poco más cerca, pero prefiero ver cómo abres tú: <strong>te cedo el primer tiro</strong>.",
+    ai_draw_starts:
+      "Quedé más cerca del boliche; <strong>abro yo la ronda</strong> si te parece bien.",
+    player_out_rival:
+      "Perdona, te la saqué de la mesa… pero por ataque rival <strong>la recuperas en tu reserva</strong>. ",
+    ai_out_rival:
+      "Buen golpe, la sacaste limpia… aunque <strong>la recupero en mi reserva</strong>. ",
+    player_out_self:
+      "Uy, se te escapó por el borde: <strong>ficha eliminada</strong>. ¡Ánimo con la siguiente! ",
+    ai_out_self:
+      "Calculé mal la fuerza y se me fue: <strong>ficha eliminada</strong> para mí. ",
+    boliche_ai_out:
+      "Vaya, saqué el boliche sin querer… <strong>5 puntos para ti</strong>.",
+    boliche_player_out:
+      "Se te fue el boliche fuera, qué pena… por norma son <strong>5 puntos para mí</strong>.",
   },
   bendito: {
     turn_player_far:
@@ -1953,7 +2186,7 @@ const RIVAL_CALLOUTS = {
     boliche_player_out:
       "¡Sacaste el boliche! ¡<strong>5 puntos directos</strong> para mí!",
   },
-  cafealba: {
+  maribel: {
     turn_player_far:
       "Estás más lejos, {player}: <strong>te toca lanzar</strong>, ¡suelta el punto!",
     turn_ai_far:
@@ -1985,6 +2218,39 @@ const RIVAL_CALLOUTS = {
       "¡Madre mía, tiré el boliche! <strong>5 puntos para ti</strong> por reglamento.",
     boliche_player_out:
       "¡Tiraste el boliche! Menudo crimen de ronda: <strong>5 puntos para mí</strong>.",
+  },
+  cafealba: {
+    turn_player_far:
+      "Vas por detrás, {player}: <strong>te toca a ti</strong>, ¡dale caña!",
+    turn_ai_far:
+      "Estoy más lejos del boliche… <strong>apártate que voy</strong>.",
+    draw_start:
+      "<strong>Sorteo inicial:</strong> tiramos a la vez y a ver quién manda aquí.",
+    player_start:
+      "<strong>Tu turno, {player}:</strong> sin miedo, que la mesa no muerde.",
+    ai_start: "Abro yo la ronda, ¡ojo al dato!",
+    tie: "¡Están pegadas! Como no está claro, <strong>cambia el turno</strong>.",
+    player_empty:
+      "Te has quedado seco, guapo… <strong>remato yo la ronda</strong>.",
+    ai_empty:
+      "Me quedé sin fichas… <strong>haz lo que puedas</strong>.",
+    ai_throw: "¡Ahí va esa, sin contemplaciones!",
+    ai_draw_cedes:
+      "He quedado más cerca, pero venga, <strong>te cedo el primer tiro</strong> para que no llores.",
+    ai_draw_starts:
+      "Más cerca yo: <strong>abro la ronda</strong> y punto.",
+    player_out_rival:
+      "¡Ala, a la calle! Menos mal que por golpe mío <strong>la recuperas</strong>. ",
+    ai_out_rival:
+      "¡Oye, qué bestia! Me la sacaste, pero <strong>la recupero</strong>. ",
+    player_out_self:
+      "¡Te pasaste tres pueblos! <strong>Ficha eliminada</strong>. ",
+    ai_out_self:
+      "¡Mierda, me pasé de rosca! <strong>Ficha eliminada</strong> para mí. ",
+    boliche_ai_out:
+      "¡Joder, saqué el boliche! <strong>5 puntos para ti</strong> por paquete.",
+    boliche_player_out:
+      "¡Sacaste el boliche! Gracias majo, <strong>5 puntos pa' mí</strong>.",
   },
   playasangabriel: {
     turn_player_far:
@@ -2043,7 +2309,8 @@ function setPortraitEmotion(
 }
 
 function getCalloutEmotion(key, rId) {
-  if (key === "ai_empty") return rId === "girasol" ? "triste" : "nervioso";
+  if (key === "ai_empty")
+    return getCharacterIdForBar(rId) === "nico" ? "triste" : "nervioso";
   if (key === "ai_out_self") return rId === "noupinet" ? "enfadado" : "triste";
   if (
     key === "player_out_rival" ||
@@ -2061,7 +2328,7 @@ function getCalloutEmotion(key, rId) {
 
 function rivalCallout(key, fallback) {
   const rId = getRivalBarId();
-  const dict = RIVAL_CALLOUTS[rId];
+  const dict = RIVAL_CALLOUTS[getRivalQuipKey(rId)];
   const friend = getFriendshipState(rId);
   if (rivalToastAvatar && !inAdvancedTutorial && !tutorialStep) {
     let emo = getCalloutEmotion(key, rId);
@@ -2091,8 +2358,28 @@ function rivalCallout(key, fallback) {
   return txt;
 }
 
+const LEGACY_CHAR_TO_QUIP_KEY = {
+  nico: "girasol",
+  curtis: "curtis",
+  guille: "raco",
+  valeria: "bendito",
+  sercongo: "noupinet",
+  maribel: "maribel",
+  lorena: "cafealba",
+  kai: "playasangabriel",
+};
+
+function getCharacterIdForBar(barId) {
+  return (STORY_BARS[barId] && STORY_BARS[barId].characterId) || barId;
+}
+
+function getRivalQuipKey(barId) {
+  const charId = getCharacterIdForBar(barId);
+  return LEGACY_CHAR_TO_QUIP_KEY[charId] || barId;
+}
+
 function getRivalPortraitSVG(size = 92, barId = currentBar) {
-  return portraitSVG(size, barId);
+  return portraitSVG(size, getCharacterIdForBar(barId));
 }
 
 function exitAdvancedTutorialState() {
@@ -2144,9 +2431,9 @@ function setAdvDockedBubbleText(html, emotion = "hablar") {
 function updateRivalPortraits() {
   const rId =
     inAdvancedTutorial || tutorialStep >= 101
-      ? "noupinet"
+      ? "sercongo"
       : tutorialStep >= 1
-        ? "girasol"
+        ? "nico"
         : getRivalBarId();
   const speaker = document.getElementById("tutorial-speaker");
   if (speaker) speaker.innerHTML = getRivalPortraitSVG(92, rId);
@@ -2203,7 +2490,8 @@ function showRivalComment(eventKey) {
   if (!isStoryMode || !rivalToast || !rivalToastMsg || !rivalToastName) return;
   const barInfo = STORY_BARS[currentBar];
   const rId = getRivalBarId();
-  const pool = RIVAL_QUIPS[rId] && RIVAL_QUIPS[rId][eventKey];
+  const qKey = getRivalQuipKey(rId);
+  const pool = RIVAL_QUIPS[qKey] && RIVAL_QUIPS[qKey][eventKey];
   if (!barInfo || !pool || !pool.length) return;
   const text = pool[Math.floor(Math.random() * pool.length)];
   const emo =
@@ -2217,7 +2505,7 @@ function showRivalComment(eventKey) {
             ? "sorprendido"
             : rId === "noupinet"
               ? "enfadado"
-              : rId === "girasol"
+              : getCharacterIdForBar(rId) === "nico"
                 ? "triste"
                 : "sorprendido";
   setPortraitEmotion(
@@ -2361,8 +2649,8 @@ function formatAssistLabel(level) {
 function getCurrentMapObjective() {
   if (!storyProgress.basicTutorialDone) {
     return {
-      barId: "girasol",
-      text: "Habla con Nico en El Girasol para aprender a jugar (Tutorial)",
+      barId: "elllaut",
+      text: "Habla con Nico en El Llaut para aprender a jugar (Tutorial)",
     };
   }
   if (isNightClosed()) {
@@ -2566,10 +2854,13 @@ function renderSanGabrielMarkers() {
   if (!layer) return;
 
   const goalObj = getCurrentMapObjective();
+  const storyDone = isStoryCampaignCompleted();
   const pins = [];
   Object.entries(STORY_BARS).forEach(([id, bar]) => {
-    if (bar.comingSoon && !(isDevMode() && devShowComingSoon)) return;
+    if (bar.comingSoon && !storyDone && !(isDevMode() && devShowComingSoon))
+      return;
     const discovered =
+      (bar.comingSoon && storyDone) ||
       (isDevMode() && (devShowAllPlaces || (bar.comingSoon && devShowComingSoon))) ||
       (storyProgress.discoveredPlaces &&
         storyProgress.discoveredPlaces.includes(id));
@@ -2706,7 +2997,15 @@ function buildCartaButtons(
         !storyProgress.seenIntros.includes(activeEvent.id)
       ) {
         storyProgress.seenIntros.push(activeEvent.id);
-        saveStoryProgress();
+        if (
+    winner === "player" &&
+    isStoryCampaignCompleted() &&
+    !storyProgress.seenFinaleCelebration
+  ) {
+    pendingStoryFinaleCelebration = true;
+  }
+
+  saveStoryProgress();
         setTimeout(() => {
           showRivalDialog({
             barId,
@@ -2730,7 +3029,15 @@ function buildCartaButtons(
   practiceBtn.innerHTML = `<span>🎲 Modo práctica <small style="color:#aeb7c2;">(sin pedir nada · no avanza el día)</small></span><span class="carta-item-price">Gratis</span>`;
   practiceBtn.addEventListener("click", () => {
     storyProgress.timeMin = Math.min(23 * 60 + 30, storyProgress.timeMin + 45);
-    saveStoryProgress();
+    if (
+    winner === "player" &&
+    isStoryCampaignCompleted() &&
+    !storyProgress.seenFinaleCelebration
+  ) {
+    pendingStoryFinaleCelebration = true;
+  }
+
+  saveStoryProgress();
     isStoryMode = false;
     customMatchConfig = null;
     activeStoryStake = null;
@@ -2757,12 +3064,16 @@ function buildCartaButtons(
 
 const DAY_QUIPS = [
   {
-    barId: "girasol",
+    barId: "elllaut",
     text: "<strong>Nico:</strong> «Buenos días… he abierto la terraza un poco antes por si querías echar otra, pero sin presión, ¿eh?»",
   },
   {
-    barId: "raco",
+    barId: "girasol",
     text: "<strong>Curtis:</strong> «Otro día en San Gabriel, colega. Huele a café recién molido y a guion de novela negra.»",
+  },
+  {
+    barId: "raco",
+    text: "<strong>Guille:</strong> «Buenos días. Hoy la plaza está tranquila, buen momento para echar una partida sin prisas.»",
   },
   {
     barId: "bendito",
@@ -2773,8 +3084,12 @@ const DAY_QUIPS = [
     text: "<strong>Sercongo:</strong> «¡Arriba ese ánimo, nuevo día en la mesa! Hoy toca remontar con estrategia pura, ¡Tocotó!»",
   },
   {
+    barId: "poriol",
+    text: "<strong>Maribel:</strong> «¡Buenos días, cielo! Hoy tengo ovillo nuevo y un caso buenísimo para comentarte mientras desayunamos en El Poriol.»",
+  },
+  {
     barId: "cafealba",
-    text: "<strong>Maribel:</strong> «¡Buenos días, cielo! Hoy tengo ovillo nuevo y un caso buenísimo para comentarte esta tarde.»",
+    text: "<strong>Lorena:</strong> «¡Buenos días! Esta tarde te quiero ver en El Café del Alba con ganas de guerra.»",
   },
   {
     barId: "playasangabriel",
@@ -2800,6 +3115,14 @@ function passToNextDay(barId = selectedMapBarId || "girasol") {
   storyProgress.timeMin = 8 * 60 + 30;
   storyProgress.playedToday = false;
   storyProgress.wallet = Number((storyProgress.wallet + gained).toFixed(2));
+  if (
+    winner === "player" &&
+    isStoryCampaignCompleted() &&
+    !storyProgress.seenFinaleCelebration
+  ) {
+    pendingStoryFinaleCelebration = true;
+  }
+
   saveStoryProgress();
 
   const quip = DAY_QUIPS[dayQuipIdx % DAY_QUIPS.length];
@@ -2869,7 +3192,7 @@ function selectMapBar(barId, openCard = true) {
 
   if (
     openCard &&
-    barId === "girasol" &&
+    barId === "elllaut" &&
     !storyProgress.basicTutorialDone &&
     welcomeTourIdx < 0
   ) {
@@ -2884,7 +3207,15 @@ function selectMapBar(barId, openCard = true) {
     storyProgress.newPlaces = storyProgress.newPlaces.filter(
       (x) => x !== barId,
     );
-    saveStoryProgress();
+    if (
+    winner === "player" &&
+    isStoryCampaignCompleted() &&
+    !storyProgress.seenFinaleCelebration
+  ) {
+    pendingStoryFinaleCelebration = true;
+  }
+
+  saveStoryProgress();
   }
   renderSanGabrielMarkers();
 
@@ -3027,7 +3358,15 @@ function selectMapBar(barId, openCard = true) {
         closeMapBarDetail();
         if (canWaitToday) {
           storyProgress.timeMin = targetOpenMin;
-          saveStoryProgress();
+          if (
+    winner === "player" &&
+    isStoryCampaignCompleted() &&
+    !storyProgress.seenFinaleCelebration
+  ) {
+    pendingStoryFinaleCelebration = true;
+  }
+
+  saveStoryProgress();
           refreshStoryUI();
         } else {
           passToNextDay(barId);
@@ -3114,25 +3453,27 @@ rimLight.position.set(-7, 5, -6);
 scene.add(rimLight);
 
 // Sunny terrace environment map positioned in the forward reflection path so the varnished table gleams
-const pmrem = new THREE.PMREMGenerator(renderer);
-const envScene = new THREE.Scene();
-envScene.background = new THREE.Color(0x6e85a3);
-const sunDisc = new THREE.Mesh(
-  new THREE.CircleGeometry(3.2, 32),
-  new THREE.MeshBasicMaterial({ color: 0xfff8eb, side: THREE.DoubleSide }),
-);
-sunDisc.position.set(5, 10, 8);
-sunDisc.lookAt(0, 0, 0);
-envScene.add(sunDisc);
-const skyPanel = new THREE.Mesh(
-  new THREE.PlaneGeometry(32, 16),
-  new THREE.MeshBasicMaterial({ color: 0xffe4bd, side: THREE.DoubleSide }),
-);
-skyPanel.position.set(4, 12, 10);
-skyPanel.lookAt(0, 0, 0);
-envScene.add(skyPanel);
-scene.environment = pmrem.fromScene(envScene, 0.04).texture;
-pmrem.dispose();
+if (hasWebGL) {
+  const pmrem = new THREE.PMREMGenerator(renderer);
+  const envScene = new THREE.Scene();
+  envScene.background = new THREE.Color(0x6e85a3);
+  const sunDisc = new THREE.Mesh(
+    new THREE.CircleGeometry(3.2, 32),
+    new THREE.MeshBasicMaterial({ color: 0xfff8eb, side: THREE.DoubleSide }),
+  );
+  sunDisc.position.set(5, 10, 8);
+  sunDisc.lookAt(0, 0, 0);
+  envScene.add(sunDisc);
+  const skyPanel = new THREE.Mesh(
+    new THREE.PlaneGeometry(32, 16),
+    new THREE.MeshBasicMaterial({ color: 0xffe4bd, side: THREE.DoubleSide }),
+  );
+  skyPanel.position.set(4, 12, 10);
+  skyPanel.lookAt(0, 0, 0);
+  envScene.add(skyPanel);
+  scene.environment = pmrem.fromScene(envScene, 0.04).texture;
+  pmrem.dispose();
+}
 
 /* =========================================================
    TABLE TEXTURE (NANO BANANA PHOTO-STONE + LÍNEA DE SAQUE)
@@ -3888,6 +4229,12 @@ const BAR_CONFIGS = {
     round: false,
     label: "🪕 El Llaut",
   },
+  poriol: {
+    size: 9.8,
+    friction: 0.901,
+    round: true,
+    label: "🥐 El Poriol",
+  },
   playasangabriel: {
     size: 10.2,
     friction: 0.874,
@@ -4081,6 +4428,26 @@ const tableBevelMat = new THREE.MeshStandardMaterial({
 let mosaicHeightMap = null;
 const MOSAIC_HM_SIZE = 256;
 
+function makeMarbleTableTextures() {
+  const tex = new THREE.Texture();
+  tex.anisotropy = 8;
+  tex.colorSpace = THREE.SRGBColorSpace;
+
+  const bump = new THREE.Texture();
+  bump.anisotropy = 4;
+
+  const img = new Image();
+  img.onload = () => {
+    tex.image = img;
+    tex.needsUpdate = true;
+    bump.image = img;
+    bump.needsUpdate = true;
+  };
+  img.src = "assets/table3d-poriol.jpg";
+
+  return { map: tex, bumpMap: bump };
+}
+
 function makeMosaicTableTextures() {
   const tex = new THREE.Texture();
   tex.anisotropy = 8;
@@ -4183,6 +4550,7 @@ let cafeAlbaTex = null;
 let llautTex = null;
 let beachTex = null;
 let mosaicTex = null;
+let marbleTex = null;
 let metalTex = null;
 let woodTableTex = null;
 
@@ -4709,6 +5077,32 @@ function setBarStyle(style) {
     girasolLegsGroup.visible = false;
     mosaicLegsGroup.visible = false;
     racoLegsGroup.visible = false;
+  } else if (style === "poriol") {
+    if (!marbleTex) marbleTex = makeMarbleTableTextures();
+    tableTopMat.map = marbleTex.map;
+    tableTopMat.bumpMap = marbleTex.bumpMap;
+    tableTopMat.bumpScale = 0.0025;
+    tableTopMat.roughness = 0.24;
+    tableTopMat.metalness = 0.04;
+    tableTopMat.clearcoat = 0.55;
+    tableTopMat.clearcoatRoughness = 0.16;
+    tableTopMat.envMapIntensity = 0.36;
+    tableTopMat.transparent = false;
+    tableTopMat.opacity = 1.0;
+    tableReflector.visible = false;
+    tableSideMat.map = null;
+    tableSideMat.color.setHex(0x16181b);
+    tableSideMat.metalness = 0.65;
+    tableSideMat.roughness = 0.38;
+    tableBevelMat.map = null;
+    tableBevelMat.color.setHex(0x16181b);
+    tableBevelMat.metalness = 0.65;
+    tableBevelMat.roughness = 0.38;
+    legGroup.visible = false;
+    metalLegsGroup.visible = false;
+    girasolLegsGroup.visible = false;
+    mosaicLegsGroup.visible = true;
+    racoLegsGroup.visible = false;
   } else if (style === "mosaic" || style === "noupinet") {
     if (!mosaicTex) mosaicTex = makeMosaicTableTextures();
     tableTopMat.map = mosaicTex.map;
@@ -4877,12 +5271,13 @@ function setBarStyle(style) {
 
 function positionDrinkObstacles() {
   if (isRoundTable) {
-    const rr = HALF - rivalObstacleR - 0.28;
-    const pr = HALF - playerObstacleR - 0.28;
-    obstaclePos.x = -rr * 0.707;
-    obstaclePos.z = -rr * 0.707;
-    playerObstaclePos.x = pr * 0.707;
-    playerObstaclePos.z = pr * 0.707;
+    const margin = style === "poriol" ? 0.05 : 0.08;
+    const rr = HALF - rivalObstacleR - margin;
+    const pr = HALF - playerObstacleR - margin;
+    obstaclePos.x = -rr * 0.84;
+    obstaclePos.z = -rr * 0.54;
+    playerObstaclePos.x = pr * 0.84;
+    playerObstaclePos.z = pr * 0.54;
   } else {
     const rMarginX = HALF_X - rivalObstacleR - 0.18;
     const rMarginZ = HALF_Z - rivalObstacleR - 0.18;
@@ -5886,6 +6281,7 @@ function createDiscMesh(type) {
 
 let revealMeshes = [];
 let revealTimer = null;
+let matchEndDialogTimer = null;
 let fallingDiscs = [];
 let fallenFloorMeshes = [];
 let shotFallenDiscs = [];
@@ -6463,6 +6859,11 @@ function animateReserveTake(seatOrTeam) {
 }
 
 function startMatch(keepDoubles = false) {
+  if (matchEndDialogTimer) {
+    clearTimeout(matchEndDialogTimer);
+    matchEndDialogTimer = null;
+  }
+  if (storyResultModal) storyResultModal.classList.remove("open");
   exitAdvancedTutorialState();
   restoreClassicAfterTutorial();
   if (!keepDoubles) {
@@ -6500,8 +6901,10 @@ function startDraw() {
     mesh: bMesh,
   });
 
-  reserve = { player: 6, ai: 6 };
-  doublesReserves = { player: 3, partner: 3, ai1: 3, ai2: 3 };
+  reserve = devOneDiscMode ? { player: 1, ai: 1 } : { player: 6, ai: 6 };
+  doublesReserves = devOneDiscMode
+    ? { player: 1, partner: 1, ai1: 1, ai2: 1 }
+    : { player: 3, partner: 3, ai1: 3, ai2: 3 };
   doublesAiTurnIdx = 0;
   turn = "player";
   activeSeat = "player";
@@ -6591,8 +6994,10 @@ function startRound(openingTeam = "player") {
     mesh: bMesh,
   });
 
-  reserve = { player: 6, ai: 6 };
-  doublesReserves = { player: 3, partner: 3, ai1: 3, ai2: 3 };
+  reserve = devOneDiscMode ? { player: 1, ai: 1 } : { player: 6, ai: 6 };
+  doublesReserves = devOneDiscMode
+    ? { player: 1, partner: 1, ai1: 1, ai2: 1 }
+    : { player: 3, partner: 3, ai1: 3, ai2: 3 };
   doublesAiTurnIdx = 0;
   turn = openingTeam;
   activeSeat = openingTeam === "player" ? "player" : "ai1";
@@ -6999,10 +7404,10 @@ function finishRoundByScoring() {
         markBasicTutorialDone();
         if (btnTutorialSkipBasic) btnTutorialSkipBasic.style.display = "none";
         if (tutorialBadge && tutorialTitle && tutorialText && tutorialActions) {
-          tutorialBadge.textContent = "🎓 Chicocalla · Fin del tutorial";
+          tutorialBadge.textContent = "🎓 Nico · Fin del tutorial";
           tutorialTitle.textContent = "¡Ya me das mil vueltas!";
           tutorialText.innerHTML =
-            "✅ Madre mía… <strong>ya estás mucho más preparado de lo que yo lo estaré nunca</strong>. Gana quien llegue a <strong>11 puntos</strong> (o <strong>5</strong> si el rival saca el boliche). Cuando quieras, nos vemos en <strong>El Girasol</strong>… aunque me vas a barrer.";
+            "✅ Madre mía… <strong>ya estás mucho más preparado de lo que yo lo estaré nunca</strong>. Gana quien llegue a <strong>11 puntos</strong> (o <strong>5</strong> si el rival saca el boliche). Cuando quieras, nos vemos en <strong>El Llaut</strong>… aunque me vas a barrer.";
           tutorialActions.style.display = "flex";
         }
         return;
@@ -7011,12 +7416,12 @@ function finishRoundByScoring() {
         const rName = getRivalShortName();
         const roundSpeech =
           pItems.length && (!aItems.length || pItems[0].dist < aItems[0].dist)
-            ? currentBar === "girasol"
+            ? getCharacterIdForBar(currentBar) === "nico"
               ? `<strong>${finalMsg}</strong><br>Ya estás mucho más preparado de lo que yo lo estaré nunca…`
               : `<strong>${finalMsg}</strong><br>Buen pulso en esta ronda. Seguimos.`
             : aItems.length &&
                 (!pItems.length || aItems[0].dist < pItems[0].dist)
-              ? currentBar === "girasol"
+              ? getCharacterIdForBar(currentBar) === "nico"
                 ? `<strong>${finalMsg}</strong><br>¡Oye, pues he puntuado! Seguro que en la siguiente me remontas diez seguidos.`
                 : `<strong>${finalMsg}</strong><br>La geometría de la mesa dicta sentencia.`
               : `<strong>${finalMsg}</strong><br>Tablas absolutas en esta ronda.`;
@@ -7027,7 +7432,7 @@ function finishRoundByScoring() {
         const roundEmo = playerWonRound
           ? currentBar === "noupinet"
             ? "enfadado"
-            : currentBar === "girasol"
+            : getCharacterIdForBar(currentBar) === "nico"
               ? "triste"
               : "sorprendido"
           : aiWonRound
@@ -7676,7 +8081,7 @@ function resolveDraw() {
     const rName = getRivalShortName();
     const drawSpeech = doublesMode
       ? "Vuestra pareja ha quedado más cerca del boliche. <strong>¿Quién empieza lanzando?</strong> (Lo habitual es cederlo a los rivales)."
-      : currentBar === "girasol"
+      : getCharacterIdForBar(currentBar) === "nico"
         ? "Vaya tiro… has quedado más cerca del boliche. <strong>¿Quién empieza lanzando?</strong> (Lo habitual es cedérmelo a mí, aunque seguro que me ganas igual)."
         : "Buen pulso, tu ficha está más cerca del boliche. <strong>Te toca decidir quién abre la ronda</strong> (lo habitual es ceder al rival).";
     if (tutorialStep === 6 && tutorialText) {
@@ -9114,10 +9519,11 @@ renderer.domElement.addEventListener("pointermove", (e) => {
       let nx = hit.x;
       let nz = edgeMaxZ;
       if (isRoundTable) {
-        const edgeMax = HALF - r - 0.18;
+        const margin = currentBar === "poriol" ? 0.05 : 0.08;
+        const edgeMax = HALF - r - margin;
         const ang = Math.max(
-          0.18,
-          Math.min(Math.PI - 0.18, Math.atan2(Math.max(0.1, hit.z), hit.x)),
+          0.14,
+          Math.min(Math.PI - 0.14, Math.atan2(Math.max(0.05, hit.z), hit.x)),
         );
         nx = Math.cos(ang) * edgeMax;
         nz = Math.sin(ang) * edgeMax;
@@ -9335,6 +9741,37 @@ if (selectWinScore) {
     elMsg.textContent = `Puntuación objetivo cambiada a ${WIN_SCORE} ${WIN_SCORE === 1 ? "punto" : "puntos"}.`;
   });
 }
+if (btnDevOneDisc) {
+  btnDevOneDisc.addEventListener("click", () => {
+    devOneDiscMode = !devOneDiscMode;
+    btnDevOneDisc.textContent = devOneDiscMode ? "🟠 1 ficha" : "⚪ 6 fichas";
+    btnDevOneDisc.style.background = devOneDiscMode
+      ? "rgba(244, 197, 66, 0.25)"
+      : "";
+    btnDevOneDisc.style.borderColor = devOneDiscMode
+      ? "rgba(244, 197, 66, 0.65)"
+      : "";
+    if (
+      devOneDiscMode &&
+      !isDrawPhase &&
+      !roundOver &&
+      !tutorialStep &&
+      !inAdvancedTutorial
+    ) {
+      reserve.player = Math.min(reserve.player, 1);
+      reserve.ai = Math.min(reserve.ai, 1);
+      doublesReserves.player = Math.min(doublesReserves.player, 1);
+      doublesReserves.partner = Math.min(doublesReserves.partner, 1);
+      doublesReserves.ai1 = Math.min(doublesReserves.ai1, 1);
+      doublesReserves.ai2 = Math.min(doublesReserves.ai2, 1);
+    }
+    updateHUD(
+      devOneDiscMode
+        ? "Modo Dev: rondas de 1 sola ficha activado."
+        : "Modo Dev: rondas normales de 6 fichas.",
+    );
+  });
+}
 
 btnBarMenu.addEventListener("click", (e) => {
   e.stopPropagation();
@@ -9364,7 +9801,46 @@ function applyBarSelection(style, keepDoubles = false) {
 }
 
 function handleMatchEnd(winner) {
-  if (!isStoryMode || !activeStoryStake) return;
+  if (!isStoryMode || !activeStoryStake) {
+    const rId = getRivalBarId();
+    const rName = getRivalName();
+    const won = winner === "player";
+    const emo = won
+      ? rId === "noupinet"
+        ? "enfadado"
+        : getCharacterIdForBar(rId) === "nico"
+          ? "triste"
+          : "sorprendido"
+      : "celebrar";
+    if (matchEndDialogTimer) clearTimeout(matchEndDialogTimer);
+    matchEndDialogTimer = setTimeout(() => {
+      matchEndDialogTimer = null;
+      showRivalDialog({
+        barId: rId,
+        badge: customMatchConfig
+          ? `🎲 Modo Libre · ${rName}`
+          : `🎲 Práctica · ${rName}`,
+        title: won ? "🏆 ¡Has ganado la partida!" : `Partida para ${getRivalShortName()}`,
+        html: won
+          ? `Resultado final: <strong>${matchScore.player} – ${matchScore.ai}</strong>. ¡Buena partida!`
+          : `Resultado final: <strong>${matchScore.player} – ${matchScore.ai}</strong>. ¿Echamos la revancha?`,
+        emotion: emo,
+        buttons: [
+          {
+            label: "🔄 Nueva partida",
+            primary: true,
+            onClick: () => resetMatch(),
+          },
+          {
+            label: "🗺️ Volver al mapa",
+            primary: false,
+            onClick: () => openStoryMap(),
+          },
+        ],
+      });
+    }, 850);
+    return;
+  }
   const { barId, item, rivalItem } = activeStoryStake;
   const barInfo = STORY_BARS[barId];
   const totalRound = Number((item.price + rivalItem.price).toFixed(2));
@@ -9419,7 +9895,7 @@ function handleMatchEnd(winner) {
     // Also recommend an undiscovered landmark or side bar on victory
     const extraRecs = {
       girasol: "plaza",
-      raco: "cafealba",
+      raco: "poriol",
       bendito: "playasangabriel",
       noupinet: "playa",
     };
@@ -9457,16 +9933,21 @@ function handleMatchEnd(winner) {
         `<br><br>🪵 <strong>¿El siguiente paso?</strong> Hazte con el <strong>juego físico de Petanca de Mesa</strong> para jugar sobre mesas reales.` +
         `<br>🎨 <strong>¡Nuevo modo desbloqueado!</strong> Ya tienes disponible el <strong>Modo Libre</strong> en el mapa para elegir rival, mesa y dificultad.`;
     } else {
+      const charId = getCharacterIdForBar(barId);
       rivalQuote =
-        (barId === "girasol"
+        (charId === "nico"
           ? "Madre mía… me has dado un repaso. Bueno, invito yo y quédate las vueltas."
-          : barId === "bendito"
+          : charId === "valeria"
             ? "Bravo, querido… has domado la mesa más rápida del barrio con una delicadeza exquisita. Quédate el cambio."
-            : barId === "cafealba"
+            : charId === "maribel"
               ? "¡Olé tú, cielo! Ni en mis pódcasts de misterio hay un giro tan bueno. Toma una propinilla por la partida."
-              : barId === "playasangabriel"
-                ? "¡Menudo tubo me has colado, colega! Toma unas monedas del chiringuito, te las has ganado."
-                : "Me has dejado tieso, tronco. Eso merece aparecer en un fanzine madrileño. Invito yo y quédate las vueltas.") +
+              : charId === "lorena"
+                ? "¡Hostia, qué repaso me has metido! Toma la propina y págate algo frío."
+                : charId === "guille"
+                  ? "Qué buena partida, de verdad. Invito yo y quédate las vueltas, te las has ganado."
+                  : charId === "kai"
+                    ? "¡Menudo tubo me has colado, colega! Toma unas monedas del chiringuito, te las has ganado."
+                    : "Me has dejado tieso, tronco. Eso merece aparecer en un fanzine madrileño. Invito yo y quédate las vueltas.") +
         recLine;
       storyResultTitle.textContent = `🏆 ¡Victoria en ${barInfo.name}!`;
       storyResultText.innerHTML =
@@ -9482,16 +9963,21 @@ function handleMatchEnd(winner) {
       Number((storyProgress.wallet - totalRound).toFixed(2)),
     );
     storyProgress.tabPaid += totalRound;
+    const charId = getCharacterIdForBar(barId);
     rivalQuote =
-      barId === "girasol"
+      charId === "nico"
         ? "¡¿He ganado?! Es decir… ¡claro que he ganado, todo calculado al milímetro! (Por favor no te enfades)."
-        : barId === "bendito"
+        : charId === "valeria"
           ? "La sutileza siempre se impone sobre el césped de El Bendito, querido. Acepto tu invitación con mucho gusto."
-          : barId === "cafealba"
+          : charId === "maribel"
             ? "¡Ay, pues te gané mientras remataba el tapete! Gracias por la ronda, cielo."
-            : barId === "playasangabriel"
-              ? "¡Buena remada, colega, pero esta ola era mía! Gracias por la ronda."
-              : "Victoria pura de manual pulp, chaval. Como en un relato olvidado de los años cincuenta. Gracias por la ronda.";
+            : charId === "lorena"
+              ? "¡Jajaja, te ha faltado chicha, guapo! Gracias por el tercio."
+              : charId === "guille"
+                ? "Buena partida, estuviste ahí hasta el final. Gracias por la ronda."
+                : charId === "kai"
+                  ? "¡Buena remada, colega, pero esta ola era mía! Gracias por la ronda."
+                  : "Victoria pura de manual pulp, chaval. Como en un relato olvidado de los años cincuenta. Gracias por la ronda.";
     storyResultTitle.textContent = `🧾 Derrota en ${barInfo.name}`;
     storyResultText.innerHTML =
       `Pagas la ronda completa: tú (<strong>${item.label}</strong>) + ${barInfo.rival} (<strong>${rivalItem.label}</strong>) = <strong>-${formatEur(totalRound)}</strong>.` +
@@ -9505,6 +9991,14 @@ function handleMatchEnd(winner) {
     btnResultMap.style.order = wonGoal ? "2" : "1";
     btnResultRematch.style.background = wonGoal ? "" : "var(--boliche)";
     btnResultRematch.style.order = wonGoal ? "1" : "2";
+  }
+
+  if (
+    winner === "player" &&
+    isStoryCampaignCompleted() &&
+    !storyProgress.seenFinaleCelebration
+  ) {
+    pendingStoryFinaleCelebration = true;
   }
 
   saveStoryProgress();
@@ -9531,11 +10025,13 @@ function handleMatchEnd(winner) {
     (winner === "player"
       ? barId === "noupinet"
         ? "enfadado"
-        : barId === "girasol"
+        : getCharacterIdForBar(barId) === "nico"
           ? "triste"
           : "sorprendido"
       : "celebrar");
-  setTimeout(() => {
+  if (matchEndDialogTimer) clearTimeout(matchEndDialogTimer);
+  matchEndDialogTimer = setTimeout(() => {
+    matchEndDialogTimer = null;
     showRivalDialog({
       barId,
       badge: `💬 ${barInfo.rival}`,
@@ -9583,10 +10079,12 @@ function openNpcMapDialog(barId) {
 
 const NPC_COLORS = {
   girasol: { clothes: "#b93838", hair: "#2a2420" },
-  raco: { clothes: "#2a8b8f", hair: "#c4946c" },
+  curtis: { clothes: "#2a8b8f", hair: "#c4946c" },
+  raco: { clothes: "#3a4b5c", hair: "#2c221e" },
   bendito: { clothes: "#8c354c", hair: "#2a1e1a" },
   noupinet: { clothes: "#23262b", hair: "#3a3634" },
-  cafealba: { clothes: "#3a3d42", hair: "#d8b26e" },
+  maribel: { clothes: "#3a3d42", hair: "#d8b26e" },
+  cafealba: { clothes: "#8c2f3f", hair: "#e0b95b" },
   playasangabriel: { clothes: "#208b8f", hair: "#cfa053" },
 };
 
@@ -9595,7 +10093,10 @@ function syncMap3DNpcs() {
   const list = STORY_ORDER.map((id) => {
     const bar = STORY_BARS[id];
     if (!bar) return null;
-    const cols = NPC_COLORS[id] || { clothes: "#557799", hair: "#333333" };
+    const cols = NPC_COLORS[getRivalQuipKey(id)] || {
+      clothes: "#557799",
+      hair: "#333333",
+    };
     return {
       id,
       barId: id,
@@ -9649,6 +10150,11 @@ function ensureSgMap3D() {
 }
 
 function openStoryMap() {
+  if (matchEndDialogTimer) {
+    clearTimeout(matchEndDialogTimer);
+    matchEndDialogTimer = null;
+  }
+  if (storyResultModal) storyResultModal.classList.remove("open");
   exitAdvancedTutorialState();
   restoreClassicAfterTutorial();
   ensureSgMap3D();
@@ -9673,6 +10179,142 @@ function openStoryMap() {
   });
   updatePlayerMapMarker();
   startMapWalkers();
+  if (
+    pendingStoryFinaleCelebration ||
+    (isStoryCampaignCompleted() && !storyProgress.seenFinaleCelebration)
+  ) {
+    pendingStoryFinaleCelebration = false;
+    storyProgress.seenFinaleCelebration = true;
+    saveStoryProgress();
+    setTimeout(() => openStoryFinaleCelebration(), 320);
+  }
+}
+
+let pendingStoryFinaleCelebration = false;
+let finaleConfettiRaf = null;
+
+function stopFinaleConfetti() {
+  if (finaleConfettiRaf) {
+    cancelAnimationFrame(finaleConfettiRaf);
+    finaleConfettiRaf = null;
+  }
+}
+
+function startFinaleConfetti() {
+  const canvas = document.getElementById("finale-confetti-canvas");
+  if (!canvas) return;
+  stopFinaleConfetti();
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return;
+  const resize = () => {
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+  };
+  resize();
+  const colors = [
+    "#f4c542",
+    "#ef5b4c",
+    "#46b884",
+    "#5bc0ff",
+    "#ff9f43",
+    "#ffffff",
+  ];
+  const pieces = Array.from({ length: 130 }, () => ({
+    x: Math.random() * canvas.width,
+    y: -Math.random() * canvas.height,
+    w: 6 + Math.random() * 6,
+    h: 4 + Math.random() * 5,
+    vx: (Math.random() - 0.5) * 2.2,
+    vy: 2.0 + Math.random() * 3.2,
+    rot: Math.random() * Math.PI * 2,
+    vRot: (Math.random() - 0.5) * 0.16,
+    color: colors[Math.floor(Math.random() * colors.length)],
+  }));
+  const tick = () => {
+    if (!document.getElementById("story-finale-modal")?.classList.contains("open")) {
+      stopFinaleConfetti();
+      return;
+    }
+    if (
+      canvas.width !== window.innerWidth ||
+      canvas.height !== window.innerHeight
+    ) {
+      resize();
+    }
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    for (const p of pieces) {
+      p.x += p.vx + Math.sin(p.y * 0.02) * 0.5;
+      p.y += p.vy;
+      p.rot += p.vRot;
+      if (p.y > canvas.height + 20) {
+        p.y = -15;
+        p.x = Math.random() * canvas.width;
+      }
+      ctx.save();
+      ctx.translate(p.x, p.y);
+      ctx.rotate(p.rot);
+      ctx.fillStyle = p.color;
+      ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+      ctx.restore();
+    }
+    finaleConfettiRaf = requestAnimationFrame(tick);
+  };
+  finaleConfettiRaf = requestAnimationFrame(tick);
+}
+
+function openStoryFinaleCelebration() {
+  const modal = document.getElementById("story-finale-modal");
+  const avatarsEl = document.getElementById("story-finale-avatars");
+  const textEl = document.getElementById("story-finale-text");
+  if (!modal || !avatarsEl || !textEl) return;
+
+  const playerChip = `
+    <div style="display:flex;flex-direction:column;align-items:center;gap:3px;">
+      <div class="portrait-box emo-celebrar" style="width:54px;height:54px;border-radius:50%;overflow:hidden;border:2.5px solid #f4c542;background:#171d1a;display:flex;align-items:center;justify-content:center;">
+        ${buildPlayerAvatarSVG({ ...playerProfile, expression: "celebrar" }, 52)}
+      </div>
+      <span style="font-size:0.7rem;font-weight:800;color:#f4c542;">${getPlayerDisplayName()}</span>
+    </div>`;
+
+  const rivalChips = STORY_ORDER.map((id) => {
+    const b = STORY_BARS[id];
+    if (!b) return "";
+    const shortName = (b.rival || b.name).split(" ")[0];
+    return `
+      <div style="display:flex;flex-direction:column;align-items:center;gap:3px;">
+        <div class="portrait-box emo-celebrar" style="width:50px;height:50px;border-radius:50%;overflow:hidden;border:2px solid rgba(255,255,255,0.28);background:#171d1a;display:flex;align-items:center;justify-content:center;">
+          ${getRivalPortraitSVG(48, id)}
+        </div>
+        <span style="font-size:0.68rem;font-weight:700;color:#dbe4ee;">${shortName}</span>
+      </div>`;
+  }).join("");
+
+  avatarsEl.innerHTML = playerChip + rivalChips;
+  textEl.innerHTML = `¡Enhorabuena, <strong>${getPlayerDisplayName()}</strong>! Has superado todas las misiones del barrio y todo San Gabriel brinda por ti.<br><br>🔓 Ya tienes el <strong>Modo Libre</strong> disponible y acabamos de marcar en el mapa <strong>todos los bares que abrirán próximamente</strong> por el barrio.`;
+  modal.classList.add("open");
+  startFinaleConfetti();
+}
+
+function closeStoryFinaleCelebration() {
+  const modal = document.getElementById("story-finale-modal");
+  if (modal) modal.classList.remove("open");
+  stopFinaleConfetti();
+}
+
+const btnFinaleMap = document.getElementById("btn-finale-map");
+if (btnFinaleMap) {
+  btnFinaleMap.addEventListener("click", () => {
+    closeStoryFinaleCelebration();
+    refreshStoryUI();
+  });
+}
+const btnFinaleFree = document.getElementById("btn-finale-free");
+if (btnFinaleFree) {
+  btnFinaleFree.addEventListener("click", () => {
+    closeStoryFinaleCelebration();
+    const btnFree = document.getElementById("btn-free-mode");
+    if (btnFree) btnFree.click();
+  });
 }
 
 function closeStoryMap() {
@@ -9824,7 +10466,15 @@ if (btnMapWait) {
       23 * 60,
       (storyProgress.timeMin || 570) + 120,
     );
-    saveStoryProgress();
+    if (
+    winner === "player" &&
+    isStoryCampaignCompleted() &&
+    !storyProgress.seenFinaleCelebration
+  ) {
+    pendingStoryFinaleCelebration = true;
+  }
+
+  saveStoryProgress();
     refreshStoryUI();
   });
 }
@@ -10300,7 +10950,7 @@ const ENCOUNTER_DIALOGS = {
       "¡H-hola, {player}! Qué susto encontrarte por la calle… Oye, ¿tú crees que en la petanca de mesa vale más la suerte o practicar?",
     choices: [
       {
-        label: "«Practicar contigo en El Girasol es un lujo, Nico.»",
+        label: "«Practicar contigo en El Llaut es un lujo, Nico.»",
         delta: 1,
         emo: "alegre",
         reply: "¡Ay, qué majo eres! Así da gusto echar partidas.",
@@ -10319,7 +10969,7 @@ const ENCOUNTER_DIALOGS = {
       },
     ],
   },
-  raco: {
+  curtis: {
     prompt:
       "¡Hombre, {player}! Justo pensaba en la literatura pulp. ¿Sabes qué revista española mítica publicó ciencia ficción de bolsillo en los 50?",
     choices: [
@@ -10327,7 +10977,7 @@ const ENCOUNTER_DIALOGS = {
         label: "«¡Luchadores del Espacio, de Editorial Valenciana!»",
         delta: 2,
         emo: "celebrar",
-        reply: "¡BRUTAL! Un verdadero conocedor, colega. Nos vemos en El Racó.",
+        reply: "¡BRUTAL! Un verdadero conocedor, colega. Nos vemos en El Girasol.",
       },
       {
         label: "«Ni idea, pero me encanta escucharte hablar de libros.»",
@@ -10340,6 +10990,30 @@ const ENCOUNTER_DIALOGS = {
         delta: -2,
         emo: "enfadado",
         reply: "Pues sigue caminando, inculto de terraza.",
+      },
+    ],
+  },
+  raco: {
+    prompt:
+      "Hola, {player}. Qué gusto verte paseando sin prisas. ¿Cómo llevas hoy la cabeza para jugar?",
+    choices: [
+      {
+        label: "«Con calma y ganas de pasar un buen rato contigo.»",
+        delta: 2,
+        emo: "alegre",
+        reply: "Así da gusto. Cuando quieras nos tomamos algo en El Racó.",
+      },
+      {
+        label: "«Un poco liado, pero desconectando por el barrio.»",
+        delta: 1,
+        emo: "guino",
+        reply: "Pues aquí me tienes si te apetece charlar un rato.",
+      },
+      {
+        label: "«Solo pienso en ganar puntos.»",
+        delta: -1,
+        emo: "pensativo",
+        reply: "Bueno, cada uno lo vive a su manera… cuídate.",
       },
     ],
   },
@@ -10392,7 +11066,7 @@ const ENCOUNTER_DIALOGS = {
       },
     ],
   },
-  cafealba: {
+  maribel: {
     prompt:
       "¡Cielo, {player}! Qué casualidad cruzarme contigo mientras compro lana. ¿A ti qué te engancha más de mis dos pasiones?",
     choices: [
@@ -10401,7 +11075,7 @@ const ENCOUNTER_DIALOGS = {
         delta: 2,
         emo: "celebrar",
         reply:
-          "¡Ay, me has calado al cien por cien! Pásate por El Café del Alba.",
+          "¡Ay, me has calado al cien por cien! Pásate por El Poriol.",
       },
       {
         label: "«Tu buena energía en la terraza, Maribel.»",
@@ -10415,6 +11089,30 @@ const ENCOUNTER_DIALOGS = {
         emo: "enfadado",
         reply:
           "¡Huy lo que ha dicho! Ya verás cuando te dé un repaso en la mesa.",
+      },
+    ],
+  },
+  cafealba: {
+    prompt:
+      "¡Ey, {player}! Voy a por unos hielos pal' bar. ¿Tú eres de los que tiran con miedo o a romper?",
+    choices: [
+      {
+        label: "«A por todas y sin llorar, como tú.»",
+        delta: 2,
+        emo: "celebrar",
+        reply: "¡Así me gusta, coño! Pásate por El Café del Alba.",
+      },
+      {
+        label: "«Depende de la ronda, pero hoy me la juego.»",
+        delta: 1,
+        emo: "guino",
+        reply: "Eso quiero verlo yo en la mesa de nogal.",
+      },
+      {
+        label: "«Prefiero jugar fino y sin hacer ruido.»",
+        delta: -1,
+        emo: "burlon",
+        reply: "Qué soso eres, chaval… ya espabilarás.",
       },
     ],
   },
@@ -10642,7 +11340,7 @@ function checkWalkDiscovery(px, py) {
 
 function triggerStreetEncounter(walkerId, onDone) {
   const bar = STORY_BARS[walkerId];
-  const dlg = ENCOUNTER_DIALOGS[walkerId];
+  const dlg = ENCOUNTER_DIALOGS[getRivalQuipKey(walkerId)];
   if (!bar || !dlg || !encounterModal) {
     if (onDone) onDone();
     return;
@@ -11117,13 +11815,18 @@ if (btnStoryMode) btnStoryMode.addEventListener("click", openStoryMap);
 const FORFEIT_QUOTES = {
   girasol:
     "¿Ya te vas? Bueno, no pasa nada, de verdad… aunque, perdona que lo diga, <strong>la ronda te toca pagarla igual</strong>. Lo siento mucho.",
-  raco: "Cococó… ¿eres un gallina, McFly? Tú verás, tronco, <strong>la ronda la vas a pagar igual</strong>.",
+  curtis:
+    "Cococó… ¿eres un gallina, McFly? Tú verás, tronco, <strong>la ronda la vas a pagar igual</strong>.",
+  raco:
+    "Si tienes que irte, ningún problema, de verdad… aunque por norma de barra <strong>la ronda te toca pagarla igual</strong>.",
   bendito:
     "¿Una retirada a media partida? Qué poco elegante, querido. <strong>La ronda, naturalmente, corre de tu cuenta.</strong>",
   noupinet:
     "¡¿Abandonas?! ¡Pero si esto se estaba poniendo épico! Rendirse es perder, así que <strong>la ronda la pagas tú</strong>, ¡Tocotó!",
-  cafealba:
+  maribel:
     "¡Ay, cielo, no te vayas a mitad del capítulo! Si abandonas ahora, <strong>la ronda te toca pagarla a ti</strong>.",
+  cafealba:
+    "¿Ya te rajas, guapo? Tú sabrás, pero aquí <strong>la ronda la pagas tú igual</strong>.",
   playasangabriel:
     "¿Te sales de la ola antes de acabar el set? Buen rollo igual, pero <strong>la ronda corre de tu cuenta</strong>.",
 };
@@ -11150,12 +11853,12 @@ function prepareExitConfirmModal() {
   }
   const bar = STORY_BARS[stake.barId];
   const quote =
-    FORFEIT_QUOTES[stake.barId] ||
+    FORFEIT_QUOTES[getRivalQuipKey(stake.barId)] ||
     "Si te vas ahora, <strong>la ronda la pagas tú</strong>.";
   const forfeitEmo =
     stake.barId === "noupinet"
       ? "enfadado"
-      : stake.barId === "girasol"
+      : getCharacterIdForBar(stake.barId) === "nico"
         ? "triste"
         : "burlon";
   textEl.innerHTML = `
@@ -11179,6 +11882,14 @@ function chargeRoundOnForfeit() {
     Number((storyProgress.wallet - stake.total).toFixed(2)),
   );
   storyProgress.tabPaid += stake.total;
+  if (
+    winner === "player" &&
+    isStoryCampaignCompleted() &&
+    !storyProgress.seenFinaleCelebration
+  ) {
+    pendingStoryFinaleCelebration = true;
+  }
+
   saveStoryProgress();
   activeStoryStake = null;
   isStoryMode = false;
@@ -11243,7 +11954,15 @@ const btnDevAddCash = document.getElementById("btn-dev-add-cash");
 if (btnDevAddCash) {
   btnDevAddCash.addEventListener("click", () => {
     storyProgress.wallet = Number((storyProgress.wallet + 10).toFixed(2));
-    saveStoryProgress();
+    if (
+    winner === "player" &&
+    isStoryCampaignCompleted() &&
+    !storyProgress.seenFinaleCelebration
+  ) {
+    pendingStoryFinaleCelebration = true;
+  }
+
+  saveStoryProgress();
     refreshStoryUI();
   });
 }
@@ -11302,7 +12021,15 @@ if (btnDevUnlockAll) {
       ...Object.keys(LANDMARK_COORDS),
     ];
     devShowAllPlaces = true;
-    saveStoryProgress();
+    if (
+    winner === "player" &&
+    isStoryCampaignCompleted() &&
+    !storyProgress.seenFinaleCelebration
+  ) {
+    pendingStoryFinaleCelebration = true;
+  }
+
+  saveStoryProgress();
     refreshStoryUI();
     if (devMenuPopover) devMenuPopover.classList.remove("open");
   });
@@ -11365,6 +12092,14 @@ function stepStoryProgressDev(delta) {
     }
   }
 
+  if (
+    winner === "player" &&
+    isStoryCampaignCompleted() &&
+    !storyProgress.seenFinaleCelebration
+  ) {
+    pendingStoryFinaleCelebration = true;
+  }
+
   saveStoryProgress();
   refreshStoryUI();
   syncMap3DNpcs();
@@ -11379,6 +12114,12 @@ if (btnDevStoryPrev) {
 const btnDevStoryNext = document.getElementById("btn-dev-story-next");
 if (btnDevStoryNext) {
   btnDevStoryNext.addEventListener("click", () => stepStoryProgressDev(1));
+}
+const btnDevFinale = document.getElementById("btn-dev-finale");
+if (btnDevFinale) {
+  btnDevFinale.addEventListener("click", () => {
+    openStoryFinaleCelebration();
+  });
 }
 function resetStoryProgressForAll() {
   if (
@@ -11876,9 +12617,19 @@ function showRivalDialog({
   if (tutorialAckRow) tutorialAckRow.style.display = "none";
   if (tutorialActions) tutorialActions.style.display = "none";
   tutorialCard.classList.remove("is-done", "is-leaving");
-  tutorialBadge.textContent = badge;
-  tutorialTitle.textContent = title;
-  tutorialText.innerHTML = html;
+  const playerName = getPlayerDisplayName();
+  tutorialBadge.textContent = String(badge || "").replace(
+    /\{player\}/g,
+    playerName,
+  );
+  tutorialTitle.textContent = String(title || "").replace(
+    /\{player\}/g,
+    playerName,
+  );
+  tutorialText.innerHTML = String(html || "").replace(
+    /\{player\}/g,
+    playerName,
+  );
   rivalChoiceRow.innerHTML = "";
   buttons.forEach((b) => {
     const btn = document.createElement("button");
@@ -11939,7 +12690,7 @@ function showTutorialReminder(msg) {
   if (tutorialBackdrop) tutorialBackdrop.classList.add("open");
   if (tutorialAckRow) tutorialAckRow.style.display = "flex";
   if (tutorialActions) tutorialActions.style.display = "none";
-  tutorialBadge.textContent = "😅 Chicocalla · Perdón…";
+  tutorialBadge.textContent = "😅 Nico · Perdón…";
   tutorialText.innerHTML = msg;
   tutorialCard.style.display = "flex";
 }
@@ -11973,18 +12724,18 @@ function dockTutorialCard() {
 function setTutorialStepCopy(step) {
   if (!tutorialBadge || !tutorialTitle || !tutorialText) return;
   if (step === 1) {
-    tutorialBadge.textContent = "😅 Chicocalla · Paso 1 de 11";
+    tutorialBadge.textContent = "😅 Nico · Paso 1 de 11";
     tutorialTitle.textContent = "Girar la cámara";
     tutorialText.innerHTML =
-      "H-hola… soy Nico, bueno, «Chicocalla». No soy muy bueno explicando, pero… si arrastras fuera de la ficha puedes <strong>girar la cámara</strong>. Yo siempre me mareo un poco.<br><br>👇 <strong>Gira un poco la cámara</strong>, porfa.";
+      "H-hola… soy Nico. No soy muy bueno explicando, pero… si arrastras fuera de la ficha puedes <strong>girar la cámara</strong>. Yo siempre me mareo un poco.<br><br>👇 <strong>Gira un poco la cámara</strong>, porfa.";
   } else if (step === 2) {
     tutorialZoomed = false;
-    tutorialBadge.textContent = "😅 Chicocalla · Paso 2 de 11";
+    tutorialBadge.textContent = "😅 Nico · Paso 2 de 11";
     tutorialTitle.textContent = "Hacer zoom";
     tutorialText.innerHTML =
       "Perdón si molesto… con la <strong>rueda del ratón</strong> (o <strong>pellizcando con dos dedos</strong>) puedes acercar la mesa. Yo casi ni me atrevo a mirar tan de cerca.<br><br>👇 <strong>Haz un poco de zoom</strong> para seguir.";
   } else if (step === 3) {
-    tutorialBadge.textContent = "😅 Chicocalla · Paso 3 de 11";
+    tutorialBadge.textContent = "😅 Nico · Paso 3 de 11";
     tutorialTitle.textContent = "Cambiar vista (3D / Clásico)";
     tutorialText.innerHTML =
       "Un truco que a mí me da la vida: arriba a la izquierda tienes el botón <strong>🎥 3D / 🔝 Clásico</strong> para ver la mesa desde arriba en vista cenital o volver a 3D.<br><br>👇 <strong>Pulsa «🎥 3D» arriba</strong> para probar la vista clásica y seguir.";
@@ -11996,7 +12747,7 @@ function setTutorialStepCopy(step) {
     tutorialTargetRingMat.color.setHex(0xf4c542);
     tutorialTargetFillMat.color.setHex(0xf4c542);
     tutorialTargetGroup.visible = true;
-    tutorialBadge.textContent = "😅 Chicocalla · Paso 4 de 11";
+    tutorialBadge.textContent = "😅 Nico · Paso 4 de 11";
     tutorialTitle.textContent = "Colocar la ficha";
     tutorialText.innerHTML =
       "Manteniendo pulsada tu ficha (o deslizándola lateralmente) la mueves por la <strong>línea de saque</strong>. Además, en partida puedes <strong>arrastrar tu bebida</strong> por tu borde para buscar mejores ángulos o rebotes.<br><br>👇 <strong>Llévala al círculo amarillo</strong> y suelta.";
@@ -12010,37 +12761,37 @@ function setTutorialStepCopy(step) {
     );
     tutorialShotTargetGroup.scale.set(1, 1, 1);
     tutorialShotTargetGroup.visible = true;
-    tutorialBadge.textContent = "😅 Chicocalla · Paso 5 de 11";
+    tutorialBadge.textContent = "😅 Nico · Paso 5 de 11";
     tutorialTitle.textContent = "Apuntar y tirar";
     tutorialText.innerHTML =
       "Ahora arrastra hacia atrás como un tirachinas: el color y el largo marcan la fuerza. Yo siempre me paso o me quedo corto…<br><br>👇 <strong>Deja tu ficha dentro del círculo amarillo</strong>.";
   } else if (step === 6) {
-    tutorialBadge.textContent = "😅 Chicocalla · Paso 6 de 11";
+    tutorialBadge.textContent = "😅 Nico · Paso 6 de 11";
     tutorialTitle.textContent = "Determinar quién empieza (El sorteo)";
     tutorialText.innerHTML =
       "Al principio lanzamos <strong>simultáneamente</strong> hacia el boliche. Quien quede más cerca decide quién empieza (yo siempre lo cedo, me da apuro) y luego se recuperan las fichas.<br><br>👇 <strong>Lanza para el sorteo</strong> (seguro que me ganas).";
   } else if (step === 7) {
-    tutorialBadge.textContent = "😅 Chicocalla · Paso 7 de 11";
+    tutorialBadge.textContent = "😅 Nico · Paso 7 de 11";
     tutorialTitle.textContent = "Orden de turnos";
     tutorialText.innerHTML =
       "Siempre tira quien tenga su mejor ficha <strong>más lejos del boliche</strong>, hasta superarlo. A mí me toca tirar diez veces seguidas…<br><br>👇 <strong>Acerca una ficha más que la negra</strong> para pasar el turno.";
   } else if (step === 8) {
-    tutorialBadge.textContent = "😅 Chicocalla · Paso 8 de 11";
+    tutorialBadge.textContent = "😅 Nico · Paso 8 de 11";
     tutorialTitle.textContent = "Golpear al contrario";
     tutorialText.innerHTML =
       "También puedes <strong>golpear la ficha del rival</strong> para apartarla y quedarte tú más cerca. A mí me da cosa chocarlas, pero funciona.<br><br>👇 <strong>Golpea la ficha negra</strong> y quédate más cerca del boliche.";
   } else if (step === 9) {
-    tutorialBadge.textContent = "😅 Chicocalla · Paso 9 de 11";
+    tutorialBadge.textContent = "😅 Nico · Paso 9 de 11";
     tutorialTitle.textContent = "Fuera de la mesa: Error propio";
     tutorialText.innerHTML =
       "Si una ficha toca o cruza la <strong>línea de saque</strong> cuenta como «fuera de la mesa». Si sale <strong>por error propio</strong> (pasándote o golpeando una tuya), queda <strong>eliminada</strong>… como casi todas las mías.<br><br>👇 <strong>Saca una ficha tuya</strong> por el borde contrario (golpeando la del círculo o tirando fuerte).";
   } else if (step === 10) {
-    tutorialBadge.textContent = "😅 Chicocalla · Paso 10 de 11";
+    tutorialBadge.textContent = "😅 Nico · Paso 10 de 11";
     tutorialTitle.textContent = "Fuera de la mesa: Ataque rival";
     tutorialText.innerHTML =
       "Si sacas una ficha <strong>por ataque rival</strong>, quien la sufre la <strong>recupera en su reserva</strong>. (Y cuidado con sacar el <strong>boliche</strong>: son <strong>5 puntos</strong> para el otro).<br><br>👇 <strong>Golpea la ficha negra</strong> para expulsarla.";
   } else if (step === 11) {
-    tutorialBadge.textContent = "😅 Chicocalla · Paso 11 de 11";
+    tutorialBadge.textContent = "😅 Nico · Paso 11 de 11";
     tutorialTitle.textContent = "Sistema de puntuación";
     tutorialText.innerHTML =
       "Al acabar la ronda, solo puntúa quien tenga la ficha más cercana: <strong>1 punto por cada ficha</strong> más cerca que la mejor del rival. Yo nunca paso de uno…<br><br>👀 Mira el recuento: aquí te llevas <strong>2 puntos</strong>.";
@@ -12403,7 +13154,7 @@ function startTutorialStep1() {
   customMatchConfig = null;
   activeStoryStake = null;
   setObstacleDrinkAppearance(null);
-  setBarStyle("girasol");
+  setBarStyle("elllaut");
   clearDiscs();
   matchScore = { player: 0, ai: 0 };
   reserve = { player: 6, ai: 6 };
@@ -12886,6 +13637,7 @@ function renderFreeAvatarPicker() {
   const available = STORY_ORDER.filter(
     (id) =>
       isDevMode() ||
+      id === "elllaut" ||
       id === "girasol" ||
       (storyProgress.unlockedBars && storyProgress.unlockedBars.includes(id)) ||
       (storyProgress.beatenBars && storyProgress.beatenBars.includes(id)),
@@ -13583,17 +14335,17 @@ const WELCOME_TOUR_STEPS = [
     text: "¡Ey, bienvenido a <strong>San Gabriel</strong>! Soy <strong>Curtis</strong>. Antes de empezar, ¿cómo te llamas y qué pinta llevas? Aquí las tardes se resuelven sobre las mesas: <strong>el que pierde, paga la ronda</strong>.",
   },
   {
-    target: '.sg-icon-pin[data-bar-pin="girasol"]',
+    target: '.sg-icon-pin[data-bar-pin="elllaut"]',
     pad: 18,
     round: true,
-    selectBar: "girasol",
+    selectBar: "elllaut",
     openCard: false,
-    text: "Este es el mapa del barrio. Empieza en <strong>🌻 El Girasol</strong> frente a <strong>Nico</strong> —es un poco tímido, ideal para cogerle el punto a la mesa—. Según vayas ganando partidas se irán descubriendo y desbloqueando sitios nuevos.",
+    text: "Este es el mapa del barrio. Empieza en <strong>🪕 El Llaut</strong> hablando con <strong>Nico</strong> —es un poco tímido, ideal para aprender a lanzar y cogerle el punto a la mesa—. Según vayas ganando partidas se irán descubriendo y desbloqueando sitios nuevos.",
   },
   {
     target: "#sg-bar-detail",
     pad: 8,
-    selectBar: "girasol",
+    selectBar: "elllaut",
     openCard: true,
     text: "Aquí ves el horario del bar, al rival, lo que pide hoy y <strong>La Carta</strong>. Elige qué tomar para jugar en serio —recuerda que <strong>el que pierde paga</strong>—, o dale a <strong>🎲 Modo práctica</strong> gratis para calentar.",
   },
@@ -13667,7 +14419,7 @@ function showWelcomeTourStep(idx) {
     if (step.showProfile) syncTourCompactUI();
   }
   if (mapTourAvatar && !mapTourAvatar.querySelector("svg")) {
-    mapTourAvatar.innerHTML = getRivalPortraitSVG(92, "raco");
+    mapTourAvatar.innerHTML = getRivalPortraitSVG(92, "curtis");
   }
   const tourEmo =
     idx === 0
