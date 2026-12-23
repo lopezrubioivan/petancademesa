@@ -4325,10 +4325,13 @@ function rebuildLlautLegs(tableSize) {
     if (child.geometry) child.geometry.dispose();
   }
   const half = tableSize / 2;
-  const footR = (half - 0.18) * Math.SQRT2;
-  const vertR = (half - 0.22) * Math.SQRT2;
-  const arcR = 0.42;
+  const tubeR = 0.095;
+  const arcR = 0.24;
+  const vertR = (half - 0.12) * Math.SQRT2;
+  const footR = (half - 0.08) * Math.SQRT2;
   const horizR = vertR - arcR;
+  const yFoot = FLOOR_Y + 0.045;
+  const upVec = new THREE.Vector3(0, 1, 0);
 
   const diags = [
     { ux: Math.SQRT1_2, uz: Math.SQRT1_2, yTop: -0.22 },
@@ -4336,66 +4339,58 @@ function rebuildLlautLegs(tableSize) {
   ];
 
   for (const { ux, uz, yTop } of diags) {
-    const pts = [];
-    const yFoot = FLOOR_Y + 0.05;
+    const diagGroup = new THREE.Group();
+    diagGroup.rotation.y = Math.atan2(-uz, ux);
     const yArcBot = yTop - arcR;
 
-    // Straight leg going up from -1 foot
-    pts.push(new THREE.Vector3(-ux * footR, yFoot, -uz * footR));
-    pts.push(
-      new THREE.Vector3(
-        -ux * ((footR + vertR) * 0.5),
-        (yFoot + yArcBot) * 0.5,
-        -uz * ((footR + vertR) * 0.5),
-      ),
-    );
-    // Quarter-circle transition at -1 corner
-    const steps = 6;
-    for (let i = 0; i <= steps; i++) {
-      const ang = (Math.PI / 2) * (i / steps);
-      const r = horizR + arcR * Math.cos(ang);
-      const y = yArcBot + arcR * Math.sin(ang);
-      pts.push(new THREE.Vector3(-ux * r, y, -uz * r));
-    }
-    // Straight horizontal bar under the table through the center
-    pts.push(new THREE.Vector3(-ux * (horizR * 0.5), yTop, -uz * (horizR * 0.5)));
-    pts.push(new THREE.Vector3(0, yTop, 0));
-    pts.push(new THREE.Vector3(ux * (horizR * 0.5), yTop, uz * (horizR * 0.5)));
-    // Quarter-circle transition at +1 corner
-    for (let i = 0; i <= steps; i++) {
-      const ang = (Math.PI / 2) * (1 - i / steps);
-      const r = horizR + arcR * Math.cos(ang);
-      const y = yArcBot + arcR * Math.sin(ang);
-      pts.push(new THREE.Vector3(ux * r, y, uz * r));
-    }
-    // Straight leg going down to +1 foot
-    pts.push(
-      new THREE.Vector3(
-        ux * ((footR + vertR) * 0.5),
-        (yFoot + yArcBot) * 0.5,
-        uz * ((footR + vertR) * 0.5),
-      ),
-    );
-    pts.push(new THREE.Vector3(ux * footR, yFoot, uz * footR));
-
-    const curve = new THREE.CatmullRomCurve3(pts, false, "centripetal", 0.5);
-    const frame = new THREE.Mesh(
-      new THREE.TubeGeometry(curve, 64, 0.095, 12, false),
+    // Straight horizontal bar under the table
+    const bar = new THREE.Mesh(
+      new THREE.CylinderGeometry(tubeR, tubeR, horizR * 2, 12),
       llautLegMat,
     );
-    frame.castShadow = true;
-    frame.receiveShadow = true;
-    llautLegsGroup.add(frame);
+    bar.rotation.z = Math.PI / 2;
+    bar.position.set(0, yTop, 0);
+    bar.castShadow = true;
+    bar.receiveShadow = true;
+    diagGroup.add(bar);
 
     for (const dir of [-1, 1]) {
+      // Exact 1/4-circle curved elbow
+      const elbow = new THREE.Mesh(
+        new THREE.TorusGeometry(arcR, tubeR, 12, 20, Math.PI / 2),
+        llautLegMat,
+      );
+      elbow.position.set(dir * horizR, yArcBot, 0);
+      if (dir < 0) elbow.rotation.y = Math.PI;
+      elbow.castShadow = true;
+      elbow.receiveShadow = true;
+      diagGroup.add(elbow);
+
+      // Straight leg from bottom of 1/4-circle elbow to floor
+      const pTop = new THREE.Vector3(dir * vertR, yArcBot, 0);
+      const pBot = new THREE.Vector3(dir * footR, yFoot, 0);
+      const legVec = new THREE.Vector3().subVectors(pBot, pTop);
+      const leg = new THREE.Mesh(
+        new THREE.CylinderGeometry(tubeR, tubeR, legVec.length(), 12),
+        llautLegMat,
+      );
+      leg.position.copy(pTop).addScaledVector(legVec, 0.5);
+      leg.quaternion.setFromUnitVectors(upVec, legVec.clone().normalize());
+      leg.castShadow = true;
+      leg.receiveShadow = true;
+      diagGroup.add(leg);
+
+      // Foot cap
       const foot = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.1, 0.11, 0.09, 12),
+        new THREE.CylinderGeometry(tubeR + 0.005, tubeR + 0.015, 0.09, 12),
         llautFootMat,
       );
-      foot.position.set(dir * ux * footR, yFoot - 0.005, dir * uz * footR);
+      foot.position.set(dir * footR, yFoot, 0);
       foot.castShadow = true;
-      llautLegsGroup.add(foot);
+      diagGroup.add(foot);
     }
+
+    llautLegsGroup.add(diagGroup);
   }
 
   // Center cross-joint hub where both pieces meet under the table
