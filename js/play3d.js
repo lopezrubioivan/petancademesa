@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import { Reflector } from "three/addons/objects/Reflector.js";
-import { initSanGabrielMap3D } from "./sg-map-3d.js?v=15";
+import { initSanGabrielMap3D } from "./sg-map-3d.js?v=16";
 import {
   OBSTACLE_R,
   TALL_NOSAUCER_R,
@@ -1822,6 +1822,49 @@ function setObstacleDrinkAppearance(playerItem, rivalItem) {
     );
 }
 
+function getCurrentMapObjective() {
+  if (isNightClosed()) {
+    return {
+      barId: null,
+      text: "🌙 Todo ha cerrado por hoy. Toca irse a dormir.",
+    };
+  }
+  for (const id of STORY_ORDER) {
+    const unlocked = storyProgress.unlockedBars.includes(id) || isDevMode();
+    if (!unlocked) continue;
+    const ev = getActiveEventForBar(id);
+    if (ev && ev.inTimeWindow) {
+      const bar = STORY_BARS[id];
+      return {
+        barId: id,
+        text: `Me esperan en ${bar.name} (${ev.mode === "2v2" ? "2 vs 2" : "reto"})`,
+      };
+    }
+  }
+  const nextId = STORY_ORDER.find(
+    (id) => !storyProgress.beatenBars.includes(id),
+  );
+  if (nextId && STORY_BARS[nextId]) {
+    const bar = STORY_BARS[nextId];
+    if (isBarOpenAt(nextId)) {
+      return {
+        barId: nextId,
+        text: `Me esperan en ${bar.name}`,
+      };
+    }
+    const opensAt =
+      typeof bar.openFrom === "number" ? formatGameTime(bar.openFrom) : "08:30";
+    return {
+      barId: nextId,
+      text: `Próximo reto en ${bar.name} (abre ${opensAt})`,
+    };
+  }
+  return {
+    barId: null,
+    text: "🏆 ¡Has superado todo San Gabriel!",
+  };
+}
+
 function refreshStoryUI() {
   if (sgMap3D) sgMap3D.setTimeOfDay(storyProgress.timeMin);
   const timeStr = `${formatGameTime(storyProgress.timeMin)} (${getTimeBandLabel(storyProgress.timeMin)})`;
@@ -1863,6 +1906,20 @@ function refreshStoryUI() {
   if (btnWait) {
     btnWait.disabled = isNightClosed();
     btnWait.style.opacity = isNightClosed() ? "0.45" : "1";
+  }
+  const goalBubble = document.getElementById("sg-map-goal-bubble");
+  const goalText = document.getElementById("sg-map-goal-text");
+  const btnFocusGoal = document.getElementById("btn-map-focus-goal");
+  if (goalBubble && goalText && btnFocusGoal) {
+    const obj = getCurrentMapObjective();
+    goalText.textContent = obj.text;
+    if (obj.barId) {
+      btnFocusGoal.style.display = "";
+      btnFocusGoal.dataset.barId = obj.barId;
+    } else {
+      btnFocusGoal.style.display = "none";
+      btnFocusGoal.dataset.barId = "";
+    }
   }
 
   const btnDevRivalsEditor = document.getElementById("btn-dev-rivals-editor");
@@ -10195,6 +10252,15 @@ if (btnMapReset)
     if (sgMap3D) sgMap3D.resetView();
     else resetSgMapView();
   });
+const btnFocusGoal = document.getElementById("btn-map-focus-goal");
+if (btnFocusGoal) {
+  btnFocusGoal.addEventListener("click", () => {
+    const barId = btnFocusGoal.dataset.barId;
+    if (barId && sgMap3D) {
+      sgMap3D.focusBar(barId);
+    }
+  });
+}
 const sgMapViewSwitch = document.getElementById("sg-map-view-switch");
 if (sgMapViewSwitch) {
   syncMapViewSwitchUI();

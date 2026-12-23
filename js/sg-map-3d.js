@@ -742,7 +742,37 @@ export function initSanGabrielMap3D({
     viewAnim = {
       startTime: performance.now(),
       durationMs: 340,
+      fromTarget: controls.target.clone(),
+      toTarget: controls.target.clone(),
       fromOffset: curOffset,
+      toOffset,
+    };
+  }
+
+  function focusBar(barId, dist = 280) {
+    if (!isLoaded) return;
+    const anchor = getBarAnchor3D(barId);
+    if (!anchor) return;
+    const toTarget = new THREE.Vector3(
+      Math.max(panMinX, Math.min(panMaxX, anchor.x)),
+      0,
+      Math.max(panMinZ, Math.min(panMaxZ, anchor.z)),
+    );
+    const toOffset = getModeOffset(viewMode, dist);
+    if (!isActive) {
+      viewAnim = null;
+      controls.target.copy(toTarget);
+      camera.position.copy(toTarget).add(toOffset);
+      controls.update();
+      updateProjectedPins();
+      return;
+    }
+    viewAnim = {
+      startTime: performance.now(),
+      durationMs: 380,
+      fromTarget: controls.target.clone(),
+      toTarget,
+      fromOffset: camera.position.clone().sub(controls.target),
       toOffset,
     };
   }
@@ -832,6 +862,9 @@ export function initSanGabrielMap3D({
         Math.max(0, (performance.now() - viewAnim.startTime) / viewAnim.durationMs),
       );
       const vease = 1 - Math.pow(1 - vp, 3);
+      if (viewAnim.fromTarget && viewAnim.toTarget) {
+        controls.target.copy(viewAnim.fromTarget).lerp(viewAnim.toTarget, vease);
+      }
       const off = viewAnim.fromOffset.clone().lerp(viewAnim.toOffset, vease);
       camera.position.copy(controls.target).add(off);
       if (vp >= 1) viewAnim = null;
@@ -1235,6 +1268,7 @@ export function initSanGabrielMap3D({
     setActive,
     resize,
     resetView,
+    focusBar,
     zoomBy,
     setViewMode,
     getViewMode: () => viewMode,

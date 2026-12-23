@@ -1380,34 +1380,92 @@
       will-change: transform;
     }
 
-    .sg-map-controls {
+    .sg-map-hud-topleft {
       position: absolute;
-      top: 8px;
-      left: 8px;
-      display: flex;
-      flex-direction: column;
-      gap: 4px;
-      z-index: 5;
-    }
-
-    .sg-map-ctrl-btn {
-      width: 28px;
-      height: 28px;
-      border: 1px solid rgba(255, 255, 255, 0.2);
-      border-radius: 7px;
-      background: rgba(20, 22, 25, 0.88);
-      color: #f0ede6;
-      font-weight: 700;
-      font-size: 0.95rem;
-      line-height: 1;
-      cursor: pointer;
+      top: 10px;
+      left: 10px;
+      z-index: 6;
       display: flex;
       align-items: center;
-      justify-content: center;
+      gap: 10px;
+      max-width: calc(100% - 125px);
+      pointer-events: none;
     }
 
-    .sg-map-ctrl-btn:hover {
-      background: rgba(74, 159, 184, 0.45);
+    .sg-map-avatar-btn {
+      width: 48px;
+      height: 48px;
+      padding: 0;
+      border-radius: 10px;
+      border: 2px solid #f4c542;
+      background: #16221c;
+      overflow: hidden;
+      cursor: pointer;
+      flex-shrink: 0;
+      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.5);
+      pointer-events: auto;
+    }
+
+    .sg-map-avatar-btn svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .sg-map-goal-bubble {
+      position: relative;
+      background: rgba(20, 24, 30, 0.92);
+      color: #f4f1ea;
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      border-radius: 11px;
+      padding: 6px 10px;
+      font-size: 0.78rem;
+      line-height: 1.3;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45);
+      pointer-events: auto;
+    }
+
+    .sg-map-goal-bubble::before {
+      content: "";
+      position: absolute;
+      left: -7px;
+      top: 50%;
+      transform: translateY(-50%);
+      border-top: 6px solid transparent;
+      border-bottom: 6px solid transparent;
+      border-right: 7px solid rgba(255, 255, 255, 0.22);
+    }
+
+    .sg-map-goal-bubble::after {
+      content: "";
+      position: absolute;
+      left: -6px;
+      top: 50%;
+      transform: translateY(-50%);
+      border-top: 5px solid transparent;
+      border-bottom: 5px solid transparent;
+      border-right: 6px solid rgba(20, 24, 30, 0.92);
+    }
+
+    .sg-map-goal-link {
+      background: rgba(244, 197, 66, 0.16);
+      color: #f4c542;
+      border: 1px solid rgba(244, 197, 66, 0.45);
+      border-radius: 6px;
+      padding: 2px 7px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+      line-height: 1.2;
+    }
+
+    .sg-map-goal-link:hover {
+      background: rgba(244, 197, 66, 0.3);
     }
 
     .sg-map-view-switch {
@@ -2376,7 +2434,6 @@
             </div>
           </div>
           <button type="button" class="hud-btn" id="btn-map-intro" title="Historia" aria-label="Historia" style="padding: 6px 10px;">❓</button>
-          <button type="button" class="topbar-avatar-btn portrait-box portrait-static emo-reposo" id="btn-map-player-avatar" title="Editar tu personaje" aria-label="Editar tu personaje"></button>
         </div>
       </div>
       <div class="story-map-body">
@@ -2384,10 +2441,12 @@
           <div class="sg-map-wrap" id="sg-map-wrap">
             <div id="sg-map-3d-canvas" style="position:absolute;inset:0;z-index:1;"></div>
             <div id="sg-pins-layer" style="position:absolute;inset:0;pointer-events:none;z-index:4;overflow:hidden;"></div>
-            <div class="sg-map-controls">
-              <button type="button" class="sg-map-ctrl-btn" id="btn-map-zoom-in" title="Acercar">+</button>
-              <button type="button" class="sg-map-ctrl-btn" id="btn-map-zoom-out" title="Alejar">−</button>
-              <button type="button" class="sg-map-ctrl-btn" id="btn-map-reset" title="Centrar mapa">⌖</button>
+            <div class="sg-map-hud-topleft" id="sg-map-hud-topleft">
+              <button type="button" class="sg-map-avatar-btn portrait-box portrait-static emo-reposo" id="btn-map-player-avatar" title="Editar tu personaje" aria-label="Editar tu personaje"></button>
+              <div class="sg-map-goal-bubble" id="sg-map-goal-bubble">
+                <span id="sg-map-goal-text">Me esperan en El Girasol</span>
+                <button type="button" class="sg-map-goal-link" id="btn-map-focus-goal" title="Centrar el mapa en el objetivo">📍 Ver</button>
+              </div>
             </div>
             <div class="sg-map-view-switch" id="sg-map-view-switch" role="group" aria-label="Vista del mapa">
               <button type="button" class="sg-map-view-btn active" data-view="3d" title="Vista 3D diagonal">3D</button>
@@ -2615,6 +2674,6 @@
       }
     }
   </script>
-  <script type="module" src="js/play3d.js?v=314"></script>
+  <script type="module" src="js/play3d.js?v=315"></script>
 </body>
 </html>
