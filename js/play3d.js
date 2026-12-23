@@ -2477,6 +2477,7 @@ function selectMapBar(barId, openCard = true) {
     `
     : "";
 
+  const activeEvent = getActiveEventForBar(barId);
   const targetOpenMin =
     activeEvent && typeof activeEvent.fromMin === "number"
       ? activeEvent.fromMin
@@ -2493,7 +2494,6 @@ function selectMapBar(barId, openCard = true) {
     !isAdvTutorialFullyCompleted() &&
     !storyProgress.beatenBars.includes("noupinet");
 
-  const activeEvent = getActiveEventForBar(barId);
   const is2v2EventNow = Boolean(
     activeEvent && activeEvent.mode === "2v2" && activeEvent.inTimeWindow,
   );
