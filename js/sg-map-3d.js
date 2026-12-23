@@ -161,10 +161,10 @@ export function initSanGabrielMap3D({
   };
   controls.target.set(-120, 0, 40);
 
-  const BASE_PAN_MIN_X = -340;
+  const BASE_PAN_MIN_X = -560;
   const BASE_PAN_MAX_X = 350;
   const BASE_PAN_MIN_Z = -260;
-  const BASE_PAN_MAX_Z = 145;
+  const BASE_PAN_MAX_Z = 210;
   let panMinX = BASE_PAN_MIN_X;
   let panMaxX = BASE_PAN_MAX_X;
   let panMinZ = BASE_PAN_MIN_Z;
@@ -181,7 +181,7 @@ export function initSanGabrielMap3D({
       if (a.x - 60 < panMinX) panMinX = a.x - 60;
       if (a.x + 60 > panMaxX) panMaxX = a.x + 60;
       if (a.z - 60 < panMinZ) panMinZ = a.z - 60;
-      if (a.z + 25 > panMaxZ) panMaxZ = a.z + 25;
+      if (a.z + 60 > panMaxZ) panMaxZ = a.z + 60;
     }
   }
 
@@ -1271,6 +1271,7 @@ export function initSanGabrielMap3D({
       }
 
       isLoaded = true;
+      updatePanBoundsFromPins();
       buildRoadGraph(data.roads);
       if (pendingNpcs) {
         rebuildNpcMeshes(pendingNpcs);
