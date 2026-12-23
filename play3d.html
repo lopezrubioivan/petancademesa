@@ -2263,6 +2263,7 @@
           <option value="3">🏆 A 3 pts</option>
           <option value="1">🏆 A 1 pt</option>
         </select>
+        <button type="button" class="hud-btn" id="btn-dev-one-disc" title="Alternar rondas con 1 sola ficha para probar más rápido (solo dev)">⚪ 6 fichas</button>
         <div class="bar-menu-wrap">
           <button type="button" class="hud-btn" id="btn-bar-menu" aria-expanded="false" aria-controls="bar-dropdown" title="Cambiar de bar (solo dev)">☰ 🌻 El Girasol</button>
           <div class="bar-dropdown" id="bar-dropdown" role="menu">
@@ -2309,7 +2310,7 @@
     </div>
     <div class="rival-toast-body">
       <div class="rival-toast-head">
-        <div class="rival-toast-name" id="rival-toast-name">Nico "Chicocalla"</div>
+        <div class="rival-toast-name" id="rival-toast-name">Nico</div>
         <button type="button" id="btn-rival-toggle" title="Minimizar diálogo" aria-label="Minimizar diálogo">−</button>
       </div>
       <div class="rival-toast-msg" id="rival-toast-msg"></div>
@@ -2495,6 +2496,7 @@
               <div id="dev-map-story-controls" style="display:none;gap:6px;flex-wrap:wrap;">
                 <button type="button" class="hud-btn" id="btn-dev-story-prev" title="Retroceder un paso en la historia" style="background: rgba(91, 192, 255, 0.16); border-color: rgba(91, 192, 255, 0.5); color: #bfe8ff;">⏮️ Historia -1</button>
                 <button type="button" class="hud-btn" id="btn-dev-story-next" title="Avanzar un paso en la historia" style="background: rgba(91, 192, 255, 0.16); border-color: rgba(91, 192, 255, 0.5); color: #bfe8ff;">⏭️ Historia +1</button>
+                <button type="button" class="hud-btn" id="btn-dev-finale" title="Probar la escena de celebración final (solo dev)" style="background: rgba(244, 197, 66, 0.18); border-color: rgba(244, 197, 66, 0.55); color: #fff3c4;">🏆 Escena final</button>
               </div>
             </div>
           </div>
@@ -2526,7 +2528,7 @@
     <div class="map-tour-avatar portrait-box emo-hablar" id="map-tour-avatar"></div>
     <div class="map-tour-body">
       <div class="map-tour-head">
-        <span id="map-tour-title">Curtis «El Cultureta»</span>
+        <span id="map-tour-title">Curtis</span>
         <span id="map-tour-step">1 / 4</span>
       </div>
       <div class="map-tour-text" id="map-tour-text"></div>
@@ -2574,17 +2576,33 @@
     </div>
   </div>
 
+  <div class="modal-backdrop" id="story-finale-modal" role="dialog" aria-modal="true" aria-labelledby="story-finale-title" style="z-index: 80;">
+    <canvas id="finale-confetti-canvas" style="position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:0;"></canvas>
+    <div class="modal-box story-modal-box" style="position:relative;z-index:1;max-width:520px;text-align:center;">
+      <div style="font-size:2.2rem;line-height:1;margin-bottom:4px;">🏆🎉</div>
+      <h2 id="story-finale-title" style="margin:0 0 6px;font-size:1.25rem;color:#f6d57a;">¡Leyenda de San Gabriel!</h2>
+      <div id="story-finale-avatars" style="display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin:12px 0;"></div>
+      <p id="story-finale-text" style="font-size:0.9rem;line-height:1.55;color:#e6edf3;margin:0 0 14px;"></p>
+      <div class="story-actions" style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;">
+        <button type="button" class="hud-btn" id="btn-finale-free" style="background:rgba(244,197,66,0.2);border-color:rgba(244,197,66,0.6);color:#fff3c4;">🎲 Ir al Modo Libre</button>
+        <button type="button" class="hud-btn" id="btn-finale-map" style="background:var(--boliche);">🗺️ Ver el mapa completo</button>
+      </div>
+    </div>
+  </div>
+
   <div class="modal-backdrop" id="player-profile-modal" role="dialog" aria-modal="true" aria-labelledby="player-profile-modal-title" style="z-index: 72;">
     <div class="modal-box story-modal-box" style="max-width: 480px;">
       <div class="story-header" style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
         <h2 id="player-profile-modal-title" style="margin: 0; font-size: 1.08rem;">🧑‍🎨 Editar personaje</h2>
         <select id="dev-editor-target-sel" style="display:none;background:#14191e;color:#f0ede6;border:1px solid rgba(255,255,255,0.22);border-radius:7px;padding:4px 8px;font-size:0.78rem;">
           <option value="player">🧑 Tu avatar</option>
-          <option value="girasol">🌻 Nico (El Girasol)</option>
-          <option value="raco">🍺 Curtis (El Racó)</option>
+          <option value="elllaut">🪕 Nico (El Llaut)</option>
+          <option value="girasol">🌻 Curtis (El Girasol)</option>
+          <option value="raco">🍺 Guille (El Racó)</option>
           <option value="bendito">🍷 Valeria (El Bendito)</option>
           <option value="noupinet">🐙 Sercongo (El Nou Pinet)</option>
-          <option value="cafealba">☕ Maribel (Café del Alba)</option>
+          <option value="poriol">🥐 Maribel (El Poriol)</option>
+          <option value="cafealba">☕ Lorena (El Café del Alba)</option>
           <option value="playasangabriel">🏖️ Kai (Playa San Gabriel)</option>
         </select>
       </div>
@@ -2678,6 +2696,7 @@
             <option value="noupinet">🐙 El Nou Pinet (Mosaico redonda)</option>
             <option value="cafealba">☕ El Café del Alba (Nogal)</option>
             <option value="elllaut">🪕 El Llaut (Negra mate en césped)</option>
+            <option value="poriol">🥐 El Poriol (Mármol blanco redonda)</option>
             <option value="playasangabriel">🏖️ Playa San Gabriel (Plegable en arena)</option>
             <option value="stone">🪨 Terraza Piedra</option>
             <option value="metal">🪩 Aluminio de Bar</option>
@@ -2728,6 +2747,6 @@
       }
     }
   </script>
-  <script type="module" src="js/play3d.js?v=325"></script>
+  <script type="module" src="js/play3d.js?v=326"></script>
 </body>
 </html>

@@ -175,8 +175,95 @@ const NICO_PROFILE = {
   bgColor: '#2a4236',
 };
 
-export function portraitSVG(size = 92, barId = 'girasol') {
-  if (barId === 'cafealba') {
+const GUILLE_PROFILE = {
+  faceShape: 'square',
+  skin: '#e8bc96',
+  hairStyle: 'half_bald',
+  hairColor: '#2c221e',
+  hatType: 'none',
+  hatColor: '#2b598a',
+  shirtStyle: 'striped',
+  shirt: '#3a4b5c',
+  bgColor: '#203a43',
+  eyeType: 'normal',
+  eyeColor: '#5c3b28',
+  eyeScale: 1,
+  eyeGap: 0,
+  browType: 'thick',
+  browColor: '#2c221e',
+  browScale: 1,
+  browWidth: 2.6,
+  browGap: 0,
+  noseType: 'soft',
+  noseScale: 1,
+  noseY: 0,
+  earType: 'earrings',
+  earScale: 1,
+  earY: 0,
+  mouthType: 'dark_halo',
+  mouthScale: 1,
+  mouthY: 0,
+  lipColor: '#c85b5a',
+  expression: 'pensativo',
+  glasses: 'round',
+  glassesY: 1,
+  beardBase: 'stubble',
+  facialAccent: 'mustache',
+  facialHairColor: '#2c221e',
+  detail: 'none',
+};
+
+const LORENA_PROFILE = {
+  faceShape: 'oval',
+  skin: '#ebb896',
+  hairStyle: 'lorena_blonde',
+  hairColor: '#e0b95b',
+  hatType: 'none',
+  shirtStyle: 'vneck',
+  shirt: '#8c2f3f',
+  bgColor: '#3d2434',
+  eyeType: 'almond',
+  eyeColor: '#2d6a4f',
+  eyeScale: 1.08,
+  eyeGap: 0,
+  browType: 'arched',
+  browColor: '#8c693a',
+  browScale: 1,
+  browWidth: 2.3,
+  browGap: 0,
+  noseType: 'soft',
+  noseScale: 1,
+  noseY: 0,
+  earType: 'earrings',
+  earScale: 1,
+  earY: 0,
+  mouthType: 'rosy',
+  mouthScale: 1,
+  mouthY: 0,
+  lipColor: '#b8324a',
+  expression: 'reposo',
+  glasses: 'none',
+  beardBase: 'none',
+  facialAccent: 'none',
+  detail: 'blush',
+};
+
+const LEGACY_BAR_TO_CHAR = {
+  girasol: 'curtis',
+  elllaut: 'nico',
+  raco: 'guille',
+  bendito: 'valeria',
+  noupinet: 'sercongo',
+  cafealba: 'lorena',
+  poriol: 'maribel',
+  playasangabriel: 'kai',
+};
+
+export function portraitSVG(size = 92, barId = 'nico') {
+  const charId = LEGACY_BAR_TO_CHAR[barId] || barId;
+  const legacyKey =
+    Object.keys(LEGACY_BAR_TO_CHAR).find((k) => LEGACY_BAR_TO_CHAR[k] === charId) || barId;
+  if (charId === 'maribel') {
     // Maribel "La Tejedora": wavy golden-blonde bob with silver roots, red cat-eye sunglasses, charcoal V-neck with crochet brooches
     return finalizeRivalPortraitSVG(`<svg viewBox="0 0 100 100" width="${size}" height="${size}" xmlns="http://www.w3.org/2000/svg">
       <!-- Wavy bob hair back volume -->
@@ -235,7 +322,7 @@ export function portraitSVG(size = 92, barId = 'girasol') {
       ${mouthSVG(50, 62.5, { rx: 5.8, ry: 2.9, fill: '#c85b5a', restLine: false })}
     </svg>`, barId, '#f0c4a6');
   }
-  if (barId === 'playasangabriel') {
+  if (charId === 'kai') {
     // Kai "El Olas": relaxed surfer, sun-bleached blonde hair, tanned skin, shell necklace, beach shirt
     return finalizeRivalPortraitSVG(`<svg viewBox="0 0 100 100" width="${size}" height="${size}" xmlns="http://www.w3.org/2000/svg">
       <!-- Long sun-bleached surfer hair back -->
@@ -274,7 +361,7 @@ export function portraitSVG(size = 92, barId = 'girasol') {
       ${mouthSVG(50, 62.5, { rx: 5.2, ry: 2.8, fill: '#281813' })}
     </svg>`, barId, '#e1aa7d');
   }
-  if (barId === 'noupinet') {
+  if (charId === 'sercongo') {
     // Sercongo: slightly more oval wider face, side-parted curly hair, bigger Wayfarer glasses, higher eyes, longer nose, full mustache+goatee ring
     return finalizeRivalPortraitSVG(`<svg viewBox="0 0 100 100" width="${size}" height="${size}" xmlns="http://www.w3.org/2000/svg">
       <!-- RIVAL_SHIRT_START -->${renderShirtSVG('hoodie', '#23262b', '#e5b38d')}<!-- RIVAL_SHIRT_END -->
@@ -311,7 +398,7 @@ export function portraitSVG(size = 92, barId = 'girasol') {
       ${mouthSVG(50, 68.5, { rx: 5.4, ry: 2.9, fill: '#221714', halo: '#e5b38d' })}
     </svg>`, barId, '#e5b38d');
   }
-  if (barId === 'bendito') {
+  if (charId === 'valeria') {
     // Valeria "La Marquesa": sleek dark-chestnut asymmetrical bob, pearl-and-gold earrings, tailored blazer over burgundy silk V-neck, winged eyeliner, crimson lips
     return finalizeRivalPortraitSVG(`<svg viewBox="0 0 100 100" width="${size}" height="${size}" xmlns="http://www.w3.org/2000/svg">
       <!-- Sleek bob hair back volume -->
@@ -360,7 +447,7 @@ export function portraitSVG(size = 92, barId = 'girasol') {
       ${mouthSVG(50, 63.0, { rx: 3.9, ry: 1.6, fill: '#2b0f15', lip: '#982235' })}
     </svg>`, barId, '#ecc09d');
   }
-  if (barId === 'raco') {
+  if (charId === 'curtis') {
     // Curtis "El Cultureta": bald shaved head, big dark Ray-Ban Wayfarer glasses, long thick scruffy salt-and-pepper beard
     return finalizeRivalPortraitSVG(`<svg viewBox="0 0 100 100" width="${size}" height="${size}" xmlns="http://www.w3.org/2000/svg">
       <!-- RIVAL_SHIRT_START --><path d="M16 98 Q24 78 50 78 Q76 78 84 98 Z" fill="#23272c"/><!-- RIVAL_SHIRT_END -->
@@ -398,8 +485,26 @@ export function portraitSVG(size = 92, barId = 'girasol') {
       ${mouthSVG(50, 61, { rx: 5.5, ry: 3.3, fill: '#211715' })}
     </svg>`, barId, '#e6b690');
   }
+  if (charId === 'lorena') {
+    const lorenaOv = {
+      ...getRivalOverrides('cafealba'),
+      ...getRivalOverrides('lorena'),
+    };
+    return buildPlayerAvatarSVG({ ...LORENA_PROFILE, ...lorenaOv }, size);
+  }
+  if (charId === 'guille') {
+    const guilleOv = {
+      ...getRivalOverrides('raco'),
+      ...getRivalOverrides('guille'),
+    };
+    return buildPlayerAvatarSVG({ ...GUILLE_PROFILE, ...guilleOv }, size);
+  }
   // Default: Nico "Chicocalla"
-  const nicoOv = getRivalOverrides('girasol');
+  const nicoOv = {
+    ...getRivalOverrides('girasol'),
+    ...getRivalOverrides('elllaut'),
+    ...getRivalOverrides('nico'),
+  };
   return buildPlayerAvatarSVG({ ...NICO_PROFILE, ...nicoOv }, size);
 }
 
@@ -439,26 +544,32 @@ export const PLAYER_AVATAR_CATALOG = {
       {
         id: 'nico_hair',
         label: 'Tupé de Nico',
-        unlockBar: 'girasol',
-        unlockLabel: 'Gana a Nico (El Girasol)',
+        unlockBar: 'elllaut',
+        unlockLabel: 'Gana a Nico (El Llaut)',
       },
       {
         id: 'curtis_shaved',
         label: 'Rapado de Curtis',
-        unlockBar: 'raco',
-        unlockLabel: 'Gana a Curtis (El Racó)',
+        unlockBar: 'girasol',
+        unlockLabel: 'Gana a Curtis (El Girasol)',
       },
       {
         id: 'maribel_bob',
         label: 'Melena de Maribel',
-        unlockBar: 'cafealba',
-        unlockLabel: 'Gana a Maribel (El Café del Alba)',
+        unlockBar: 'poriol',
+        unlockLabel: 'Gana a Maribel (El Poriol)',
       },
       {
         id: 'kai_surfer',
         label: 'Surfero de Kai',
         unlockBar: 'playasangabriel',
         unlockLabel: 'Gana a Kai (Playa San Gabriel)',
+      },
+      {
+        id: 'lorena_blonde',
+        label: 'Melena de Lorena',
+        unlockBar: 'cafealba',
+        unlockLabel: 'Gana a Lorena (El Café del Alba)',
       },
     ],
   },
@@ -640,9 +751,9 @@ export const PLAYER_AVATAR_CATALOG = {
       },
       {
         id: 'maribel_redsun',
-        label: 'Rojas Tejedora',
-        unlockBar: 'cafealba',
-        unlockLabel: 'Gana a Maribel (El Café del Alba)',
+        label: 'Rojas Maribel',
+        unlockBar: 'poriol',
+        unlockLabel: 'Gana a Maribel (El Poriol)',
       },
       {
         id: 'sercongo_wayfarer',
@@ -704,8 +815,8 @@ export const PLAYER_AVATAR_CATALOG = {
       {
         id: 'nico_goatee',
         label: 'Perilla de Nico',
-        unlockBar: 'girasol',
-        unlockLabel: 'Gana a Nico (El Girasol)',
+        unlockBar: 'elllaut',
+        unlockLabel: 'Gana a Nico (El Llaut)',
       },
       { id: 'anchor', label: 'Candado' },
     ],
@@ -807,6 +918,8 @@ export function buildPlayerAvatarSVG(profile = {}, size = 48) {
   let hairBack = '';
   if (hairStyle === 'long' || hairStyle === 'kai_surfer') {
     hairBack = `<path d="M23 36 C21 16 33 9 50 9 C67 9 79 16 77 36 L79 68 C73 72 68 70 66 64 L34 64 C32 70 27 72 21 68 Z" fill="${hairColor}"/>`;
+  } else if (hairStyle === 'lorena_blonde') {
+    hairBack = `<path d="M20 38 C16 18 30 8 50 8 C70 8 84 18 80 38 C85 51 83 66 76 74 C70 77 65 73 64 66 L36 66 C35 73 30 77 24 74 C17 66 15 51 20 38 Z" fill="${hairColor}"/>`;
   } else if (hairStyle === 'bob' || hairStyle === 'maribel_bob') {
     hairBack = `<path d="M22 36 C17 26 24 12 50 11 C76 12 83 26 78 41 C83 50 82 60 74 65 L26 65 C18 60 17 50 22 36 Z" fill="${hairColor}"/>`;
   } else if (hairStyle === 'bun') {
@@ -836,6 +949,8 @@ export function buildPlayerAvatarSVG(profile = {}, size = 48) {
     hairFront = `<path d="M21 44 C19 24 31 12 52 12 C69 12 80 21 79 38 C76 28 69 22 59 22 C47 22 39 27 32 37 C27 44 25 53 27 62 C21 59 19 52 21 44 Z" fill="${hairColor}"/><path d="M35 16 Q50 11 66 19" fill="none" stroke="#b9b5af" stroke-width="2.6" stroke-linecap="round"/>`;
   } else if (hairStyle === 'kai_surfer') {
     hairFront = `<path d="M26 40 C26 19 36 11 51 11 C66 11 74 19 73.5 40 C69 27 61 23 50 24 C39 25 31 28 26 40 Z" fill="${hairColor}"/><path d="M35 17 Q50 12 65 20" fill="none" stroke="#f0d484" stroke-width="2.4" stroke-linecap="round"/>`;
+  } else if (hairStyle === 'lorena_blonde') {
+    hairFront = `<path d="M23 42 C21 20 33 10 51 10 C69 10 79 20 77 41 C74 28 66 22 55 21 C43 20 33 25 27 36 C24 42 22 49 23 42 Z" fill="${hairColor}"/><path d="M33 17 Q49 12 66 20" fill="none" stroke="#fff3c4" stroke-width="2.2" stroke-linecap="round" opacity="0.72"/><path d="M26 30 Q35 22 46 21" fill="none" stroke="#9e7738" stroke-width="1.4" stroke-linecap="round" opacity="0.4"/>`;
   }
 
   let glassesSvg = '';
@@ -1066,10 +1181,12 @@ export function buildPlayerAvatarSVG(profile = {}, size = 48) {
 }
 
 export const PORTRAIT_IDS = [
-  { id: 'girasol', name: 'Nico «Chicocalla»' },
-  { id: 'raco', name: 'Curtis «El Cultureta»' },
-  { id: 'bendito', name: 'Valeria «La Marquesa»' },
+  { id: 'elllaut', name: 'Nico' },
+  { id: 'girasol', name: 'Curtis' },
+  { id: 'raco', name: 'Guille' },
+  { id: 'bendito', name: 'Valeria' },
   { id: 'noupinet', name: 'Sercongo' },
-  { id: 'cafealba', name: 'Maribel «La Tejedora»' },
-  { id: 'playasangabriel', name: 'Kai «El Olas»' },
+  { id: 'poriol', name: 'Maribel' },
+  { id: 'cafealba', name: 'Lorena' },
+  { id: 'playasangabriel', name: 'Kai' },
 ];
