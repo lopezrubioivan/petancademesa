@@ -8930,6 +8930,14 @@ function handleMatchEnd(winner) {
       ` <span style="color:#aeb7c2;">(Si te quedas sin saldo para otra ronda, podrás pasar al día siguiente desde el mapa).</span>`;
   }
 
+  if (btnResultMap && btnResultRematch) {
+    const wonGoal = winner === "player";
+    btnResultMap.style.background = wonGoal ? "var(--boliche)" : "";
+    btnResultMap.style.order = wonGoal ? "2" : "1";
+    btnResultRematch.style.background = wonGoal ? "" : "var(--boliche)";
+    btnResultRematch.style.order = wonGoal ? "1" : "2";
+  }
+
   saveStoryProgress();
   refreshStoryUI();
   const activeCh =
