@@ -261,6 +261,21 @@ const STORY_CHALLENGES = [
     title: "Mañana en El Girasol",
     desc: "Nico te espera para tu primer reto individual.",
     requires: [],
+    introDialog: {
+      title: "¡Bienvenido a El Girasol!",
+      emotion: "alegre",
+      text: "«¡Buenas! ¿Nuevo por San Gabriel? Siéntate tranquilo, que Ander ya sabe lo que sueles pedir. Empezamos con una partida suave para que le cojas el punto a la mesa verde.»",
+    },
+    outroWinDialog: {
+      title: "¡Buen estreno!",
+      emotion: "guiño",
+      text: "«¡Oye, qué mano tienes! Aquí ya me has ganado. Tienes que pasarte por <strong>Bar El Racó</strong> y conocer a <strong>Curtis</strong>: le encantan las partidas con cañas de por medio. Dile que vas de mi parte.»",
+    },
+    outroLoseDialog: {
+      title: "Por los pelos…",
+      emotion: "sorprendido",
+      text: "«¡Eh, que he ganado yo! Bueno, no te preocupes, pide otro café y echamos la revancha cuando quieras.»",
+    },
   },
   {
     id: "c_raco_1v1",
@@ -270,6 +285,21 @@ const STORY_CHALLENGES = [
     title: "Mediodía en El Racó",
     desc: "Curtis te reta en su mesa de madera.",
     requires: ["c_girasol_1v1"],
+    introDialog: {
+      title: "Curtis te da la bienvenida",
+      emotion: "hablar",
+      text: "«¿Así que vienes de parte de Nico? En esta mesa de madera las chapas corren distinto y la guía ya no te lo chiva todo. ¡A ver cómo te defiendes!»",
+    },
+    outroWinDialog: {
+      title: "¡Menuda paliza, tronco!",
+      emotion: "celebrar",
+      text: "«Me has dejado seco. Tienes nivel para medirte con <strong>Valeria</strong> en <strong>El Bendito</strong>… aunque cuidado con su mesa, que resbala como el hielo. Además, a partir de las <strong>16:30</strong> solemos juntarnos en <strong>El Café del Alba</strong> para echar un <strong>2 vs 2</strong> con Nico y Maribel.»",
+    },
+    outroLoseDialog: {
+      title: "Victoria en la plaza",
+      emotion: "alegre",
+      text: "«¡Eso merece salir en un fanzine! Gracias por la ronda, cuando quieras repetimos.»",
+    },
   },
   {
     id: "c_bendito_1v1",
@@ -279,6 +309,21 @@ const STORY_CHALLENGES = [
     title: "Tarde en El Bendito",
     desc: "Valeria te espera en la mesa ultradeslizante.",
     requires: ["c_raco_1v1"],
+    introDialog: {
+      title: "Elegancia sobre la mesa",
+      emotion: "guiño",
+      text: "«Bienvenido a El Bendito, querido. Aquí la mesa es fenólica y no perdona un tirón de más: solo tendrás guía corta. Demuéstrame tu temple.»",
+    },
+    outroWinDialog: {
+      title: "¡Brillante jugada!",
+      emotion: "sorprendido",
+      text: "«Has domado la mesa más rápida del barrio con una delicadeza exquisita. Ya estás listo para retar a <strong>Sercongo</strong> en <strong>El Nou Pinet</strong>… y ojo, que a partir de las <strong>18:00</strong> montamos un <strong>2 vs 2</strong> en <strong>Playa San Gabriel</strong> contra Kai y Sercongo.»",
+    },
+    outroLoseDialog: {
+      title: "La sutileza gana",
+      emotion: "alegre",
+      text: "«Se te escapó por milímetros, cielo. Esta mesa exige mano de seda; vuelve cuando quieras.»",
+    },
   },
   {
     id: "c_noupinet_1v1",
@@ -288,6 +333,21 @@ const STORY_CHALLENGES = [
     title: "Noche en El Nou Pinet",
     desc: "Sercongo te reta en la mesa redonda.",
     requires: ["c_bendito_1v1"],
+    introDialog: {
+      title: "¡A la mesa redonda!",
+      emotion: "hablar",
+      text: "«¡Hombre, ya era hora de verte por El Nou Pinet! Aquí la mesa es redonda y los rebotes en las bebidas mandan. ¡Vamos a ver qué tal apuntas!»",
+    },
+    outroWinDialog: {
+      title: "¡Campeón de San Gabriel!",
+      emotion: "enfadado",
+      text: "«¡TOCOTÓ! ¡Me has ganado en mi propia mesa! Ya dominas el barrio… y acabas de desbloquear el <strong>Modo Libre</strong> para jugar con quien quieras, donde quieras y hasta con guía experta.»",
+    },
+    outroLoseDialog: {
+      title: "Aquí mando yo",
+      emotion: "celebrar",
+      text: "«¡Jajaja, ni con esas me tumbas en El Nou Pinet! Pide otra ronda y vuelve a intentarlo.»",
+    },
   },
   {
     id: "c_alba_2v2",
@@ -302,6 +362,21 @@ const STORY_CHALLENGES = [
     title: "Quedada 2 vs 2 en El Café del Alba",
     desc: "Nico hace pareja contigo contra Maribel y Curtis (16:30–20:30).",
     requires: ["c_raco_1v1"],
+    introDialog: {
+      title: "Noche de parejas en El Café del Alba",
+      emotion: "alegre",
+      text: "«¡Por fin llegas! Aquí por la noche se viene a reír y beber cubatas. Hoy jugamos <strong>2 vs 2</strong>: coordínate con tu compañero o cédele el turno cuando lo veas mejor colocado.»",
+    },
+    outroWinDialog: {
+      title: "¡Menudo equipo!",
+      emotion: "celebrar",
+      text: "«¡Olé vosotros! Qué coordinación habéis tenido. Si seguís así, tenéis que probar el reto <strong>2 vs 2</strong> de la playa contra Kai y Sercongo.»",
+    },
+    outroLoseDialog: {
+      title: "Nos llevamos la ronda",
+      emotion: "guiño",
+      text: "«¡Esta noche la copa la pagáis vosotros! Cuando queráis os damos la revancha.»",
+    },
   },
   {
     id: "c_playa_2v2",
@@ -316,6 +391,21 @@ const STORY_CHALLENGES = [
     title: "Torneo 2 vs 2 en Playa San Gabriel",
     desc: "Valeria y tú contra Kai y Sercongo en la mesa plegable (18:00–22:30).",
     requires: ["c_bendito_1v1"],
+    introDialog: {
+      title: "Duelo en la arena",
+      emotion: "alegre",
+      text: "«¡Bienvenido a la playa! Aquí la mesa plegable tiene borde metálico y jugamos en <strong>modo Experto (solo arrastre, sin trayectoria)</strong>. ¡Confía en tu pulso y en tu pareja!»",
+    },
+    outroWinDialog: {
+      title: "¡Reyes de la playa!",
+      emotion: "sorprendido",
+      text: "«¡Qué barbaridad, ganar sin guía en la mesa de playa! Tenéis el respeto de todo San Gabriel.»",
+    },
+    outroLoseDialog: {
+      title: "La brisa engaña",
+      emotion: "celebrar",
+      text: "«Sin guía de trayectoria la playa pasa factura, ¿eh? ¡Volved cuando queráis revancha!»",
+    },
   },
 ];
 
@@ -1099,6 +1189,9 @@ function loadStoryProgress() {
     const completedChallenges = Array.isArray(raw.completedChallenges)
       ? [...raw.completedChallenges]
       : [];
+    const seenIntros = Array.isArray(raw.seenIntros)
+      ? [...raw.seenIntros]
+      : [];
     return {
       unlockedBars: unlocked,
       beatenBars: beaten,
@@ -1112,6 +1205,7 @@ function loadStoryProgress() {
       newPlaces,
       friendship,
       completedChallenges,
+      seenIntros,
     };
   } catch {
     return {
@@ -1828,6 +1922,13 @@ function setObstacleDrinkAppearance(playerItem, rivalItem) {
     );
 }
 
+function formatAssistLabel(level) {
+  if (level === "full") return "guía completa";
+  if (level === "medium") return "guía media";
+  if (level === "expert") return "solo arrastre";
+  return "guía corta";
+}
+
 function getCurrentMapObjective() {
   if (isNightClosed()) {
     return {
@@ -1835,15 +1936,21 @@ function getCurrentMapObjective() {
       text: "🌙 Todo ha cerrado por hoy. Toca irse a dormir.",
     };
   }
+  const done = getCompletedChallenges();
   for (const id of STORY_ORDER) {
     const unlocked = storyProgress.unlockedBars.includes(id) || isDevMode();
     if (!unlocked) continue;
     const ev = getActiveEventForBar(id);
-    if (ev && ev.inTimeWindow) {
+    if (ev && ev.inTimeWindow && ev.mode === "2v2") {
       const bar = STORY_BARS[id];
+      const partnerName =
+        STORY_BARS[getSelectedPartnerForEvent(ev)]?.rival
+          ?.split(" ")[0]
+          .replace(/"/g, "") || "tu pareja";
+      const assist = formatAssistLabel(ev.assistLevel || "short");
       return {
         barId: id,
-        text: `Me esperan en ${bar.name} (${ev.mode === "2v2" ? "2 vs 2" : "reto"})`,
+        text: `Quedada 2 vs 2 en ${bar.name} con ${partnerName} (${assist})`,
       };
     }
   }
@@ -1852,22 +1959,46 @@ function getCurrentMapObjective() {
   );
   if (nextId && STORY_BARS[nextId]) {
     const bar = STORY_BARS[nextId];
+    const ch =
+      STORY_CHALLENGES.find(
+        (c) => c.barId === nextId && !done.includes(c.id),
+      ) || STORY_CHALLENGES.find((c) => c.barId === nextId);
+    const rivalShort = bar.rival
+      ? bar.rival.split(" ")[0].replace(/"/g, "")
+      : "";
+    const assist = formatAssistLabel(
+      ch?.assistLevel ||
+        (nextId === "girasol"
+          ? "full"
+          : nextId === "raco"
+            ? "medium"
+            : "short"),
+    );
+    const modeTag = ch?.mode === "2v2" ? "2 vs 2" : "1 vs 1";
     if (isBarOpenAt(nextId)) {
       return {
         barId: nextId,
-        text: `Me esperan en ${bar.name}`,
+        text: rivalShort
+          ? `${rivalShort} me espera en ${bar.name} (${modeTag} · ${assist})`
+          : `Me esperan en ${bar.name} (${modeTag} · ${assist})`,
       };
     }
     const opensAt =
-      typeof bar.openFrom === "number" ? formatGameTime(bar.openFrom) : "08:30";
+      typeof ch?.fromMin === "number"
+        ? formatGameTime(ch.fromMin)
+        : typeof bar.openFrom === "number"
+          ? formatGameTime(bar.openFrom)
+          : "08:30";
     return {
       barId: nextId,
-      text: `Próximo reto en ${bar.name} (abre ${opensAt})`,
+      text: rivalShort
+        ? `Reto con ${rivalShort} en ${bar.name} (abre ${opensAt} · ${assist})`
+        : `Próximo reto en ${bar.name} (abre ${opensAt} · ${assist})`,
     };
   }
   return {
     barId: null,
-    text: "🏆 ¡Has superado todo San Gabriel!",
+    text: "🏆 ¡Has superado todo San Gabriel! Modo Libre desbloqueado.",
   };
 }
 
@@ -2120,6 +2251,27 @@ function buildCartaButtons(
           ? `🤝 Invitación 2 vs 2 · ${barInfo.name} · Ronda: ${item.label} + ${rivalItem.label}`
           : `Día ${storyProgress.day} · ${barInfo.name} · Ronda: ${item.label} + ${rivalItem.label} (${formatEur(totalRound)})`,
       );
+      if (!Array.isArray(storyProgress.seenIntros)) {
+        storyProgress.seenIntros = [];
+      }
+      if (
+        activeEvent &&
+        activeEvent.introDialog &&
+        !storyProgress.seenIntros.includes(activeEvent.id)
+      ) {
+        storyProgress.seenIntros.push(activeEvent.id);
+        saveStoryProgress();
+        setTimeout(() => {
+          showRivalDialog({
+            barId,
+            badge: `💬 ${barInfo.rival}`,
+            title: activeEvent.introDialog.title,
+            html: activeEvent.introDialog.text,
+            emotion: activeEvent.introDialog.emotion || "hablar",
+            buttons: [{ label: "¡A jugar!", primary: true }],
+          });
+        }, 320);
+      }
       if (onAfterSelect) onAfterSelect();
     });
     container.appendChild(btn);
@@ -8780,22 +8932,38 @@ function handleMatchEnd(winner) {
 
   saveStoryProgress();
   refreshStoryUI();
+  const activeCh =
+    (activeStoryChallengeId &&
+      STORY_CHALLENGES.find((c) => c.id === activeStoryChallengeId)) ||
+    STORY_CHALLENGES.find(
+      (c) =>
+        c.barId === barId &&
+        c.mode === (doublesMode ? "2v2" : "1v1"),
+    );
+
+  const outroDlg =
+    winner === "player" ? activeCh?.outroWinDialog : activeCh?.outroLoseDialog;
+  const dialogHtml = outroDlg ? outroDlg.text : rivalQuote;
+  const dialogTitle = outroDlg
+    ? outroDlg.title
+    : winner === "player"
+      ? "¡Has ganado la partida!"
+      : `${getRivalShortName()} gana la partida`;
   const matchEmotion =
-    winner === "player"
+    outroDlg?.emotion ||
+    (winner === "player"
       ? barId === "noupinet"
         ? "enfadado"
         : barId === "girasol"
           ? "triste"
           : "sorprendido"
-      : "celebrar";
+      : "celebrar");
   setTimeout(() => {
     showRivalDialog({
+      barId,
       badge: `💬 ${barInfo.rival}`,
-      title:
-        winner === "player"
-          ? "¡Has ganado la partida!"
-          : `${getRivalShortName()} gana la partida`,
-      html: rivalQuote,
+      title: dialogTitle,
+      html: dialogHtml,
       emotion: matchEmotion,
       buttons: [
         {
