@@ -1886,6 +1886,12 @@ function refreshStoryUI() {
   if (devMenuWrap) {
     devMenuWrap.style.display = isDevMode() ? "inline-flex" : "none";
   }
+  const devMapStoryControls = document.getElementById(
+    "dev-map-story-controls",
+  );
+  if (devMapStoryControls) {
+    devMapStoryControls.style.display = isDevMode() ? "flex" : "none";
+  }
   if (devHudControls) {
     devHudControls.style.display = isDevMode() ? "inline-flex" : "none";
   }
@@ -10558,6 +10564,89 @@ if (btnDevUnlockAll) {
     refreshStoryUI();
     if (devMenuPopover) devMenuPopover.classList.remove("open");
   });
+}
+function stepStoryProgressDev(delta) {
+  if (!Array.isArray(storyProgress.beatenBars)) storyProgress.beatenBars = [];
+  if (!Array.isArray(storyProgress.unlockedBars))
+    storyProgress.unlockedBars = ["girasol"];
+  if (!Array.isArray(storyProgress.discoveredPlaces))
+    storyProgress.discoveredPlaces = ["girasol"];
+  const doneCh = getCompletedChallenges();
+
+  if (delta > 0) {
+    const nextIdx = STORY_ORDER.findIndex(
+      (id) => !storyProgress.beatenBars.includes(id),
+    );
+    if (nextIdx >= 0) {
+      const barId = STORY_ORDER[nextIdx];
+      if (!storyProgress.beatenBars.includes(barId))
+        storyProgress.beatenBars.push(barId);
+      if (!storyProgress.unlockedBars.includes(barId))
+        storyProgress.unlockedBars.push(barId);
+      if (!storyProgress.discoveredPlaces.includes(barId))
+        storyProgress.discoveredPlaces.push(barId);
+      for (const ch of STORY_CHALLENGES) {
+        if (ch.barId === barId && !doneCh.includes(ch.id)) {
+          doneCh.push(ch.id);
+        }
+      }
+      if (nextIdx + 1 < STORY_ORDER.length) {
+        const nextBar = STORY_ORDER[nextIdx + 1];
+        if (!storyProgress.unlockedBars.includes(nextBar))
+          storyProgress.unlockedBars.push(nextBar);
+        if (!storyProgress.discoveredPlaces.includes(nextBar))
+          storyProgress.discoveredPlaces.push(nextBar);
+      }
+      for (const ch of STORY_CHALLENGES) {
+        if (
+          !doneCh.includes(ch.id) &&
+          ch.requires.every((req) => doneCh.includes(req))
+        ) {
+          if (!storyProgress.unlockedBars.includes(ch.barId))
+            storyProgress.unlockedBars.push(ch.barId);
+          if (!storyProgress.discoveredPlaces.includes(ch.barId))
+            storyProgress.discoveredPlaces.push(ch.barId);
+        }
+      }
+    }
+  } else if (delta < 0) {
+    let lastIdx = -1;
+    for (let i = STORY_ORDER.length - 1; i >= 0; i--) {
+      if (storyProgress.beatenBars.includes(STORY_ORDER[i])) {
+        lastIdx = i;
+        break;
+      }
+    }
+    if (lastIdx >= 0) {
+      const keepBars = new Set(STORY_ORDER.slice(0, lastIdx));
+      const keepUnlocked = new Set(STORY_ORDER.slice(0, lastIdx + 1));
+      keepUnlocked.add("girasol");
+      storyProgress.beatenBars = storyProgress.beatenBars.filter((id) =>
+        keepBars.has(id),
+      );
+      storyProgress.unlockedBars = [...keepUnlocked];
+      const removedIds = new Set(STORY_ORDER.slice(lastIdx));
+      storyProgress.completedChallenges = doneCh.filter((cId) => {
+        const ch = STORY_CHALLENGES.find((c) => c.id === cId);
+        return ch && !removedIds.has(ch.barId);
+      });
+    }
+  }
+
+  saveStoryProgress();
+  refreshStoryUI();
+  syncMap3DNpcs();
+  if (selectedMapBarId) {
+    selectMapBar(selectedMapBarId, false);
+  }
+}
+const btnDevStoryPrev = document.getElementById("btn-dev-story-prev");
+if (btnDevStoryPrev) {
+  btnDevStoryPrev.addEventListener("click", () => stepStoryProgressDev(-1));
+}
+const btnDevStoryNext = document.getElementById("btn-dev-story-next");
+if (btnDevStoryNext) {
+  btnDevStoryNext.addEventListener("click", () => stepStoryProgressDev(1));
 }
 const btnDevResetSave = document.getElementById("btn-dev-reset-save");
 if (btnDevResetSave) {
