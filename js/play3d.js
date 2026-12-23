@@ -246,9 +246,9 @@ const NIGHT_CLOSE_MIN = 22 * 60 + 30;
 const STORY_ORDER = [
   "girasol",
   "raco",
+  "cafealba",
   "bendito",
   "noupinet",
-  "cafealba",
   "playasangabriel",
 ];
 
@@ -293,12 +293,61 @@ const STORY_CHALLENGES = [
     outroWinDialog: {
       title: "¡Menuda paliza, tronco!",
       emotion: "celebrar",
-      text: "«Me has dejado seco. Tienes nivel para medirte con <strong>Valeria</strong> en <strong>El Bendito</strong>… aunque cuidado con su mesa, que resbala como el hielo. Además, a partir de las <strong>16:30</strong> solemos juntarnos en <strong>El Café del Alba</strong> para echar un <strong>2 vs 2</strong> con Nico y Maribel.»",
+      text: "«Me has dejado seco. Pásate por <strong>El Café del Alba</strong> a conocer a <strong>Maribel</strong>; cuando la ganes, ya seremos bastantes para montar partidas <strong>2 vs 2</strong>. Y si quieres algo más informal, en <strong>Playa San Gabriel</strong> anda <strong>Kai</strong> (opcional).»",
     },
     outroLoseDialog: {
       title: "Victoria en la plaza",
       emotion: "alegre",
       text: "«¡Eso merece salir en un fanzine! Gracias por la ronda, cuando quieras repetimos.»",
+    },
+  },
+  {
+    id: "c_playa_1v1",
+    mode: "1v1",
+    barId: "playasangabriel",
+    assistLevel: "short",
+    optional: true,
+    title: "Duelo en Playa San Gabriel (Opcional)",
+    desc: "Kai te reta en su mesa plegable. Gánale para ficharlo como compañero en 2 vs 2.",
+    requires: ["c_raco_1v1"],
+    introDialog: {
+      title: "Brisa y mesa plegable",
+      emotion: "alegre",
+      text: "«¡Ey, colega! Si me ganas aquí en la arena, me apunto contigo cuando montes alguna partida por parejas.»",
+    },
+    outroWinDialog: {
+      title: "¡Fichado para el equipo!",
+      emotion: "sorprendido",
+      text: "«¡Qué jugadón! Cuenta conmigo como compañero cuando quieras montar un <strong>2 vs 2</strong> por el barrio.»",
+    },
+    outroLoseDialog: {
+      title: "La ola fue mía",
+      emotion: "celebrar",
+      text: "«¡Buena remada, pero esta ronda la pagas tú! Vuelve cuando quieras.»",
+    },
+  },
+  {
+    id: "c_alba_1v1",
+    mode: "1v1",
+    barId: "cafealba",
+    assistLevel: "short",
+    title: "Tarde en El Café del Alba",
+    desc: "Gana a Maribel antes de desbloquear los retos 2 vs 2.",
+    requires: ["c_raco_1v1"],
+    introDialog: {
+      title: "Mesa negra y mucho ambiente",
+      emotion: "hablar",
+      text: "«¡Bienvenido, cielo! Aquí se viene a tomar algo y echar buenas partidas, pero antes de montar quedadas <strong>2 vs 2</strong> tendrás que ganarme a mí mano a mano.»",
+    },
+    outroWinDialog: {
+      title: "¡Ya eres de los nuestros!",
+      emotion: "celebrar",
+      text: "«¡Olé tú! Ya nos conoces a Nico, a Curtis y a mí, así que ya podemos montar retos <strong>2 vs 2</strong> aquí mismo. Además, te recomiendo visitar a <strong>Valeria</strong> en <strong>El Bendito</strong>.»",
+    },
+    outroLoseDialog: {
+      title: "Esta ronda es mía",
+      emotion: "guiño",
+      text: "«¡Casi me pillas, cielo! Tómate otra y vuelve a intentarlo.»",
     },
   },
   {
@@ -308,7 +357,7 @@ const STORY_CHALLENGES = [
     assistLevel: "short",
     title: "Tarde en El Bendito",
     desc: "Valeria te espera en la mesa ultradeslizante.",
-    requires: ["c_raco_1v1"],
+    requires: ["c_alba_1v1"],
     introDialog: {
       title: "Elegancia sobre la mesa",
       emotion: "guiño",
@@ -317,12 +366,99 @@ const STORY_CHALLENGES = [
     outroWinDialog: {
       title: "¡Brillante jugada!",
       emotion: "sorprendido",
-      text: "«Has domado la mesa más rápida del barrio con una delicadeza exquisita. Ya estás listo para retar a <strong>Sercongo</strong> en <strong>El Nou Pinet</strong>… y ojo, que a partir de las <strong>18:00</strong> montamos un <strong>2 vs 2</strong> en <strong>Playa San Gabriel</strong> contra Kai y Sercongo.»",
+      text: "«Has domado la mesa más rápida del barrio con una delicadeza exquisita. Ya estás listo para retar a <strong>Sercongo</strong> en <strong>El Nou Pinet</strong>… y además ya puedes contar conmigo para los retos <strong>2 vs 2</strong>.»",
     },
     outroLoseDialog: {
       title: "La sutileza gana",
       emotion: "alegre",
       text: "«Se te escapó por milímetros, cielo. Esta mesa exige mano de seda; vuelve cuando quieras.»",
+    },
+  },
+  {
+    id: "c_alba_2v2",
+    mode: "2v2",
+    barId: "cafealba",
+    assistLevel: "short",
+    partnerBarId: "girasol",
+    rival1BarId: "cafealba",
+    rival2BarId: "raco",
+    fromMin: 16 * 60 + 30,
+    toMin: 22 * 60 + 30,
+    title: "Quedada 2 vs 2 en El Café del Alba",
+    desc: "Primera partida por parejas: contra Maribel y Curtis (16:30–22:30).",
+    requires: ["c_alba_1v1"],
+    introDialog: {
+      title: "Noche de parejas en El Café del Alba",
+      emotion: "alegre",
+      text: "«¡Por fin montamos el primer <strong>2 vs 2</strong>! Elige a tu compañero y coordínate con él o cédele el turno cuando lo veas mejor colocado.»",
+    },
+    outroWinDialog: {
+      title: "¡Menudo equipo!",
+      emotion: "celebrar",
+      text: "«¡Qué coordinación! Si ya habéis ganado a Valeria en El Bendito, os esperan nuevas quedadas <strong>2 vs 2</strong> en <strong>El Racó</strong> y en <strong>Playa San Gabriel</strong>.»",
+    },
+    outroLoseDialog: {
+      title: "Nos llevamos la ronda",
+      emotion: "guiño",
+      text: "«¡Esta noche la copa la pagáis vosotros! Cuando queráis os damos la revancha.»",
+    },
+  },
+  {
+    id: "c_raco_2v2",
+    mode: "2v2",
+    barId: "raco",
+    assistLevel: "short",
+    partnerBarId: "cafealba",
+    rival1BarId: "raco",
+    rival2BarId: "bendito",
+    fromMin: 12 * 60,
+    toMin: 22 * 60 + 30,
+    title: "Reto 2 vs 2 en Bar El Racó",
+    desc: "Duelo en la plaza contra Curtis y Valeria (12:00–22:30).",
+    requires: ["c_bendito_1v1", "c_alba_2v2"],
+    introDialog: {
+      title: "Duelo de parejas en la plaza",
+      emotion: "hablar",
+      text: "«¡Aquí nadie regala ni un punto! Valeria y yo formamos pareja hoy en la mesa de madera. ¡A ver quién manda en El Racó!»",
+    },
+    outroWinDialog: {
+      title: "¡Dominio en la plaza!",
+      emotion: "sorprendido",
+      text: "«¡Increíble cómo os entendéis en la mesa! Ya solo os queda demostrarlo en la playa y contra los pesos pesados de El Nou Pinet.»",
+    },
+    outroLoseDialog: {
+      title: "La plaza resiste",
+      emotion: "alegre",
+      text: "«¡Juntos no hay quien nos gane aquí! Volved cuando queráis revancha.»",
+    },
+  },
+  {
+    id: "c_playa_2v2",
+    mode: "2v2",
+    barId: "playasangabriel",
+    assistLevel: "expert",
+    partnerBarId: "girasol",
+    rival1BarId: "bendito",
+    rival2BarId: "cafealba",
+    fromMin: 17 * 60,
+    toMin: 22 * 60 + 30,
+    title: "Torneo 2 vs 2 en Playa San Gabriel",
+    desc: "Contra Valeria y Maribel en la mesa plegable, modo Experto (17:00–22:30).",
+    requires: ["c_bendito_1v1", "c_alba_2v2"],
+    introDialog: {
+      title: "Duelo experto en la arena",
+      emotion: "alegre",
+      text: "«¡Bienvenidos a la playa! Hoy jugamos en la mesa plegable con borde metálico y en <strong>modo Experto (solo arrastre, sin trayectoria)</strong>. ¡Confía en tu pulso!»",
+    },
+    outroWinDialog: {
+      title: "¡Reyes de la playa!",
+      emotion: "sorprendido",
+      text: "«¡Qué barbaridad, ganar sin guía en la mesa de playa! Tenéis el respeto de todo San Gabriel.»",
+    },
+    outroLoseDialog: {
+      title: "La brisa engaña",
+      emotion: "celebrar",
+      text: "«Sin guía de trayectoria la playa pasa factura, ¿eh? ¡Volved cuando queráis revancha!»",
     },
   },
   {
@@ -339,9 +475,9 @@ const STORY_CHALLENGES = [
       text: "«¡Hombre, ya era hora de verte por El Nou Pinet! Aquí la mesa es redonda y los rebotes en las bebidas mandan. ¡Vamos a ver qué tal apuntas!»",
     },
     outroWinDialog: {
-      title: "¡Campeón de San Gabriel!",
+      title: "¡Me has tumbado!",
       emotion: "enfadado",
-      text: "«¡TOCOTÓ! ¡Me has ganado en mi propia mesa! Ya dominas el barrio… y acabas de desbloquear el <strong>Modo Libre</strong> para jugar con quien quieras, donde quieras y hasta con guía experta.»",
+      text: "«¡TOCOTÓ! ¡Me has ganado en mi propia mesa! Acabas de desbloquear el <strong>Modo Libre</strong>… pero ojo, que si ya ganaste el 2 vs 2 de El Café del Alba, <strong>Curtis y yo</strong> te esperamos aquí para el <strong>Gran Reto Final 2 vs 2</strong>.»",
     },
     outroLoseDialog: {
       title: "Aquí mando yo",
@@ -350,61 +486,32 @@ const STORY_CHALLENGES = [
     },
   },
   {
-    id: "c_alba_2v2",
+    id: "c_final_noupinet_2v2",
     mode: "2v2",
-    barId: "cafealba",
-    assistLevel: "short",
-    partnerBarId: "girasol",
-    rival1BarId: "cafealba",
-    rival2BarId: "raco",
-    fromMin: 16 * 60 + 30,
-    toMin: 20 * 60 + 30,
-    title: "Quedada 2 vs 2 en El Café del Alba",
-    desc: "Nico hace pareja contigo contra Maribel y Curtis (16:30–20:30).",
-    requires: ["c_raco_1v1"],
-    introDialog: {
-      title: "Noche de parejas en El Café del Alba",
-      emotion: "alegre",
-      text: "«¡Por fin llegas! Aquí por la noche se viene a reír y beber cubatas. Hoy jugamos <strong>2 vs 2</strong>: coordínate con tu compañero o cédele el turno cuando lo veas mejor colocado.»",
-    },
-    outroWinDialog: {
-      title: "¡Menudo equipo!",
-      emotion: "celebrar",
-      text: "«¡Olé vosotros! Qué coordinación habéis tenido. Si seguís así, tenéis que probar el reto <strong>2 vs 2</strong> de la playa contra Kai y Sercongo.»",
-    },
-    outroLoseDialog: {
-      title: "Nos llevamos la ronda",
-      emotion: "guiño",
-      text: "«¡Esta noche la copa la pagáis vosotros! Cuando queráis os damos la revancha.»",
-    },
-  },
-  {
-    id: "c_playa_2v2",
-    mode: "2v2",
-    barId: "playasangabriel",
+    barId: "noupinet",
     assistLevel: "expert",
     partnerBarId: "bendito",
-    rival1BarId: "playasangabriel",
-    rival2BarId: "noupinet",
+    rival1BarId: "noupinet",
+    rival2BarId: "raco",
     fromMin: 18 * 60,
     toMin: 22 * 60 + 30,
-    title: "Torneo 2 vs 2 en Playa San Gabriel",
-    desc: "Valeria y tú contra Kai y Sercongo en la mesa plegable (18:00–22:30).",
-    requires: ["c_bendito_1v1"],
+    title: "Gran Final 2 vs 2: Sercongo y Curtis",
+    desc: "El reto definitivo del barrio en El Nou Pinet contra Sercongo y Curtis (18:00–22:30).",
+    requires: ["c_noupinet_1v1", "c_alba_2v2"],
     introDialog: {
-      title: "Duelo en la arena",
-      emotion: "alegre",
-      text: "«¡Bienvenido a la playa! Aquí la mesa plegable tiene borde metálico y jugamos en <strong>modo Experto (solo arrastre, sin trayectoria)</strong>. ¡Confía en tu pulso y en tu pareja!»",
+      title: "¡La Gran Final de San Gabriel!",
+      emotion: "hablar",
+      text: "«¡Hasta aquí habéis llegado! Curtis y yo nos juntamos en la mesa redonda sin guía de trayectoria (<strong>modo Experto</strong>). Si nos ganáis a los dos, el barrio es vuestro.»",
     },
     outroWinDialog: {
-      title: "¡Reyes de la playa!",
+      title: "🏆 ¡Leyendas de San Gabriel!",
       emotion: "sorprendido",
-      text: "«¡Qué barbaridad, ganar sin guía en la mesa de playa! Tenéis el respeto de todo San Gabriel.»",
+      text: "«¡No me lo creo… nos habéis barrido a Curtis y a mí en El Nou Pinet! Ya no queda nadie en el barrio que pueda toseros. ¡A disfrutar del Modo Libre y de la revancha cuando queráis!»",
     },
     outroLoseDialog: {
-      title: "La brisa engaña",
+      title: "Veteranía al poder",
       emotion: "celebrar",
-      text: "«Sin guía de trayectoria la playa pasa factura, ¿eh? ¡Volved cuando queráis revancha!»",
+      text: "«¡Contra nosotros dos juntos hace falta algo más que puntería! Tomad aire y volved a retarnos.»",
     },
   },
 ];
@@ -419,9 +526,6 @@ function get2v2PartnerCandidates(ev) {
     (id) =>
       !excluded.has(id) &&
       (isDevMode() ||
-        id === ev.partnerBarId ||
-        (storyProgress.unlockedBars &&
-          storyProgress.unlockedBars.includes(id)) ||
         (storyProgress.beatenBars && storyProgress.beatenBars.includes(id))),
   );
   return pool.length ? pool : [ev.partnerBarId];
@@ -1937,63 +2041,66 @@ function getCurrentMapObjective() {
     };
   }
   const done = getCompletedChallenges();
-  for (const id of STORY_ORDER) {
-    const unlocked = storyProgress.unlockedBars.includes(id) || isDevMode();
-    if (!unlocked) continue;
-    const ev = getActiveEventForBar(id);
-    if (ev && ev.inTimeWindow && ev.mode === "2v2") {
-      const bar = STORY_BARS[id];
+  const available = STORY_CHALLENGES.filter(
+    (c) => !done.includes(c.id) && c.requires.every((r) => done.includes(r)),
+  );
+  // 1. Prioritize active-window 2v2 challenges
+  for (const ch of available) {
+    if (ch.mode !== "2v2") continue;
+    const ev = getActiveEventForBar(ch.barId);
+    if (ev && ev.id === ch.id && ev.inTimeWindow) {
+      const bar = STORY_BARS[ch.barId];
       const partnerName =
         STORY_BARS[getSelectedPartnerForEvent(ev)]?.rival
           ?.split(" ")[0]
           .replace(/"/g, "") || "tu pareja";
       const assist = formatAssistLabel(ev.assistLevel || "short");
       return {
-        barId: id,
-        text: `Quedada 2 vs 2 en ${bar.name} con ${partnerName} (${assist})`,
+        barId: ch.barId,
+        text: `${ch.title} con ${partnerName} (${assist})`,
       };
     }
   }
-  const nextId = STORY_ORDER.find(
-    (id) => !storyProgress.beatenBars.includes(id),
-  );
-  if (nextId && STORY_BARS[nextId]) {
-    const bar = STORY_BARS[nextId];
-    const ch =
-      STORY_CHALLENGES.find(
-        (c) => c.barId === nextId && !done.includes(c.id),
-      ) || STORY_CHALLENGES.find((c) => c.barId === nextId);
+  // 2. Otherwise pick next main (non-optional) available challenge, or optional if only that remains
+  const nextCh =
+    available.find((c) => !c.optional) || available[0] || null;
+  if (nextCh && STORY_BARS[nextCh.barId]) {
+    const bar = STORY_BARS[nextCh.barId];
     const rivalShort = bar.rival
       ? bar.rival.split(" ")[0].replace(/"/g, "")
       : "";
-    const assist = formatAssistLabel(
-      ch?.assistLevel ||
-        (nextId === "girasol"
-          ? "full"
-          : nextId === "raco"
-            ? "medium"
-            : "short"),
-    );
-    const modeTag = ch?.mode === "2v2" ? "2 vs 2" : "1 vs 1";
-    if (isBarOpenAt(nextId)) {
+    const assist = formatAssistLabel(nextCh.assistLevel || "short");
+    const modeTag = nextCh.mode === "2v2" ? "2 vs 2" : "1 vs 1";
+    const ev = getActiveEventForBar(nextCh.barId);
+    const isOpen =
+      nextCh.mode === "2v2"
+        ? Boolean(ev && ev.inTimeWindow)
+        : isBarOpenAt(nextCh.barId);
+    if (isOpen) {
       return {
-        barId: nextId,
-        text: rivalShort
-          ? `${rivalShort} me espera en ${bar.name} (${modeTag} · ${assist})`
-          : `Me esperan en ${bar.name} (${modeTag} · ${assist})`,
+        barId: nextCh.barId,
+        text:
+          nextCh.mode === "2v2"
+            ? `${nextCh.title} (${assist})`
+            : rivalShort
+              ? `${rivalShort} me espera en ${bar.name} (${modeTag} · ${assist})`
+              : `Me esperan en ${bar.name} (${modeTag} · ${assist})`,
       };
     }
     const opensAt =
-      typeof ch?.fromMin === "number"
-        ? formatGameTime(ch.fromMin)
+      typeof nextCh.fromMin === "number"
+        ? formatGameTime(nextCh.fromMin)
         : typeof bar.openFrom === "number"
           ? formatGameTime(bar.openFrom)
           : "08:30";
     return {
-      barId: nextId,
-      text: rivalShort
-        ? `Reto con ${rivalShort} en ${bar.name} (abre ${opensAt} · ${assist})`
-        : `Próximo reto en ${bar.name} (abre ${opensAt} · ${assist})`,
+      barId: nextCh.barId,
+      text:
+        nextCh.mode === "2v2"
+          ? `${nextCh.title} (abre ${opensAt} · ${assist})`
+          : rivalShort
+            ? `Reto con ${rivalShort} en ${bar.name} (abre ${opensAt} · ${assist})`
+            : `Próximo reto en ${bar.name} (abre ${opensAt} · ${assist})`,
     };
   }
   return {
@@ -8849,10 +8956,9 @@ function handleMatchEnd(winner) {
       );
       if (ch1v1 && !doneCh.includes(ch1v1.id)) doneCh.push(ch1v1.id);
     }
-    // Unlock bars for any newly unlocked 2v2 challenges
+    // Unlock bars for any newly unlocked challenges (1v1 or 2v2)
     for (const ch of STORY_CHALLENGES) {
       if (
-        ch.mode === "2v2" &&
         !doneCh.includes(ch.id) &&
         ch.requires.every((req) => doneCh.includes(req))
       ) {
@@ -10774,29 +10880,21 @@ function stepStoryProgressDev(delta) {
   const doneCh = getCompletedChallenges();
 
   if (delta > 0) {
-    const nextIdx = STORY_ORDER.findIndex(
-      (id) => !storyProgress.beatenBars.includes(id),
+    const nextCh = STORY_CHALLENGES.find(
+      (c) =>
+        !doneCh.includes(c.id) &&
+        c.requires.every((req) => doneCh.includes(req)),
     );
-    if (nextIdx >= 0) {
-      const barId = STORY_ORDER[nextIdx];
-      if (!storyProgress.beatenBars.includes(barId))
-        storyProgress.beatenBars.push(barId);
-      if (!storyProgress.unlockedBars.includes(barId))
-        storyProgress.unlockedBars.push(barId);
-      if (!storyProgress.discoveredPlaces.includes(barId))
-        storyProgress.discoveredPlaces.push(barId);
-      for (const ch of STORY_CHALLENGES) {
-        if (ch.barId === barId && !doneCh.includes(ch.id)) {
-          doneCh.push(ch.id);
-        }
+    if (nextCh) {
+      doneCh.push(nextCh.id);
+      if (nextCh.mode === "1v1") {
+        if (!storyProgress.beatenBars.includes(nextCh.barId))
+          storyProgress.beatenBars.push(nextCh.barId);
       }
-      if (nextIdx + 1 < STORY_ORDER.length) {
-        const nextBar = STORY_ORDER[nextIdx + 1];
-        if (!storyProgress.unlockedBars.includes(nextBar))
-          storyProgress.unlockedBars.push(nextBar);
-        if (!storyProgress.discoveredPlaces.includes(nextBar))
-          storyProgress.discoveredPlaces.push(nextBar);
-      }
+      if (!storyProgress.unlockedBars.includes(nextCh.barId))
+        storyProgress.unlockedBars.push(nextCh.barId);
+      if (!storyProgress.discoveredPlaces.includes(nextCh.barId))
+        storyProgress.discoveredPlaces.push(nextCh.barId);
       for (const ch of STORY_CHALLENGES) {
         if (
           !doneCh.includes(ch.id) &&
@@ -10810,26 +10908,24 @@ function stepStoryProgressDev(delta) {
       }
     }
   } else if (delta < 0) {
-    let lastIdx = -1;
-    for (let i = STORY_ORDER.length - 1; i >= 0; i--) {
-      if (storyProgress.beatenBars.includes(STORY_ORDER[i])) {
-        lastIdx = i;
-        break;
+    const lastDoneId = doneCh.pop();
+    if (lastDoneId) {
+      const ch = STORY_CHALLENGES.find((c) => c.id === lastDoneId);
+      if (ch && ch.mode === "1v1") {
+        storyProgress.beatenBars = storyProgress.beatenBars.filter(
+          (id) => id !== ch.barId,
+        );
       }
-    }
-    if (lastIdx >= 0) {
-      const keepBars = new Set(STORY_ORDER.slice(0, lastIdx));
-      const keepUnlocked = new Set(STORY_ORDER.slice(0, lastIdx + 1));
-      keepUnlocked.add("girasol");
-      storyProgress.beatenBars = storyProgress.beatenBars.filter((id) =>
-        keepBars.has(id),
-      );
+      const keepUnlocked = new Set(["girasol"]);
+      for (const c of STORY_CHALLENGES) {
+        if (
+          doneCh.includes(c.id) ||
+          c.requires.every((req) => doneCh.includes(req))
+        ) {
+          keepUnlocked.add(c.barId);
+        }
+      }
       storyProgress.unlockedBars = [...keepUnlocked];
-      const removedIds = new Set(STORY_ORDER.slice(lastIdx));
-      storyProgress.completedChallenges = doneCh.filter((cId) => {
-        const ch = STORY_CHALLENGES.find((c) => c.id === cId);
-        return ch && !removedIds.has(ch.barId);
-      });
     }
   }
 
