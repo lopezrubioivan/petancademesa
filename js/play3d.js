@@ -7695,7 +7695,9 @@ function resolveOutOfBounds() {
       spawnFallingDisc(bolicheOnTable, false);
     }
     shotFallenDiscs = [];
-    const winner = lastShooter === "player" ? "ai" : "player";
+    const shooterIsPlayerTeam =
+      lastShooter === "player" || lastShooter === "partner";
+    const winner = shooterIsPlayerTeam ? "ai" : "player";
     matchScore[winner] += 5;
     elTurn.textContent = "Boliche fuera";
     showRivalComment("boliche_out");
