@@ -167,6 +167,7 @@ const tutorialTitle = document.getElementById("tutorial-title");
 const tutorialText = document.getElementById("tutorial-text");
 const tutorialActions = document.getElementById("tutorial-actions");
 const btnTutorialExit = document.getElementById("btn-tutorial-exit");
+const btnTutorialSkipBasic = document.getElementById("btn-tutorial-skip-basic");
 const btnTutorialStory = document.getElementById("btn-tutorial-story");
 const tutorialHand = document.getElementById("tutorial-hand");
 const rivalToast = document.getElementById("rival-toast");
@@ -1070,123 +1071,431 @@ const STORY_BARS = {
 
 const PLAYER_PROFILE_KEY = "petanca3d_player_profile_v1";
 
-function createRandomPlayerProfile(name = "Jugador") {
-  const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
-  const baseItems = (key) =>
-    PLAYER_AVATAR_CATALOG[key].items.filter((it) => !it.unlockBar);
-  return {
-    name,
-    faceShape: pick(baseItems("faceShape")).id,
-    skin: pick(baseItems("skin")).id,
-    hairStyle: pick(baseItems("hairStyle")).id,
-    hairColor: pick(baseItems("hairColor")).id,
-    shirtStyle: pick(baseItems("shirtStyle")).id,
-    shirt: pick(baseItems("shirt")).id,
-    bgColor: pick(baseItems("bgColor")).id,
-    eyeType: pick(baseItems("eyeType")).id,
-    eyeColor: pick(baseItems("eyeColor")).id,
+const RANDOM_PLAYER_NAMES = [
+  "Lucas",
+  "Carmen",
+  "Adrián",
+  "Nerea",
+  "Hugo",
+  "Paula",
+  "Marcos",
+  "Marta",
+  "Pablo",
+  "Elena",
+  "Diego",
+  "Laura",
+  "Sergio",
+  "Alba",
+  "Iker",
+  "Clara",
+  "Toni",
+  "Bea",
+];
+
+const PLAYER_PRESETS = [
+  {
+    id: "elena",
+    name: "Elena",
+    faceShape: "oval",
+    skin: "#e8bc96",
+    hairStyle: "bob",
+    hairColor: "#2c221e",
+    shirtStyle: "striped",
+    shirt: "#3a4b5c",
+    bgColor: "#203a43",
+    eyeType: "almond",
+    eyeColor: "#5c3b28",
+    browType: "arched",
+    browColor: "#2c221e",
+    noseType: "soft",
+    earType: "earrings",
+    mouthType: "rosy",
+    lipColor: "#c85b5a",
+    glasses: "none",
+    hatType: "none",
+    beardBase: "none",
+    facialAccent: "none",
+    detail: "none",
+  },
+  {
+    id: "javi",
+    name: "Javi",
+    faceShape: "square",
+    skin: "#dba077",
+    hairStyle: "short",
+    hairColor: "#141416",
+    shirtStyle: "tshirt",
+    shirt: "#2f7d5b",
+    bgColor: "#171d1a",
+    eyeType: "normal",
+    eyeColor: "#1e1a18",
+    browType: "thick",
+    browColor: "#141416",
+    noseType: "sharp",
+    earType: "normal",
+    mouthType: "dark",
+    glasses: "none",
+    hatType: "none",
+    beardBase: "stubble",
+    facialAccent: "none",
+    facialHairColor: "#141416",
+    detail: "none",
+  },
+  {
+    id: "lucia",
+    name: "Lucía",
+    faceShape: "round",
+    skin: "#f0cbb0",
+    hairStyle: "bun",
+    hairColor: "#9b4628",
+    shirtStyle: "vneck",
+    shirt: "#8c2f3f",
+    bgColor: "#3d2434",
+    eyeType: "round",
+    eyeColor: "#2d6a4f",
+    browType: "normal",
+    browColor: "#9b4628",
+    noseType: "button",
+    earType: "small",
+    mouthType: "double_arch",
+    lipColor: "#d9828b",
+    glasses: "round",
+    hatType: "none",
+    beardBase: "none",
+    facialAccent: "none",
+    detail: "freckles",
+  },
+  {
+    id: "mateo",
+    name: "Mateo",
+    faceShape: "oval",
+    skin: "#c5865a",
+    hairStyle: "curly",
+    hairColor: "#141416",
+    shirtStyle: "hoodie",
+    shirt: "#d4a24e",
+    bgColor: "#4b3b24",
+    eyeType: "sleepy",
+    eyeColor: "#1e1a18",
+    browType: "flat",
+    browColor: "#141416",
+    noseType: "wide",
+    earType: "normal",
+    mouthType: "dark_halo",
+    glasses: "none",
+    hatType: "cap",
+    hatColor: "#23262b",
+    beardBase: "none",
+    facialAccent: "none",
+    detail: "none",
+  },
+  {
+    id: "sofia",
+    name: "Sofía",
+    faceShape: "oval",
+    skin: "#8f5938",
+    hairStyle: "long",
+    hairColor: "#141416",
+    shirtStyle: "polo",
+    shirt: "#208b8f",
+    bgColor: "#2a4228",
+    eyeType: "almond",
+    eyeColor: "#1e1a18",
+    browType: "arched",
+    browColor: "#141416",
+    noseType: "soft",
+    earType: "earrings",
+    mouthType: "rosy",
+    lipColor: "#7b2d3b",
+    glasses: "none",
+    hatType: "none",
+    beardBase: "none",
+    facialAccent: "none",
+    detail: "blush",
+  },
+  {
+    id: "rafa",
+    name: "Rafa",
+    faceShape: "chubby",
+    skin: "#e8bc96",
+    hairStyle: "half_bald",
+    hairColor: "#9a9895",
+    shirtStyle: "shirt",
+    shirt: "#3a4b5c",
+    bgColor: "#203a43",
+    eyeType: "halfmoon",
+    eyeColor: "#2b5c8f",
+    browType: "thick",
+    browColor: "#9a9895",
+    noseType: "long",
+    earType: "detailed",
+    mouthType: "dark_halo",
+    glasses: "square",
+    hatType: "none",
+    beardBase: "beard",
+    facialAccent: "mustache",
+    facialHairColor: "#9a9895",
+    detail: "none",
+  },
+  {
+    id: "philip_ollas",
+    name: "Philip Ollas",
+    faceShape: "nico_oval",
+    skin: "#f2cfb3",
+    hairStyle: "half_bald",
+    hairColor: "#5d4037",
+    hatType: "none",
+    hatColor: "#d8cfc0",
+    shirtStyle: "tshirt",
+    shirt: "#3a4b5c",
+    bgColor: "#2a4228",
+    eyeType: "round",
+    eyeColor: "#1e1a18",
     eyeScale: 1,
     eyeGap: 0,
-    browType: pick(baseItems("browType")).id,
-    browColor: pick(baseItems("browColor")).id,
+    browType: "normal",
+    browColor: "#141416",
     browScale: 1,
     browWidth: 2.6,
     browGap: 0,
-    noseType: pick(baseItems("noseType")).id,
+    noseType: "nico_nose",
     noseScale: 1,
     noseY: 0,
-    earType: pick(baseItems("earType")).id,
+    earType: "detailed",
     earScale: 1,
     earY: 0,
-    mouthType: pick(baseItems("mouthType")).id,
+    mouthType: "dark_halo",
     mouthScale: 1,
     mouthY: 0,
-    lipColor: pick(baseItems("lipColor")).id,
+    lipColor: "#2a1915",
     expression: "reposo",
-    glasses: pick(baseItems("glasses")).id,
+    glasses: "round",
     glassesY: 0,
-    hatType: "none",
-    hatColor: pick(baseItems("hatColor")).id,
-    beardBase: pick(baseItems("beardBase")).id,
-    facialAccent: pick(baseItems("facialAccent")).id,
-    facialHairColor: pick(baseItems("facialHairColor")).id,
-    detail: pick(baseItems("detail")).id,
+    beardBase: "stubble",
+    facialAccent: "mustache",
+    facialHairColor: "#5d4037",
+    detail: "blush",
+  },
+];
+
+function pickWeighted(items, weightFn) {
+  if (!items || !items.length) return null;
+  const weights = items.map((it) => Math.max(0, Number(weightFn(it)) || 0));
+  const total = weights.reduce((s, w) => s + w, 0);
+  if (total <= 0) return items[Math.floor(Math.random() * items.length)];
+  let r = Math.random() * total;
+  for (let i = 0; i < items.length; i++) {
+    r -= weights[i];
+    if (r <= 0) return items[i];
+  }
+  return items[items.length - 1];
+}
+
+function randomizePlayerProfile({
+  unlockedOnly = false,
+  includeName = true,
+  currentName = "",
+} = {}) {
+  const pool = (key) =>
+    PLAYER_AVATAR_CATALOG[key].items.filter((it) =>
+      unlockedOnly ? isAvatarOptionUnlocked(it) : !it.unlockBar,
+    );
+  const pick = (key, weightFn) => {
+    const items = pool(key);
+    return weightFn
+      ? pickWeighted(items, weightFn).id
+      : items[Math.floor(Math.random() * items.length)].id;
+  };
+
+  let nextName = currentName || "Jugador";
+  if (includeName) {
+    const candidates = RANDOM_PLAYER_NAMES.filter((n) => n !== currentName);
+    const namePool = candidates.length ? candidates : RANDOM_PLAYER_NAMES;
+    nextName = namePool[Math.floor(Math.random() * namePool.length)];
+  }
+
+  const hairColor = pick("hairColor", (it) =>
+    it.id === "#9a9895" ? 0.35 : 1,
+  );
+  const matchHairOrRandom = (key) =>
+    Math.random() < 0.85
+      ? hairColor
+      : pick(key, (it) => (it.id === "#9a9895" ? 0.35 : 1));
+
+  return {
+    name: nextName,
+    faceShape: pick("faceShape", (it) => (it.id === "chubby" ? 0.5 : 1)),
+    skin: pick("skin"),
+    hairStyle: pick("hairStyle", (it) =>
+      it.id === "half_bald" ? 0.25 : it.unlockBar ? 0.5 : 1,
+    ),
+    hairColor,
+    shirtStyle: pick("shirtStyle"),
+    shirt: pick("shirt"),
+    bgColor: pick("bgColor"),
+    eyeType: pick("eyeType", (it) => (it.id === "sleepy" ? 0.5 : 1)),
+    eyeColor: pick("eyeColor"),
+    eyeScale: 1,
+    eyeGap: 0,
+    browType: pick("browType", (it) =>
+      it.id === "unibrow" ? 0.12 : it.id === "nico_brows" ? 0.45 : 1,
+    ),
+    browColor: matchHairOrRandom("browColor"),
+    browScale: 1,
+    browWidth: 2.6,
+    browGap: 0,
+    noseType: pick("noseType"),
+    noseScale: 1,
+    noseY: 0,
+    earType: pick("earType", (it) => (it.id === "pointed" ? 0.25 : 1)),
+    earScale: 1,
+    earY: 0,
+    mouthType: pick("mouthType"),
+    mouthScale: 1,
+    mouthY: 0,
+    lipColor: pick("lipColor"),
+    expression: "reposo",
+    glasses: pick("glasses", (it) => (it.id === "none" ? 7.5 : 0.65)),
+    glassesY: 0,
+    hatType: pick("hatType", (it) => (it.id === "none" ? 9.0 : 0.5)),
+    hatColor: pick("hatColor"),
+    beardBase: pick("beardBase", (it) =>
+      it.id === "none" ? 6.0 : it.id === "stubble" ? 1.8 : 0.65,
+    ),
+    facialAccent: pick("facialAccent", (it) => (it.id === "none" ? 8.0 : 0.55)),
+    facialHairColor: matchHairOrRandom("facialHairColor"),
+    detail: pick("detail", (it) => (it.id === "none" ? 6.0 : 1.0)),
   };
 }
 
+function createRandomPlayerProfile(name = "") {
+  return randomizePlayerProfile({
+    unlockedOnly: false,
+    includeName: !name,
+    currentName: name,
+  });
+}
+
+function encodeAvatarToUrl(profile) {
+  const payload = { ...profile };
+  delete payload.expression;
+  const json = JSON.stringify(payload);
+  const b64 = btoa(unescape(encodeURIComponent(json)))
+    .replace(/\+/g, "-")
+    .replace(/\//g, "_")
+    .replace(/=+$/, "");
+  const url = new URL(window.location.href);
+  url.searchParams.delete("preset");
+  url.searchParams.set("avatar", b64);
+  return url.toString();
+}
+
+function normalizePlayerProfile(raw) {
+  const legacyAcc = raw.accessory || "none";
+  const legacyFH = raw.facialHair || "none";
+  return {
+    name:
+      typeof raw.name === "string" && raw.name.trim()
+        ? raw.name.trim().slice(0, 18)
+        : "Jugador",
+    faceShape: raw.faceShape || "oval",
+    skin: raw.skin || "#e8bc96",
+    hairStyle:
+      raw.hairStyle === "curtis_bald"
+        ? "half_bald"
+        : raw.hairStyle === "cap"
+          ? "short"
+          : raw.hairStyle || "short",
+    hairColor: raw.hairColor || "#2c221e",
+    hatType: raw.hatType || (raw.hairStyle === "cap" ? "cap" : "none"),
+    hatColor: raw.hatColor || "#2b598a",
+    shirtStyle: raw.shirtStyle || "tshirt",
+    shirt: raw.shirt || "#2f7d5b",
+    bgColor: raw.bgColor || "#171d1a",
+    eyeType: raw.eyeType || "normal",
+    eyeColor: raw.eyeColor || "#1e1a18",
+    eyeScale: Number(raw.eyeScale) || 1,
+    eyeGap: Number(raw.eyeGap) || 0,
+    browType: raw.browType || "normal",
+    browColor: raw.browColor || raw.hairColor || "#2c221e",
+    browScale: Number(raw.browScale) || 1,
+    browWidth: Number(raw.browWidth) || 2.6,
+    browGap: Number(raw.browGap) || 0,
+    noseType: raw.noseType || "soft",
+    noseScale: Number(raw.noseScale) || 1,
+    noseY: Number(raw.noseY) || 0,
+    earType: raw.earType || "normal",
+    earScale: Number(raw.earScale) || 1,
+    earY: Number(raw.earY) || 0,
+    mouthType: ["dark_halo", "dark", "double_arch", "rosy"].includes(
+      raw.mouthType,
+    )
+      ? raw.mouthType
+      : "dark",
+    mouthScale: Number(raw.mouthScale) || 1,
+    mouthY: Number(raw.mouthY) || 0,
+    lipColor: raw.lipColor || "#982235",
+    expression: raw.expression || "reposo",
+    glasses: raw.glasses || "none",
+    glassesY: Number(raw.glassesY) || 0,
+    beardBase:
+      raw.beardBase ||
+      (["stubble", "beard", "sercongo_beard"].includes(legacyFH)
+        ? legacyFH
+        : ["beard", "sercongo_beard"].includes(legacyAcc)
+          ? legacyAcc
+          : "none"),
+    facialAccent:
+      raw.facialAccent ||
+      (["mustache", "nico_goatee"].includes(legacyFH)
+        ? legacyFH
+        : ["mustache", "nico_goatee"].includes(legacyAcc)
+          ? legacyAcc
+          : "none"),
+    facialHairColor: raw.facialHairColor || raw.hairColor || "#2c221e",
+    detail:
+      raw.detail ||
+      (["freckles", "blush"].includes(legacyAcc) ? legacyAcc : "none"),
+  };
+}
+
+function loadAvatarFromUrlParams() {
+  try {
+    const params = new URLSearchParams(window.location.search);
+    const presetParam = params.get("preset");
+    if (presetParam) {
+      const found = PLAYER_PRESETS.find(
+        (p) => p.id.toLowerCase() === presetParam.toLowerCase(),
+      );
+      if (found) return normalizePlayerProfile(found);
+    }
+    const avatarParam = params.get("avatar");
+    if (avatarParam) {
+      const b64 = avatarParam.replace(/-/g, "+").replace(/_/g, "/");
+      const json = decodeURIComponent(escape(atob(b64)));
+      const parsed = JSON.parse(json);
+      if (parsed && typeof parsed === "object") {
+        return normalizePlayerProfile(parsed);
+      }
+    }
+  } catch {}
+  return null;
+}
+
 function loadPlayerProfile() {
+  const fromUrl = loadAvatarFromUrlParams();
+  if (fromUrl) {
+    try {
+      localStorage.setItem(PLAYER_PROFILE_KEY, JSON.stringify(fromUrl));
+    } catch {}
+    return fromUrl;
+  }
   try {
     const rawStr = localStorage.getItem(PLAYER_PROFILE_KEY);
-    if (!rawStr) return createRandomPlayerProfile("Jugador");
-    const raw = JSON.parse(rawStr);
-    const legacyAcc = raw.accessory || "none";
-    const legacyFH = raw.facialHair || "none";
-    return {
-      name:
-        typeof raw.name === "string" && raw.name.trim()
-          ? raw.name.trim()
-          : "Jugador",
-      faceShape: raw.faceShape || "oval",
-      skin: raw.skin || "#e8bc96",
-      hairStyle:
-        raw.hairStyle === "curtis_bald"
-          ? "half_bald"
-          : raw.hairStyle === "cap"
-            ? "short"
-            : raw.hairStyle || "short",
-      hairColor: raw.hairColor || "#2c221e",
-      hatType: raw.hatType || (raw.hairStyle === "cap" ? "cap" : "none"),
-      hatColor: raw.hatColor || "#2b598a",
-      shirtStyle: raw.shirtStyle || "tshirt",
-      shirt: raw.shirt || "#2f7d5b",
-      bgColor: raw.bgColor || "#171d1a",
-      eyeType: raw.eyeType || "normal",
-      eyeColor: raw.eyeColor || "#1e1a18",
-      eyeScale: Number(raw.eyeScale) || 1,
-      eyeGap: Number(raw.eyeGap) || 0,
-      browType: raw.browType || "normal",
-      browColor: raw.browColor || raw.hairColor || "#2c221e",
-      browScale: Number(raw.browScale) || 1,
-      browWidth: Number(raw.browWidth) || 2.6,
-      browGap: Number(raw.browGap) || 0,
-      noseType: raw.noseType || "soft",
-      noseScale: Number(raw.noseScale) || 1,
-      noseY: Number(raw.noseY) || 0,
-      earType: raw.earType || "normal",
-      earScale: Number(raw.earScale) || 1,
-      earY: Number(raw.earY) || 0,
-      mouthType: ["dark_halo", "dark", "double_arch", "rosy"].includes(
-        raw.mouthType,
-      )
-        ? raw.mouthType
-        : "dark",
-      mouthScale: Number(raw.mouthScale) || 1,
-      mouthY: Number(raw.mouthY) || 0,
-      lipColor: raw.lipColor || "#982235",
-      expression: raw.expression || "reposo",
-      glasses: raw.glasses || "none",
-      glassesY: Number(raw.glassesY) || 0,
-      beardBase:
-        raw.beardBase ||
-        (["stubble", "beard", "sercongo_beard"].includes(legacyFH)
-          ? legacyFH
-          : ["beard", "sercongo_beard"].includes(legacyAcc)
-            ? legacyAcc
-            : "none"),
-      facialAccent:
-        raw.facialAccent ||
-        (["mustache", "nico_goatee"].includes(legacyFH)
-          ? legacyFH
-          : ["mustache", "nico_goatee"].includes(legacyAcc)
-            ? legacyAcc
-            : "none"),
-      facialHairColor: raw.facialHairColor || raw.hairColor || "#2c221e",
-      detail:
-        raw.detail ||
-        (["freckles", "blush"].includes(legacyAcc) ? legacyAcc : "none"),
-    };
+    if (!rawStr) return normalizePlayerProfile(PLAYER_PRESETS[0]);
+    return normalizePlayerProfile(JSON.parse(rawStr));
   } catch {
-    return createRandomPlayerProfile("Jugador");
+    return normalizePlayerProfile(PLAYER_PRESETS[0]);
   }
 }
 
@@ -1296,6 +1605,11 @@ function loadStoryProgress() {
     const seenIntros = Array.isArray(raw.seenIntros)
       ? [...raw.seenIntros]
       : [];
+    const basicTutorialDone = Boolean(
+      raw.basicTutorialDone ||
+        beaten.includes("girasol") ||
+        completedChallenges.includes("c_girasol_1v1"),
+    );
     return {
       unlockedBars: unlocked,
       beatenBars: beaten,
@@ -1310,6 +1624,7 @@ function loadStoryProgress() {
       friendship,
       completedChallenges,
       seenIntros,
+      basicTutorialDone,
     };
   } catch {
     return {
@@ -1324,7 +1639,17 @@ function loadStoryProgress() {
       discoveredPlaces: ["girasol"],
       newPlaces: [],
       friendship: {},
+      completedChallenges: [],
+      seenIntros: [],
+      basicTutorialDone: false,
     };
+  }
+}
+
+function markBasicTutorialDone() {
+  if (!storyProgress.basicTutorialDone) {
+    storyProgress.basicTutorialDone = true;
+    saveStoryProgress();
   }
 }
 
@@ -2034,6 +2359,12 @@ function formatAssistLabel(level) {
 }
 
 function getCurrentMapObjective() {
+  if (!storyProgress.basicTutorialDone) {
+    return {
+      barId: "girasol",
+      text: "Habla con Nico en El Girasol para aprender a jugar (Tutorial)",
+    };
+  }
   if (isNightClosed()) {
     return {
       barId: null,
@@ -2140,7 +2471,15 @@ function refreshStoryUI() {
     <div><strong>Ingresos al dormir:</strong> +${formatEur(DAILY_INCOME)}/día ${storyProgress.playedToday || storyProgress.wallet < 1.4 ? "(✓ disponible)" : "(juega 1 partida hoy)"}</div>
     <div><strong>Bares superados:</strong> ${storyProgress.beatenBars.length}/${STORY_ORDER.length}</div>
     <div><strong>🍻 Invitado:</strong> ${formatEur(storyProgress.tabSaved)} · <strong>🧾 Pagado:</strong> ${formatEur(storyProgress.tabPaid)}</div>
+    <button type="button" class="hud-btn" id="btn-stats-reset-progress" style="margin-top:6px; width:100%; background:rgba(232,110,84,0.14); border-color:rgba(232,110,84,0.45); color:#ffb8aa; font-size:0.78rem;">🔄 Reiniciar progreso</button>
   `;
+  const btnStatsReset = document.getElementById("btn-stats-reset-progress");
+  if (btnStatsReset) {
+    btnStatsReset.addEventListener("click", () => {
+      if (storyStatsEl) storyStatsEl.classList.remove("open");
+      resetStoryProgressForAll();
+    });
+  }
 
   const btnSleep = document.getElementById("btn-map-sleep");
   if (btnSleep) {
@@ -2527,6 +2866,16 @@ function selectMapBar(barId, openCard = true) {
   selectedMapBarId = barId;
   const bar = STORY_BARS[barId];
   if (!bar) return;
+
+  if (
+    openCard &&
+    barId === "girasol" &&
+    !storyProgress.basicTutorialDone &&
+    welcomeTourIdx < 0
+  ) {
+    startTutorialStep1();
+    return;
+  }
 
   if (
     Array.isArray(storyProgress.newPlaces) &&
@@ -6262,7 +6611,7 @@ function startRound(openingTeam = "player") {
       : rivalCallout("ai_start", `Turno de ${getRivalShortName()}...`),
   );
 
-  if (tutorialStep === 5) {
+  if (tutorialStep === 6) {
     setupTutorialStep6();
     return;
   }
@@ -6645,8 +6994,10 @@ function finishRoundByScoring() {
           showRivalComment("round_tie");
         }
       }
-      if (tutorialStep === 10) {
+      if (tutorialStep === 11) {
         tutorialStep = 0;
+        markBasicTutorialDone();
+        if (btnTutorialSkipBasic) btnTutorialSkipBasic.style.display = "none";
         if (tutorialBadge && tutorialTitle && tutorialText && tutorialActions) {
           tutorialBadge.textContent = "🎓 Chicocalla · Fin del tutorial";
           tutorialTitle.textContent = "¡Ya me das mil vueltas!";
@@ -7311,7 +7662,7 @@ function resolveDraw() {
 
   if (Math.abs(pDist - aDist) < 0.04 || (pOut && aOut)) {
     updateHUD("Empate en el sorteo: ¡repetimos el lanzamiento!");
-    if (tutorialStep === 5 && tutorialText) {
+    if (tutorialStep === 6 && tutorialText) {
       tutorialText.innerHTML =
         "🤝 <strong>¡Empate en el sorteo!</strong> Repetimos el lanzamiento simultáneo hacia el boliche.";
     }
@@ -7328,7 +7679,7 @@ function resolveDraw() {
       : currentBar === "girasol"
         ? "Vaya tiro… has quedado más cerca del boliche. <strong>¿Quién empieza lanzando?</strong> (Lo habitual es cedérmelo a mí, aunque seguro que me ganas igual)."
         : "Buen pulso, tu ficha está más cerca del boliche. <strong>Te toca decidir quién abre la ronda</strong> (lo habitual es ceder al rival).";
-    if (tutorialStep === 5 && tutorialText) {
+    if (tutorialStep === 6 && tutorialText) {
       tutorialText.innerHTML =
         "🎯 <strong>¡Quedaste más cerca del boliche!</strong> Ahora decides quién realiza el primer lanzamiento (habitualmente se cede el turno al rival).";
       if (rivalChoiceRow) {
@@ -7390,7 +7741,7 @@ function resolveDraw() {
             `${rName} quedó más cerca y decide empezar lanzando. Recuperando fichas...`,
           ),
     );
-    if (tutorialStep === 5 && tutorialText) {
+    if (tutorialStep === 6 && tutorialText) {
       tutorialText.innerHTML = aiCedes
         ? `${rName} quedó más cerca y, como es habitual, <strong>te cede el primer lanzamiento</strong>. Recuperando fichas para la ronda...`
         : `${rName} quedó más cerca y decide <strong>empezar lanzando</strong>. Recuperando fichas para la ronda...`;
@@ -7400,7 +7751,7 @@ function resolveDraw() {
 }
 
 function resolveOutOfBounds() {
-  if (tutorialStep === 4) {
+  if (tutorialStep === 5) {
     shotFallenDiscs = [];
     const kept = [];
     for (const d of discs) {
@@ -7422,7 +7773,7 @@ function resolveOutOfBounds() {
     if (landedInTarget) {
       tutorialShotTargetGroup.visible = false;
       tutorialStep = 0; // Prevent duplicate triggers while waiting
-      completeAndAdvanceTutorial(5, 950, startDraw);
+      completeAndAdvanceTutorial(6, 950, startDraw);
     } else {
       // Remove missed disc and let the player retry cleanly from center
       if (pDisc) {
@@ -7438,7 +7789,7 @@ function resolveOutOfBounds() {
     }
     return;
   }
-  if (tutorialStep === 6) {
+  if (tutorialStep === 7) {
     shotFallenDiscs = [];
     const boliche = discs.find((d) => d.type === "boliche");
     const kept = [];
@@ -7465,7 +7816,7 @@ function resolveOutOfBounds() {
         `¡Superaste a ${getRivalShortName()}! El turno pasa ahora al rival.`,
       );
       tutorialStep = 0;
-      completeAndAdvanceTutorial(7, 1100, () => setupTutorialStep7Knock(false));
+      completeAndAdvanceTutorial(8, 1100, () => setupTutorialStep7Knock(false));
     } else if (reserve.player > 0) {
       turn = "player";
       spawnShooterDisc();
@@ -7480,7 +7831,7 @@ function resolveOutOfBounds() {
     }
     return;
   }
-  if (tutorialStep === 7) {
+  if (tutorialStep === 8) {
     shotFallenDiscs = [];
     const bolicheOnTable = discs.find((d) => d.type === "boliche");
     const bolicheFell = !bolicheOnTable || isOutsideSaque(bolicheOnTable);
@@ -7509,7 +7860,7 @@ function resolveOutOfBounds() {
       tutorialHitRival = false;
       tutorialTargetGroup.visible = false;
       tutorialStep = 0;
-      completeAndAdvanceTutorial(8, 1100, setupTutorialStep8SelfOut);
+      completeAndAdvanceTutorial(9, 1100, setupTutorialStep8SelfOut);
     } else {
       const reason = bolicheFell
         ? "¡Sacaste el boliche! Aparta la ficha negra sin sacar el boliche."
@@ -7521,7 +7872,7 @@ function resolveOutOfBounds() {
     }
     return;
   }
-  if (tutorialStep === 8) {
+  if (tutorialStep === 9) {
     const pFell = shotFallenDiscs.some((d) => d.type === "player");
     shotFallenDiscs = [];
     let pCrossedSaque = pFell;
@@ -7536,11 +7887,12 @@ function resolveOutOfBounds() {
     }
     discs = kept;
     if (pCrossedSaque) {
+      tutorialTargetGroup.visible = false;
       tutorialStep = 0;
       updateHUD(
         "¡Ficha eliminada por error propio! Mira el punto rojo arriba.",
       );
-      completeAndAdvanceTutorial(9, 1200, setupTutorialStep9RivalOut);
+      completeAndAdvanceTutorial(10, 1200, setupTutorialStep9RivalOut);
     } else {
       setupTutorialStep8SelfOut(true);
       updateHUD(
@@ -7549,7 +7901,7 @@ function resolveOutOfBounds() {
     }
     return;
   }
-  if (tutorialStep === 9) {
+  if (tutorialStep === 10) {
     const aFell = shotFallenDiscs.some((d) => d.type === "ai");
     shotFallenDiscs = [];
     let aCrossedSaque = aFell;
@@ -7568,7 +7920,7 @@ function resolveOutOfBounds() {
       tutorialTargetGroup.visible = false;
       tutorialStep = 0;
       updateHUD("¡Expulsada por ataque rival! La ficha vuelve a su reserva.");
-      completeAndAdvanceTutorial(10, 1250, setupTutorialStep10);
+      completeAndAdvanceTutorial(11, 1250, setupTutorialStep10);
     } else {
       setupTutorialStep9RivalOut(true);
       updateHUD(
@@ -7923,7 +8275,7 @@ function stepPhysics() {
             a.hitBy = lastShooter;
             b.hitBy = lastShooter;
             if (
-              tutorialStep === 7 &&
+              tutorialStep === 8 &&
               ((a.type === "player" && b.type === "ai") ||
                 (a.type === "ai" && b.type === "player"))
             ) {
@@ -8187,6 +8539,7 @@ let draggedObstacle = null;
 let dragStartPx = null;
 let dragCurrPx = null;
 let slideOffset = 0;
+let slideAngleOffset = 0;
 let holdTimer = null;
 let orbitStart = null;
 let classicPanStart = null;
@@ -8276,11 +8629,16 @@ function restoreClassicAfterTutorial() {
 
 if (btnCamMode) {
   btnCamMode.addEventListener("click", () => {
-    if (tutorialStep >= 1 && tutorialStep <= 10) {
-      updateHUD("En el tutorial de Nico la cámara se mantiene en modo 3D.");
+    if (tutorialStep === 1 || tutorialStep === 2) {
+      updateHUD("En este paso del tutorial la cámara se mantiene en modo 3D.");
       return;
     }
     setClassicCameraMode(!classicCameraMode);
+    if (tutorialStep === 3) {
+      restoreClassicAfterBasicTutorial = false;
+      tutorialStep = 0;
+      completeAndAdvanceTutorial(4, 900);
+    }
   });
 }
 
@@ -8322,13 +8680,16 @@ if (chairPanTrack) {
 }
 
 function computeAimFromScreenDrag() {
-  if (!dragStartPx || !dragCurrPx) return { dx: 0, dz: 0, power: 0 };
+  if (!dragStartPx || !dragCurrPx)
+    return { dx: 0, dz: 0, power: 0, ratio: 0 };
   const rawDx = dragStartPx.x - dragCurrPx.x;
   const rawDy = dragStartPx.y - dragCurrPx.y;
   const pullPx = Math.hypot(rawDx, rawDy);
-  const maxPullPx = Math.min(200, window.innerHeight * 0.28);
+  const minPullPx = Math.max(24, Math.min(34, window.innerHeight * 0.04));
+  const maxPullPx = Math.max(minPullPx + 60, Math.min(210, window.innerHeight * 0.3));
+  const MIN_AIM_RATIO = 0.14;
 
-  if (pullPx < 10) return { dx: 0, dz: 0, power: 0 };
+  if (pullPx < minPullPx) return { dx: 0, dz: 0, power: 0, ratio: 0 };
 
   const cosA = Math.cos(camYaw);
   const sinA = Math.sin(camYaw);
@@ -8371,7 +8732,7 @@ function computeAimFromScreenDrag() {
       );
     }
     const t = Math.min(1, hitLen / maxDist);
-    ratio = Math.pow(t, 1.35);
+    ratio = MIN_AIM_RATIO + (1 - MIN_AIM_RATIO) * Math.pow(t, 1.35);
   } else {
     if (isForwardDrag) {
       worldDx = -worldDx;
@@ -8389,10 +8750,18 @@ function computeAimFromScreenDrag() {
       ).project(camera);
       const farY = Math.max(24, (-farPt.y * 0.5 + 0.5) * window.innerHeight);
       const forwardMaxPx = Math.max(maxPullPx * 1.75, dragStartPx.y - farY);
-      const t = Math.min(1, pullPx / forwardMaxPx);
-      ratio = Math.pow(t, 1.35);
+      const normPull = Math.max(
+        0,
+        (pullPx - minPullPx) / Math.max(1, forwardMaxPx - minPullPx),
+      );
+      const t = Math.min(1, normPull);
+      ratio = MIN_AIM_RATIO + (1 - MIN_AIM_RATIO) * Math.pow(t, 1.35);
     } else {
-      ratio = Math.min(1, pullPx / maxPullPx);
+      const normPull = Math.max(
+        0,
+        (pullPx - minPullPx) / Math.max(1, maxPullPx - minPullPx),
+      );
+      ratio = MIN_AIM_RATIO + (1 - MIN_AIM_RATIO) * Math.min(1, normPull);
     }
   }
   const normLen = Math.hypot(worldDx, worldDz) || 1;
@@ -8407,22 +8776,50 @@ function computeAimFromScreenDrag() {
   };
 }
 
-function setDiscLateralX(worldX) {
+function classifyDiscDragMode(dx, dy) {
+  if (!activeDisc) return Math.abs(dx) > Math.abs(dy) * 1.4 ? "slide" : "aim";
+  let radX = 0;
+  let radZ = 1;
+  if (isRoundTable) {
+    const rLen = Math.hypot(activeDisc.x, activeDisc.z);
+    if (rLen > 0.05) {
+      radX = activeDisc.x / rLen;
+      radZ = activeDisc.z / rLen;
+    }
+  }
+  const tanX = -radZ;
+  const tanZ = radX;
+  const p0 = new THREE.Vector3(activeDisc.x, 0, activeDisc.z).project(camera);
+  const pOut = new THREE.Vector3(
+    activeDisc.x + radX,
+    0,
+    activeDisc.z + radZ,
+  ).project(camera);
+  const pTan = new THREE.Vector3(
+    activeDisc.x + tanX,
+    0,
+    activeDisc.z + tanZ,
+  ).project(camera);
+  const hw = window.innerWidth * 0.5;
+  const hh = window.innerHeight * 0.5;
+  const outSx = (pOut.x - p0.x) * hw;
+  const outSy = -(pOut.y - p0.y) * hh;
+  const tanSx = (pTan.x - p0.x) * hw;
+  const tanSy = -(pTan.y - p0.y) * hh;
+  const outLen = Math.hypot(outSx, outSy) || 1;
+  const tanLen = Math.hypot(tanSx, tanSy) || 1;
+  const radialComp = Math.abs((dx * outSx + dy * outSy) / outLen);
+  const tangentComp = Math.abs((dx * tanSx + dy * tanSy) / tanLen);
+  return tangentComp > radialComp * 1.35 ? "slide" : "aim";
+}
+
+function applyDiscLaunchRatio(targetRatio, { allowDrinkOverlap = false } = {}) {
   if (!activeDisc) return;
   finishDiscSpawnAnim();
-  let targetRatio = 0;
-  if (isRoundTable) {
-    const limit = Math.sin(ROUND_LAUNCH_SPREAD) * PLAY_HALF;
-    const clamped = Math.max(-limit, Math.min(limit, worldX));
-    targetRatio =
-      Math.asin(Math.max(-1, Math.min(1, clamped / PLAY_HALF))) /
-      ROUND_LAUNCH_SPREAD;
-  } else {
-    const limit = HALF_X - DISC_R - 0.03;
-    const clamped = Math.max(-limit, Math.min(limit, worldX));
-    targetRatio = clamped / limit;
-  }
-  discRatio = clampLaunchRatioStep("player", discRatio, targetRatio);
+  const clampedTarget = Math.max(-1, Math.min(1, targetRatio));
+  discRatio = allowDrinkOverlap
+    ? clampedTarget
+    : clampLaunchRatioStep("player", discRatio, clampedTarget);
   const coords = getLaunchCoords("player", discRatio);
   activeDisc.x = coords.x;
   activeDisc.z = coords.z;
@@ -8445,6 +8842,23 @@ function setDiscLateralX(worldX) {
       );
     }
   }
+}
+
+function setDiscLateralX(worldX, opts = {}) {
+  if (!activeDisc) return;
+  let targetRatio = 0;
+  if (isRoundTable) {
+    const limit = Math.sin(ROUND_LAUNCH_SPREAD) * PLAY_HALF;
+    const clamped = Math.max(-limit, Math.min(limit, worldX));
+    targetRatio =
+      Math.asin(Math.max(-1, Math.min(1, clamped / PLAY_HALF))) /
+      ROUND_LAUNCH_SPREAD;
+  } else {
+    const limit = HALF_X - DISC_R - 0.03;
+    const clamped = Math.max(-limit, Math.min(limit, worldX));
+    targetRatio = clamped / limit;
+  }
+  applyDiscLaunchRatio(targetRatio, opts);
 }
 
 renderer.domElement.addEventListener("pointerdown", (e) => {
@@ -8501,22 +8915,33 @@ renderer.domElement.addEventListener("pointerdown", (e) => {
         );
         return;
       }
+      if (tutorialStep === 3) {
+        activePointers.delete(e.pointerId);
+        showTutorialReminder(
+          "¡Aún no toca tocar la ficha! Primero pulsa <strong>🎥 3D / 🔝 Clásico</strong> arriba para probar el cambio de vista.",
+        );
+        return;
+      }
       if (tutorialHand) tutorialHand.style.display = "none";
       finishDiscSpawnAnim();
-      if (tutorialStep === 3) {
+      if (tutorialStep === 4) {
         dragMode = "slide";
         dragStartPx = { x: e.clientX, y: e.clientY };
         slideOffset = hit ? activeDisc.x - hit.x : 0;
         elMsg.textContent = "Modo mover ficha: desliza lateralmente y suelta.";
         return;
       }
-      dragMode = tutorialStep === 4 ? "aim" : "disc-pending";
+      dragMode = tutorialStep === 5 ? "aim" : "disc-pending";
       dragStartPx = { x: e.clientX, y: e.clientY };
       dragCurrPx = { x: e.clientX, y: e.clientY };
       slideOffset = hit ? activeDisc.x - hit.x : 0;
-      lastAimVec = { dx: 0, dz: 0, power: 0 };
+      slideAngleOffset =
+        hit && isRoundTable
+          ? Math.atan2(activeDisc.x, activeDisc.z) - Math.atan2(hit.x, hit.z)
+          : 0;
+      lastAimVec = { dx: 0, dz: 0, power: 0, ratio: 0 };
       if (holdTimer) clearTimeout(holdTimer);
-      if (tutorialStep !== 4) {
+      if (tutorialStep !== 5) {
         holdTimer = setTimeout(() => {
           holdTimer = null;
           if (dragMode === "disc-pending" && activeDisc) {
@@ -8609,17 +9034,12 @@ renderer.domElement.addEventListener("pointermove", (e) => {
   if (dragMode === "disc-pending" && activeDisc) {
     const dx = e.clientX - dragStartPx.x;
     const dy = e.clientY - dragStartPx.y;
-    if (Math.hypot(dx, dy) >= 8) {
+    if (Math.hypot(dx, dy) >= 12) {
       if (holdTimer) {
         clearTimeout(holdTimer);
         holdTimer = null;
       }
-      // Predominantly horizontal along the edge => slide position; pulling back => aim & shoot
-      if (Math.abs(dx) > Math.abs(dy) * 1.4) {
-        dragMode = "slide";
-      } else {
-        dragMode = "aim";
-      }
+      dragMode = classifyDiscDragMode(dx, dy);
     } else {
       return;
     }
@@ -8653,7 +9073,7 @@ renderer.domElement.addEventListener("pointermove", (e) => {
       trajGroup.visible = false;
     }
   } else if (dragMode === "slide" && activeDisc) {
-    if (tutorialStep === 3 && dragStartPx) {
+    if (tutorialStep === 4 && dragStartPx) {
       const dx = e.clientX - dragStartPx.x;
       const dy = e.clientY - dragStartPx.y;
       if (Math.abs(dy) > Math.abs(dx) * 1.5 && Math.hypot(dx, dy) > 22) {
@@ -8669,8 +9089,14 @@ renderer.domElement.addEventListener("pointermove", (e) => {
     }
     const hit = screenToTable(e.clientX, e.clientY);
     if (hit) {
-      setDiscLateralX(hit.x + slideOffset);
-      if (tutorialStep === 3 && activeDisc) {
+      if (isRoundTable) {
+        const targetRatio =
+          (Math.atan2(hit.x, hit.z) + slideAngleOffset) / ROUND_LAUNCH_SPREAD;
+        applyDiscLaunchRatio(targetRatio, { allowDrinkOverlap: true });
+      } else {
+        setDiscLateralX(hit.x + slideOffset, { allowDrinkOverlap: true });
+      }
+      if (tutorialStep === 4 && activeDisc) {
         const inside =
           Math.abs(activeDisc.x - tutorialSlideTargetX) <= DISC_R * 1.15;
         tutorialMovedDisc = inside;
@@ -8752,8 +9178,19 @@ function endPointer(e) {
     holdTimer = null;
   }
 
+  if (dragMode === "slide" && activeDisc) {
+    if (isLaunchPosBlockedByDrinks(activeDisc.x, activeDisc.z)) {
+      const safeRatio = findSafeLaunchRatio("player", discRatio);
+      applyDiscLaunchRatio(safeRatio, { allowDrinkOverlap: false });
+      elMsg.textContent = "Ficha ajustada junto a la bebida.";
+    } else {
+      activeDisc.mesh.position.y = DISC_H / 2;
+    }
+  }
+
   if (dragMode === "aim" && activeDisc) {
     aimGroup.visible = false;
+    trajGroup.visible = false;
     if (lastAimVec.power > 0.05) {
       activeDisc.vx = lastAimVec.dx * lastAimVec.power;
       activeDisc.vz = lastAimVec.dz * lastAimVec.power;
@@ -8821,12 +9258,12 @@ function endPointer(e) {
     tutorialStep = 0;
     completeAndAdvanceTutorial(3, 850);
   }
-  if (dragMode === "slide" && tutorialStep === 3) {
+  if (dragMode === "slide" && tutorialStep === 4) {
     if (tutorialMovedDisc) {
       tutorialMovedDisc = false;
       tutorialStep = 0;
       tutorialTargetGroup.visible = false;
-      completeAndAdvanceTutorial(4, 850);
+      completeAndAdvanceTutorial(5, 850);
     } else {
       elMsg.textContent =
         "¡Casi! Coloca la ficha justo dentro del círculo amarillo objetivo.";
@@ -10093,12 +10530,9 @@ function closePlayerProfileEditor(commitChanges = false) {
   playerProfileModal.classList.remove("open");
   if (tourPlayerSetup && tourPlayerSetupHome) {
     tourPlayerSetupHome.insertBefore(tourPlayerSetup, tourPlayerSetupNext);
-    const inProfileTourStep =
-      welcomeTourIdx >= 0 &&
-      WELCOME_TOUR_STEPS[welcomeTourIdx] &&
-      WELCOME_TOUR_STEPS[welcomeTourIdx].showProfile;
-    tourPlayerSetup.style.display = inProfileTourStep ? "flex" : "none";
+    tourPlayerSetup.style.display = "none";
   }
+  syncTourCompactUI();
   if (ENABLE_LIVING_MAP_AVATARS) {
     WALKER_STATE.forEach((w) => {
       w._lastKnown = null;
@@ -10946,6 +11380,29 @@ const btnDevStoryNext = document.getElementById("btn-dev-story-next");
 if (btnDevStoryNext) {
   btnDevStoryNext.addEventListener("click", () => stepStoryProgressDev(1));
 }
+function resetStoryProgressForAll() {
+  if (
+    !confirm(
+      "¿Seguro que quieres reiniciar el progreso del modo historia? Se borrarán los bares superados, retos y saldo (se conservará tu personaje).",
+    )
+  ) {
+    return;
+  }
+  try {
+    localStorage.removeItem(STORY_STORAGE_KEY);
+    localStorage.removeItem("petanca3d_welcome_tour_v1");
+    localStorage.removeItem("petanca3d_intro_seen_v1");
+    localStorage.removeItem(ADV_COMPLETED_STORAGE_KEY);
+    localStorage.removeItem(MET_WALKERS_KEY);
+  } catch {}
+  window.location.reload();
+}
+
+const btnIntroReset = document.getElementById("btn-intro-reset");
+if (btnIntroReset) {
+  btnIntroReset.addEventListener("click", resetStoryProgressForAll);
+}
+
 const btnDevResetSave = document.getElementById("btn-dev-reset-save");
 if (btnDevResetSave) {
   btnDevResetSave.addEventListener("click", () => {
@@ -11340,6 +11797,11 @@ function updateTutorialHand() {
     return;
   }
 
+  if (tutorialStep === 3) {
+    tutorialHand.style.display = "none";
+    return;
+  }
+
   if (activeDisc) {
     const v = new THREE.Vector3(activeDisc.x, DISC_H * 0.8, activeDisc.z);
     v.project(camera);
@@ -11347,7 +11809,7 @@ function updateTutorialHand() {
     const sy = (-v.y * 0.5 + 0.5) * window.innerHeight;
     tutorialHand.style.left = `${Math.round(sx)}px`;
     tutorialHand.style.top = `${Math.round(sy)}px`;
-    tutorialHand.classList.add(tutorialStep === 3 ? "mode-slide" : "mode-pull");
+    tutorialHand.classList.add(tutorialStep === 4 ? "mode-slide" : "mode-pull");
     tutorialHand.style.display = "block";
   } else {
     tutorialHand.style.display = "none";
@@ -11410,6 +11872,7 @@ function showRivalDialog({
   if (rivalToast) rivalToast.classList.remove("visible");
   if (tutorialHand) tutorialHand.style.display = "none";
   if (btnTutorialExit) btnTutorialExit.style.display = "none";
+  if (btnTutorialSkipBasic) btnTutorialSkipBasic.style.display = "none";
   if (tutorialAckRow) tutorialAckRow.style.display = "none";
   if (tutorialActions) tutorialActions.style.display = "none";
   tutorialCard.classList.remove("is-done", "is-leaving");
@@ -11453,6 +11916,12 @@ function closeRivalDialog() {
     rivalChoiceRow.innerHTML = "";
   }
   if (btnTutorialExit) btnTutorialExit.style.display = "";
+  if (btnTutorialSkipBasic) {
+    btnTutorialSkipBasic.style.display =
+      !inAdvancedTutorial && tutorialStep >= 1 && tutorialStep <= 11
+        ? ""
+        : "none";
+  }
   if (tutorialTopWrap) tutorialTopWrap.style.zIndex = "";
   if (tutorialBackdrop) tutorialBackdrop.style.zIndex = "";
   if (!tutorialStep) {
@@ -11480,7 +11949,7 @@ function dockTutorialCard() {
   if (tutorialTopWrap) tutorialTopWrap.classList.remove("is-centered");
   if (tutorialBackdrop) tutorialBackdrop.classList.remove("open");
   if (tutorialAckRow) tutorialAckRow.style.display = "none";
-  if (tutorialStep === 10) {
+  if (tutorialStep === 11) {
     finishRoundByScoring();
   } else if (tutorialStep >= 101) {
     const idx = tutorialStep - 101;
@@ -11504,17 +11973,22 @@ function dockTutorialCard() {
 function setTutorialStepCopy(step) {
   if (!tutorialBadge || !tutorialTitle || !tutorialText) return;
   if (step === 1) {
-    tutorialBadge.textContent = "😅 Chicocalla · Paso 1 de 10";
+    tutorialBadge.textContent = "😅 Chicocalla · Paso 1 de 11";
     tutorialTitle.textContent = "Girar la cámara";
     tutorialText.innerHTML =
       "H-hola… soy Nico, bueno, «Chicocalla». No soy muy bueno explicando, pero… si arrastras fuera de la ficha puedes <strong>girar la cámara</strong>. Yo siempre me mareo un poco.<br><br>👇 <strong>Gira un poco la cámara</strong>, porfa.";
   } else if (step === 2) {
     tutorialZoomed = false;
-    tutorialBadge.textContent = "😅 Chicocalla · Paso 2 de 10";
+    tutorialBadge.textContent = "😅 Chicocalla · Paso 2 de 11";
     tutorialTitle.textContent = "Hacer zoom";
     tutorialText.innerHTML =
       "Perdón si molesto… con la <strong>rueda del ratón</strong> (o <strong>pellizcando con dos dedos</strong>) puedes acercar la mesa. Yo casi ni me atrevo a mirar tan de cerca.<br><br>👇 <strong>Haz un poco de zoom</strong> para seguir.";
   } else if (step === 3) {
+    tutorialBadge.textContent = "😅 Chicocalla · Paso 3 de 11";
+    tutorialTitle.textContent = "Cambiar vista (3D / Clásico)";
+    tutorialText.innerHTML =
+      "Un truco que a mí me da la vida: arriba a la izquierda tienes el botón <strong>🎥 3D / 🔝 Clásico</strong> para ver la mesa desde arriba en vista cenital o volver a 3D.<br><br>👇 <strong>Pulsa «🎥 3D» arriba</strong> para probar la vista clásica y seguir.";
+  } else if (step === 4) {
     tutorialMovedDisc = false;
     const { x: tx, z: tz } = getLaunchCoords("player", 0.55);
     tutorialSlideTargetX = tx;
@@ -11522,11 +11996,11 @@ function setTutorialStepCopy(step) {
     tutorialTargetRingMat.color.setHex(0xf4c542);
     tutorialTargetFillMat.color.setHex(0xf4c542);
     tutorialTargetGroup.visible = true;
-    tutorialBadge.textContent = "😅 Chicocalla · Paso 3 de 10";
+    tutorialBadge.textContent = "😅 Chicocalla · Paso 4 de 11";
     tutorialTitle.textContent = "Colocar la ficha";
     tutorialText.innerHTML =
       "Manteniendo pulsada tu ficha (o deslizándola lateralmente) la mueves por la <strong>línea de saque</strong>. Además, en partida puedes <strong>arrastrar tu bebida</strong> por tu borde para buscar mejores ángulos o rebotes.<br><br>👇 <strong>Llévala al círculo amarillo</strong> y suelta.";
-  } else if (step === 4) {
+  } else if (step === 5) {
     camTravelTarget = getDefaultCamPose();
     if (activeDisc) setDiscLateralX(0);
     tutorialShotTargetGroup.position.set(
@@ -11536,37 +12010,37 @@ function setTutorialStepCopy(step) {
     );
     tutorialShotTargetGroup.scale.set(1, 1, 1);
     tutorialShotTargetGroup.visible = true;
-    tutorialBadge.textContent = "😅 Chicocalla · Paso 4 de 10";
+    tutorialBadge.textContent = "😅 Chicocalla · Paso 5 de 11";
     tutorialTitle.textContent = "Apuntar y tirar";
     tutorialText.innerHTML =
       "Ahora arrastra hacia atrás como un tirachinas: el color y el largo marcan la fuerza. Yo siempre me paso o me quedo corto…<br><br>👇 <strong>Deja tu ficha dentro del círculo amarillo</strong>.";
-  } else if (step === 5) {
-    tutorialBadge.textContent = "😅 Chicocalla · Paso 5 de 10";
+  } else if (step === 6) {
+    tutorialBadge.textContent = "😅 Chicocalla · Paso 6 de 11";
     tutorialTitle.textContent = "Determinar quién empieza (El sorteo)";
     tutorialText.innerHTML =
       "Al principio lanzamos <strong>simultáneamente</strong> hacia el boliche. Quien quede más cerca decide quién empieza (yo siempre lo cedo, me da apuro) y luego se recuperan las fichas.<br><br>👇 <strong>Lanza para el sorteo</strong> (seguro que me ganas).";
-  } else if (step === 6) {
-    tutorialBadge.textContent = "😅 Chicocalla · Paso 6 de 10";
+  } else if (step === 7) {
+    tutorialBadge.textContent = "😅 Chicocalla · Paso 7 de 11";
     tutorialTitle.textContent = "Orden de turnos";
     tutorialText.innerHTML =
       "Siempre tira quien tenga su mejor ficha <strong>más lejos del boliche</strong>, hasta superarlo. A mí me toca tirar diez veces seguidas…<br><br>👇 <strong>Acerca una ficha más que la negra</strong> para pasar el turno.";
-  } else if (step === 7) {
-    tutorialBadge.textContent = "😅 Chicocalla · Paso 7 de 10";
+  } else if (step === 8) {
+    tutorialBadge.textContent = "😅 Chicocalla · Paso 8 de 11";
     tutorialTitle.textContent = "Golpear al contrario";
     tutorialText.innerHTML =
       "También puedes <strong>golpear la ficha del rival</strong> para apartarla y quedarte tú más cerca. A mí me da cosa chocarlas, pero funciona.<br><br>👇 <strong>Golpea la ficha negra</strong> y quédate más cerca del boliche.";
-  } else if (step === 8) {
-    tutorialBadge.textContent = "😅 Chicocalla · Paso 8 de 10";
+  } else if (step === 9) {
+    tutorialBadge.textContent = "😅 Chicocalla · Paso 9 de 11";
     tutorialTitle.textContent = "Fuera de la mesa: Error propio";
     tutorialText.innerHTML =
-      "Si una ficha toca o cruza la <strong>línea de saque</strong> cuenta como «fuera de la mesa». Si sale <strong>por error propio</strong>, queda <strong>eliminada</strong>… como casi todas las mías.<br><br>👇 <strong>Tira muy fuerte</strong> para sacarla por el borde contrario.";
-  } else if (step === 9) {
-    tutorialBadge.textContent = "😅 Chicocalla · Paso 9 de 10";
+      "Si una ficha toca o cruza la <strong>línea de saque</strong> cuenta como «fuera de la mesa». Si sale <strong>por error propio</strong> (pasándote o golpeando una tuya), queda <strong>eliminada</strong>… como casi todas las mías.<br><br>👇 <strong>Saca una ficha tuya</strong> por el borde contrario (golpeando la del círculo o tirando fuerte).";
+  } else if (step === 10) {
+    tutorialBadge.textContent = "😅 Chicocalla · Paso 10 de 11";
     tutorialTitle.textContent = "Fuera de la mesa: Ataque rival";
     tutorialText.innerHTML =
       "Si sacas una ficha <strong>por ataque rival</strong>, quien la sufre la <strong>recupera en su reserva</strong>. (Y cuidado con sacar el <strong>boliche</strong>: son <strong>5 puntos</strong> para el otro).<br><br>👇 <strong>Golpea la ficha negra</strong> para expulsarla.";
-  } else if (step === 10) {
-    tutorialBadge.textContent = "😅 Chicocalla · Paso 10 de 10";
+  } else if (step === 11) {
+    tutorialBadge.textContent = "😅 Chicocalla · Paso 11 de 11";
     tutorialTitle.textContent = "Sistema de puntuación";
     tutorialText.innerHTML =
       "Al acabar la ronda, solo puntúa quien tenga la ficha más cercana: <strong>1 punto por cada ficha</strong> más cerca que la mejor del rival. Yo nunca paso de uno…<br><br>👀 Mira el recuento: aquí te llevas <strong>2 puntos</strong>.";
@@ -11605,6 +12079,11 @@ function setTutorialStep(step) {
   if (tutorialBackdrop) tutorialBackdrop.classList.add("open");
   if (tutorialAckRow) tutorialAckRow.style.display = "flex";
   const isAdv = step >= 101;
+  if (btnTutorialExit) btnTutorialExit.style.display = "";
+  if (btnTutorialSkipBasic) {
+    btnTutorialSkipBasic.style.display =
+      !isAdv && step >= 1 && step <= 11 ? "" : "none";
+  }
   const advCfg = isAdv ? advTutorialSteps[step - 101] : null;
   const hasSol = Boolean(
     isAdv && advCfg && advCfg.solution && advCfg.solution.enabled,
@@ -11687,7 +12166,7 @@ function setupTutorialStep8SelfOut(isRetry = false) {
   waitingDrawChoice = false;
   roundOver = false;
   isMoving = false;
-  reserve = { player: 6, ai: 6 };
+  reserve = { player: 3, ai: 6 };
   turn = "player";
   discRatio = 0;
   camTravelTarget = getDefaultCamPose();
@@ -11706,11 +12185,37 @@ function setupTutorialStep8SelfOut(isRetry = false) {
     mesh: bMesh,
   });
 
+  const playerPreset = [
+    { x: 0, z: -PLAY_HALF + 0.55 },
+    { x: -1.15, z: 0.55 },
+    { x: 0.95, z: -0.45 },
+  ];
+  playerPreset.forEach((p) => {
+    const pm = createDiscMesh("player");
+    pm.position.set(p.x, DISC_H / 2, p.z);
+    discs.push({
+      x: p.x,
+      z: p.z,
+      vx: 0,
+      vz: 0,
+      r: DISC_R,
+      mass: 1,
+      type: "player",
+      hitBy: "player",
+      mesh: pm,
+    });
+  });
+
+  tutorialTargetGroup.position.set(0, 0, -PLAY_HALF + 0.55);
+  tutorialTargetRingMat.color.setHex(0xf4c542);
+  tutorialTargetFillMat.color.setHex(0xf4c542);
+  tutorialTargetGroup.visible = true;
+
   spawnShooterDisc();
   elTurn.textContent = "Tu turno (Tutorial)";
   if (!isRetry) {
     updateHUD(
-      "Lanza con mucha fuerza para cruzar la línea de saque contraria.",
+      "Golpea tu ficha del borde o lanza fuerte para cruzar la línea de saque.",
     );
   } else {
     setTimeout(updateTutorialHand, 60);
@@ -11728,7 +12233,7 @@ function setupTutorialStep9RivalOut(isRetry = false) {
   waitingDrawChoice = false;
   roundOver = false;
   isMoving = false;
-  reserve = { player: 6, ai: 5 };
+  reserve = { player: 6, ai: 3 };
   turn = "player";
   discRatio = 0;
   camTravelTarget = getDefaultCamPose();
@@ -11747,23 +12252,28 @@ function setupTutorialStep9RivalOut(isRetry = false) {
     mesh: bMesh,
   });
 
-  const aMesh = createDiscMesh("ai");
-  const ax = 0;
-  const az = -PLAY_HALF + 0.55;
-  aMesh.position.set(ax, DISC_H / 2, az);
-  discs.push({
-    x: ax,
-    z: az,
-    vx: 0,
-    vz: 0,
-    r: DISC_R,
-    mass: 1,
-    type: "ai",
-    hitBy: "ai",
-    mesh: aMesh,
+  const aiPreset = [
+    { x: 0, z: -PLAY_HALF + 0.55 },
+    { x: 0.9, z: -0.45 },
+    { x: -1.05, z: -1.15 },
+  ];
+  aiPreset.forEach((p) => {
+    const aMesh = createDiscMesh("ai");
+    aMesh.position.set(p.x, DISC_H / 2, p.z);
+    discs.push({
+      x: p.x,
+      z: p.z,
+      vx: 0,
+      vz: 0,
+      r: DISC_R,
+      mass: 1,
+      type: "ai",
+      hitBy: "ai",
+      mesh: aMesh,
+    });
   });
 
-  tutorialTargetGroup.position.set(ax, 0, az);
+  tutorialTargetGroup.position.set(0, 0, -PLAY_HALF + 0.55);
   tutorialTargetRingMat.color.setHex(0xf4c542);
   tutorialTargetFillMat.color.setHex(0xf4c542);
   tutorialTargetGroup.visible = true;
@@ -11824,7 +12334,7 @@ function setupTutorialStep10() {
     });
   });
 
-  setTutorialStep(10);
+  setTutorialStep(11);
 }
 
 function setupTutorialStep6() {
@@ -11876,7 +12386,7 @@ function setupTutorialStep6() {
   updateHUD(
     `${getRivalShortName()} va ganando: acerca una ficha más que la suya.`,
   );
-  setTutorialStep(6);
+  setTutorialStep(7);
 }
 
 function startTutorialStep1() {
@@ -12513,6 +13023,23 @@ if (btnIntroAdvanced) {
 if (btnTutorialAck) {
   btnTutorialAck.addEventListener("click", dockTutorialCard);
 }
+if (btnTutorialSkipBasic) {
+  btnTutorialSkipBasic.addEventListener("click", () => {
+    markBasicTutorialDone();
+    tutorialStep = 0;
+    tutorialAwaitingAck = false;
+    isAdvDemoShot = false;
+    setObstacleDrinkAppearance(null);
+    tutorialTargetGroup.visible = false;
+    tutorialShotTargetGroup.visible = false;
+    btnTutorialSkipBasic.style.display = "none";
+    if (tutorialTopWrap) tutorialTopWrap.classList.remove("is-centered");
+    if (tutorialBackdrop) tutorialBackdrop.classList.remove("open");
+    updateTutorialHand();
+    if (tutorialCard) tutorialCard.style.display = "none";
+    openStoryMap();
+  });
+}
 if (btnTutorialExit) {
   btnTutorialExit.addEventListener("click", () => {
     tutorialStep = 0;
@@ -12521,6 +13048,7 @@ if (btnTutorialExit) {
     setObstacleDrinkAppearance(null);
     tutorialTargetGroup.visible = false;
     tutorialShotTargetGroup.visible = false;
+    if (btnTutorialSkipBasic) btnTutorialSkipBasic.style.display = "none";
     if (tutorialTopWrap) tutorialTopWrap.classList.remove("is-centered");
     if (tutorialBackdrop) tutorialBackdrop.classList.remove("open");
     updateTutorialHand();
@@ -12580,11 +13108,20 @@ const btnIntroTour = document.getElementById("btn-intro-tour");
 let welcomeTourIdx = -1;
 let welcomeTourSyncTimer = null;
 
+const tourPlayerCompact = document.getElementById("tour-player-compact");
+const tourCompactPreview = document.getElementById("tour-compact-preview");
+const tourCompactName = document.getElementById("tour-compact-name");
+const btnTourCompactRandom = document.getElementById("btn-tour-compact-random");
+const btnTourCompactEdit = document.getElementById("btn-tour-compact-edit");
+const tourPresetsRow = document.getElementById("tour-presets-row");
+const editorPresetsRow = document.getElementById("editor-presets-row");
+
 const tourPlayerSetup = document.getElementById("tour-player-setup");
 const tourPlayerPreview = document.getElementById("tour-player-preview");
 const playerNameInput = document.getElementById("player-name-input");
 const btnPlayerRandom = document.getElementById("btn-player-random");
 const btnPlayerSaveSlot = document.getElementById("btn-player-save-slot");
+const btnPlayerShareLink = document.getElementById("btn-player-share-link");
 const btnPlayerCopyJson = document.getElementById("btn-player-copy-json");
 const playerSavedBar = document.getElementById("player-saved-bar");
 const playerSavedSel = document.getElementById("player-saved-sel");
@@ -12804,8 +13341,55 @@ function renderAvatarEditorGrid() {
   renderAvatarSubcontrols(cat);
 }
 
+function renderPresetButtons(containerEl) {
+  if (!containerEl) return;
+  containerEl.innerHTML = "";
+  const lbl = document.createElement("span");
+  lbl.textContent = "Rápidos:";
+  lbl.style.cssText = "font-size:0.72rem;color:#aeb7c2;font-weight:700;";
+  containerEl.appendChild(lbl);
+  PLAYER_PRESETS.forEach((preset) => {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    const isCurrent =
+      playerProfile.name === preset.name &&
+      playerProfile.hairStyle === preset.hairStyle &&
+      playerProfile.skin === preset.skin;
+    btn.title = `Elegir a ${preset.name}`;
+    btn.style.cssText = `width:34px;height:34px;padding:0;border-radius:50%;overflow:hidden;cursor:pointer;border:2px solid ${isCurrent ? "#f4c542" : "rgba(255,255,255,0.2)"};background:#171d1a;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;`;
+    btn.innerHTML = buildPlayerAvatarSVG(normalizePlayerProfile(preset), 30);
+    btn.addEventListener("click", () => {
+      const next = normalizePlayerProfile(preset);
+      Object.keys(playerProfile).forEach((k) => delete playerProfile[k]);
+      Object.assign(playerProfile, next);
+      savePlayerProfile();
+      syncTourPlayerSetupUI();
+      syncTourCompactUI();
+      updatePlayerMapMarker();
+    });
+    containerEl.appendChild(btn);
+  });
+}
+
+function syncTourCompactUI() {
+  if (tourCompactPreview) {
+    const pEmo = playerProfile.expression || "reposo";
+    setPortraitEmotion(tourCompactPreview, pEmo, 0, pEmo);
+    tourCompactPreview.innerHTML = buildPlayerAvatarSVG(playerProfile, 64);
+  }
+  if (tourCompactName) {
+    tourCompactName.value =
+      playerProfile.name === "Jugador" ? "" : playerProfile.name;
+  }
+  renderPresetButtons(tourPresetsRow);
+}
+
 function syncTourPlayerSetupUI() {
   const isRivalMode = editorTargetId !== "player";
+  if (editorPresetsRow) {
+    editorPresetsRow.style.display = isRivalMode ? "none" : "flex";
+    if (!isRivalMode) renderPresetButtons(editorPresetsRow);
+  }
   if (playerNameInput) {
     playerNameInput.style.display = isRivalMode ? "none" : "";
     playerNameInput.value =
@@ -12816,6 +13400,9 @@ function syncTourPlayerSetupUI() {
   }
   if (btnPlayerSaveSlot) {
     btnPlayerSaveSlot.style.display = isRivalMode ? "none" : "";
+  }
+  if (btnPlayerShareLink) {
+    btnPlayerShareLink.style.display = isRivalMode ? "none" : "";
   }
   if (btnPlayerCopyJson) {
     btnPlayerCopyJson.style.display = !isRivalMode && isDevMode() ? "" : "none";
@@ -12840,7 +13427,37 @@ function syncTourPlayerSetupUI() {
       : buildPlayerAvatarSVG(playerProfile, 84);
   }
   renderAvatarEditorGrid();
+  syncTourCompactUI();
   updatePlayerMapMarker();
+}
+
+if (tourCompactName) {
+  tourCompactName.addEventListener("input", () => {
+    const val = tourCompactName.value.trim();
+    playerProfile.name = val || "Jugador";
+    savePlayerProfile();
+    updatePlayerMapMarker();
+  });
+}
+
+if (btnTourCompactRandom) {
+  btnTourCompactRandom.addEventListener("click", () => {
+    const next = randomizePlayerProfile({
+      unlockedOnly: true,
+      includeName: true,
+      currentName: playerProfile.name,
+    });
+    Object.assign(playerProfile, next);
+    savePlayerProfile();
+    syncTourCompactUI();
+    updatePlayerMapMarker();
+  });
+}
+
+if (btnTourCompactEdit) {
+  btnTourCompactEdit.addEventListener("click", () => {
+    openPlayerProfileEditor("player");
+  });
 }
 
 if (playerNameInput) {
@@ -12931,45 +13548,29 @@ if (btnPlayerCopyJson) {
   });
 }
 
+if (btnPlayerShareLink) {
+  btnPlayerShareLink.addEventListener("click", async () => {
+    const shareUrl = encodeAvatarToUrl(playerProfile);
+    try {
+      await navigator.clipboard.writeText(shareUrl);
+      btnPlayerShareLink.textContent = "✓ Enlace";
+      setTimeout(() => {
+        btnPlayerShareLink.textContent = "🔗 Enlace";
+      }, 1500);
+    } catch {
+      window.prompt("Copia este enlace con tu personaje:", shareUrl);
+    }
+  });
+}
+
 if (btnPlayerRandom) {
   btnPlayerRandom.addEventListener("click", () => {
-    const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
-    const unlockedItems = (key) =>
-      PLAYER_AVATAR_CATALOG[key].items.filter(isAvatarOptionUnlocked);
-    playerProfile.faceShape = pick(unlockedItems("faceShape")).id;
-    playerProfile.skin = pick(unlockedItems("skin")).id;
-    playerProfile.hairStyle = pick(unlockedItems("hairStyle")).id;
-    playerProfile.hairColor = pick(unlockedItems("hairColor")).id;
-    playerProfile.shirtStyle = pick(unlockedItems("shirtStyle")).id;
-    playerProfile.shirt = pick(unlockedItems("shirt")).id;
-    playerProfile.bgColor = pick(unlockedItems("bgColor")).id;
-    playerProfile.eyeType = pick(unlockedItems("eyeType")).id;
-    playerProfile.eyeColor = pick(unlockedItems("eyeColor")).id;
-    playerProfile.eyeScale = 1;
-    playerProfile.eyeGap = 0;
-    playerProfile.browType = pick(unlockedItems("browType")).id;
-    playerProfile.browColor = pick(unlockedItems("browColor")).id;
-    playerProfile.browScale = 1;
-    playerProfile.browWidth = 2.6;
-    playerProfile.browGap = 0;
-    playerProfile.noseType = pick(unlockedItems("noseType")).id;
-    playerProfile.noseScale = 1;
-    playerProfile.noseY = 0;
-    playerProfile.earType = pick(unlockedItems("earType")).id;
-    playerProfile.earScale = 1;
-    playerProfile.earY = 0;
-    playerProfile.mouthType = pick(unlockedItems("mouthType")).id;
-    playerProfile.mouthScale = 1;
-    playerProfile.mouthY = 0;
-    playerProfile.lipColor = pick(unlockedItems("lipColor")).id;
-    playerProfile.glasses = pick(unlockedItems("glasses")).id;
-    playerProfile.glassesY = 0;
-    playerProfile.hatType = pick(unlockedItems("hatType")).id;
-    playerProfile.hatColor = pick(unlockedItems("hatColor")).id;
-    playerProfile.beardBase = pick(unlockedItems("beardBase")).id;
-    playerProfile.facialAccent = pick(unlockedItems("facialAccent")).id;
-    playerProfile.facialHairColor = pick(unlockedItems("facialHairColor")).id;
-    playerProfile.detail = pick(unlockedItems("detail")).id;
+    const next = randomizePlayerProfile({
+      unlockedOnly: true,
+      includeName: true,
+      currentName: playerProfile.name,
+    });
+    Object.assign(playerProfile, next);
     savePlayerProfile();
     syncTourPlayerSetupUI();
   });
@@ -13029,6 +13630,7 @@ function endWelcomeTour() {
     clearTimeout(welcomeTourSyncTimer);
     welcomeTourSyncTimer = null;
   }
+  if (tourPlayerCompact) tourPlayerCompact.style.display = "none";
   if (tourPlayerSetup) tourPlayerSetup.style.display = "none";
   closeMapBarDetail();
   refreshStoryUI();
@@ -13058,8 +13660,11 @@ function showWelcomeTourStep(idx) {
     closeMapBarDetail();
   }
   if (tourPlayerSetup) {
-    tourPlayerSetup.style.display = step.showProfile ? "flex" : "none";
-    if (step.showProfile) syncTourPlayerSetupUI();
+    tourPlayerSetup.style.display = "none";
+  }
+  if (tourPlayerCompact) {
+    tourPlayerCompact.style.display = step.showProfile ? "flex" : "none";
+    if (step.showProfile) syncTourCompactUI();
   }
   if (mapTourAvatar && !mapTourAvatar.querySelector("svg")) {
     mapTourAvatar.innerHTML = getRivalPortraitSVG(92, "raco");

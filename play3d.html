@@ -2363,6 +2363,7 @@
         <div style="display: flex; gap: 6px; align-items: center;">
           <button type="button" class="hud-btn" id="btn-tutorial-info-top" title="Ver explicación completa del paso" style="display: none; padding: 3px 8px; font-size: 0.75rem;">📖</button>
           <button type="button" class="hud-btn" id="btn-tutorial-solve-top" style="display: none; padding: 3px 9px; font-size: 0.75rem; background: rgba(244, 197, 66, 0.22); border-color: rgba(244, 197, 66, 0.6);">🎬 Resolver</button>
+          <button type="button" class="hud-btn" id="btn-tutorial-skip-basic" style="display: none; padding: 3px 9px; font-size: 0.75rem; background: rgba(255, 255, 255, 0.08);">Pasar del tutorial</button>
           <button type="button" class="hud-btn" id="btn-tutorial-exit" style="padding: 3px 9px; font-size: 0.75rem;">Salir</button>
         </div>
       </div>
@@ -2401,6 +2402,7 @@
         <button type="button" class="hud-btn" id="btn-intro-tour">👋 Tour de Curtis</button>
         <button type="button" class="hud-btn" id="btn-intro-tutorial">🎓 Tutorial básico</button>
         <button type="button" class="hud-btn" id="btn-intro-advanced">🧠 Tutorial avanzado</button>
+        <button type="button" class="hud-btn" id="btn-intro-reset" style="background:rgba(232,110,84,0.14); border-color:rgba(232,110,84,0.45); color:#ffb8aa;">🔄 Reiniciar progreso</button>
         <button type="button" class="hud-btn" id="btn-intro-story" style="background: var(--boliche);">🗺️ Continuar</button>
       </div>
     </div>
@@ -2528,7 +2530,21 @@
         <span id="map-tour-step">1 / 4</span>
       </div>
       <div class="map-tour-text" id="map-tour-text"></div>
+      <div class="tour-player-setup" id="tour-player-compact" style="display: none;">
+        <div class="tour-player-setup-row">
+          <div class="tour-player-preview portrait-box portrait-static emo-reposo" id="tour-compact-preview" style="width: 64px; height: 64px;"></div>
+          <div style="flex:1;min-width:160px;display:flex;flex-direction:column;gap:5px;">
+            <input type="text" id="tour-compact-name" maxlength="18" placeholder="Tu nombre..." />
+            <div style="display:flex;gap:5px;align-items:center;flex-wrap:wrap;">
+              <button type="button" class="hud-btn" id="btn-tour-compact-random" style="padding:4px 9px;font-size:0.75rem;">🎲 Aleatorio</button>
+              <button type="button" class="hud-btn" id="btn-tour-compact-edit" style="padding:4px 9px;font-size:0.75rem;background:rgba(244,197,66,0.18);border-color:rgba(244,197,66,0.55);color:#fff3c4;">🎨 Ajustar</button>
+            </div>
+          </div>
+        </div>
+        <div id="tour-presets-row" style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;"></div>
+      </div>
       <div class="tour-player-setup" id="tour-player-setup">
+        <div id="editor-presets-row" style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;"></div>
         <div class="tour-player-setup-row">
           <div class="tour-player-preview portrait-box portrait-static emo-reposo" id="tour-player-preview"></div>
           <div style="flex:1;display:flex;flex-direction:column;gap:4px;">
@@ -2536,6 +2552,7 @@
             <div style="display:flex;gap:4px;align-items:center;flex-wrap:wrap;">
               <button type="button" class="hud-btn" id="btn-player-random" style="padding:3px 8px;font-size:0.74rem;">🎲 Aleatorio</button>
               <button type="button" class="hud-btn" id="btn-player-save-slot" title="Guardar avatar en tu lista con este nombre" style="padding:3px 8px;font-size:0.74rem;">💾 A lista</button>
+              <button type="button" class="hud-btn" id="btn-player-share-link" title="Copiar enlace para iniciar con este personaje" style="padding:3px 8px;font-size:0.74rem;">🔗 Enlace</button>
               <button type="button" class="hud-btn" id="btn-player-copy-json" title="Copiar JSON del avatar (Dev)" style="display:none;padding:3px 8px;font-size:0.74rem;">📋 JSON</button>
             </div>
             <div id="player-saved-bar" style="display:flex;gap:4px;align-items:center;">
@@ -2557,7 +2574,7 @@
     </div>
   </div>
 
-  <div class="modal-backdrop" id="player-profile-modal" role="dialog" aria-modal="true" aria-labelledby="player-profile-modal-title" style="z-index: 62;">
+  <div class="modal-backdrop" id="player-profile-modal" role="dialog" aria-modal="true" aria-labelledby="player-profile-modal-title" style="z-index: 72;">
     <div class="modal-box story-modal-box" style="max-width: 480px;">
       <div class="story-header" style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
         <h2 id="player-profile-modal-title" style="margin: 0; font-size: 1.08rem;">🧑‍🎨 Editar personaje</h2>
@@ -2711,6 +2728,6 @@
       }
     }
   </script>
-  <script type="module" src="js/play3d.js?v=324"></script>
+  <script type="module" src="js/play3d.js?v=325"></script>
 </body>
 </html>
