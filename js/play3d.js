@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import { Reflector } from "three/addons/objects/Reflector.js";
-import { initSanGabrielMap3D } from "./sg-map-3d.js?v=21";
+import { initSanGabrielMap3D } from "./sg-map-3d.js?v=22";
 import {
   OBSTACLE_R,
   TALL_NOSAUCER_R,
@@ -1881,7 +1881,7 @@ let storyProgress = loadStoryProgress();
 let isStoryMode = false;
 let activeStoryStake = null; // { barId, item, rivalItem }
 let selectedMapBarId =
-  storyProgress.unlockedBars[storyProgress.unlockedBars.length - 1] ||
+  storyProgress.unlockedBars.find((id) => Boolean(STORY_BARS[id])) ||
   "girasol";
 let WIN_SCORE = Number(selectWinScore && selectWinScore.value) || 11;
 const SG_BOUNDS = {
@@ -3021,7 +3021,7 @@ function buildCartaButtons(
       hasEnteredGame = true;
       cartaModal.classList.remove("open");
       closeStoryMap();
-      applyBarSelection(barId, is2v2Event);
+      applyBarSelection(barId, is2v2Event, { force: true });
       setObstacleDrinkAppearance(item, rivalItem);
       updateHUD(
         is2v2Event
@@ -3069,7 +3069,7 @@ function buildCartaButtons(
     hasEnteredGame = true;
     cartaModal.classList.remove("open");
     closeStoryMap();
-    applyBarSelection(barId);
+    applyBarSelection(barId, false, { force: true });
     updateHUD(`Modo práctica · ${barInfo.name}`);
     if (onAfterSelect) onAfterSelect();
   });
@@ -6863,9 +6863,29 @@ function startMatch(keepDoubles = false) {
     clearTimeout(matchEndDialogTimer);
     matchEndDialogTimer = null;
   }
+  if (aiTimeout) {
+    clearTimeout(aiTimeout);
+    aiTimeout = null;
+  }
+  if (revealTimer) {
+    clearTimeout(revealTimer);
+    revealTimer = null;
+  }
+  if (tutorialStepTimer) {
+    clearTimeout(tutorialStepTimer);
+    tutorialStepTimer = null;
+  }
+  tutorialStep = 0;
+  tutorialAwaitingAck = false;
+  isAdvDemoShot = false;
+  dragMode = null;
+  isMoving = false;
+  roundOver = false;
+  waitingDrawChoice = false;
   if (storyResultModal) storyResultModal.classList.remove("open");
   exitAdvancedTutorialState();
   restoreClassicAfterTutorial();
+  clearDiscs();
   if (!keepDoubles) {
     doublesMode = false;
     doublesConfig = null;
@@ -9791,12 +9811,24 @@ function isMatchInProgress() {
   return false;
 }
 
-function applyBarSelection(style, keepDoubles = false) {
-  if (!storyProgress.unlockedBars.includes(style) && !isDevMode()) return;
+function applyBarSelection(style, keepDoubles = false, options = {}) {
+  const force = Boolean(options && options.force);
+  const safeStyle = BAR_CONFIGS[style] ? style : "girasol";
+  if (
+    !force &&
+    !storyProgress.unlockedBars.includes(safeStyle) &&
+    !isDevMode()
+  ) {
+    return;
+  }
   document.querySelectorAll("[data-bar]").forEach((b) => {
-    b.classList.toggle("active", b.dataset.bar === style);
+    b.classList.toggle("active", b.dataset.bar === safeStyle);
   });
-  setBarStyle(style);
+  try {
+    setBarStyle(safeStyle);
+  } catch (err) {
+    console.error("Error applying bar style:", safeStyle, err);
+  }
   startMatch(keepDoubles);
 }
 
@@ -10154,20 +10186,60 @@ function openStoryMap() {
     clearTimeout(matchEndDialogTimer);
     matchEndDialogTimer = null;
   }
+  if (aiTimeout) {
+    clearTimeout(aiTimeout);
+    aiTimeout = null;
+  }
+  if (revealTimer) {
+    clearTimeout(revealTimer);
+    revealTimer = null;
+  }
+  if (tutorialStepTimer) {
+    clearTimeout(tutorialStepTimer);
+    tutorialStepTimer = null;
+  }
+  dragMode = null;
+  isMoving = false;
+  roundOver = false;
+  waitingDrawChoice = false;
+  isDrawPhase = false;
+  aiPrep = null;
+  discSpawnAnim = null;
+  isStoryMode = false;
+  activeStoryStake = null;
+  activeStoryChallengeId = null;
+  closeRivalDialog();
+  clearDiscs();
   if (storyResultModal) storyResultModal.classList.remove("open");
   exitAdvancedTutorialState();
   restoreClassicAfterTutorial();
-  ensureSgMap3D();
-  refreshStoryUI();
-  syncMap3DNpcs();
+  try {
+    ensureSgMap3D();
+  } catch (err) {
+    console.error("Error initializing 3D map:", err);
+  }
+  try {
+    refreshStoryUI();
+  } catch (err) {
+    console.error("Error refreshing story UI:", err);
+  }
+  try {
+    syncMap3DNpcs();
+  } catch (err) {
+    console.error("Error syncing map NPCs:", err);
+  }
   document.body.classList.add("map-screen-open");
   if (btnStoryClose) btnStoryClose.style.display = hasEnteredGame ? "" : "none";
   storyMapModal.classList.add("open");
   if (sgMap3D) {
-    sgMap3D.setActive(true);
-    sgMap3D.setTimeOfDay(storyProgress.timeMin);
-    sgMap3D.resize();
-    sgMap3D.resetView();
+    try {
+      sgMap3D.setActive(true);
+      sgMap3D.setTimeOfDay(storyProgress.timeMin);
+      sgMap3D.resize();
+      sgMap3D.resetView();
+    } catch (err) {
+      console.error("Error activating 3D map:", err);
+    }
   }
   resetSgMapView();
   requestAnimationFrame(() => {
@@ -12253,8 +12325,10 @@ window.addEventListener("resize", () => {
 /* =========================================================
    MAIN LOOP
    ========================================================= */
+let _animateErrorLogged = false;
 function animate() {
   requestAnimationFrame(animate);
+  try {
 
   if (keys.left) {
     camTravelTarget = null;
@@ -12435,10 +12509,24 @@ function animate() {
   if (!storyMapModal || !storyMapModal.classList.contains("open")) {
     renderer.render(scene, camera);
   }
+  } catch (err) {
+    if (!_animateErrorLogged) {
+      _animateErrorLogged = true;
+      console.error("Error in render loop:", err);
+    }
+  }
 }
 
-refreshStoryUI();
-applyBarSelection(selectedMapBarId);
+try {
+  refreshStoryUI();
+} catch (err) {
+  console.error("Error in initial refreshStoryUI:", err);
+}
+try {
+  applyBarSelection(selectedMapBarId, false, { force: true });
+} catch (err) {
+  console.error("Error in initial applyBarSelection:", err);
+}
 animate();
 
 function renderIntroProgress() {
