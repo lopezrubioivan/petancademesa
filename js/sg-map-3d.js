@@ -657,19 +657,15 @@ export function initSanGabrielMap3D({
         : pin.beaten
           ? '<span class="sg-icon-badge">✓</span>'
           : "";
-      const eventBadge = pin.eventBadge
+      const topBadge = pin.eventBadge
         ? `<span class="sg-pin-event-badge">${pin.eventBadge}</span>`
         : pin.isGoal
           ? '<span class="sg-pin-goal-badge">🎯 Objetivo</span>'
-          : "";
-      const newBadge =
-        !eventBadge && pin.isNew
-          ? '<span class="sg-pin-new-badge">Nuevo</span>'
-          : "";
-      const closedBadge =
-        pin.unlocked && !pin.isOpenNow
-          ? '<span class="sg-pin-closed-badge">Cerrado</span>'
-          : "";
+          : pin.unlocked && !pin.isOpenNow
+            ? '<span class="sg-pin-closed-badge">Cerrado</span>'
+            : pin.isNew
+              ? '<span class="sg-pin-new-badge">Nuevo</span>'
+              : "";
 
       const btn = document.createElement("button");
       btn.type = "button";
@@ -678,7 +674,7 @@ export function initSanGabrielMap3D({
       btn.style.pointerEvents = "auto";
       btn.title = pin.title || pin.name;
       btn.setAttribute("aria-label", pin.name);
-      btn.innerHTML = `${pin.icon}${badge}${eventBadge}${newBadge}${closedBadge}`;
+      btn.innerHTML = `${pin.icon}${badge}${topBadge}`;
       btn.addEventListener("click", (e) => {
         e.stopPropagation();
         if (onSelectBar) onSelectBar(pin.id);
