@@ -647,6 +647,7 @@ export function initSanGabrielMap3D({
         !pin.unlocked ? "locked" : "",
         pin.beaten ? "beaten" : "",
         pin.hasEvent ? "has-event" : "",
+        pin.isGoal ? "is-goal" : "",
         pin.isSel ? "selected" : "",
       ]
         .filter(Boolean)
@@ -658,7 +659,9 @@ export function initSanGabrielMap3D({
           : "";
       const eventBadge = pin.eventBadge
         ? `<span class="sg-pin-event-badge">${pin.eventBadge}</span>`
-        : "";
+        : pin.isGoal
+          ? '<span class="sg-pin-goal-badge">🎯 Objetivo</span>'
+          : "";
       const newBadge = pin.isNew
         ? '<span class="sg-pin-new-badge">Nuevo</span>'
         : "";

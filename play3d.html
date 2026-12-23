@@ -1628,6 +1628,39 @@
       border-top-color: #f4c542;
     }
 
+    .sg-icon-pin.is-goal {
+      border-color: #ffd859;
+      border-width: 3px;
+      z-index: 6;
+      transform: translate(-50%, calc(-100% - 16px)) scale(calc(var(--pin-inv, 1) * 1.16));
+      animation: sgEventPulse 1.6s ease-in-out infinite;
+    }
+
+    .sg-icon-pin.is-goal::after {
+      border-top-color: #ffd859;
+    }
+
+    .sg-icon-pin.beaten:not(.is-goal):not(.has-event) {
+      opacity: 0.84;
+    }
+
+    .sg-pin-goal-badge {
+      position: absolute;
+      top: -12px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: linear-gradient(135deg, #ffd859, #f09a2e);
+      color: #16181b;
+      font-size: 0.54rem;
+      font-weight: 900;
+      padding: 1px 6px;
+      border-radius: 999px;
+      border: 1px solid #fff7d6;
+      white-space: nowrap;
+      z-index: 4;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.45);
+    }
+
     .sg-pin-event-badge {
       position: absolute;
       top: -12px;
@@ -2674,6 +2707,6 @@
       }
     }
   </script>
-  <script type="module" src="js/play3d.js?v=315"></script>
+  <script type="module" src="js/play3d.js?v=316"></script>
 </body>
 </html>

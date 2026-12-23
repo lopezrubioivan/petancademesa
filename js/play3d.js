@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import { Reflector } from "three/addons/objects/Reflector.js";
-import { initSanGabrielMap3D } from "./sg-map-3d.js?v=16";
+import { initSanGabrielMap3D } from "./sg-map-3d.js?v=17";
 import {
   OBSTACLE_R,
   TALL_NOSAUCER_R,
@@ -257,6 +257,7 @@ const STORY_CHALLENGES = [
     id: "c_girasol_1v1",
     mode: "1v1",
     barId: "girasol",
+    assistLevel: "full",
     title: "Mañana en El Girasol",
     desc: "Nico te espera para tu primer reto individual.",
     requires: [],
@@ -265,6 +266,7 @@ const STORY_CHALLENGES = [
     id: "c_raco_1v1",
     mode: "1v1",
     barId: "raco",
+    assistLevel: "medium",
     title: "Mediodía en El Racó",
     desc: "Curtis te reta en su mesa de madera.",
     requires: ["c_girasol_1v1"],
@@ -273,6 +275,7 @@ const STORY_CHALLENGES = [
     id: "c_bendito_1v1",
     mode: "1v1",
     barId: "bendito",
+    assistLevel: "short",
     title: "Tarde en El Bendito",
     desc: "Valeria te espera en la mesa ultradeslizante.",
     requires: ["c_raco_1v1"],
@@ -281,6 +284,7 @@ const STORY_CHALLENGES = [
     id: "c_noupinet_1v1",
     mode: "1v1",
     barId: "noupinet",
+    assistLevel: "short",
     title: "Noche en El Nou Pinet",
     desc: "Sercongo te reta en la mesa redonda.",
     requires: ["c_bendito_1v1"],
@@ -289,6 +293,7 @@ const STORY_CHALLENGES = [
     id: "c_alba_2v2",
     mode: "2v2",
     barId: "cafealba",
+    assistLevel: "short",
     partnerBarId: "girasol",
     rival1BarId: "cafealba",
     rival2BarId: "raco",
@@ -302,6 +307,7 @@ const STORY_CHALLENGES = [
     id: "c_playa_2v2",
     mode: "2v2",
     barId: "playasangabriel",
+    assistLevel: "expert",
     partnerBarId: "bendito",
     rival1BarId: "playasangabriel",
     rival2BarId: "noupinet",
@@ -1976,6 +1982,7 @@ function renderSanGabrielMarkers() {
   const layer = document.getElementById("sg-pins-layer");
   if (!layer) return;
 
+  const goalObj = getCurrentMapObjective();
   const pins = [];
   Object.entries(STORY_BARS).forEach(([id, bar]) => {
     if (bar.comingSoon && !(isDevMode() && devShowComingSoon)) return;
@@ -2015,6 +2022,7 @@ function renderSanGabrielMarkers() {
       isOpenNow,
       hasEvent,
       eventBadge,
+      isGoal: Boolean(goalObj && goalObj.barId === id),
     });
   });
 
@@ -4917,6 +4925,10 @@ function getAimAssistLevel() {
   if (tutorialStep || inAdvancedTutorial) return "full";
   if (!isStoryMode && customMatchConfig && customMatchConfig.assistLevel) {
     return customMatchConfig.assistLevel;
+  }
+  if (isStoryMode && activeStoryChallengeId) {
+    const ch = STORY_CHALLENGES.find((c) => c.id === activeStoryChallengeId);
+    if (ch && ch.assistLevel) return ch.assistLevel;
   }
   const diffId = getDifficultyBarId();
   if (diffId === "girasol") return "full";
