@@ -2477,6 +2477,16 @@ function selectMapBar(barId, openCard = true) {
     `
     : "";
 
+  const targetOpenMin =
+    activeEvent && typeof activeEvent.fromMin === "number"
+      ? activeEvent.fromMin
+      : typeof bar.openFrom === "number"
+        ? bar.openFrom
+        : 8 * 60 + 30;
+  const targetOpenStr = formatGameTime(targetOpenMin);
+  const canWaitToday =
+    !isNightClosed() && (storyProgress.timeMin || 570) < targetOpenMin;
+
   const needsAdvTutorial =
     unlocked &&
     barId === "noupinet" &&
@@ -2516,7 +2526,8 @@ function selectMapBar(barId, openCard = true) {
            </div>
            <button type="button" class="hud-btn" id="btn-noupinet-start-tut" style="background:var(--boliche); font-weight:700;">🚀 Comenzar tutorial</button>`
         : unlocked && rivalItem
-          ? `<div style="font-size:0.82rem; font-weight:700; color:#f6d57a; margin-top:2px;">${openNow || is2v2EventNow ? (is2v2EventNow ? "📩 La Carta (elige ronda para jugar 2 vs 2)" : "📋 La Carta (elige para empezar)") : `🌙 Cerrado ahora (abre a las ${opensAtStr})`}</div>
+          ? `<div style="font-size:0.82rem; font-weight:700; color:#f6d57a; margin-top:2px;">${openNow || is2v2EventNow ? (is2v2EventNow ? "📩 La Carta (elige ronda para jugar 2 vs 2)" : "📋 La Carta (elige para empezar)") : `🌙 Cerrado ahora (abre a las ${targetOpenStr})`}</div>
+           ${!openNow && !is2v2EventNow ? `<button type="button" class="hud-btn" id="btn-wait-until-open" style="margin-top:4px; background:${canWaitToday ? "rgba(244, 197, 66, 0.22)" : "rgba(54, 72, 128, 0.45)"}; border-color:${canWaitToday ? "rgba(244, 197, 66, 0.55)" : "rgba(145, 175, 255, 0.55)"}; color:${canWaitToday ? "#ffe799" : "#dbe8ff"}; font-weight:700;">${canWaitToday ? `⏩ Esperar hasta las ${targetOpenStr}` : `🌙 Dormir hasta mañana (${targetOpenStr})`}</button>` : ""}
            <div class="carta-list" id="sg-bar-carta" style="margin:2px 0 0;"></div>`
           : `<button type="button" class="hud-btn" disabled style="opacity: 0.55; cursor: not-allowed;">${
               bar.comingSoon ? "🚧 Próximamente en San Gabriel" : unlockHint
@@ -2554,6 +2565,19 @@ function selectMapBar(barId, openCard = true) {
   }
 
   if (unlocked && rivalItem) {
+    const waitOpenBtn = document.getElementById("btn-wait-until-open");
+    if (waitOpenBtn) {
+      waitOpenBtn.addEventListener("click", () => {
+        closeMapBarDetail();
+        if (canWaitToday) {
+          storyProgress.timeMin = targetOpenMin;
+          saveStoryProgress();
+          refreshStoryUI();
+        } else {
+          passToNextDay(barId);
+        }
+      });
+    }
     const cartaContainer = document.getElementById("sg-bar-carta");
     buildCartaButtons(cartaContainer, barId, rivalItem, null, activeEvent);
   }
