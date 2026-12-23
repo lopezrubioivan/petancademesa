@@ -1389,6 +1389,30 @@ const PLAYER_PRESETS = [
     facialHairColor: "#5d4037",
     detail: "blush",
   },
+  {
+    id: "punkarra",
+    name: "Punkarra",
+    faceShape: "oval",
+    skin: "#f2cfb3",
+    hairStyle: "mohawk",
+    hairColor: "#c62828",
+    hatType: "none",
+    shirtStyle: "tshirt",
+    shirt: "#23262b",
+    bgColor: "#3d2434",
+    eyeType: "almond",
+    eyeColor: "#2d6a4f",
+    browType: "arched",
+    browColor: "#141416",
+    noseType: "sharp",
+    earType: "earrings",
+    mouthType: "dark",
+    lipColor: "#2a1915",
+    glasses: "none",
+    beardBase: "none",
+    facialAccent: "none",
+    detail: "piercings",
+  },
 ];
 
 function pickWeighted(items, weightFn) {
@@ -1440,7 +1464,11 @@ function randomizePlayerProfile({
     faceShape: pick("faceShape", (it) => (it.id === "chubby" ? 0.5 : 1)),
     skin: pick("skin"),
     hairStyle: pick("hairStyle", (it) =>
-      it.id === "half_bald" ? 0.25 : it.unlockBar ? 0.5 : 1,
+      it.id === "half_bald" || it.id === "mohawk"
+        ? 0.25
+        : it.unlockBar
+          ? 0.5
+          : 1,
     ),
     hairColor,
     shirtStyle: pick("shirtStyle"),
@@ -1477,7 +1505,9 @@ function randomizePlayerProfile({
     ),
     facialAccent: pick("facialAccent", (it) => (it.id === "none" ? 8.0 : 0.55)),
     facialHairColor: matchHairOrRandom("facialHairColor"),
-    detail: pick("detail", (it) => (it.id === "none" ? 6.0 : 1.0)),
+    detail: pick("detail", (it) =>
+      it.id === "none" ? 6.0 : it.id === "piercings" ? 0.35 : 1.0,
+    ),
   };
 }
 
@@ -1664,9 +1694,45 @@ function isBarOpenAt(barId, min = storyProgress.timeMin) {
   return min >= from && min <= to;
 }
 
+const STORY_SAVE_VERSION = 2;
+
+function createDefaultStoryProgress() {
+  return {
+    version: STORY_SAVE_VERSION,
+    unlockedBars: ["elllaut", "girasol"],
+    beatenBars: [],
+    day: 1,
+    timeMin: 9 * 60 + 30,
+    playedToday: false,
+    wallet: 15.0,
+    tabSaved: 0,
+    tabPaid: 0,
+    discoveredPlaces: ["elllaut", "girasol"],
+    newPlaces: [],
+    friendship: {},
+    completedChallenges: [],
+    seenIntros: [],
+    seenFinaleCelebration: false,
+    basicTutorialDone: false,
+  };
+}
+
 function loadStoryProgress() {
   try {
-    const raw = JSON.parse(localStorage.getItem(STORY_STORAGE_KEY) || "{}");
+    const rawStr = localStorage.getItem(STORY_STORAGE_KEY);
+    if (!rawStr) return createDefaultStoryProgress();
+    const raw = JSON.parse(rawStr);
+    if (
+      !raw ||
+      typeof raw !== "object" ||
+      Number(raw.version || 1) < STORY_SAVE_VERSION
+    ) {
+      const fresh = createDefaultStoryProgress();
+      try {
+        localStorage.setItem(STORY_STORAGE_KEY, JSON.stringify(fresh));
+      } catch {}
+      return fresh;
+    }
     const unlocked =
       Array.isArray(raw.unlockedBars) && raw.unlockedBars.length
         ? [...raw.unlockedBars]
@@ -1745,6 +1811,7 @@ function loadStoryProgress() {
         completedChallenges.includes("c_girasol_1v1"),
     );
     return {
+      version: STORY_SAVE_VERSION,
       unlockedBars: unlocked,
       beatenBars: beaten,
       day,
@@ -1762,39 +1829,22 @@ function loadStoryProgress() {
       basicTutorialDone,
     };
   } catch {
-    return {
-      unlockedBars: ["elllaut", "girasol"],
-      beatenBars: [],
-      day: 1,
-      timeMin: 9 * 60 + 30,
-      playedToday: false,
-      wallet: 15.0,
-      tabSaved: 0,
-      tabPaid: 0,
-      discoveredPlaces: ["elllaut", "girasol"],
-      newPlaces: [],
-      friendship: {},
-      completedChallenges: [],
-      seenIntros: [],
-      seenFinaleCelebration: false,
-      basicTutorialDone: false,
-    };
+    return createDefaultStoryProgress();
   }
 }
 
 function markBasicTutorialDone() {
+  let changed = false;
   if (!storyProgress.basicTutorialDone) {
     storyProgress.basicTutorialDone = true;
-    if (
-    winner === "player" &&
-    isStoryCampaignCompleted() &&
-    !storyProgress.seenFinaleCelebration
-  ) {
-    pendingStoryFinaleCelebration = true;
+    changed = true;
   }
-
-  saveStoryProgress();
+  if (!storyProgress.unlockedBars.includes("girasol")) {
+    storyProgress.unlockedBars.push("girasol");
+    changed = true;
   }
+  if (discoverPlace("girasol")) changed = true;
+  if (changed) saveStoryProgress();
 }
 
 function getFriendshipState(barId) {
@@ -1810,14 +1860,6 @@ function adjustFriendship(barId, delta) {
   if (!storyProgress.friendship) storyProgress.friendship = {};
   const prev = Number(storyProgress.friendship[barId] || 0);
   storyProgress.friendship[barId] = Math.max(-5, Math.min(5, prev + delta));
-  if (
-    winner === "player" &&
-    isStoryCampaignCompleted() &&
-    !storyProgress.seenFinaleCelebration
-  ) {
-    pendingStoryFinaleCelebration = true;
-  }
-
   saveStoryProgress();
   return getFriendshipState(barId);
 }
@@ -1831,14 +1873,6 @@ function discoverPlace(placeId) {
   storyProgress.discoveredPlaces.push(placeId);
   if (!storyProgress.newPlaces.includes(placeId))
     storyProgress.newPlaces.push(placeId);
-  if (
-    winner === "player" &&
-    isStoryCampaignCompleted() &&
-    !storyProgress.seenFinaleCelebration
-  ) {
-    pendingStoryFinaleCelebration = true;
-  }
-
   saveStoryProgress();
   return true;
 }
@@ -1859,6 +1893,7 @@ const SG_BOUNDS = {
 
 function saveStoryProgress() {
   try {
+    storyProgress.version = STORY_SAVE_VERSION;
     localStorage.setItem(STORY_STORAGE_KEY, JSON.stringify(storyProgress));
   } catch {}
 }
@@ -2874,15 +2909,20 @@ function renderSanGabrielMarkers() {
       Array.isArray(storyProgress.newPlaces) &&
       storyProgress.newPlaces.includes(id);
     const isOpenNow = isBarOpenAt(id);
-    const activeEvent = getActiveEventForBar(id);
-    const hasEvent = Boolean(
-      activeEvent && unlocked && activeEvent.inTimeWindow,
-    );
-    const eventBadge = hasEvent
-      ? activeEvent.mode === "2v2"
-        ? "📩 2v2"
-        : "⭐ Reto"
-      : "";
+    const tutorialPending = !storyProgress.basicTutorialDone;
+    const activeEvent = tutorialPending ? null : getActiveEventForBar(id);
+    const hasEvent = tutorialPending
+      ? id === "elllaut" && unlocked
+      : Boolean(activeEvent && unlocked && activeEvent.inTimeWindow);
+    const eventBadge = tutorialPending
+      ? hasEvent
+        ? "🎓 Tutorial"
+        : ""
+      : hasEvent
+        ? activeEvent.mode === "2v2"
+          ? "📩 2v2"
+          : "⭐ Reto"
+        : "";
 
     pins.push({
       id,
@@ -2997,15 +3037,7 @@ function buildCartaButtons(
         !storyProgress.seenIntros.includes(activeEvent.id)
       ) {
         storyProgress.seenIntros.push(activeEvent.id);
-        if (
-    winner === "player" &&
-    isStoryCampaignCompleted() &&
-    !storyProgress.seenFinaleCelebration
-  ) {
-    pendingStoryFinaleCelebration = true;
-  }
-
-  saveStoryProgress();
+        saveStoryProgress();
         setTimeout(() => {
           showRivalDialog({
             barId,
@@ -3029,15 +3061,7 @@ function buildCartaButtons(
   practiceBtn.innerHTML = `<span>🎲 Modo práctica <small style="color:#aeb7c2;">(sin pedir nada · no avanza el día)</small></span><span class="carta-item-price">Gratis</span>`;
   practiceBtn.addEventListener("click", () => {
     storyProgress.timeMin = Math.min(23 * 60 + 30, storyProgress.timeMin + 45);
-    if (
-    winner === "player" &&
-    isStoryCampaignCompleted() &&
-    !storyProgress.seenFinaleCelebration
-  ) {
-    pendingStoryFinaleCelebration = true;
-  }
-
-  saveStoryProgress();
+    saveStoryProgress();
     isStoryMode = false;
     customMatchConfig = null;
     activeStoryStake = null;
@@ -3115,14 +3139,6 @@ function passToNextDay(barId = selectedMapBarId || "girasol") {
   storyProgress.timeMin = 8 * 60 + 30;
   storyProgress.playedToday = false;
   storyProgress.wallet = Number((storyProgress.wallet + gained).toFixed(2));
-  if (
-    winner === "player" &&
-    isStoryCampaignCompleted() &&
-    !storyProgress.seenFinaleCelebration
-  ) {
-    pendingStoryFinaleCelebration = true;
-  }
-
   saveStoryProgress();
 
   const quip = DAY_QUIPS[dayQuipIdx % DAY_QUIPS.length];
@@ -3207,15 +3223,7 @@ function selectMapBar(barId, openCard = true) {
     storyProgress.newPlaces = storyProgress.newPlaces.filter(
       (x) => x !== barId,
     );
-    if (
-    winner === "player" &&
-    isStoryCampaignCompleted() &&
-    !storyProgress.seenFinaleCelebration
-  ) {
-    pendingStoryFinaleCelebration = true;
-  }
-
-  saveStoryProgress();
+    saveStoryProgress();
   }
   renderSanGabrielMarkers();
 
@@ -3358,15 +3366,7 @@ function selectMapBar(barId, openCard = true) {
         closeMapBarDetail();
         if (canWaitToday) {
           storyProgress.timeMin = targetOpenMin;
-          if (
-    winner === "player" &&
-    isStoryCampaignCompleted() &&
-    !storyProgress.seenFinaleCelebration
-  ) {
-    pendingStoryFinaleCelebration = true;
-  }
-
-  saveStoryProgress();
+          saveStoryProgress();
           refreshStoryUI();
         } else {
           passToNextDay(barId);
@@ -10466,15 +10466,7 @@ if (btnMapWait) {
       23 * 60,
       (storyProgress.timeMin || 570) + 120,
     );
-    if (
-    winner === "player" &&
-    isStoryCampaignCompleted() &&
-    !storyProgress.seenFinaleCelebration
-  ) {
-    pendingStoryFinaleCelebration = true;
-  }
-
-  saveStoryProgress();
+    saveStoryProgress();
     refreshStoryUI();
   });
 }
@@ -11882,14 +11874,6 @@ function chargeRoundOnForfeit() {
     Number((storyProgress.wallet - stake.total).toFixed(2)),
   );
   storyProgress.tabPaid += stake.total;
-  if (
-    winner === "player" &&
-    isStoryCampaignCompleted() &&
-    !storyProgress.seenFinaleCelebration
-  ) {
-    pendingStoryFinaleCelebration = true;
-  }
-
   saveStoryProgress();
   activeStoryStake = null;
   isStoryMode = false;
@@ -11954,15 +11938,7 @@ const btnDevAddCash = document.getElementById("btn-dev-add-cash");
 if (btnDevAddCash) {
   btnDevAddCash.addEventListener("click", () => {
     storyProgress.wallet = Number((storyProgress.wallet + 10).toFixed(2));
-    if (
-    winner === "player" &&
-    isStoryCampaignCompleted() &&
-    !storyProgress.seenFinaleCelebration
-  ) {
-    pendingStoryFinaleCelebration = true;
-  }
-
-  saveStoryProgress();
+    saveStoryProgress();
     refreshStoryUI();
   });
 }
@@ -12021,15 +11997,7 @@ if (btnDevUnlockAll) {
       ...Object.keys(LANDMARK_COORDS),
     ];
     devShowAllPlaces = true;
-    if (
-    winner === "player" &&
-    isStoryCampaignCompleted() &&
-    !storyProgress.seenFinaleCelebration
-  ) {
-    pendingStoryFinaleCelebration = true;
-  }
-
-  saveStoryProgress();
+    saveStoryProgress();
     refreshStoryUI();
     if (devMenuPopover) devMenuPopover.classList.remove("open");
   });
@@ -12090,14 +12058,6 @@ function stepStoryProgressDev(delta) {
       }
       storyProgress.unlockedBars = [...keepUnlocked];
     }
-  }
-
-  if (
-    winner === "player" &&
-    isStoryCampaignCompleted() &&
-    !storyProgress.seenFinaleCelebration
-  ) {
-    pendingStoryFinaleCelebration = true;
   }
 
   saveStoryProgress();

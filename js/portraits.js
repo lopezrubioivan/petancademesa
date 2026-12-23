@@ -539,6 +539,7 @@ export const PLAYER_AVATAR_CATALOG = {
       { id: 'long', label: 'Largo' },
       { id: 'bob', label: 'Media melena' },
       { id: 'spiky', label: 'Punta' },
+      { id: 'mohawk', label: 'Cresta' },
       { id: 'bun', label: 'Moño' },
       { id: 'half_bald', label: 'Media calva' },
       {
@@ -581,6 +582,7 @@ export const PLAYER_AVATAR_CATALOG = {
       { id: '#141416', label: 'Negro' },
       { id: '#cfa053', label: 'Rubio' },
       { id: '#9b4628', label: 'Pelirrojo' },
+      { id: '#c62828', label: 'Rojo punk' },
       { id: '#9a9895', label: 'Canoso' },
       { id: '#5d4037', label: 'Chocolate' },
     ],
@@ -667,6 +669,7 @@ export const PLAYER_AVATAR_CATALOG = {
       { id: '#141416', label: 'Negro' },
       { id: '#cfa053', label: 'Rubio' },
       { id: '#9b4628', label: 'Pelirrojo' },
+      { id: '#c62828', label: 'Rojo punk' },
       { id: '#9a9895', label: 'Canoso' },
       { id: '#5d4037', label: 'Chocolate' },
     ],
@@ -829,6 +832,7 @@ export const PLAYER_AVATAR_CATALOG = {
       { id: '#141416', label: 'Negro' },
       { id: '#cfa053', label: 'Rubio' },
       { id: '#9b4628', label: 'Pelirrojo' },
+      { id: '#c62828', label: 'Rojo punk' },
       { id: '#9a9895', label: 'Canoso' },
       { id: '#5d4037', label: 'Chocolate' },
     ],
@@ -839,6 +843,7 @@ export const PLAYER_AVATAR_CATALOG = {
       { id: 'none', label: 'Ninguno' },
       { id: 'freckles', label: 'Pecas' },
       { id: 'blush', label: 'Colorete' },
+      { id: 'piercings', label: 'Piercings' },
     ],
   },
 };
@@ -937,6 +942,8 @@ export function buildPlayerAvatarSVG(profile = {}, size = 48) {
     hairFront = `<path d="M24 42 C23 21 34 12 50 12 C66 12 77 21 76 42 C72 27 64 23 54 24 C43 24 33 27 24 42 Z" fill="${hairColor}"/>`;
   } else if (hairStyle === 'spiky') {
     hairFront = `<path d="M27 39 L26 22 L35 24 L41 11 L50 20 L58 10 L64 23 L73 19 L72 39 C66 27 59 24 50 24 C41 24 34 27 27 39 Z" fill="${hairColor}"/>`;
+  } else if (hairStyle === 'mohawk') {
+    hairFront = `<path d="M43 26 L41 9 L46 13 L50 5 L54 13 L59 9 L57 26 Q50 24 43 26 Z" fill="${hairColor}"/><path d="M45 25 L46 12 L50 7 L54 12 L55 25 Z" fill="rgba(255,255,255,0.14)"/>`;
   } else if (hairStyle === 'bun') {
     hairFront = `<path d="M27.5 41 C27 22 36 15 50 15 C64 15 73 22 72.5 41 C68 27 60 24 50 24 C40 24 32 27 27.5 41 Z" fill="${hairColor}"/>`;
   } else if (hairStyle === 'nico_hair') {
@@ -1027,6 +1034,8 @@ export function buildPlayerAvatarSVG(profile = {}, size = 48) {
     detailSvg = `<circle cx="35" cy="52" r="0.9" fill="#b77756"/><circle cx="38" cy="54" r="0.9" fill="#b77756"/><circle cx="65" cy="52" r="0.9" fill="#b77756"/><circle cx="62" cy="54" r="0.9" fill="#b77756"/>`;
   } else if (detail === 'blush') {
     detailSvg = `<ellipse cx="34.5" cy="54" rx="5.2" ry="2.8" fill="#e67e7e" opacity="0.42"/><ellipse cx="65.5" cy="54" rx="5.2" ry="2.8" fill="#e67e7e" opacity="0.42"/>`;
+  } else if (detail === 'piercings') {
+    detailSvg = `<circle cx="34" cy="34.5" r="1.2" fill="#d8dee9"/><circle cx="36.2" cy="35.3" r="1.1" fill="#d8dee9"/><circle cx="52.6" cy="53" r="1.4" fill="none" stroke="#d8dee9" stroke-width="1.2"/><circle cx="55.2" cy="67.5" r="1.2" fill="#d8dee9"/>`;
   }
 
   let earLeft = '';
