@@ -4787,32 +4787,6 @@ const rearPullRim = new THREE.Mesh(rearRimGeo, rearRimMat);
 rearPullRim.renderOrder = 5;
 aimGroup.add(rearPullRim);
 
-const expertRingGeo = new THREE.RingGeometry(DISC_R + 0.03, DISC_R + 0.095, 36);
-expertRingGeo.rotateX(-Math.PI / 2);
-const expertRingMat = new THREE.MeshBasicMaterial({
-  color: 0x6ce37e,
-  transparent: true,
-  opacity: 0.85,
-  depthWrite: false,
-});
-const expertPowerRing = new THREE.Mesh(expertRingGeo, expertRingMat);
-expertPowerRing.renderOrder = 5;
-expertPowerRing.visible = false;
-aimGroup.add(expertPowerRing);
-
-const expertHaloGeo = new THREE.RingGeometry(DISC_R + 0.01, DISC_R + 0.11, 36);
-expertHaloGeo.rotateX(-Math.PI / 2);
-const expertHaloMat = new THREE.MeshBasicMaterial({
-  color: 0x6ce37e,
-  transparent: true,
-  opacity: 0.22,
-  depthWrite: false,
-});
-const expertPowerHalo = new THREE.Mesh(expertHaloGeo, expertHaloMat);
-expertPowerHalo.renderOrder = 4;
-expertPowerHalo.visible = false;
-aimGroup.add(expertPowerHalo);
-
 aimGroup.position.y = 0.02;
 aimGroup.visible = false;
 scene.add(aimGroup);
@@ -4893,31 +4867,7 @@ function getAimAssistLevel() {
   return "short";
 }
 
-function updateAimDashesVisual(
-  len,
-  hue,
-  pullRatio = 0,
-  showRear = false,
-  expertOnly = false,
-) {
-  if (expertOnly && pullRatio > 0.02) {
-    rearPullLine.visible = false;
-    rearPullCap.visible = false;
-    rearPullRim.visible = false;
-    const s = 1 + pullRatio * 1.45;
-    expertPowerRing.visible = true;
-    expertPowerRing.scale.set(s, 1, s);
-    expertRingMat.color.setHSL(hue, 0.85, 0.56);
-    expertRingMat.opacity = 0.55 + pullRatio * 0.35;
-    expertPowerHalo.visible = true;
-    expertPowerHalo.scale.set(s * 1.08, 1, s * 1.08);
-    expertHaloMat.color.setHSL(hue, 0.85, 0.56);
-    expertHaloMat.opacity = 0.14 + pullRatio * 0.22;
-    return;
-  }
-  expertPowerRing.visible = false;
-  expertPowerHalo.visible = false;
-
+function updateAimDashesVisual(len, hue, pullRatio = 0, showRear = false) {
   const rearLen = showRear && pullRatio > 0.02 ? 0.12 + pullRatio * 1.15 : 0;
   if (rearLen > 0) {
     rearPullLine.visible = true;
@@ -8329,8 +8279,7 @@ renderer.domElement.addEventListener("pointermove", (e) => {
 
       // Hue shifts smoothly from green (0.30, soft) -> amber (0.12, medium) -> red (0.0, max power)
       const hue = 0.3 * (1 - lastAimVec.ratio);
-      const isExpertOnly = assistLevel === "expert";
-      updateAimDashesVisual(len, hue, lastAimVec.ratio, !isExpertOnly, isExpertOnly);
+      updateAimDashesVisual(len, hue, lastAimVec.ratio, true);
       updateTrajectoryPreview(
         activeDisc.x,
         activeDisc.z,
