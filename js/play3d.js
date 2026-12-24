@@ -2812,6 +2812,24 @@ function getCurrentMapObjective() {
   };
 }
 
+const APP_VERSION = "v1.0.0";
+const appVersionBadge = document.getElementById("app-version-badge");
+if (appVersionBadge) appVersionBadge.textContent = APP_VERSION;
+
+let lastAutoFocusedObjectiveBarId = null;
+
+function maybeAutoFocusMapObjective() {
+  if (!storyMapModal || !storyMapModal.classList.contains("open") || !sgMap3D) {
+    return;
+  }
+  if (typeof welcomeTourIdx === "number" && welcomeTourIdx >= 0) return;
+  const obj = getCurrentMapObjective();
+  if (obj && obj.barId && obj.barId !== lastAutoFocusedObjectiveBarId) {
+    lastAutoFocusedObjectiveBarId = obj.barId;
+    sgMap3D.focusBar(obj.barId);
+  }
+}
+
 function refreshStoryUI() {
   if (sgMap3D) sgMap3D.setTimeOfDay(storyProgress.timeMin);
   const timeStr = `${formatGameTime(storyProgress.timeMin)} (${getTimeBandLabel(storyProgress.timeMin)})`;
@@ -2924,6 +2942,7 @@ function refreshStoryUI() {
   });
 
   renderSanGabrielMarkers();
+  maybeAutoFocusMapObjective();
   if (
     selectedMapBarId &&
     sgBarDetailEl &&
@@ -10747,6 +10766,7 @@ function openStoryMap() {
     if (sgMap3D) {
       sgMap3D.resize();
       sgMap3D.resetView();
+      maybeAutoFocusMapObjective();
     }
   });
   updatePlayerMapMarker();
