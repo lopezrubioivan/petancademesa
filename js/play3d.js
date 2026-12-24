@@ -361,6 +361,7 @@ const STORY_CHALLENGES = [
     mode: "1v1",
     barId: "poriol",
     assistLevel: "short",
+    minAssistLevel: "short",
     title: "Mañana en El Poriol",
     desc: "Gana a Maribel en su mesa de mármol antes de desbloquear los retos 2 vs 2.",
     requires: ["c_raco_1v1"],
@@ -385,6 +386,7 @@ const STORY_CHALLENGES = [
     mode: "1v1",
     barId: "cafealba",
     assistLevel: "short",
+    minAssistLevel: "short",
     title: "Noche en El Café del Alba",
     desc: "Lorena te reta entre jarras frías y música alta.",
     requires: ["c_poriol_1v1"],
@@ -433,6 +435,7 @@ const STORY_CHALLENGES = [
     mode: "2v2",
     barId: "poriol",
     assistLevel: "short",
+    minAssistLevel: "short",
     partnerBarId: "girasol",
     rival1BarId: "poriol",
     rival2BarId: "elllaut",
@@ -462,6 +465,7 @@ const STORY_CHALLENGES = [
     mode: "2v2",
     barId: "raco",
     assistLevel: "short",
+    minAssistLevel: "short",
     partnerBarId: "poriol",
     rival1BarId: "raco",
     rival2BarId: "bendito",
@@ -491,6 +495,7 @@ const STORY_CHALLENGES = [
     mode: "2v2",
     barId: "playasangabriel",
     assistLevel: "expert",
+    minAssistLevel: "expert",
     partnerBarId: "elllaut",
     rival1BarId: "playasangabriel",
     rival2BarId: "poriol",
@@ -519,7 +524,8 @@ const STORY_CHALLENGES = [
     id: "c_noupinet_1v1",
     mode: "1v1",
     barId: "noupinet",
-    assistLevel: "short",
+    assistLevel: "expert",
+    minAssistLevel: "expert",
     title: "Noche en El Nou Pinet",
     desc: "Sercongo te reta en la mesa redonda.",
     requires: ["c_bendito_1v1"],
@@ -544,6 +550,7 @@ const STORY_CHALLENGES = [
     mode: "2v2",
     barId: "noupinet",
     assistLevel: "expert",
+    minAssistLevel: "expert",
     partnerBarId: "bendito",
     rival1BarId: "noupinet",
     rival2BarId: "girasol",
@@ -604,9 +611,16 @@ function render2v2InvitationBox(ev) {
       const shortName =
         b && b.rival ? b.rival.split(" ")[0].replace(/"/g, "") : pId;
       const isSel = pId === chosenId;
-      return `<button type="button" data-partner-pick="${pId}" data-event-id="${ev.id}" title="Elegir a ${b ? b.rival : pId} como compañero" style="display:inline-flex;flex-direction:column;align-items:center;gap:2px;padding:4px 6px;border-radius:10px;cursor:pointer;border:2px solid ${isSel ? "#f4c542" : "rgba(255,255,255,0.16)"};background:${isSel ? "rgba(244,197,66,0.22)" : "rgba(255,255,255,0.05)"};color:#fff;">
+      const mastery = getBarMasteryLevel(pId);
+      const masteryBadge =
+        mastery >= 3
+          ? `<span title="Maestría máxima en su mesa" style="color:#fde047;font-size:0.65rem;">★</span>`
+          : mastery > 0
+            ? `<span title="Nivel mejorado (+${mastery})" style="color:#7ee2a8;font-size:0.65rem;">⚡+${mastery}</span>`
+            : "";
+      return `<button type="button" data-partner-pick="${pId}" data-event-id="${ev.id}" title="Elegir a ${b ? b.rival : pId} como compañero${mastery > 0 ? ` (Nivel +${mastery})` : ""}" style="display:inline-flex;flex-direction:column;align-items:center;gap:2px;padding:4px 6px;border-radius:10px;cursor:pointer;border:2px solid ${isSel ? "#f4c542" : "rgba(255,255,255,0.16)"};background:${isSel ? "rgba(244,197,66,0.22)" : "rgba(255,255,255,0.05)"};color:#fff;">
         <span class="portrait-box emo-alegre" style="width:36px;height:36px;border-radius:50%;overflow:hidden;display:inline-flex;">${getRivalPortraitSVG(36, pId)}</span>
-        <span style="font-size:0.68rem;font-weight:${isSel ? "800" : "600"};color:${isSel ? "#f4c542" : "#cfd8e3"};">${shortName}</span>
+        <span style="font-size:0.68rem;font-weight:${isSel ? "800" : "600"};color:${isSel ? "#f4c542" : "#cfd8e3"};">${shortName} ${masteryBadge}</span>
       </button>`;
     })
     .join("");
@@ -726,6 +740,7 @@ const STORY_BARS = {
         id: "solo",
         label: "☕ Café solo",
         price: 1.4,
+        assistLevel: "full",
         liquid: 0x2c1a10,
         foam: 0x8f5b38,
       },
@@ -733,6 +748,7 @@ const STORY_BARS = {
         id: "cortado",
         label: "🥛 Cortado",
         price: 1.5,
+        assistLevel: "medium",
         liquid: 0x8b5a36,
         foam: 0xe8d4b8,
       },
@@ -740,6 +756,7 @@ const STORY_BARS = {
         id: "tiempo",
         label: "🧊 Café del tiempo",
         price: 1.8,
+        assistLevel: "short",
         liquid: 0x3b2314,
         foam: 0xcfe7f0,
       },
@@ -775,6 +792,7 @@ const STORY_BARS = {
         id: "leche",
         label: "☕ Café con leche",
         price: 1.8,
+        assistLevel: "medium",
         liquid: 0xb68150,
         foam: 0xe8d4b8,
       },
@@ -782,6 +800,7 @@ const STORY_BARS = {
         id: "lata",
         label: "🥫 Lata de cerveza",
         price: 2.2,
+        assistLevel: "short",
         liquid: 0xd99b26,
         foam: 0xf7f2e4,
       },
@@ -789,6 +808,7 @@ const STORY_BARS = {
         id: "solo",
         label: "☕ Café solo",
         price: 1.4,
+        assistLevel: "expert",
         liquid: 0x2c1a10,
         foam: 0x8f5b38,
       },
@@ -824,6 +844,7 @@ const STORY_BARS = {
         id: "tercio",
         label: "🍺 Tercio frío",
         price: 2.4,
+        assistLevel: "medium",
         liquid: 0xd99b26,
         foam: 0xf7f2e4,
       },
@@ -831,6 +852,7 @@ const STORY_BARS = {
         id: "vermut",
         label: "🍷 Vermut",
         price: 2.6,
+        assistLevel: "short",
         liquid: 0x7d2318,
         foam: 0xb8523b,
       },
@@ -838,6 +860,7 @@ const STORY_BARS = {
         id: "cortado",
         label: "🥛 Cortado",
         price: 1.5,
+        assistLevel: "short",
         liquid: 0x8b5a36,
         foam: 0xe8d4b8,
       },
@@ -845,6 +868,7 @@ const STORY_BARS = {
         id: "tortilla",
         label: "🥚 Pincho de tortilla",
         price: 2.4,
+        assistLevel: "expert",
         liquid: 0xe2b84b,
         foam: 0xf4dc8d,
       },
@@ -912,6 +936,7 @@ const STORY_BARS = {
         id: "solo",
         label: "☕ Café solo",
         price: 1.4,
+        assistLevel: "full",
         liquid: 0x2c1a10,
         foam: 0x8f5b38,
       },
@@ -919,6 +944,7 @@ const STORY_BARS = {
         id: "cortado",
         label: "🥛 Cortado",
         price: 1.5,
+        assistLevel: "medium",
         liquid: 0x8b5a36,
         foam: 0xe8d4b8,
       },
@@ -926,6 +952,7 @@ const STORY_BARS = {
         id: "vermut",
         label: "🍸 Vermut",
         price: 2.2,
+        assistLevel: "short",
         liquid: 0x5c1812,
         foam: 0xc97b42,
       },
@@ -933,6 +960,7 @@ const STORY_BARS = {
         id: "agua",
         label: "💧 Botella de agua",
         price: 1.5,
+        assistLevel: "expert",
         liquid: 0xbfe6f5,
         foam: 0xe6f7fc,
       },
@@ -972,6 +1000,7 @@ const STORY_BARS = {
         id: "cortado",
         label: "🥛 Cortado",
         price: 1.5,
+        assistLevel: "medium",
         liquid: 0x8b5a36,
         foam: 0xe8d4b8,
       },
@@ -979,6 +1008,7 @@ const STORY_BARS = {
         id: "leche",
         label: "☕ Café con leche",
         price: 1.8,
+        assistLevel: "short",
         liquid: 0xb68150,
         foam: 0xe8d4b8,
       },
@@ -986,6 +1016,7 @@ const STORY_BARS = {
         id: "tortilla",
         label: "🥚 Pincho de tortilla",
         price: 2.4,
+        assistLevel: "expert",
         liquid: 0xe2b84b,
         foam: 0xf4dc8d,
       },
@@ -1053,6 +1084,7 @@ const STORY_BARS = {
         id: "lata",
         label: "🥫 Clara fresquita",
         price: 2.0,
+        assistLevel: "short",
         liquid: 0xe6c34c,
         foam: 0xfaf7eb,
       },
@@ -1060,6 +1092,7 @@ const STORY_BARS = {
         id: "tiempo",
         label: "🧊 Café del tiempo",
         price: 1.9,
+        assistLevel: "short",
         liquid: 0x3b2314,
         foam: 0xcfe7f0,
       },
@@ -1067,6 +1100,7 @@ const STORY_BARS = {
         id: "tercio",
         label: "🍺 Tercio frío",
         price: 2.6,
+        assistLevel: "expert",
         liquid: 0xd99b26,
         foam: 0xf7f2e4,
       },
@@ -1099,6 +1133,7 @@ const STORY_BARS = {
         id: "quinto",
         label: "🍺 Quinto",
         price: 1.8,
+        assistLevel: "expert",
         liquid: 0xd99b26,
         foam: 0xf7f2e4,
       },
@@ -1106,6 +1141,7 @@ const STORY_BARS = {
         id: "tercio",
         label: "🍺 Tercio",
         price: 2.4,
+        assistLevel: "expert",
         liquid: 0xd99b26,
         foam: 0xf7f2e4,
       },
@@ -1113,6 +1149,7 @@ const STORY_BARS = {
         id: "vermut",
         label: "🍷 Vermut",
         price: 3.0,
+        assistLevel: "expert",
         liquid: 0x7d2318,
         foam: 0xb8523b,
       },
@@ -1120,6 +1157,7 @@ const STORY_BARS = {
         id: "tortilla",
         label: "🥚 Pincho de tortilla",
         price: 2.2,
+        assistLevel: "expert",
         liquid: 0xe2b84b,
         foam: 0xf4dc8d,
       },
@@ -1154,6 +1192,7 @@ const STORY_BARS = {
         id: "solo",
         label: "☕ Café solo",
         price: 1.4,
+        assistLevel: "short",
         liquid: 0x2c1a10,
         foam: 0x8f5b38,
       },
@@ -1161,6 +1200,7 @@ const STORY_BARS = {
         id: "cortado",
         label: "🥛 Cortado",
         price: 1.5,
+        assistLevel: "short",
         liquid: 0x8b5a36,
         foam: 0xe8d4b8,
       },
@@ -1168,6 +1208,7 @@ const STORY_BARS = {
         id: "quinto",
         label: "🍺 Quinto",
         price: 1.8,
+        assistLevel: "expert",
         liquid: 0xd99b26,
         foam: 0xf7f2e4,
       },
@@ -1175,6 +1216,7 @@ const STORY_BARS = {
         id: "vermut",
         label: "🍷 Vermut",
         price: 2.8,
+        assistLevel: "expert",
         liquid: 0x7d2318,
         foam: 0xb8523b,
       },
@@ -1711,6 +1753,7 @@ function createDefaultStoryProgress() {
     newPlaces: [],
     friendship: {},
     completedChallenges: [],
+    completedMenuItems: {},
     seenIntros: [],
     seenFinaleCelebration: false,
     basicTutorialDone: false,
@@ -1801,6 +1844,15 @@ function loadStoryProgress() {
     const completedChallenges = Array.isArray(raw.completedChallenges)
       ? [...raw.completedChallenges]
       : [];
+    const completedMenuItems =
+      raw.completedMenuItems && typeof raw.completedMenuItems === "object"
+        ? Object.fromEntries(
+            Object.entries(raw.completedMenuItems).map(([k, v]) => [
+              k,
+              Array.isArray(v) ? [...v] : [],
+            ]),
+          )
+        : {};
     const seenIntros = Array.isArray(raw.seenIntros)
       ? [...raw.seenIntros]
       : [];
@@ -1824,6 +1876,7 @@ function loadStoryProgress() {
       newPlaces,
       friendship,
       completedChallenges,
+      completedMenuItems,
       seenIntros,
       seenFinaleCelebration,
       basicTutorialDone,
@@ -2685,7 +2738,7 @@ function getCurrentMapObjective() {
   if (!storyProgress.basicTutorialDone) {
     return {
       barId: "elllaut",
-      text: "Habla con Nico en El Llaut para aprender a jugar (Tutorial)",
+      text: "Habla con Nico en El Llaut para aprender a jugar",
     };
   }
   if (isNightClosed()) {
@@ -2703,15 +2756,13 @@ function getCurrentMapObjective() {
     if (ch.mode !== "2v2") continue;
     const ev = getActiveEventForBar(ch.barId);
     if (ev && ev.id === ch.id && ev.inTimeWindow) {
-      const bar = STORY_BARS[ch.barId];
       const partnerName =
         STORY_BARS[getSelectedPartnerForEvent(ev)]?.rival
           ?.split(" ")[0]
           .replace(/"/g, "") || "tu pareja";
-      const assist = formatAssistLabel(ev.assistLevel || "short");
       return {
         barId: ch.barId,
-        text: `${ch.title} con ${partnerName} (${assist})`,
+        text: `${ch.title} con ${partnerName}`,
       };
     }
   }
@@ -2723,8 +2774,6 @@ function getCurrentMapObjective() {
     const rivalShort = bar.rival
       ? bar.rival.split(" ")[0].replace(/"/g, "")
       : "";
-    const assist = formatAssistLabel(nextCh.assistLevel || "short");
-    const modeTag = nextCh.mode === "2v2" ? "2 vs 2" : "1 vs 1";
     const ev = getActiveEventForBar(nextCh.barId);
     const isOpen =
       nextCh.mode === "2v2"
@@ -2735,10 +2784,10 @@ function getCurrentMapObjective() {
         barId: nextCh.barId,
         text:
           nextCh.mode === "2v2"
-            ? `${nextCh.title} (${assist})`
+            ? `${nextCh.title}`
             : rivalShort
-              ? `${rivalShort} me espera en ${bar.name} (${modeTag} · ${assist})`
-              : `Me esperan en ${bar.name} (${modeTag} · ${assist})`,
+              ? `${rivalShort} me espera en ${bar.name}`
+              : `Me esperan en ${bar.name}`,
       };
     }
     const opensAt =
@@ -2751,10 +2800,10 @@ function getCurrentMapObjective() {
       barId: nextCh.barId,
       text:
         nextCh.mode === "2v2"
-          ? `${nextCh.title} (abre ${opensAt} · ${assist})`
+          ? `${nextCh.title}, abre a las ${opensAt}`
           : rivalShort
-            ? `Reto con ${rivalShort} en ${bar.name} (abre ${opensAt} · ${assist})`
-            : `Próximo reto en ${bar.name} (abre ${opensAt} · ${assist})`,
+            ? `${rivalShort} me espera en ${bar.name} a partir de las ${opensAt}`
+            : `Próxima partida en ${bar.name} a partir de las ${opensAt}`,
     };
   }
   return {
@@ -2962,6 +3011,102 @@ function getDailyRivalOrder(barId) {
   return dailyRivalOrders[key];
 }
 
+const ASSIST_ORDER = ["full", "medium", "short", "expert"];
+
+function getCompletedMenuItemsForBar(barId) {
+  if (
+    !storyProgress.completedMenuItems ||
+    typeof storyProgress.completedMenuItems !== "object"
+  ) {
+    storyProgress.completedMenuItems = {};
+  }
+  const list = storyProgress.completedMenuItems[barId];
+  return Array.isArray(list) ? list : [];
+}
+
+function markMenuItemCompleted(barId, itemId) {
+  if (!barId || !itemId) return;
+  if (
+    !storyProgress.completedMenuItems ||
+    typeof storyProgress.completedMenuItems !== "object"
+  ) {
+    storyProgress.completedMenuItems = {};
+  }
+  if (!Array.isArray(storyProgress.completedMenuItems[barId])) {
+    storyProgress.completedMenuItems[barId] = [];
+  }
+  if (!storyProgress.completedMenuItems[barId].includes(itemId)) {
+    storyProgress.completedMenuItems[barId].push(itemId);
+  }
+}
+
+function getMaxCompletedAssistTier(barId) {
+  const bar = STORY_BARS[barId];
+  if (!bar || !Array.isArray(bar.menu)) return -1;
+  const completed = getCompletedMenuItemsForBar(barId);
+  let maxTier = -1;
+  for (const item of bar.menu) {
+    if (!completed.includes(item.id)) continue;
+    const tier = ASSIST_ORDER.indexOf(item.assistLevel || "short");
+    if (tier > maxTier) maxTier = tier;
+  }
+  return maxTier;
+}
+
+const STORY_CARRYOVER_KEY = "petanca3d_carryover_v1";
+
+function loadStoryCarryover() {
+  try {
+    const raw = JSON.parse(localStorage.getItem(STORY_CARRYOVER_KEY) || "null");
+    if (!raw || typeof raw !== "object") {
+      return { keptCosmeticsBars: [], keptMastery: {} };
+    }
+    return {
+      keptCosmeticsBars: Array.isArray(raw.keptCosmeticsBars)
+        ? raw.keptCosmeticsBars
+        : [],
+      keptMastery:
+        raw.keptMastery && typeof raw.keptMastery === "object"
+          ? raw.keptMastery
+          : {},
+    };
+  } catch {
+    return { keptCosmeticsBars: [], keptMastery: {} };
+  }
+}
+
+let storyCarryover = loadStoryCarryover();
+
+function getBarMasteryLevel(barId) {
+  const maxTier = getMaxCompletedAssistTier(barId);
+  const current = maxTier > 0 ? maxTier : 0;
+  const kept =
+    storyCarryover &&
+    storyCarryover.keptMastery &&
+    typeof storyCarryover.keptMastery[barId] === "number"
+      ? storyCarryover.keptMastery[barId]
+      : 0;
+  return Math.max(current, kept);
+}
+
+function getCartaItemRestriction(item, activeEvent) {
+  if (!activeEvent) return null;
+  const done = getCompletedChallenges();
+  if (done.includes(activeEvent.id)) return null;
+  const itemLevel = item.assistLevel || "short";
+  if (activeEvent.requiredAssistLevel && itemLevel !== activeEvent.requiredAssistLevel) {
+    return `Solo ${formatAssistLabel(activeEvent.requiredAssistLevel)}`;
+  }
+  if (activeEvent.minAssistLevel) {
+    const itemIdx = ASSIST_ORDER.indexOf(itemLevel);
+    const minIdx = ASSIST_ORDER.indexOf(activeEvent.minAssistLevel);
+    if (minIdx >= 0 && itemIdx >= 0 && itemIdx < minIdx) {
+      return `Requiere ${formatAssistLabel(activeEvent.minAssistLevel)}`;
+    }
+  }
+  return null;
+}
+
 function buildCartaButtons(
   container,
   barId,
@@ -2977,23 +3122,45 @@ function buildCartaButtons(
     activeEvent && activeEvent.mode === "2v2" && activeEvent.inTimeWindow,
   );
   const barOpenNow = is2v2Event || isBarOpenAt(barId);
+  const completedItems = getCompletedMenuItemsForBar(barId);
+  const maxCompletedTier = getMaxCompletedAssistTier(barId);
   let anyAffordable = false;
   barInfo.menu.forEach((item) => {
     const totalRound = Number((item.price + rivalItem.price).toFixed(2));
     const canAfford = storyProgress.wallet >= totalRound;
     if (canAfford) anyAffordable = true;
+    const restriction = barOpenNow
+      ? getCartaItemRestriction(item, activeEvent)
+      : null;
+    const itemTier = ASSIST_ORDER.indexOf(item.assistLevel || "short");
+    const isDirectlyCompleted = completedItems.includes(item.id);
+    const isCoveredByHigherTier =
+      !isDirectlyCompleted && maxCompletedTier >= 0 && itemTier <= maxCompletedTier;
+    const isCompleted = isDirectlyCompleted || isCoveredByHigherTier;
+    const assistTag = formatAssistLabel(item.assistLevel || "short");
+    const isDisabled = !canAfford || !barOpenNow || Boolean(restriction);
 
     const btn = document.createElement("button");
     btn.type = "button";
     btn.className = "carta-item";
-    btn.disabled = !canAfford || !barOpenNow;
-    if (!canAfford || !barOpenNow) btn.style.opacity = "0.45";
+    btn.disabled = isDisabled;
+    if (isDisabled) btn.style.opacity = "0.45";
+    const rightText = !barOpenNow
+      ? "Cerrado"
+      : restriction
+        ? `🔒 ${restriction}`
+        : is2v2Event
+          ? `📩 2vs2 · ${formatEur(totalRound)}`
+          : `Ronda: ${formatEur(totalRound)}`;
+    const checkHtml = isCompleted
+      ? `<span style="color:${isDirectlyCompleted ? "#4ade80" : "#86efac"}; font-weight:700; margin-right:4px;" title="${isDirectlyCompleted ? "Completado" : "Superado en un nivel superior"}">✓</span>`
+      : "";
     btn.innerHTML = `
-      <span>${item.label} <small style="color:#aeb7c2;">(${formatEur(item.price)})</small></span>
-      <span class="carta-item-price">${barOpenNow ? (is2v2Event ? `📩 2vs2 · ${formatEur(totalRound)}` : `Ronda: ${formatEur(totalRound)}`) : "Cerrado"}</span>
+      <span>${checkHtml}${item.label} <small style="color:#aeb7c2;">(${formatEur(item.price)} · ${assistTag})</small></span>
+      <span class="carta-item-price">${rightText}</span>
     `;
     btn.addEventListener("click", () => {
-      if (!canAfford || !barOpenNow) return;
+      if (isDisabled) return;
       if (
         barId === "noupinet" &&
         !isAdvTutorialFullyCompleted() &&
@@ -3309,7 +3476,7 @@ function selectMapBar(barId, openCard = true) {
       </div>
     </div>
     <div class="sg-bar-meta">
-      <div>📍 ${bar.address}${bar.scheduleLabel ? ` · 🕒 ${bar.scheduleLabel}` : ""}</div>
+      ${bar.scheduleLabel ? `<div>🕒 ${bar.scheduleLabel}</div>` : ""}
       <div>${bar.desc}</div>
     </div>
     ${rivalBoxHtml}
@@ -5959,6 +6126,14 @@ function getAimAssistLevel() {
   if (!isStoryMode && customMatchConfig && customMatchConfig.assistLevel) {
     return customMatchConfig.assistLevel;
   }
+  if (
+    isStoryMode &&
+    activeStoryStake &&
+    activeStoryStake.item &&
+    activeStoryStake.item.assistLevel
+  ) {
+    return activeStoryStake.item.assistLevel;
+  }
   if (isStoryMode && activeStoryChallengeId) {
     const ch = STORY_CHALLENGES.find((c) => c.id === activeStoryChallengeId);
     if (ch && ch.assistLevel) return ch.assistLevel;
@@ -7482,20 +7657,158 @@ function finishRoundByScoring() {
 
 let aiPrep = null;
 
-function simulateSercongoCandidate(
+const AI_TACTICAL_PROFILES = {
+  nico: {
+    style: "arrimador_novato",
+    drawWeight: 1.0,
+    knockWeight: 0.25,
+    bolicheWeight: 0.1,
+    shieldWeight: 0.2,
+    risk: 0.2,
+    candidateBudget: 1,
+  },
+  curtis: {
+    style: "tactico_boliche",
+    drawWeight: 0.9,
+    knockWeight: 0.45,
+    bolicheWeight: 0.65,
+    shieldWeight: 0.35,
+    risk: 0.4,
+    candidateBudget: 1,
+  },
+  guille: {
+    style: "arrimador_conservador",
+    drawWeight: 1.35,
+    knockWeight: 0.4,
+    bolicheWeight: 0.25,
+    shieldWeight: 0.85,
+    risk: 0.22,
+    candidateBudget: 2,
+  },
+  maribel: {
+    style: "estratega_boliche",
+    drawWeight: 0.95,
+    knockWeight: 0.55,
+    bolicheWeight: 1.25,
+    shieldWeight: 0.45,
+    risk: 0.52,
+    candidateBudget: 2,
+  },
+  lorena: {
+    style: "despejadora_agresiva",
+    drawWeight: 0.75,
+    knockWeight: 1.45,
+    bolicheWeight: 0.5,
+    shieldWeight: 0.2,
+    risk: 0.78,
+    candidateBudget: 2,
+  },
+  valeria: {
+    style: "precisa_escudo",
+    drawWeight: 1.25,
+    knockWeight: 0.9,
+    bolicheWeight: 0.6,
+    shieldWeight: 0.95,
+    risk: 0.38,
+    candidateBudget: 3,
+  },
+  noupinet: {
+    style: "calculador_completo",
+    drawWeight: 1.15,
+    knockWeight: 1.25,
+    bolicheWeight: 1.05,
+    shieldWeight: 0.75,
+    risk: 0.62,
+    candidateBudget: 3,
+  },
+  playasangabriel: {
+    style: "oportunista_boliche",
+    drawWeight: 1.0,
+    knockWeight: 1.1,
+    bolicheWeight: 1.15,
+    shieldWeight: 0.5,
+    risk: 0.72,
+    candidateBudget: 3,
+  },
+};
+
+function getEffectiveAiProfile(barId, context = {}) {
+  const charId = getCharacterIdForBar(barId);
+  const baseAi = (STORY_BARS[barId] && STORY_BARS[barId].ai) || {
+    spread: 0.55,
+    knockChance: 0.45,
+    knockThreshold: 0.7,
+    speedJitter: 0.08,
+    prepScale: 1.0,
+    wobbleAmp: 0.12,
+  };
+  const tactical =
+    AI_TACTICAL_PROFILES[charId] ||
+    AI_TACTICAL_PROFILES[barId] || {
+      style: "equilibrado",
+      drawWeight: 1.0,
+      knockWeight: 0.8,
+      bolicheWeight: 0.5,
+      shieldWeight: 0.5,
+      risk: 0.45,
+      candidateBudget: 2,
+    };
+
+  const mastery = context && context.storyProgress ? getBarMasteryLevel(barId) : 0;
+  const masteryScale = Math.max(0.62, 1 - mastery * 0.12);
+  const boostedBudget = Math.min(
+    3,
+    (tactical.candidateBudget || 2) + (mastery >= 2 ? 1 : 0),
+  );
+
+  return {
+    ...baseAi,
+    ...tactical,
+    spread: Math.max(0.22, Number((baseAi.spread * masteryScale).toFixed(3))),
+    speedJitter: Math.max(
+      0.025,
+      Number((baseAi.speedJitter * masteryScale).toFixed(3)),
+    ),
+    wobbleAmp: Math.max(
+      0.04,
+      Number(((baseAi.wobbleAmp || 0.12) * masteryScale).toFixed(3)),
+    ),
+    candidateBudget: boostedBudget,
+  };
+}
+
+function simulateTacticalCandidate(
   endRatio,
   targetX,
   targetZ,
   speedScale,
   seat = "ai",
+  profile = null,
 ) {
   const side = seat === "player" || seat === "partner" ? "player" : "ai";
   const oppSide = side === "player" ? "ai" : "player";
+  const prof = profile || {
+    drawWeight: 1.0,
+    knockWeight: 1.0,
+    bolicheWeight: 0.6,
+    shieldWeight: 0.5,
+  };
   const start = getLaunchCoords(seat, endRatio);
   const dx = targetX - start.x;
   const dz = targetZ - start.z;
   const dist = Math.hypot(dx, dz) || 1;
   const v0 = speedForDistance(dist, FRICTION, speedScale);
+
+  const origBol = discs.find((d) => d.type === "boliche");
+  const origBolX = origBol ? origBol.x : 0;
+  const origBolZ = origBol ? origBol.z : 0;
+  const origOppCount = discs.filter((d) => d.type === oppSide).length;
+  const origOppDists = origBol
+    ? discs
+        .filter((d) => d.type === oppSide)
+        .map((d) => Math.hypot(d.x - origBolX, d.z - origBolZ))
+    : [];
+  const origBestOpp = origOppDists.length ? Math.min(...origOppDists) : 5.0;
 
   const sim = discs.map((d) => ({
     x: d.x,
@@ -7521,6 +7834,13 @@ function simulateSercongoCandidate(
   };
   sim.push(shooter);
 
+  const staticObstacles = obstacleEnabled
+    ? [
+        { x: obstaclePos.x, z: obstaclePos.z, r: rivalObstacleR },
+        { x: playerObstaclePos.x, z: playerObstaclePos.z, r: playerObstacleR },
+      ]
+    : [];
+
   const dryDecel = getDryDecel(FRICTION);
   for (let step = 0; step < 90; step++) {
     let moving = false;
@@ -7544,6 +7864,26 @@ function simulateSercongoCandidate(
           d.alive = false;
           d.vx = 0;
           d.vz = 0;
+        }
+      }
+      for (const obs of staticObstacles) {
+        for (const d of sim) {
+          if (!d.alive) continue;
+          const odx = d.x - obs.x;
+          const odz = d.z - obs.z;
+          const odist = Math.hypot(odx, odz);
+          const minObsD = d.r + obs.r;
+          if (odist > 0 && odist < minObsD) {
+            const nx = odx / odist;
+            const nz = odz / odist;
+            d.x = obs.x + nx * minObsD;
+            d.z = obs.z + nz * minObsD;
+            const vn = d.vx * nx + d.vz * nz;
+            if (vn < 0) {
+              d.vx -= 1.78 * vn * nx;
+              d.vz -= 1.78 * vn * nz;
+            }
+          }
         }
       }
       for (let i = 0; i < sim.length; i++) {
@@ -7591,32 +7931,62 @@ function simulateSercongoCandidate(
   const myAlive = sim.filter(
     (d) => d.type === side && d.alive && !isOutsideSaque(d),
   );
-  const bestOpp = oppAlive.length
-    ? Math.min(...oppAlive.map((d) => Math.hypot(d.x - bol.x, d.z - bol.z)))
-    : 5.0;
-  const bestMy = myAlive.length
-    ? Math.min(...myAlive.map((d) => Math.hypot(d.x - bol.x, d.z - bol.z)))
-    : 5.0;
+  const oppDists = oppAlive.map((d) => Math.hypot(d.x - bol.x, d.z - bol.z));
+  const myDists = myAlive.map((d) => Math.hypot(d.x - bol.x, d.z - bol.z));
+  const bestOpp = oppDists.length ? Math.min(...oppDists) : 5.0;
+  const bestMy = myDists.length ? Math.min(...myDists) : 5.0;
+  const myPoints = myDists.filter((d) => d < bestOpp).length;
+  const oppPoints = oppDists.filter((d) => d < bestMy).length;
   const shooterAlive = shooter.alive && !isOutsideSaque(shooter);
 
-  let score = (bestOpp - bestMy) * 3.0;
-  if (bestMy < bestOpp) score += 2.5;
-  if (!shooterAlive) score -= 2.2;
-  score +=
-    (discs.filter((d) => d.type === oppSide).length - oppAlive.length) * 1.4;
-  if (
-    shooterAlive &&
-    (side === "ai" ? shooter.z < bol.z : shooter.z > bol.z) &&
-    Math.abs(shooter.x - bol.x) < 0.75
-  )
-    score += 0.65;
-  return score;
+  // 1. Draw & multi-point score
+  let drawScore = (bestOpp - bestMy) * 2.2 + (myPoints - oppPoints) * 1.85;
+  if (bestMy < bestOpp) drawScore += 1.4;
+
+  // 2. Knock / displacement score
+  const oppOut = origOppCount - oppAlive.length;
+  const oppPushedAway = Math.max(0, bestOpp - origBestOpp);
+  const knockScore = oppOut * 1.6 + oppPushedAway * 1.3;
+
+  // 3. Boliche relocation score (moving boliche toward own cluster / away from opponent cluster)
+  let bolicheScore = 0;
+  const bolMoved = Math.hypot(bol.x - origBolX, bol.z - origBolZ);
+  if (bolMoved > 0.12 && (myDists.length > 0 || oppDists.length > 0)) {
+    const myCluster = myDists.reduce((acc, d) => acc + Math.max(0, 2.2 - d), 0);
+    const oppCluster = oppDists.reduce(
+      (acc, d) => acc + Math.max(0, 2.2 - d),
+      0,
+    );
+    bolicheScore = (myCluster - oppCluster) * 0.85;
+  }
+
+  // 4. Shield score: shooter sits in front of boliche relative to opponent's throw side
+  let shieldScore = 0;
+  if (shooterAlive) {
+    const inFront = side === "ai" ? shooter.z > bol.z : shooter.z < bol.z;
+    const distFromBol = Math.hypot(shooter.x - bol.x, shooter.z - bol.z);
+    if (inFront && distFromBol < 1.1 && Math.abs(shooter.x - bol.x) < 0.55) {
+      shieldScore = 0.9;
+    }
+  }
+
+  let total =
+    drawScore * (prof.drawWeight ?? 1.0) +
+    knockScore * (prof.knockWeight ?? 1.0) +
+    bolicheScore * (prof.bolicheWeight ?? 0.6) +
+    shieldScore * (prof.shieldWeight ?? 0.5);
+
+  if (!shooterAlive) total -= 2.3;
+  return total;
 }
 
-function chooseSercongoShot(boliche, oppDiscs, closestOpp, aiCfg, seat = "ai") {
+function chooseTacticalShot(boliche, oppDiscs, profile, seat = "ai") {
   const side = seat === "player" || seat === "partner" ? "player" : "ai";
+  const oppSide = side === "player" ? "ai" : "player";
   const safeOrigin = findSafeLaunchRatio(seat, 0);
-  const rawRatios = [-0.78, -0.4, 0, 0.4, 0.78];
+  const budget = profile.candidateBudget || 2;
+  const rawRatios =
+    budget <= 1 ? [-0.45, 0, 0.45] : [-0.78, -0.4, 0, 0.4, 0.78];
   const candidateRatios = rawRatios.filter(
     (r) => Math.abs(clampLaunchRatioStep(seat, safeOrigin, r) - r) <= 0.05,
   );
@@ -7631,29 +8001,75 @@ function chooseSercongoShot(boliche, oppDiscs, closestOpp, aiCfg, seat = "ai") {
     : Infinity;
   const aiCurrentlyWinning = bestMy + 0.03 < bestOpp;
 
-  // 1. Evaluate displacing threatening/scoring rival discs (or high-value caroms)
-  if (oppDiscs.length) {
+  // Dynamic contextual risk: increase risk when trailing on last disc or opponent near win
+  const remainingDiscs = doublesMode
+    ? doublesReserves[seat] ?? 1
+    : reserve[side] ?? 1;
+  let effectiveRisk = profile.risk ?? 0.45;
+  if (remainingDiscs <= 1 && !aiCurrentlyWinning) {
+    effectiveRisk = Math.min(0.95, effectiveRisk + 0.28);
+  }
+  if (
+    matchScore[oppSide] >= WIN_SCORE - 2 &&
+    matchScore[oppSide] > matchScore[side]
+  ) {
+    effectiveRisk = Math.min(0.95, effectiveRisk + 0.2);
+  }
+
+  const candidates = [];
+
+  // A. Draw candidates around the boliche
+  const frontSign = side === "ai" ? 1 : -1;
+  const drawOffsets =
+    budget <= 1
+      ? [
+          [0, 0],
+          [0, 0.24 * frontSign],
+        ]
+      : [
+          [0, 0],
+          [-0.24, 0.14 * frontSign],
+          [0.24, 0.14 * frontSign],
+          [0, 0.34 * frontSign],
+          [0, -0.24 * frontSign],
+        ];
+  const baseDrawRatios =
+    budget <= 1 ? [safeOrigin] : candidateRatios.slice(0, 3);
+  const drawRatios =
+    myDiscs.length === 0 && oppDiscs.length === 0
+      ? [...baseDrawRatios].sort(() => Math.random() - 0.5)
+      : baseDrawRatios;
+  for (const ratio of drawRatios) {
+    for (const [ox, oz] of drawOffsets) {
+      candidates.push({
+        endRatio: ratio,
+        targetX: boliche.x + ox,
+        targetZ: boliche.z + oz,
+        speedScale: 1.0,
+      });
+    }
+  }
+
+  // B. Knock / displacement candidates on threatening opponent discs
+  if (oppDiscs.length && (profile.knockWeight ?? 0.5) >= 0.25) {
+    const maxTargets = budget <= 1 ? 1 : 2;
     const sortedOpp = [...oppDiscs]
       .sort((a, b) => distToBoliche(a, boliche) - distToBoliche(b, boliche))
-      .slice(0, 2);
-    const cutOffsets = [
-      0,
-      -0.35 * DISC_R,
-      0.35 * DISC_R,
-      -0.6 * DISC_R,
-      0.6 * DISC_R,
-    ];
-    const speeds = [1.16, 1.28];
+      .slice(0, maxTargets);
+    const cutOffsets =
+      budget <= 1
+        ? [0]
+        : budget === 2
+          ? [0, -0.4 * DISC_R, 0.4 * DISC_R]
+          : [0, -0.35 * DISC_R, 0.35 * DISC_R, -0.6 * DISC_R, 0.6 * DISC_R];
+    const speeds = budget <= 1 ? [1.18] : [1.16, 1.28];
 
-    let bestPlan = null;
     for (const targetOpp of sortedOpp) {
       const oppDist = distToBoliche(targetOpp, boliche);
       if (oppDist > 2.4) continue;
-      const isScoringThreat =
-        oppDist <= bestMy + 0.12 || (bestMy > 1.6 && oppDist < 1.65);
-      if (aiCurrentlyWinning && oppDist > bestMy + 0.25) continue;
-      if (!isScoringThreat) continue;
-
+      if (aiCurrentlyWinning && oppDist > bestMy + 0.3 && (profile.knockWeight ?? 0) < 1.1) {
+        continue;
+      }
       for (const ratio of candidateRatios) {
         const launch = getLaunchCoords(seat, ratio);
         const bdx = targetOpp.x - launch.x;
@@ -7661,92 +8077,165 @@ function chooseSercongoShot(boliche, oppDiscs, closestOpp, aiCfg, seat = "ai") {
         const blen = Math.hypot(bdx, bdz) || 1;
         const perpX = -bdz / blen;
         const perpZ = bdx / blen;
-
         for (const off of cutOffsets) {
           const tx = targetOpp.x + perpX * off;
           const tz = targetOpp.z + perpZ * off;
           for (const spd of speeds) {
-            const sc = simulateSercongoCandidate(ratio, tx, tz, spd, seat);
-            if (!bestPlan || sc > bestPlan.score) {
-              bestPlan = {
-                score: sc,
-                endRatio: ratio,
-                targetX: tx + (Math.random() - 0.5) * aiCfg.spread * 0.15,
-                targetZ: tz + (Math.random() - 0.5) * aiCfg.spread * 0.15,
-                speedScale: spd + (Math.random() - 0.5) * aiCfg.speedJitter,
-              };
-            }
+            candidates.push({
+              endRatio: ratio,
+              targetX: tx,
+              targetZ: tz,
+              speedScale: spd,
+            });
           }
         }
       }
     }
-    const minKnockScore = aiCurrentlyWinning ? 2.4 : 0.45;
-    if (bestPlan && bestPlan.score > minKnockScore) return bestPlan;
   }
 
-  // 2. Prioritize drawing close to the boliche (or tucking behind a shield)
-  const drawOffX =
-    seat === "ai1"
-      ? -0.34
-      : seat === "ai2"
-        ? 0.34
-        : Math.random() > 0.5
-          ? 0.24
-          : -0.24;
-  const drawOffZ =
-    seat === "ai" || seat === "partner"
-      ? -0.34
-      : seat === "player"
-        ? 0.34
-        : Math.random() > 0.5
-          ? 0.24
-          : -0.24;
-  let drawX = boliche.x + drawOffX;
-  let drawZ = boliche.z + drawOffZ;
-  const endRatio =
-    candidateRatios[Math.floor(Math.random() * candidateRatios.length)];
-  const tx = drawX + (Math.random() - 0.5) * aiCfg.spread * 0.22;
-  const tz = drawZ + (Math.random() - 0.5) * aiCfg.spread * 0.22;
-  const spd = 1.0 + (Math.random() - 0.5) * aiCfg.speedJitter;
+  // C. Boliche-moving candidates (when bolicheWeight is meaningful and discs exist)
+  if (
+    (profile.bolicheWeight ?? 0) >= 0.55 &&
+    (myDiscs.length > 0 || oppDiscs.length > 0)
+  ) {
+    const bolRatios = candidateRatios.slice(0, budget <= 1 ? 1 : 3);
+    const bolSpeeds = budget <= 2 ? [1.14] : [1.12, 1.24];
+    const bolCutSpan = 0.35 * (DISC_R + BOLICHE_R);
+    const bolCuts = budget <= 1 ? [0] : [0, -bolCutSpan, bolCutSpan];
+    for (const ratio of bolRatios) {
+      const launch = getLaunchCoords(seat, ratio);
+      const bdx = boliche.x - launch.x;
+      const bdz = boliche.z - launch.z;
+      const blen = Math.hypot(bdx, bdz) || 1;
+      const perpX = -bdz / blen;
+      const perpZ = bdx / blen;
+      for (const cut of bolCuts) {
+        for (const spd of bolSpeeds) {
+          candidates.push({
+            endRatio: ratio,
+            targetX: boliche.x + perpX * cut,
+            targetZ: boliche.z + perpZ * cut,
+            speedScale: spd,
+          });
+        }
+      }
+    }
+  }
+
+  // Phase 1: deterministic scoring of all candidates
+  for (const c of candidates) {
+    c.detScore = simulateTacticalCandidate(
+      c.endRatio,
+      c.targetX,
+      c.targetZ,
+      c.speedScale,
+      seat,
+      profile,
+    );
+  }
+  candidates.sort((a, b) => b.detScore - a.detScore);
+  const topCandidates = candidates.slice(0, Math.min(5, candidates.length));
+
+  // Phase 2: lightweight Monte Carlo risk evaluation on top candidates (perpendicular to shot)
+  const latErr = (profile.spread || 0.4) * 0.45;
+  const spdErr = (profile.speedJitter || 0.05) * 0.85;
+  let bestPlan = topCandidates[0] || {
+    endRatio: safeOrigin,
+    targetX: boliche.x,
+    targetZ: boliche.z,
+    speedScale: 1.0,
+    detScore: 0,
+  };
+  let bestRiskValue = -Infinity;
+
+  for (const c of topCandidates) {
+    const launch = getLaunchCoords(seat, c.endRatio);
+    const sdx = c.targetX - launch.x;
+    const sdz = c.targetZ - launch.z;
+    const slen = Math.hypot(sdx, sdz) || 1;
+    const dirX = sdx / slen;
+    const dirZ = sdz / slen;
+    const perpX = -dirZ;
+    const perpZ = dirX;
+    const samples = [
+      c.detScore,
+      simulateTacticalCandidate(
+        c.endRatio,
+        c.targetX - perpX * latErr,
+        c.targetZ - perpZ * latErr,
+        c.speedScale - spdErr,
+        seat,
+        profile,
+      ),
+      simulateTacticalCandidate(
+        c.endRatio,
+        c.targetX + perpX * latErr,
+        c.targetZ + perpZ * latErr,
+        c.speedScale + spdErr,
+        seat,
+        profile,
+      ),
+      simulateTacticalCandidate(
+        c.endRatio,
+        c.targetX - dirX * latErr * 0.5,
+        c.targetZ - dirZ * latErr * 0.5,
+        c.speedScale - spdErr * 0.6,
+        seat,
+        profile,
+      ),
+    ];
+    const meanScore =
+      samples.reduce((sum, v) => sum + v, 0) / samples.length;
+    const worstScore = Math.min(...samples);
+    const riskValue =
+      effectiveRisk * meanScore + (1 - effectiveRisk) * worstScore;
+    if (riskValue > bestRiskValue) {
+      bestRiskValue = riskValue;
+      bestPlan = c;
+    }
+  }
+
   return {
-    score: simulateSercongoCandidate(endRatio, tx, tz, spd, seat),
-    endRatio,
-    targetX: tx,
-    targetZ: tz,
-    speedScale: spd,
+    score: bestRiskValue,
+    endRatio: bestPlan.endRatio,
+    targetX:
+      bestPlan.targetX + (Math.random() - 0.5) * (profile.spread || 0.4) * 0.35,
+    targetZ:
+      bestPlan.targetZ + (Math.random() - 0.5) * (profile.spread || 0.4) * 0.35,
+    speedScale:
+      bestPlan.speedScale +
+      (Math.random() - 0.5) * (profile.speedJitter || 0.05),
   };
 }
 
+let pendingDoublesAiPlan = null;
+
 function chooseBestDoublesAiSeat() {
+  pendingDoublesAiPlan = null;
   if (doublesReserves.ai1 <= 0) return "ai2";
   if (doublesReserves.ai2 <= 0) return "ai1";
   const boliche = discs.find((d) => d.type === "boliche");
   if (!boliche) return doublesAiTurnIdx++ % 2 === 0 ? "ai1" : "ai2";
   const oppDiscs = discs.filter((d) => d.type === "player");
-  const closestOpp = oppDiscs.length
-    ? oppDiscs.reduce((best, d) =>
-        distToBoliche(d, boliche) < distToBoliche(best, boliche) ? d : best,
-      )
-    : null;
   let bestSeat = "ai1";
+  let bestPlan = null;
   let bestScore = -Infinity;
   for (const seat of ["ai1", "ai2"]) {
     const barId =
       doublesConfig &&
       (seat === "ai1" ? doublesConfig.rival1BarId : doublesConfig.rival2BarId);
-    const aiCfg = (STORY_BARS[barId] && STORY_BARS[barId].ai) || {
-      spread: 0.55,
-      knockChance: 0.45,
-      knockThreshold: 0.7,
-      speedJitter: 0.08,
-    };
-    const plan = chooseSercongoShot(boliche, oppDiscs, closestOpp, aiCfg, seat);
+    const profile = getEffectiveAiProfile(barId || currentBar, {
+      storyProgress,
+    });
+    const plan = chooseTacticalShot(boliche, oppDiscs, profile, seat);
     const totalScore = (plan.score || 0) + doublesReserves[seat] * 0.12;
     if (totalScore > bestScore) {
       bestScore = totalScore;
       bestSeat = seat;
+      bestPlan = plan;
     }
   }
+  pendingDoublesAiPlan = bestPlan ? { seat: bestSeat, plan: bestPlan } : null;
   return bestSeat;
 }
 
@@ -7761,40 +8250,33 @@ function beginAIPrep(
   const oppSide = side === "player" ? "ai" : "player";
   const boliche = discs.find((d) => d.type === "boliche");
   const oppDiscs = discs.filter((d) => d.type === oppSide);
-  const closestOpp = oppDiscs.length
-    ? oppDiscs.reduce((best, d) =>
-        distToBoliche(d, boliche) < distToBoliche(best, boliche) ? d : best,
-      )
-    : null;
 
   const diffId = barDiffId || getDifficultyBarId();
-  const aiCfg = (STORY_BARS[diffId] && STORY_BARS[diffId].ai) || {
-    spread: 0.55,
-    knockChance: 0.45,
-    knockThreshold: 0.7,
-    speedJitter: 0.08,
-  };
+  const aiCfg = getEffectiveAiProfile(diffId, { storyProgress });
 
   let endRatio = (Math.random() - 0.5) * 1.2;
-  let targetX = boliche.x + (Math.random() - 0.5) * aiCfg.spread;
-  let targetZ = boliche.z + (Math.random() - 0.5) * aiCfg.spread;
+  let targetX = boliche ? boliche.x + (Math.random() - 0.5) * aiCfg.spread : 0;
+  let targetZ = boliche ? boliche.z + (Math.random() - 0.5) * aiCfg.spread : 0;
   let speedScale = 1 + (Math.random() - 0.5) * aiCfg.speedJitter;
 
-  if (diffId === "noupinet") {
-    const plan = chooseSercongoShot(boliche, oppDiscs, closestOpp, aiCfg, seat);
+  if (
+    pendingDoublesAiPlan &&
+    pendingDoublesAiPlan.seat === seat &&
+    pendingDoublesAiPlan.plan
+  ) {
+    const cached = pendingDoublesAiPlan.plan;
+    pendingDoublesAiPlan = null;
+    endRatio = cached.endRatio;
+    targetX = cached.targetX;
+    targetZ = cached.targetZ;
+    speedScale = cached.speedScale;
+  } else if (boliche) {
+    pendingDoublesAiPlan = null;
+    const plan = chooseTacticalShot(boliche, oppDiscs, aiCfg, seat);
     endRatio = plan.endRatio;
     targetX = plan.targetX;
     targetZ = plan.targetZ;
     speedScale = plan.speedScale;
-  } else if (
-    closestOpp &&
-    distToBoliche(closestOpp, boliche) < aiCfg.knockThreshold &&
-    Math.random() < aiCfg.knockChance
-  ) {
-    const knockErr = aiCfg.spread * 0.45;
-    targetX = closestOpp.x + (Math.random() - 0.5) * knockErr;
-    targetZ = closestOpp.z + (Math.random() - 0.5) * knockErr;
-    speedScale = 1.09 + (Math.random() - 0.5) * (aiCfg.speedJitter * 0.6);
   }
 
   // Occasionally reposition AI's own drink along its throw edge if it blocks the shooting line
@@ -9890,8 +10372,15 @@ function handleMatchEnd(winner) {
     const tip = Math.max(0.5, Number((totalRound * 0.25).toFixed(2)));
     storyProgress.tabSaved += totalRound;
     storyProgress.wallet = Number((storyProgress.wallet + tip).toFixed(2));
-    if (!storyProgress.beatenBars.includes(barId)) {
+    const firstTimeBeatingBar = !storyProgress.beatenBars.includes(barId);
+    if (firstTimeBeatingBar) {
       storyProgress.beatenBars.push(barId);
+    }
+    const unlockedCosmetics = firstTimeBeatingBar
+      ? getUnlockedAvatarItemsForBar(barId)
+      : [];
+    if (activeStoryStake && activeStoryStake.item && activeStoryStake.item.id) {
+      markMenuItemCompleted(barId, activeStoryStake.item.id);
     }
     const doneCh = getCompletedChallenges();
     if (activeStoryChallengeId && !doneCh.includes(activeStoryChallengeId)) {
@@ -9955,15 +10444,24 @@ function handleMatchEnd(winner) {
       ? ` Por cierto, tendrías que pasarte por <strong>${recNames.join("</strong> y <strong>")}</strong>.`
       : "";
 
+    const cosmeticLine = unlockedCosmetics.length
+      ? ` Además, ya tienes disponible ${unlockedCosmetics.length === 1 ? "un nuevo detalle" : "nuevos detalles"} para tu avatar: <strong>${unlockedCosmetics.join("</strong>, <strong>")}</strong>.`
+      : "";
+    const cosmeticHtml = unlockedCosmetics.length
+      ? `<br>🎨 <strong>¡Personalización desbloqueada!</strong> Ya disponible en tu avatar: <strong>${unlockedCosmetics.join(", ")}</strong>.`
+      : "";
+
     if (barId === "noupinet") {
       rivalQuote =
         "¡TOCOTÓ! ¡Me has derrotado en mi propia mesa, qué partidaza! Si ya dominas el digital… <strong>el siguiente paso es conseguir el juego físico</strong> de Petanca de Mesa para echarlas en la terraza de verdad. ¡Y ojo, aún quedan locales por el barrio!" +
-        recLine;
+        recLine +
+        cosmeticLine;
       storyResultTitle.textContent = "🏆 ¡Campeón de San Gabriel!";
       storyResultText.innerHTML =
         `¡Has derrotado a <strong>Sercongo</strong> en ${barInfo.name}! (${barInfo.rival} paga la ronda: <strong>${formatEur(totalRound)}</strong> + propina <strong>+${formatEur(tip)}</strong>).` +
         `<br><br>🪵 <strong>¿El siguiente paso?</strong> Hazte con el <strong>juego físico de Petanca de Mesa</strong> para jugar sobre mesas reales.` +
-        `<br>🎨 <strong>¡Nuevo modo desbloqueado!</strong> Ya tienes disponible el <strong>Modo Libre</strong> en el mapa para elegir rival, mesa y dificultad.`;
+        `<br>🎨 <strong>¡Nuevo modo desbloqueado!</strong> Ya tienes disponible el <strong>Modo Libre</strong> en el mapa para elegir rival, mesa y dificultad.` +
+        cosmeticHtml;
     } else {
       const charId = getCharacterIdForBar(barId);
       rivalQuote =
@@ -9980,14 +10478,16 @@ function handleMatchEnd(winner) {
                   : charId === "kai"
                     ? "¡Menudo tubo me has colado, colega! Toma unas monedas del chiringuito, te las has ganado."
                     : "Me has dejado tieso, tronco. Eso merece aparecer en un fanzine madrileño. Invito yo y quédate las vueltas.") +
-        recLine;
+        recLine +
+        cosmeticLine;
       storyResultTitle.textContent = `🏆 ¡Victoria en ${barInfo.name}!`;
       storyResultText.innerHTML =
         `${barInfo.rival} paga la ronda completa: tú (<strong>${item.label}</strong>) + él (<strong>${rivalItem.label}</strong>) = <strong>${formatEur(totalRound)}</strong>, y te deja <strong>+${formatEur(tip)} de propina</strong>.` +
         `<br><br>📅 <strong>Día ${storyProgress.day}</strong> · 🕒 ${formatGameTime(storyProgress.timeMin)} · Cartera: <strong>${formatEur(storyProgress.wallet)}</strong>.` +
         (unlockedNext
           ? `<br>🔓 <strong>¡Nuevo bar desbloqueado en San Gabriel: ${BAR_CONFIGS[unlockedNext].label}!</strong>`
-          : "");
+          : "") +
+        cosmeticHtml;
     }
   } else {
     storyProgress.wallet = Math.max(
@@ -12153,15 +12653,46 @@ if (btnDevFinale) {
     openStoryFinaleCelebration();
   });
 }
-function resetStoryProgressForAll() {
-  if (
-    !confirm(
-      "¿Seguro que quieres reiniciar el progreso del modo historia? Se borrarán los bares superados, retos y saldo (se conservará tu personaje).",
-    )
-  ) {
-    return;
-  }
+function sanitizePlayerProfileLockedItems() {
+  if (!playerProfile || !PLAYER_AVATAR_CATALOG) return;
+  let changed = false;
+  Object.entries(PLAYER_AVATAR_CATALOG).forEach(([key, cat]) => {
+    if (!cat || !Array.isArray(cat.items)) return;
+    const currentId = playerProfile[key];
+    const currentOpt = cat.items.find((it) => it && it.id === currentId);
+    if (currentOpt && currentOpt.unlockBar) {
+      const fallback = cat.items.find((it) => it && !it.unlockBar);
+      if (fallback) {
+        playerProfile[key] = fallback.id;
+        changed = true;
+      }
+    }
+  });
+  if (changed) savePlayerProfile();
+}
+
+function executeStoryReset({ keepUpgrades = false } = {}) {
   try {
+    if (keepUpgrades) {
+      const keptCosmeticsBars = Array.from(
+        new Set([
+          ...(storyCarryover?.keptCosmeticsBars || []),
+          ...(storyProgress?.beatenBars || []),
+        ]),
+      );
+      const keptMastery = { ...(storyCarryover?.keptMastery || {}) };
+      Object.keys(STORY_BARS).forEach((id) => {
+        const lvl = getBarMasteryLevel(id);
+        if (lvl > 0) keptMastery[id] = lvl;
+      });
+      localStorage.setItem(
+        STORY_CARRYOVER_KEY,
+        JSON.stringify({ keptCosmeticsBars, keptMastery }),
+      );
+    } else {
+      localStorage.removeItem(STORY_CARRYOVER_KEY);
+      sanitizePlayerProfileLockedItems();
+    }
     localStorage.removeItem(STORY_STORAGE_KEY);
     localStorage.removeItem("petanca3d_welcome_tour_v1");
     localStorage.removeItem("petanca3d_intro_seen_v1");
@@ -12169,6 +12700,42 @@ function resetStoryProgressForAll() {
     localStorage.removeItem(MET_WALKERS_KEY);
   } catch {}
   window.location.reload();
+}
+
+function resetStoryProgressForAll() {
+  let modal = document.getElementById("reset-choice-modal");
+  if (!modal) {
+    modal = document.createElement("div");
+    modal.id = "reset-choice-modal";
+    modal.style.cssText =
+      "position:fixed;inset:0;z-index:200;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(8,12,18,0.78);backdrop-filter:blur(4px);";
+    modal.innerHTML = `
+      <div style="width:min(420px,100%);background:#17212b;border:1px solid rgba(255,255,255,0.16);border-radius:14px;padding:18px;color:#eef3f8;box-shadow:0 18px 42px rgba(0,0,0,0.55);display:flex;flex-direction:column;gap:12px;">
+        <div style="font-size:1.05rem;font-weight:800;">🔄 Reiniciar partida</div>
+        <div style="font-size:0.86rem;line-height:1.45;color:#c7d2de;">
+          Elige si quieres empezar completamente desde cero (restaurando niveles de personajes e ítems desbloqueados) o reiniciar la historia conservando tus mejoras.
+        </div>
+        <div style="display:flex;flex-direction:column;gap:8px;margin-top:4px;">
+          <button type="button" id="btn-reset-full" class="hud-btn" style="background:rgba(232,110,84,0.28);border-color:rgba(232,110,84,0.65);font-weight:700;">🔄 Restaurar todo (estado original)</button>
+          <button type="button" id="btn-reset-keep" class="hud-btn" style="background:var(--boliche);font-weight:700;">⭐ Reiniciar manteniendo niveles e ítems</button>
+          <button type="button" id="btn-reset-cancel" class="hud-btn" style="opacity:0.85;">Cancelar</button>
+        </div>
+      </div>
+    `;
+    document.body.appendChild(modal);
+    modal
+      .querySelector("#btn-reset-full")
+      .addEventListener("click", () => executeStoryReset({ keepUpgrades: false }));
+    modal
+      .querySelector("#btn-reset-keep")
+      .addEventListener("click", () => executeStoryReset({ keepUpgrades: true }));
+    modal
+      .querySelector("#btn-reset-cancel")
+      .addEventListener("click", () => {
+        modal.style.display = "none";
+      });
+  }
+  modal.style.display = "flex";
 }
 
 const btnIntroReset = document.getElementById("btn-intro-reset");
@@ -12187,6 +12754,7 @@ if (btnDevResetSave) {
       return;
     try {
       localStorage.removeItem(STORY_STORAGE_KEY);
+      localStorage.removeItem(STORY_CARRYOVER_KEY);
       localStorage.removeItem("petanca3d_welcome_tour_v1");
       localStorage.removeItem("petanca3d_intro_seen_v1");
       localStorage.removeItem(PLAYER_PROFILE_KEY);
@@ -13976,10 +14544,27 @@ let activeAvatarCategory = "hairStyle";
 function isAvatarOptionUnlocked(opt) {
   if (!opt || !opt.unlockBar) return true;
   if (isDevMode()) return true;
-  return (
+  const beatenOk =
     Array.isArray(storyProgress.beatenBars) &&
-    storyProgress.beatenBars.includes(opt.unlockBar)
-  );
+    storyProgress.beatenBars.includes(opt.unlockBar);
+  const keptOk =
+    Array.isArray(storyCarryover?.keptCosmeticsBars) &&
+    storyCarryover.keptCosmeticsBars.includes(opt.unlockBar);
+  return beatenOk || keptOk;
+}
+
+function getUnlockedAvatarItemsForBar(barId) {
+  const items = [];
+  if (!barId || !PLAYER_AVATAR_CATALOG) return items;
+  Object.values(PLAYER_AVATAR_CATALOG).forEach((cat) => {
+    if (!cat || !Array.isArray(cat.items)) return;
+    cat.items.forEach((it) => {
+      if (it && it.unlockBar === barId) {
+        items.push(it.label || it.id);
+      }
+    });
+  });
+  return items;
 }
 
 function getEditingAvatarProfile() {

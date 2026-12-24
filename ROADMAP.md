@@ -94,6 +94,32 @@ Ordenado para cerrar primero ajustes rápidos de control/tutorial y entrada de p
 
 ---
 
+## Siguiente Release — Estrategia de Jugadores, Guías en la Carta y Refinamiento de Textos
+
+### 1. Estrategia y estilo de juego propio por jugador (IA)
+
+- [x] **Generalizar el evaluador táctico de IA**: extender el simulador de jugadas (`simulateTacticalCandidate` / `chooseTacticalShot` en `js/play3d.js`) para que todos los rivales (y compañeros en 2 vs 2) evalúen jugadas según un **perfil estratégico configurable** por `characterId`, en lugar de depender solo de parámetros de error (`spread`, `knockChance`).
+- [x] **Perfiles / preferencias tácticas por personaje**:
+  - **Arrimador / Preciso**: prioriza acercar al máximo su ficha al boliche y colocar escudos protectores.
+  - **Despejador / Agresivo**: prioriza golpear y alejar (o sacar de la mesa) las fichas rivales cercanas al boliche.
+  - **Estratega de boliche**: valora mover o arrastrar el boliche hacia zonas con mayor concentración de fichas propias (o alejarlo de agrupaciones rivales).
+  - **Equilibrado / Adaptativo**: alterna entre arrime, despeje y juego de boliche según el marcador y las fichas restantes.
+- [x] **Coherencia en 2 vs 2**: que `chooseBestDoublesAiSeat` y los turnos de pareja reflejen la estrategia individual de cada personaje en mesa.
+
+### 2. Nivel de guías integrado en la Carta de cada local
+
+- [x] **Asociar cada ítem de la carta a un `assistLevel`**: vincular cada consumición de `STORY_BARS[barId].menu` en `js/play3d.js` a un nivel de guía (`full`, `medium`, `short`, `expert`), mostrando de forma clara qué nivel de ayuda ofrece cada opción.
+- [x] **Check de completado (`✓`) por ítem de la carta**: guardar en `storyProgress` qué ítems/niveles se han ganado en cada local y mostrar el indicador `✓` tanto en la tarjeta del mapa (`#sg-bar-detail`) como en el modal de carta (`#carta-modal`).
+- [x] **Disponibilidad de niveles según la mesa/local**: permitir que cada bar defina qué niveles ofrece (sin obligar a tener todos los niveles menores; por ejemplo, locales avanzados sin guía completa y **El Nou Pinet** restringido únicamente a nivel `expert`).
+- [x] **Restricción temporal por reto (`STORY_CHALLENGES`)**: cuando un reto activo exija un nivel de guía concreto (o un mínimo), deshabilitar temporalmente en la carta los ítems que no cumplan el requisito indicando brevemente el motivo.
+
+### 3. Refinamiento menor de textos y diálogos
+
+- [x] **Limpiar información irrelevante en la carta/ficha del local**: eliminar la dirección (`bar.address`) de la vista de detalle y carta del local en `selectMapBar` (`js/play3d.js`), dejando solo los datos útiles para jugar (horario, descripción, rival y carta).
+- [x] **Naturalizar los textos de objetivo/misión**: revisar `getCurrentMapObjective()` en `js/play3d.js` para quitar paréntesis técnicos poco naturales (por ejemplo, pasar de `"Guille me espera en Bar El Racó (1 vs 1 · guía media)"` a `"Guille me espera en Bar El Racó"`), manteniendo únicamente la información útil como la hora de apertura si el local está cerrado.
+
+---
+
 ## Fase 10 — Valoración: Personajes 3D (cubo cabeza + cubo cuerpo) por coherencia estilística
 
 ### Contexto actual en el proyecto
