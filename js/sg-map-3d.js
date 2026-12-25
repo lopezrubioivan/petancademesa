@@ -769,8 +769,14 @@ export function initSanGabrielMap3D({
     };
   }
 
-  function focusBar(barId, dist = 280) {
-    if (!isLoaded) return;
+  let pendingFocusBar = null;
+
+  function focusBar(barId, dist = 280, durationMs = 550) {
+    if (!isLoaded) {
+      pendingFocusBar = { barId, dist, durationMs };
+      return;
+    }
+    pendingFocusBar = null;
     const anchor = getBarAnchor3D(barId);
     if (!anchor) return;
     const toTarget = new THREE.Vector3(
@@ -789,7 +795,7 @@ export function initSanGabrielMap3D({
     }
     viewAnim = {
       startTime: performance.now(),
-      durationMs: 380,
+      durationMs,
       fromTarget: controls.target.clone(),
       toTarget,
       fromOffset: camera.position.clone().sub(controls.target),
@@ -1280,6 +1286,11 @@ export function initSanGabrielMap3D({
       refreshBuildingHighlights();
       rebuildPinDOM();
       resetView();
+      if (pendingFocusBar) {
+        const pf = pendingFocusBar;
+        pendingFocusBar = null;
+        setTimeout(() => focusBar(pf.barId, pf.dist, pf.durationMs), 180);
+      }
     })
     .catch((err) => {
       console.error("Error cargando mapa 3D OSM:", err);

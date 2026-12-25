@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import { Reflector } from "three/addons/objects/Reflector.js";
-import { initSanGabrielMap3D } from "./sg-map-3d.js?v=22";
+import { initSanGabrielMap3D } from "./sg-map-3d.js?v=23";
 import {
   OBSTACLE_R,
   TALL_NOSAUCER_R,
@@ -1493,9 +1493,7 @@ function randomizePlayerProfile({
     nextName = namePool[Math.floor(Math.random() * namePool.length)];
   }
 
-  const hairColor = pick("hairColor", (it) =>
-    it.id === "#9a9895" ? 0.35 : 1,
-  );
+  const hairColor = pick("hairColor", (it) => (it.id === "#9a9895" ? 0.35 : 1));
   const matchHairOrRandom = (key) =>
     Math.random() < 0.85
       ? hairColor
@@ -1717,13 +1715,13 @@ function isNightClosed(min = storyProgress.timeMin) {
 function isBarComingSoonBlocked(bar) {
   return Boolean(
     bar &&
-      bar.comingSoon &&
-      !(
-        isDevMode() &&
-        devShowComingSoon &&
-        Array.isArray(bar.menu) &&
-        bar.menu.length > 0
-      ),
+    bar.comingSoon &&
+    !(
+      isDevMode() &&
+      devShowComingSoon &&
+      Array.isArray(bar.menu) &&
+      bar.menu.length > 0
+    ),
   );
 }
 
@@ -1800,7 +1798,8 @@ function loadStoryProgress() {
       Array.isArray(raw.discoveredPlaces) && raw.discoveredPlaces.length
         ? [...raw.discoveredPlaces]
         : ["elllaut", "girasol"];
-    if (!discoveredPlaces.includes("elllaut")) discoveredPlaces.unshift("elllaut");
+    if (!discoveredPlaces.includes("elllaut"))
+      discoveredPlaces.unshift("elllaut");
     const extraRecs = {
       girasol: "plaza",
       raco: "poriol",
@@ -1853,14 +1852,12 @@ function loadStoryProgress() {
             ]),
           )
         : {};
-    const seenIntros = Array.isArray(raw.seenIntros)
-      ? [...raw.seenIntros]
-      : [];
+    const seenIntros = Array.isArray(raw.seenIntros) ? [...raw.seenIntros] : [];
     const seenFinaleCelebration = Boolean(raw.seenFinaleCelebration);
     const basicTutorialDone = Boolean(
       raw.basicTutorialDone ||
-        beaten.includes("girasol") ||
-        completedChallenges.includes("c_girasol_1v1"),
+      beaten.includes("girasol") ||
+      completedChallenges.includes("c_girasol_1v1"),
     );
     return {
       version: STORY_SAVE_VERSION,
@@ -1934,8 +1931,7 @@ let storyProgress = loadStoryProgress();
 let isStoryMode = false;
 let activeStoryStake = null; // { barId, item, rivalItem }
 let selectedMapBarId =
-  storyProgress.unlockedBars.find((id) => Boolean(STORY_BARS[id])) ||
-  "girasol";
+  storyProgress.unlockedBars.find((id) => Boolean(STORY_BARS[id])) || "girasol";
 let WIN_SCORE = Number(selectWinScore && selectWinScore.value) || 11;
 const SG_BOUNDS = {
   minLat: 38.3258,
@@ -2182,8 +2178,7 @@ const RIVAL_CALLOUTS = {
   raco: {
     turn_player_far:
       "Tu ficha queda un pelín más lejos: <strong>te toca a ti</strong>, sin prisa.",
-    turn_ai_far:
-      "Me toca a mí acercar… voy a intentar dejarla suave.",
+    turn_ai_far: "Me toca a mí acercar… voy a intentar dejarla suave.",
     draw_start:
       "<strong>Sorteo inicial:</strong> lancemos a la vez y que decida la mesa.",
     player_start:
@@ -2320,13 +2315,11 @@ const RIVAL_CALLOUTS = {
     tie: "¡Están pegadas! Como no está claro, <strong>cambia el turno</strong>.",
     player_empty:
       "Te has quedado seco, guapo… <strong>remato yo la ronda</strong>.",
-    ai_empty:
-      "Me quedé sin fichas… <strong>haz lo que puedas</strong>.",
+    ai_empty: "Me quedé sin fichas… <strong>haz lo que puedas</strong>.",
     ai_throw: "¡Ahí va esa, sin contemplaciones!",
     ai_draw_cedes:
       "He quedado más cerca, pero venga, <strong>te cedo el primer tiro</strong> para que no llores.",
-    ai_draw_starts:
-      "Más cerca yo: <strong>abro la ronda</strong> y punto.",
+    ai_draw_starts: "Más cerca yo: <strong>abro la ronda</strong> y punto.",
     player_out_rival:
       "¡Ala, a la calle! Menos mal que por golpe mío <strong>la recuperas</strong>. ",
     ai_out_rival:
@@ -2654,7 +2647,7 @@ function formatEur(val) {
 }
 
 function setObstacleDrinkAppearance(playerItem, rivalItem) {
-  if (!playerItem) {
+  if (!playerItem || doublesMode) {
     obstacleEnabled = false;
     coffeeGroup.visible = false;
     playerCoffeeGroup.visible = false;
@@ -2767,8 +2760,7 @@ function getCurrentMapObjective() {
     }
   }
   // 2. Otherwise pick next main (non-optional) available challenge, or optional if only that remains
-  const nextCh =
-    available.find((c) => !c.optional) || available[0] || null;
+  const nextCh = available.find((c) => !c.optional) || available[0] || null;
   if (nextCh && STORY_BARS[nextCh.barId]) {
     const bar = STORY_BARS[nextCh.barId];
     const rivalShort = bar.rival
@@ -2816,7 +2808,8 @@ const APP_VERSION = "v1.0.0";
 const appVersionBadge = document.getElementById("app-version-badge");
 if (appVersionBadge) appVersionBadge.textContent = APP_VERSION;
 
-let lastAutoFocusedObjectiveBarId = null;
+let lastAutoFocusedStepKey = null;
+let autoFocusMapTimer = null;
 
 function maybeAutoFocusMapObjective() {
   if (!storyMapModal || !storyMapModal.classList.contains("open") || !sgMap3D) {
@@ -2824,9 +2817,11 @@ function maybeAutoFocusMapObjective() {
   }
   if (typeof welcomeTourIdx === "number" && welcomeTourIdx >= 0) return;
   const obj = getCurrentMapObjective();
-  if (obj && obj.barId && obj.barId !== lastAutoFocusedObjectiveBarId) {
-    lastAutoFocusedObjectiveBarId = obj.barId;
-    sgMap3D.focusBar(obj.barId);
+  if (!obj || !obj.barId) return;
+  const stepKey = `${obj.barId}|${storyProgress.basicTutorialDone ? 1 : 0}|${getCompletedChallenges().join(",")}`;
+  if (stepKey !== lastAutoFocusedStepKey) {
+    lastAutoFocusedStepKey = stepKey;
+    sgMap3D.focusBar(obj.barId, 280, 620);
   }
 }
 
@@ -2845,9 +2840,7 @@ function refreshStoryUI() {
   if (devMenuWrap) {
     devMenuWrap.style.display = isDevMode() ? "inline-flex" : "none";
   }
-  const devMapStoryControls = document.getElementById(
-    "dev-map-story-controls",
-  );
+  const devMapStoryControls = document.getElementById("dev-map-story-controls");
   if (devMapStoryControls) {
     devMapStoryControls.style.display = isDevMode() ? "flex" : "none";
   }
@@ -2964,7 +2957,8 @@ function renderSanGabrielMarkers() {
       return;
     const discovered =
       (bar.comingSoon && storyDone) ||
-      (isDevMode() && (devShowAllPlaces || (bar.comingSoon && devShowComingSoon))) ||
+      (isDevMode() &&
+        (devShowAllPlaces || (bar.comingSoon && devShowComingSoon))) ||
       (storyProgress.discoveredPlaces &&
         storyProgress.discoveredPlaces.includes(id));
     if (!discovered) return;
@@ -3113,7 +3107,10 @@ function getCartaItemRestriction(item, activeEvent) {
   const done = getCompletedChallenges();
   if (done.includes(activeEvent.id)) return null;
   const itemLevel = item.assistLevel || "short";
-  if (activeEvent.requiredAssistLevel && itemLevel !== activeEvent.requiredAssistLevel) {
+  if (
+    activeEvent.requiredAssistLevel &&
+    itemLevel !== activeEvent.requiredAssistLevel
+  ) {
     return `Solo ${formatAssistLabel(activeEvent.requiredAssistLevel)}`;
   }
   if (activeEvent.minAssistLevel) {
@@ -3154,7 +3151,9 @@ function buildCartaButtons(
     const itemTier = ASSIST_ORDER.indexOf(item.assistLevel || "short");
     const isDirectlyCompleted = completedItems.includes(item.id);
     const isCoveredByHigherTier =
-      !isDirectlyCompleted && maxCompletedTier >= 0 && itemTier <= maxCompletedTier;
+      !isDirectlyCompleted &&
+      maxCompletedTier >= 0 &&
+      itemTier <= maxCompletedTier;
     const isCompleted = isDirectlyCompleted || isCoveredByHigherTier;
     const assistTag = formatAssistLabel(item.assistLevel || "short");
     const isDisabled = !canAfford || !barOpenNow || Boolean(restriction);
@@ -5044,7 +5043,9 @@ function setBarStyle(style) {
     ? createRoundTableGeometry(TABLE_SIZE, 0.34, 0.055)
     : createBeveledTableGeometry(
         HALF_X * 2,
-        style === "bendito" || style === "playasangabriel" || style === "elllaut"
+        style === "bendito" ||
+          style === "playasangabriel" ||
+          style === "elllaut"
           ? 0.12
           : style === "girasol" || style === "raco" || style === "cafealba"
             ? 0.16
@@ -5457,13 +5458,14 @@ function setBarStyle(style) {
 
 function positionDrinkObstacles() {
   if (isRoundTable) {
-    const margin = style === "poriol" ? 0.05 : 0.08;
-    const rr = HALF - rivalObstacleR - margin;
-    const pr = HALF - playerObstacleR - margin;
-    obstaclePos.x = -rr * 0.84;
-    obstaclePos.z = -rr * 0.54;
-    playerObstaclePos.x = pr * 0.84;
-    playerObstaclePos.z = pr * 0.54;
+    const margin = currentBar === "poriol" ? 0.12 : 0.14;
+    const rr = Math.max(0.5, HALF - rivalObstacleR - margin);
+    const pr = Math.max(0.5, HALF - playerObstacleR - margin);
+    const ang = 0.57;
+    obstaclePos.x = -Math.cos(ang) * rr;
+    obstaclePos.z = -Math.sin(ang) * rr;
+    playerObstaclePos.x = Math.cos(ang) * pr;
+    playerObstaclePos.z = Math.sin(ang) * pr;
   } else {
     const rMarginX = HALF_X - rivalObstacleR - 0.18;
     const rMarginZ = HALF_Z - rivalObstacleR - 0.18;
@@ -7761,8 +7763,7 @@ function getEffectiveAiProfile(barId, context = {}) {
     prepScale: 1.0,
     wobbleAmp: 0.12,
   };
-  const tactical =
-    AI_TACTICAL_PROFILES[charId] ||
+  const tactical = AI_TACTICAL_PROFILES[charId] ||
     AI_TACTICAL_PROFILES[barId] || {
       style: "equilibrado",
       drawWeight: 1.0,
@@ -7773,7 +7774,8 @@ function getEffectiveAiProfile(barId, context = {}) {
       candidateBudget: 2,
     };
 
-  const mastery = context && context.storyProgress ? getBarMasteryLevel(barId) : 0;
+  const mastery =
+    context && context.storyProgress ? getBarMasteryLevel(barId) : 0;
   const masteryScale = Math.max(0.62, 1 - mastery * 0.12);
   const boostedBudget = Math.min(
     3,
@@ -8022,8 +8024,8 @@ function chooseTacticalShot(boliche, oppDiscs, profile, seat = "ai") {
 
   // Dynamic contextual risk: increase risk when trailing on last disc or opponent near win
   const remainingDiscs = doublesMode
-    ? doublesReserves[seat] ?? 1
-    : reserve[side] ?? 1;
+    ? (doublesReserves[seat] ?? 1)
+    : (reserve[side] ?? 1);
   let effectiveRisk = profile.risk ?? 0.45;
   if (remainingDiscs <= 1 && !aiCurrentlyWinning) {
     effectiveRisk = Math.min(0.95, effectiveRisk + 0.28);
@@ -8086,7 +8088,11 @@ function chooseTacticalShot(boliche, oppDiscs, profile, seat = "ai") {
     for (const targetOpp of sortedOpp) {
       const oppDist = distToBoliche(targetOpp, boliche);
       if (oppDist > 2.4) continue;
-      if (aiCurrentlyWinning && oppDist > bestMy + 0.3 && (profile.knockWeight ?? 0) < 1.1) {
+      if (
+        aiCurrentlyWinning &&
+        oppDist > bestMy + 0.3 &&
+        (profile.knockWeight ?? 0) < 1.1
+      ) {
         continue;
       }
       for (const ratio of candidateRatios) {
@@ -8203,8 +8209,7 @@ function chooseTacticalShot(boliche, oppDiscs, profile, seat = "ai") {
         profile,
       ),
     ];
-    const meanScore =
-      samples.reduce((sum, v) => sum + v, 0) / samples.length;
+    const meanScore = samples.reduce((sum, v) => sum + v, 0) / samples.length;
     const worstScore = Math.min(...samples);
     const riskValue =
       effectiveRisk * meanScore + (1 - effectiveRisk) * worstScore;
@@ -9606,13 +9611,15 @@ if (chairPanTrack) {
 }
 
 function computeAimFromScreenDrag() {
-  if (!dragStartPx || !dragCurrPx)
-    return { dx: 0, dz: 0, power: 0, ratio: 0 };
+  if (!dragStartPx || !dragCurrPx) return { dx: 0, dz: 0, power: 0, ratio: 0 };
   const rawDx = dragStartPx.x - dragCurrPx.x;
   const rawDy = dragStartPx.y - dragCurrPx.y;
   const pullPx = Math.hypot(rawDx, rawDy);
   const minPullPx = Math.max(24, Math.min(34, window.innerHeight * 0.04));
-  const maxPullPx = Math.max(minPullPx + 60, Math.min(210, window.innerHeight * 0.3));
+  const maxPullPx = Math.max(
+    minPullPx + 60,
+    Math.min(210, window.innerHeight * 0.3),
+  );
   const MIN_AIM_RATIO = 0.14;
 
   if (pullPx < minPullPx) return { dx: 0, dz: 0, power: 0, ratio: 0 };
@@ -10353,7 +10360,9 @@ function handleMatchEnd(winner) {
         badge: customMatchConfig
           ? `🎲 Modo Libre · ${rName}`
           : `🎲 Práctica · ${rName}`,
-        title: won ? "🏆 ¡Has ganado la partida!" : `Partida para ${getRivalShortName()}`,
+        title: won
+          ? "🏆 ¡Has ganado la partida!"
+          : `Partida para ${getRivalShortName()}`,
         html: won
           ? `Resultado final: <strong>${matchScore.player} – ${matchScore.ai}</strong>. ¡Buena partida!`
           : `Resultado final: <strong>${matchScore.player} – ${matchScore.ai}</strong>. ¿Echamos la revancha?`,
@@ -10558,9 +10567,7 @@ function handleMatchEnd(winner) {
     (activeStoryChallengeId &&
       STORY_CHALLENGES.find((c) => c.id === activeStoryChallengeId)) ||
     STORY_CHALLENGES.find(
-      (c) =>
-        c.barId === barId &&
-        c.mode === (doublesMode ? "2v2" : "1v1"),
+      (c) => c.barId === barId && c.mode === (doublesMode ? "2v2" : "1v1"),
     );
 
   const outroDlg =
@@ -10671,7 +10678,9 @@ try {
 } catch {}
 
 function syncMapViewSwitchUI() {
-  const btns = document.querySelectorAll("#sg-map-view-switch .sg-map-view-btn");
+  const btns = document.querySelectorAll(
+    "#sg-map-view-switch .sg-map-view-btn",
+  );
   btns.forEach((btn) => {
     btn.classList.toggle("active", btn.dataset.view === sgMapViewMode);
   });
@@ -10761,12 +10770,19 @@ function openStoryMap() {
     }
   }
   resetSgMapView();
+  if (autoFocusMapTimer) {
+    clearTimeout(autoFocusMapTimer);
+    autoFocusMapTimer = null;
+  }
   requestAnimationFrame(() => {
     resetSgMapView();
     if (sgMap3D) {
       sgMap3D.resize();
       sgMap3D.resetView();
-      maybeAutoFocusMapObjective();
+      autoFocusMapTimer = setTimeout(() => {
+        autoFocusMapTimer = null;
+        maybeAutoFocusMapObjective();
+      }, 260);
     }
   });
   updatePlayerMapMarker();
@@ -10823,7 +10839,9 @@ function startFinaleConfetti() {
     color: colors[Math.floor(Math.random() * colors.length)],
   }));
   const tick = () => {
-    if (!document.getElementById("story-finale-modal")?.classList.contains("open")) {
+    if (
+      !document.getElementById("story-finale-modal")?.classList.contains("open")
+    ) {
       stopFinaleConfetti();
       return;
     }
@@ -11561,7 +11579,8 @@ const ENCOUNTER_DIALOGS = {
         label: "«¡Luchadores del Espacio, de Editorial Valenciana!»",
         delta: 2,
         emo: "celebrar",
-        reply: "¡BRUTAL! Un verdadero conocedor, colega. Nos vemos en El Girasol.",
+        reply:
+          "¡BRUTAL! Un verdadero conocedor, colega. Nos vemos en El Girasol.",
       },
       {
         label: "«Ni idea, pero me encanta escucharte hablar de libros.»",
@@ -11658,8 +11677,7 @@ const ENCOUNTER_DIALOGS = {
         label: "«Un buen pódcast de true crime mientras haces ganchillo.»",
         delta: 2,
         emo: "celebrar",
-        reply:
-          "¡Ay, me has calado al cien por cien! Pásate por El Poriol.",
+        reply: "¡Ay, me has calado al cien por cien! Pásate por El Poriol.",
       },
       {
         label: "«Tu buena energía en la terraza, Maribel.»",
@@ -12401,8 +12419,7 @@ const FORFEIT_QUOTES = {
     "¿Ya te vas? Bueno, no pasa nada, de verdad… aunque, perdona que lo diga, <strong>la ronda te toca pagarla igual</strong>. Lo siento mucho.",
   curtis:
     "Cococó… ¿eres un gallina, McFly? Tú verás, tronco, <strong>la ronda la vas a pagar igual</strong>.",
-  raco:
-    "Si tienes que irte, ningún problema, de verdad… aunque por norma de barra <strong>la ronda te toca pagarla igual</strong>.",
+  raco: "Si tienes que irte, ningún problema, de verdad… aunque por norma de barra <strong>la ronda te toca pagarla igual</strong>.",
   bendito:
     "¿Una retirada a media partida? Qué poco elegante, querido. <strong>La ronda, naturalmente, corre de tu cuenta.</strong>",
   noupinet:
@@ -12745,15 +12762,17 @@ function resetStoryProgressForAll() {
     document.body.appendChild(modal);
     modal
       .querySelector("#btn-reset-full")
-      .addEventListener("click", () => executeStoryReset({ keepUpgrades: false }));
+      .addEventListener("click", () =>
+        executeStoryReset({ keepUpgrades: false }),
+      );
     modal
       .querySelector("#btn-reset-keep")
-      .addEventListener("click", () => executeStoryReset({ keepUpgrades: true }));
-    modal
-      .querySelector("#btn-reset-cancel")
-      .addEventListener("click", () => {
-        modal.style.display = "none";
-      });
+      .addEventListener("click", () =>
+        executeStoryReset({ keepUpgrades: true }),
+      );
+    modal.querySelector("#btn-reset-cancel").addEventListener("click", () => {
+      modal.style.display = "none";
+    });
   }
   modal.style.display = "flex";
 }
@@ -12917,186 +12936,190 @@ let _animateErrorLogged = false;
 function animate() {
   requestAnimationFrame(animate);
   try {
-
-  if (keys.left) {
-    camTravelTarget = null;
-    camYaw = Math.max(-0.95, camYaw - 0.025);
-  }
-  if (keys.right) {
-    camTravelTarget = null;
-    camYaw = Math.min(0.95, camYaw + 0.025);
-  }
-
-  // Smooth camera traveling (e.g. elevated centered view for end-of-round scoring)
-  if (camTravelTarget) {
-    camYaw += (camTravelTarget.yaw - camYaw) * 0.085;
-    camPitch += (camTravelTarget.pitch - camPitch) * 0.085;
-    camZoom += (camTravelTarget.zoom - camZoom) * 0.085;
-    if (
-      Math.abs(camTravelTarget.yaw - camYaw) < 0.004 &&
-      Math.abs(camTravelTarget.pitch - camPitch) < 0.004 &&
-      Math.abs(camTravelTarget.zoom - camZoom) < 0.004
-    ) {
-      camYaw = camTravelTarget.yaw;
-      camPitch = camTravelTarget.pitch;
-      camZoom = camTravelTarget.zoom;
+    if (keys.left) {
       camTravelTarget = null;
+      camYaw = Math.max(-0.95, camYaw - 0.025);
     }
-  }
-
-  // Smoothly animate reserve-to-table disc spawn, AI prep, or lateral sliding lift
-  if (discSpawnAnim && activeDisc && !isMoving) {
-    const elapsed = performance.now() - discSpawnAnim.startTime;
-    const t = Math.min(1, Math.max(0, elapsed / discSpawnAnim.duration));
-    const ease = 1 - Math.pow(1 - t, 3);
-    const arc = Math.sin(t * Math.PI) * 0.42;
-    const settle =
-      t > 0.82 ? Math.sin(((t - 0.82) / 0.18) * Math.PI) * 0.045 : 0;
-    activeDisc.mesh.position.x =
-      discSpawnAnim.startX + (discSpawnAnim.endX - discSpawnAnim.startX) * ease;
-    activeDisc.mesh.position.z =
-      discSpawnAnim.startZ + (discSpawnAnim.endZ - discSpawnAnim.startZ) * ease;
-    activeDisc.mesh.position.y =
-      DISC_H / 2 +
-      (discSpawnAnim.startY - DISC_H / 2) * (1 - ease) +
-      arc +
-      settle;
-    activeDisc.mesh.rotation.x = discSpawnAnim.tiltStart * (1 - ease);
-    activeDisc.mesh.scale.setScalar(0.8 + 0.2 * ease);
-    if (t >= 1) {
-      finishDiscSpawnAnim();
+    if (keys.right) {
+      camTravelTarget = null;
+      camYaw = Math.min(0.95, camYaw + 0.025);
     }
-  } else if (aiPrep) {
-    stepAIPrep();
-  } else if (activeDisc && !isMoving) {
-    const targetY = dragMode === "slide" ? DISC_H / 2 + 0.18 : DISC_H / 2;
-    activeDisc.mesh.position.y += (targetY - activeDisc.mesh.position.y) * 0.25;
-  }
 
-  // Orbiting 3D camera with zoom & pitch, smoothly tracking falling discs when any fly off the table
-  const sizeScale = TABLE_SIZE / 10;
-  const aspectFactor =
-    camera.aspect < 1 ? 1.12 / Math.max(0.5, camera.aspect) : 1.0;
-  const baseDist = 11.6 * sizeScale * aspectFactor * camZoom;
-  if (scene.fog) {
-    scene.fog.near = Math.max(16, baseDist * 1.35);
-    scene.fog.far = Math.max(36, baseDist * 2.6);
-  }
-  const horizDist = Math.cos(camPitch) * baseDist;
-  const camY = Math.sin(camPitch) * baseDist;
-  // Smoothly slide the chair; ease back to center during automatic camera travels or tutorials
-  if (camTravelTarget || tutorialStep) {
-    if (camPanTarget !== 0) {
-      camPanTarget = 0;
-      syncChairKnobUI();
-    }
-  }
-  if (camTravelTarget || tutorialStep || !classicCameraMode) {
-    if (camPanZTarget !== 0) {
-      camPanZTarget = 0;
-    }
-  }
-  camPanX += (camPanTarget - camPanX) * (classicCameraMode ? 0.18 : 0.07);
-  camPanZ += (camPanZTarget - camPanZ) * 0.18;
-
-  if (!aimGroup.visible && trajGroup.visible) {
-    trajGroup.visible = false;
-  }
-  if (tieGuideRings.length) {
-    const pulse =
-      0.35 + 0.65 * (0.5 + 0.5 * Math.sin(performance.now() * 0.008));
-    for (const m of tieGuideRings) {
-      if (m.material) m.material.opacity = pulse;
-    }
-  }
-  const panRightX = Math.cos(camYaw) * camPanX;
-  const panRightZ = -Math.sin(camYaw) * camPanX + camPanZ;
-  camera.position.set(
-    Math.sin(camYaw) * horizDist + panRightX,
-    camY,
-    Math.cos(camYaw) * horizDist + panRightZ,
-  );
-
-  const activeFalling = fallingDiscs.filter((f) => !f.settled && f.trackCamera);
-  let targetLookX = 0;
-  let targetLookY = 0;
-  let targetLookZ = 0.15;
-  if (activeFalling.length > 0) {
-    let sx = 0;
-    let sy = 0;
-    let sz = 0;
-    for (const f of activeFalling) {
-      sx += f.mesh.position.x;
-      sy += f.mesh.position.y;
-      sz += f.mesh.position.z;
-    }
-    const n = activeFalling.length;
-    targetLookX = (sx / n) * 0.6;
-    targetLookY = Math.max(FLOOR_Y * 0.45, (sy / n) * 0.55);
-    targetLookZ = (sz / n) * 0.6;
-  }
-  camLookCurrent.x += (targetLookX - camLookCurrent.x) * 0.08;
-  camLookCurrent.y += (targetLookY - camLookCurrent.y) * 0.08;
-  camLookCurrent.z += (targetLookZ - camLookCurrent.z) * 0.08;
-  camPanLook.set(
-    camLookCurrent.x + panRightX,
-    camLookCurrent.y,
-    camLookCurrent.z + panRightZ,
-  );
-  camera.lookAt(camPanLook);
-
-  stepPhysics();
-  stepWetRings();
-  stepDrinkSteam(0.016);
-
-  // Animate falling discs with real velocity, gravity, single floor bounce, and keep them on the floor
-  if (fallingDiscs.length) {
-    const stillFalling = [];
-    for (const f of fallingDiscs) {
-      const floorLevel = FLOOR_Y + f.halfH;
-      f.vy -= 0.016;
-      f.mesh.position.x += f.vx;
-      f.mesh.position.y += f.vy;
-      f.mesh.position.z += f.vz;
-      f.mesh.rotation.x += f.rx;
-      f.mesh.rotation.z += f.rz;
-
-      if (f.mesh.position.y <= floorLevel) {
-        f.mesh.position.y = floorLevel;
-        if (f.bounceCount === 0 && Math.abs(f.vy) > 0.08) {
-          f.vy = -f.vy * 0.24;
-          f.vx *= 0.55;
-          f.vz *= 0.55;
-          f.rx *= 0.25;
-          f.rz *= 0.25;
-          f.bounceCount = 1;
-          stillFalling.push(f);
-        } else {
-          f.vy = 0;
-          f.vx *= 0.84;
-          f.vz *= 0.84;
-          f.rx = 0;
-          f.rz = 0;
-          f.mesh.rotation.x = 0;
-          f.mesh.rotation.z = 0;
-          if (Math.hypot(f.vx, f.vz) < 0.008) {
-            f.settled = true;
-            fallenFloorMeshes.push(f.mesh);
-          } else {
-            stillFalling.push(f);
-          }
-        }
-      } else {
-        stillFalling.push(f);
+    // Smooth camera traveling (e.g. elevated centered view for end-of-round scoring)
+    if (camTravelTarget) {
+      camYaw += (camTravelTarget.yaw - camYaw) * 0.085;
+      camPitch += (camTravelTarget.pitch - camPitch) * 0.085;
+      camZoom += (camTravelTarget.zoom - camZoom) * 0.085;
+      if (
+        Math.abs(camTravelTarget.yaw - camYaw) < 0.004 &&
+        Math.abs(camTravelTarget.pitch - camPitch) < 0.004 &&
+        Math.abs(camTravelTarget.zoom - camZoom) < 0.004
+      ) {
+        camYaw = camTravelTarget.yaw;
+        camPitch = camTravelTarget.pitch;
+        camZoom = camTravelTarget.zoom;
+        camTravelTarget = null;
       }
     }
-    fallingDiscs = stillFalling;
-  }
 
-  updateClosestIndicator();
-  if (!storyMapModal || !storyMapModal.classList.contains("open")) {
-    renderer.render(scene, camera);
-  }
+    // Smoothly animate reserve-to-table disc spawn, AI prep, or lateral sliding lift
+    if (discSpawnAnim && activeDisc && !isMoving) {
+      const elapsed = performance.now() - discSpawnAnim.startTime;
+      const t = Math.min(1, Math.max(0, elapsed / discSpawnAnim.duration));
+      const ease = 1 - Math.pow(1 - t, 3);
+      const arc = Math.sin(t * Math.PI) * 0.42;
+      const settle =
+        t > 0.82 ? Math.sin(((t - 0.82) / 0.18) * Math.PI) * 0.045 : 0;
+      activeDisc.mesh.position.x =
+        discSpawnAnim.startX +
+        (discSpawnAnim.endX - discSpawnAnim.startX) * ease;
+      activeDisc.mesh.position.z =
+        discSpawnAnim.startZ +
+        (discSpawnAnim.endZ - discSpawnAnim.startZ) * ease;
+      activeDisc.mesh.position.y =
+        DISC_H / 2 +
+        (discSpawnAnim.startY - DISC_H / 2) * (1 - ease) +
+        arc +
+        settle;
+      activeDisc.mesh.rotation.x = discSpawnAnim.tiltStart * (1 - ease);
+      activeDisc.mesh.scale.setScalar(0.8 + 0.2 * ease);
+      if (t >= 1) {
+        finishDiscSpawnAnim();
+      }
+    } else if (aiPrep) {
+      stepAIPrep();
+    } else if (activeDisc && !isMoving) {
+      const targetY = dragMode === "slide" ? DISC_H / 2 + 0.18 : DISC_H / 2;
+      activeDisc.mesh.position.y +=
+        (targetY - activeDisc.mesh.position.y) * 0.25;
+    }
+
+    // Orbiting 3D camera with zoom & pitch, smoothly tracking falling discs when any fly off the table
+    const sizeScale = TABLE_SIZE / 10;
+    const aspectFactor =
+      camera.aspect < 1 ? 1.12 / Math.max(0.5, camera.aspect) : 1.0;
+    const baseDist = 11.6 * sizeScale * aspectFactor * camZoom;
+    if (scene.fog) {
+      scene.fog.near = Math.max(16, baseDist * 1.35);
+      scene.fog.far = Math.max(36, baseDist * 2.6);
+    }
+    const horizDist = Math.cos(camPitch) * baseDist;
+    const camY = Math.sin(camPitch) * baseDist;
+    // Smoothly slide the chair; ease back to center during automatic camera travels or tutorials
+    if (camTravelTarget || tutorialStep) {
+      if (camPanTarget !== 0) {
+        camPanTarget = 0;
+        syncChairKnobUI();
+      }
+    }
+    if (camTravelTarget || tutorialStep || !classicCameraMode) {
+      if (camPanZTarget !== 0) {
+        camPanZTarget = 0;
+      }
+    }
+    camPanX += (camPanTarget - camPanX) * (classicCameraMode ? 0.18 : 0.07);
+    camPanZ += (camPanZTarget - camPanZ) * 0.18;
+
+    if (!aimGroup.visible && trajGroup.visible) {
+      trajGroup.visible = false;
+    }
+    if (tieGuideRings.length) {
+      const pulse =
+        0.35 + 0.65 * (0.5 + 0.5 * Math.sin(performance.now() * 0.008));
+      for (const m of tieGuideRings) {
+        if (m.material) m.material.opacity = pulse;
+      }
+    }
+    const panRightX = Math.cos(camYaw) * camPanX;
+    const panRightZ = -Math.sin(camYaw) * camPanX + camPanZ;
+    camera.position.set(
+      Math.sin(camYaw) * horizDist + panRightX,
+      camY,
+      Math.cos(camYaw) * horizDist + panRightZ,
+    );
+
+    const activeFalling = fallingDiscs.filter(
+      (f) => !f.settled && f.trackCamera,
+    );
+    let targetLookX = 0;
+    let targetLookY = 0;
+    let targetLookZ = 0.15;
+    if (activeFalling.length > 0) {
+      let sx = 0;
+      let sy = 0;
+      let sz = 0;
+      for (const f of activeFalling) {
+        sx += f.mesh.position.x;
+        sy += f.mesh.position.y;
+        sz += f.mesh.position.z;
+      }
+      const n = activeFalling.length;
+      targetLookX = (sx / n) * 0.6;
+      targetLookY = Math.max(FLOOR_Y * 0.45, (sy / n) * 0.55);
+      targetLookZ = (sz / n) * 0.6;
+    }
+    camLookCurrent.x += (targetLookX - camLookCurrent.x) * 0.08;
+    camLookCurrent.y += (targetLookY - camLookCurrent.y) * 0.08;
+    camLookCurrent.z += (targetLookZ - camLookCurrent.z) * 0.08;
+    camPanLook.set(
+      camLookCurrent.x + panRightX,
+      camLookCurrent.y,
+      camLookCurrent.z + panRightZ,
+    );
+    camera.lookAt(camPanLook);
+
+    stepPhysics();
+    stepWetRings();
+    stepDrinkSteam(0.016);
+
+    // Animate falling discs with real velocity, gravity, single floor bounce, and keep them on the floor
+    if (fallingDiscs.length) {
+      const stillFalling = [];
+      for (const f of fallingDiscs) {
+        const floorLevel = FLOOR_Y + f.halfH;
+        f.vy -= 0.016;
+        f.mesh.position.x += f.vx;
+        f.mesh.position.y += f.vy;
+        f.mesh.position.z += f.vz;
+        f.mesh.rotation.x += f.rx;
+        f.mesh.rotation.z += f.rz;
+
+        if (f.mesh.position.y <= floorLevel) {
+          f.mesh.position.y = floorLevel;
+          if (f.bounceCount === 0 && Math.abs(f.vy) > 0.08) {
+            f.vy = -f.vy * 0.24;
+            f.vx *= 0.55;
+            f.vz *= 0.55;
+            f.rx *= 0.25;
+            f.rz *= 0.25;
+            f.bounceCount = 1;
+            stillFalling.push(f);
+          } else {
+            f.vy = 0;
+            f.vx *= 0.84;
+            f.vz *= 0.84;
+            f.rx = 0;
+            f.rz = 0;
+            f.mesh.rotation.x = 0;
+            f.mesh.rotation.z = 0;
+            if (Math.hypot(f.vx, f.vz) < 0.008) {
+              f.settled = true;
+              fallenFloorMeshes.push(f.mesh);
+            } else {
+              stillFalling.push(f);
+            }
+          }
+        } else {
+          stillFalling.push(f);
+        }
+      }
+      fallingDiscs = stillFalling;
+    }
+
+    updateClosestIndicator();
+    if (!storyMapModal || !storyMapModal.classList.contains("open")) {
+      renderer.render(scene, camera);
+    }
   } catch (err) {
     if (!_animateErrorLogged) {
       _animateErrorLogged = true;
