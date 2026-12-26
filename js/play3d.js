@@ -2897,11 +2897,27 @@ function refreshStoryUI() {
     devHudControls.style.display = isDevMode() ? "inline-flex" : "none";
   }
   if (btnStoryStats) btnStoryStats.textContent = `${summaryText} ▾`;
+  const masteryRosterHtml = STORY_ORDER.filter(
+    (id) =>
+      storyProgress.unlockedBars.includes(id) ||
+      storyProgress.beatenBars.includes(id) ||
+      getBarMasteryLevel(id) > 0,
+  )
+    .map((id) => {
+      const b = STORY_BARS[id];
+      const name = b && b.rival ? b.rival.split(" ")[0] : id;
+      const m = getBarMasteryLevel(id);
+      const tag = m >= 3 ? "★" : m > 0 ? `⚡+${m}` : "Base";
+      const col = m >= 3 ? "#fde047" : m > 0 ? "#7ee2a8" : "#9aa6b5";
+      return `<span style="display:inline-flex;align-items:center;gap:3px;padding:1px 6px;border-radius:999px;background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.12);font-size:0.72rem;color:${col};">${b ? b.icon : ""} ${name} <strong>${tag}</strong></span>`;
+    })
+    .join(" ");
   storyStatsEl.innerHTML = `
     <div><strong>Jugador:</strong> ${getPlayerDisplayName()}</div>
     <div><strong>Hora actual:</strong> 🕒 ${timeStr}${isNightClosed() ? " · 🌙 Todo cerrado" : ""}</div>
     <div><strong>Ingresos al dormir:</strong> +${formatEur(DAILY_INCOME)}/día ${storyProgress.playedToday || storyProgress.wallet < 1.4 ? "(✓ disponible)" : "(juega 1 partida hoy)"}</div>
     <div><strong>Bares superados:</strong> ${storyProgress.beatenBars.length}/${STORY_ORDER.length}</div>
+    ${masteryRosterHtml ? `<div style="display:flex;flex-direction:column;gap:4px;margin-top:2px;"><strong>⚡ Nivel compañeros (2vs2):</strong><div style="display:flex;flex-wrap:wrap;gap:4px;">${masteryRosterHtml}</div></div>` : ""}
     <div><strong>🍻 Invitado:</strong> ${formatEur(storyProgress.tabSaved)} · <strong>🧾 Pagado:</strong> ${formatEur(storyProgress.tabPaid)}</div>
     <button type="button" class="hud-btn" id="btn-stats-reset-progress" style="margin-top:6px; width:100%; background:rgba(232,110,84,0.14); border-color:rgba(232,110,84,0.45); color:#ffb8aa; font-size:0.78rem;">🔄 Reiniciar progreso</button>
   `;
@@ -3154,6 +3170,49 @@ function getBarMasteryLevel(barId) {
       ? storyCarryover.keptMastery[barId]
       : 0;
   return Math.max(current, kept);
+}
+
+function getMasteryBadgeHtml(barId) {
+  const mastery = getBarMasteryLevel(barId);
+  if (mastery >= 3) {
+    return `<span title="Maestría máxima desbloqueada para 2 vs 2" style="padding:1px 7px;border-radius:999px;font-size:0.7rem;font-weight:700;background:rgba(253,224,71,0.18);border:1px solid rgba(253,224,71,0.5);color:#fde047;">★ Maestría máx.</span>`;
+  }
+  if (mastery > 0) {
+    return `<span title="Nivel mejorado como compañero en 2 vs 2" style="padding:1px 7px;border-radius:999px;font-size:0.7rem;font-weight:700;background:rgba(126,226,168,0.16);border:1px solid rgba(126,226,168,0.45);color:#7ee2a8;">⚡ Nivel +${mastery} (2vs2)</span>`;
+  }
+  return `<span title="Supera niveles altos de su carta para mejorarlo en 2 vs 2" style="padding:1px 7px;border-radius:999px;font-size:0.7rem;font-weight:600;background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.16);color:#aeb7c2;">Nivel base</span>`;
+}
+
+function getCartaCompletionSummary(barId) {
+  const bar = STORY_BARS[barId];
+  if (!bar || !Array.isArray(bar.menu) || !bar.menu.length) {
+    return { doneCount: 0, totalCount: 0 };
+  }
+  const completed = getCompletedMenuItemsForBar(barId);
+  const maxTier = getMaxCompletedDifficultyTier(barId);
+  let doneCount = 0;
+  for (const item of bar.menu) {
+    const tier = Number(item.difficultyTier || 1);
+    if (completed.includes(item.id) || (maxTier > 0 && tier <= maxTier)) {
+      doneCount += 1;
+    }
+  }
+  return { doneCount, totalCount: bar.menu.length };
+}
+
+function getTacticalProfileMeta(barId) {
+  const charId = getCharacterIdForBar(barId);
+  const prof = AI_TACTICAL_PROFILES[charId] || AI_TACTICAL_PROFILES[barId];
+  if (!prof) {
+    return {
+      label: "Equilibrado",
+      tacticDesc: "Combina arrime y despeje según la situación de la mesa.",
+    };
+  }
+  return {
+    label: prof.label || prof.style || "Equilibrado",
+    tacticDesc: prof.tacticDesc || "",
+  };
 }
 
 function getCartaItemRestriction(item) {
@@ -3475,6 +3534,8 @@ function selectMapBar(barId, openCard = true) {
     : "🔒 Bloqueado";
   const rivalItem = unlocked ? getDailyRivalOrder(barId) : null;
   const friend = getFriendshipState(barId);
+  const tactic = getTacticalProfileMeta(barId);
+  const cartaProgress = getCartaCompletionSummary(barId);
 
   const rivalBoxHtml = bar.rival
     ? `
@@ -3485,8 +3546,10 @@ function selectMapBar(barId, openCard = true) {
         <div style="min-width:0; flex:1; line-height:1.4;">
           <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
             <strong>${bar.rival}</strong> <span style="color:#f4c542;">(${bar.stars})</span>
+            ${getMasteryBadgeHtml(barId)}
             <span class="friendship-pill ${friend.cls}">${friend.label}</span>
           </div>
+          <div style="font-size:0.78rem; color:#dbe6f2; margin-top:2px;">🎯 <strong>Táctica:</strong> ${tactic.label}${tactic.tacticDesc ? ` <span style="color:#aeb7c2;">— ${tactic.tacticDesc}</span>` : ""}</div>
           ${rivalItem ? `<div><strong>Hoy pide:</strong> ${rivalItem.label} (${formatEur(rivalItem.price)})</div>` : ""}
           ${bar.quip ? `<div style="color:#b8c2ce; font-style:italic; font-size:0.78rem; margin-top:2px;">${bar.quip}</div>` : ""}
         </div>
@@ -3543,7 +3606,7 @@ function selectMapBar(barId, openCard = true) {
            </div>
            <button type="button" class="hud-btn" id="btn-noupinet-start-tut" style="background:var(--boliche); font-weight:700;">🚀 Comenzar tutorial</button>`
         : unlocked && rivalItem
-          ? `<div style="font-size:0.82rem; font-weight:700; color:#f6d57a; margin-top:2px;">${openNow || is2v2EventNow ? (is2v2EventNow ? "📩 La Carta (elige ronda para jugar 2 vs 2)" : "📋 La Carta (elige para empezar)") : `🌙 Cerrado ahora (abre a las ${targetOpenStr})`}</div>
+          ? `<div style="font-size:0.82rem; font-weight:700; color:#f6d57a; margin-top:2px;">${openNow || is2v2EventNow ? (is2v2EventNow ? `📩 La Carta (${cartaProgress.doneCount}/${cartaProgress.totalCount} · elige ronda para 2 vs 2)` : `📋 La Carta (${cartaProgress.doneCount}/${cartaProgress.totalCount} · elige nivel del rival)`) : `🌙 Cerrado ahora (abre a las ${targetOpenStr})`}</div>
            ${!openNow && !is2v2EventNow ? `<button type="button" class="hud-btn" id="btn-wait-until-open" style="margin-top:4px; background:${canWaitToday ? "rgba(244, 197, 66, 0.22)" : "rgba(54, 72, 128, 0.45)"}; border-color:${canWaitToday ? "rgba(244, 197, 66, 0.55)" : "rgba(145, 175, 255, 0.55)"}; color:${canWaitToday ? "#ffe799" : "#dbe8ff"}; font-weight:700;">${canWaitToday ? `⏩ Esperar hasta las ${targetOpenStr}` : `🌙 Dormir hasta mañana (${targetOpenStr})`}</button>` : ""}
            <div class="carta-list" id="sg-bar-carta" style="margin:2px 0 0;"></div>`
           : `<button type="button" class="hud-btn" disabled style="opacity: 0.55; cursor: not-allowed;">${
@@ -7719,6 +7782,8 @@ let aiPrep = null;
 const AI_TACTICAL_PROFILES = {
   nico: {
     style: "arrimador_novato",
+    label: "Arrimador novato",
+    tacticDesc: "Intenta acercar fichas al boliche sin arriesgar, aunque aún comete despistes.",
     drawWeight: 1.0,
     knockWeight: 0.25,
     bolicheWeight: 0.1,
@@ -7730,6 +7795,8 @@ const AI_TACTICAL_PROFILES = {
   },
   curtis: {
     style: "tactico_boliche",
+    label: "Táctico curioso",
+    tacticDesc: "Alterna arrimes con golpes al boliche, con algo de margen de error.",
     drawWeight: 0.9,
     knockWeight: 0.45,
     bolicheWeight: 0.65,
@@ -7741,6 +7808,8 @@ const AI_TACTICAL_PROFILES = {
   },
   guille: {
     style: "arrimador_conservador",
+    label: "Arrimador conservador",
+    tacticDesc: "Prioriza acercar al máximo y colocar escudos protectores sin arriesgar.",
     drawWeight: 1.35,
     knockWeight: 0.4,
     bolicheWeight: 0.25,
@@ -7752,6 +7821,8 @@ const AI_TACTICAL_PROFILES = {
   },
   maribel: {
     style: "estratega_boliche",
+    label: "Estratega de boliche",
+    tacticDesc: "Busca mover el boliche hacia sus propias fichas para girar la ronda.",
     drawWeight: 0.95,
     knockWeight: 0.55,
     bolicheWeight: 1.25,
@@ -7763,6 +7834,8 @@ const AI_TACTICAL_PROFILES = {
   },
   lorena: {
     style: "despejadora_agresiva",
+    label: "Despejadora agresiva",
+    tacticDesc: "Tira fuerte a sacar tus fichas de la mesa y asume riesgos altos.",
     drawWeight: 0.75,
     knockWeight: 1.45,
     bolicheWeight: 0.5,
@@ -7774,6 +7847,8 @@ const AI_TACTICAL_PROFILES = {
   },
   valeria: {
     style: "precisa_escudo",
+    label: "Precisa y defensiva",
+    tacticDesc: "Coloca escudos milimétricos delante del boliche y protege su ventaja.",
     drawWeight: 1.25,
     knockWeight: 0.9,
     bolicheWeight: 0.6,
@@ -7785,6 +7860,8 @@ const AI_TACTICAL_PROFILES = {
   },
   noupinet: {
     style: "calculador_completo",
+    label: "Calculador completo",
+    tacticDesc: "Combina arrime, despejes quirúrgicos y juego de boliche según la jugada.",
     drawWeight: 1.15,
     knockWeight: 1.25,
     bolicheWeight: 1.05,
@@ -7796,6 +7873,8 @@ const AI_TACTICAL_PROFILES = {
   },
   playasangabriel: {
     style: "oportunista_boliche",
+    label: "Oportunista de boliche",
+    tacticDesc: "Arriesga para desplazar el boliche o castigar cualquier hueco en mesa.",
     drawWeight: 1.0,
     knockWeight: 1.1,
     bolicheWeight: 1.15,
@@ -10737,6 +10816,8 @@ function openNpcMapDialog(barId) {
   const unlocked =
     !isBarComingSoonBlocked(bar) &&
     (storyProgress.unlockedBars.includes(barId) || isDevMode());
+  const tactic = getTacticalProfileMeta(barId);
+  const cartaProg = getCartaCompletionSummary(barId);
   const buttons = [];
   if (unlocked) {
     buttons.push({
@@ -10751,9 +10832,14 @@ function openNpcMapDialog(barId) {
     badge: `${bar.icon} ${bar.rival}`,
     title: bar.rival,
     emotion: atBar ? "celebrar" : "reposo",
-    html: atBar
-      ? `«¡Buenas! Ahora mismo estoy por <strong>${bar.name}</strong> (${bar.scheduleLabel}). Pásate si quieres echar una partida.»`
-      : `«¡Ey! Estoy dando una vuelta por San Gabriel. Mi horario habitual en <strong>${bar.name}</strong> es <strong>${bar.scheduleLabel}</strong>.»`,
+    html:
+      (atBar
+        ? `«¡Buenas! Ahora mismo estoy por <strong>${bar.name}</strong> (${bar.scheduleLabel}). Pásate si quieres echar una partida.»`
+        : `«¡Ey! Estoy dando una vuelta por San Gabriel. Mi horario habitual en <strong>${bar.name}</strong> es <strong>${bar.scheduleLabel}</strong>.»`) +
+      `<div style="margin-top:8px; padding-top:8px; border-top:1px solid rgba(255,255,255,0.12); font-size:0.8rem; line-height:1.45;">` +
+      `<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:4px;">${getMasteryBadgeHtml(barId)} <span style="color:#aeb7c2;">Carta: ${cartaProg.doneCount}/${cartaProg.totalCount}</span></div>` +
+      `<div>🎯 <strong>Táctica:</strong> ${tactic.label}${tactic.tacticDesc ? ` — <span style="color:#c8d3df;">${tactic.tacticDesc}</span>` : ""}</div>` +
+      `</div>`,
     buttons,
   });
 }
@@ -12502,10 +12588,12 @@ function openCartaForBar(barId) {
   const rivalItem = getDailyRivalOrder(barId);
   if (!rivalItem) return;
   const activeEvent = getActiveEventForBar(barId);
+  const cartaProg = getCartaCompletionSummary(barId);
+  const tactic = getTacticalProfileMeta(barId);
   cartaTitle.textContent =
     activeEvent && activeEvent.mode === "2v2" && activeEvent.inTimeWindow
-      ? `📩 Invitación 2 vs 2 · ${barInfo.icon} ${barInfo.name}`
-      : `📋 Carta · ${barInfo.icon} ${barInfo.name}`;
+      ? `📩 Invitación 2 vs 2 · ${barInfo.icon} ${barInfo.name} (${cartaProg.doneCount}/${cartaProg.totalCount})`
+      : `📋 Carta · ${barInfo.icon} ${barInfo.name} (${cartaProg.doneCount}/${cartaProg.totalCount})`;
   if (activeEvent && activeEvent.mode === "2v2" && activeEvent.inTimeWindow) {
     cartaRivalInfo.innerHTML =
       render2v2InvitationBox(activeEvent) +
@@ -12526,8 +12614,9 @@ function openCartaForBar(barId) {
         ? `<br><span style="color:#f4c542;">⏰ Invitación 2 vs 2 disponible de ${formatGameTime(activeEvent.fromMin)} a ${formatGameTime(activeEvent.toMin)}.</span>`
         : "";
     cartaRivalInfo.innerHTML =
-      `<strong>Rival:</strong> ${barInfo.rival} (${barInfo.stars})<br>` +
-      `<strong>Hoy pide:</strong> ${rivalItem.label} (${formatEur(rivalItem.price)})<br>` +
+      `<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;"><strong>Rival:</strong> ${barInfo.rival} (${barInfo.stars}) ${getMasteryBadgeHtml(barId)}</div>` +
+      `<div>🎯 <strong>Táctica:</strong> ${tactic.label}${tactic.tacticDesc ? ` — <span style="color:#b8c2ce;">${tactic.tacticDesc}</span>` : ""}</div>` +
+      `<div><strong>Hoy pide:</strong> ${rivalItem.label} (${formatEur(rivalItem.price)})</div>` +
       `<em>${barInfo.quip}</em>` +
       upcoming2v2;
   }
