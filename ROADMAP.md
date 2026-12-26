@@ -106,12 +106,12 @@ Ordenado para cerrar primero ajustes rápidos de control/tutorial y entrada de p
   - **Equilibrado / Adaptativo**: alterna entre arrime, despeje y juego de boliche según el marcador y las fichas restantes.
 - [x] **Coherencia en 2 vs 2**: que `chooseBestDoublesAiSeat` y los turnos de pareja reflejen la estrategia individual de cada personaje en mesa.
 
-### 2. Nivel de guías integrado en la Carta de cada local
+### 2. Guías por mesa y dificultad graduada en la Carta
 
-- [x] **Asociar cada ítem de la carta a un `assistLevel`**: vincular cada consumición de `STORY_BARS[barId].menu` en `js/play3d.js` a un nivel de guía (`full`, `medium`, `short`, `expert`), mostrando de forma clara qué nivel de ayuda ofrece cada opción.
-- [x] **Check de completado (`✓`) por ítem de la carta**: guardar en `storyProgress` qué ítems/niveles se han ganado en cada local y mostrar el indicador `✓` tanto en la tarjeta del mapa (`#sg-bar-detail`) como en el modal de carta (`#carta-modal`).
-- [x] **Disponibilidad de niveles según la mesa/local**: permitir que cada bar defina qué niveles ofrece (sin obligar a tener todos los niveles menores; por ejemplo, locales avanzados sin guía completa y **El Nou Pinet** restringido únicamente a nivel `expert`).
-- [x] **Restricción temporal por reto (`STORY_CHALLENGES`)**: cuando un reto activo exija un nivel de guía concreto (o un mínimo), deshabilitar temporalmente en la carta los ítems que no cumplan el requisito indicando brevemente el motivo.
+- [x] **Guía fija por mesa/bar**: asignar `assistLevel` progresivo a cada local (`full` en El Llaut/El Girasol → `medium` en El Racó/El Poriol → `short` en El Café del Alba/El Bendito/El Nou Pinet/Playa San Gabriel).
+- [x] **Carta abierta de 3 niveles de rival + 4.º ítem «Sin guía» post-historia**: cada local ofrece 3 consumiciones abiertas asociadas a la dificultad del rival (`Suave`, `Serio`, `Maestro`), más un 4.º ítem especial (`Sin guía · Extra`) bloqueado hasta completar la campaña principal.
+- [x] **Check de completado (`✓`) y progresión para `2 vs 2`**: guardar en `storyProgress` los ítems completados, autocompletar los niveles inferiores al ganar en uno superior y subir la maestría del personaje para aprovecharla como compañero en `2 vs 2`.
+- [x] **Capa de error humano (ángulo/potencia) y aleatoriedad táctica inicial**: separar planificación inteligente de desvío polar en la ejecución y `mistakeChance` en las primeras fases, modulados por el nivel elegido en la carta.
 
 ### 3. Refinamiento menor de textos y diálogos
 

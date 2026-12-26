@@ -360,8 +360,7 @@ const STORY_CHALLENGES = [
     id: "c_poriol_1v1",
     mode: "1v1",
     barId: "poriol",
-    assistLevel: "short",
-    minAssistLevel: "short",
+    assistLevel: "medium",
     title: "Mañana en El Poriol",
     desc: "Gana a Maribel en su mesa de mármol antes de desbloquear los retos 2 vs 2.",
     requires: ["c_raco_1v1"],
@@ -386,7 +385,6 @@ const STORY_CHALLENGES = [
     mode: "1v1",
     barId: "cafealba",
     assistLevel: "short",
-    minAssistLevel: "short",
     title: "Noche en El Café del Alba",
     desc: "Lorena te reta entre jarras frías y música alta.",
     requires: ["c_poriol_1v1"],
@@ -434,8 +432,7 @@ const STORY_CHALLENGES = [
     id: "c_poriol_2v2",
     mode: "2v2",
     barId: "poriol",
-    assistLevel: "short",
-    minAssistLevel: "short",
+    assistLevel: "medium",
     partnerBarId: "girasol",
     rival1BarId: "poriol",
     rival2BarId: "elllaut",
@@ -464,8 +461,7 @@ const STORY_CHALLENGES = [
     id: "c_raco_2v2",
     mode: "2v2",
     barId: "raco",
-    assistLevel: "short",
-    minAssistLevel: "short",
+    assistLevel: "medium",
     partnerBarId: "poriol",
     rival1BarId: "raco",
     rival2BarId: "bendito",
@@ -494,38 +490,36 @@ const STORY_CHALLENGES = [
     id: "c_playa_2v2",
     mode: "2v2",
     barId: "playasangabriel",
-    assistLevel: "expert",
-    minAssistLevel: "expert",
+    assistLevel: "short",
     partnerBarId: "elllaut",
     rival1BarId: "playasangabriel",
     rival2BarId: "poriol",
     fromMin: 17 * 60,
     toMin: 22 * 60 + 30,
     title: "Torneo 2 vs 2 en Playa San Gabriel",
-    desc: "Contra Kai y Maribel en la mesa plegable, modo Experto (17:00–22:30).",
+    desc: "Contra Kai y Maribel en la mesa plegable (17:00–22:30).",
     requires: ["c_bendito_1v1", "c_poriol_2v2"],
     introDialog: {
-      title: "Duelo experto en la arena",
+      title: "Duelo en la arena",
       emotion: "alegre",
-      text: "«¡Bienvenidos a la playa! Hoy jugamos en la mesa plegable con borde metálico y en <strong>modo Experto (solo arrastre, sin trayectoria)</strong>. ¡Confía en tu pulso!»",
+      text: "«¡Bienvenidos a la playa! Hoy jugamos en la mesa plegable con borde metálico y <strong>guía corta</strong>. ¡Confía en tu pulso!»",
     },
     outroWinDialog: {
       title: "¡Reyes de la playa!",
       emotion: "sorprendido",
-      text: "«¡Qué barbaridad, ganar sin guía en la mesa de playa! Tenéis el respeto de todo San Gabriel.»",
+      text: "«¡Qué barbaridad, ganar con guía corta en la mesa de playa! Tenéis el respeto de todo San Gabriel.»",
     },
     outroLoseDialog: {
       title: "La brisa engaña",
       emotion: "celebrar",
-      text: "«Sin guía de trayectoria la playa pasa factura, ¿eh? ¡Volved cuando queráis revancha!»",
+      text: "«En la mesa de playa cualquier desvío pasa factura, ¿eh? ¡Volved cuando queráis revancha!»",
     },
   },
   {
     id: "c_noupinet_1v1",
     mode: "1v1",
     barId: "noupinet",
-    assistLevel: "expert",
-    minAssistLevel: "expert",
+    assistLevel: "short",
     title: "Noche en El Nou Pinet",
     desc: "Sercongo te reta en la mesa redonda.",
     requires: ["c_bendito_1v1"],
@@ -549,8 +543,7 @@ const STORY_CHALLENGES = [
     id: "c_final_noupinet_2v2",
     mode: "2v2",
     barId: "noupinet",
-    assistLevel: "expert",
-    minAssistLevel: "expert",
+    assistLevel: "short",
     partnerBarId: "bendito",
     rival1BarId: "noupinet",
     rival2BarId: "girasol",
@@ -562,7 +555,7 @@ const STORY_CHALLENGES = [
     introDialog: {
       title: "¡La Gran Final de San Gabriel!",
       emotion: "hablar",
-      text: "«¡Hasta aquí habéis llegado! Curtis y yo nos juntamos en la mesa redonda sin guía de trayectoria (<strong>modo Experto</strong>). Si nos ganáis a los dos, el barrio es vuestro.»",
+      text: "«¡Hasta aquí habéis llegado! Curtis y yo nos juntamos en la mesa redonda de mosaico. Si nos ganáis a los dos, el barrio es vuestro (y desbloquearéis el modo <strong>Sin guía</strong> en las cartas).»",
     },
     outroWinDialog: {
       title: "🏆 ¡Leyendas de San Gabriel!",
@@ -724,6 +717,7 @@ const STORY_BARS = {
     characterId: "curtis",
     rival: "Curtis",
     rivalOrder: "tiempo",
+    assistLevel: "full",
     stars: "★☆☆",
     quip: "«Esto tiene más tensión que un fanzine de ciencia ficción madrileño de los setenta.»",
     desc: "Sol, mesa verde y ritmo tranquilo. Curtis ya está hojeando un fanzine antes de que te sientes.",
@@ -731,7 +725,7 @@ const STORY_BARS = {
       spread: 0.56,
       knockChance: 0.42,
       knockThreshold: 0.78,
-      speedJitter: 0.08,
+      speedJitter: 0.11,
       prepScale: 1.15,
       wobbleAmp: 0.13,
     },
@@ -740,7 +734,7 @@ const STORY_BARS = {
         id: "solo",
         label: "☕ Café solo",
         price: 1.4,
-        assistLevel: "full",
+        difficultyTier: 1,
         liquid: 0x2c1a10,
         foam: 0x8f5b38,
       },
@@ -748,7 +742,7 @@ const STORY_BARS = {
         id: "cortado",
         label: "🥛 Cortado",
         price: 1.5,
-        assistLevel: "medium",
+        difficultyTier: 2,
         liquid: 0x8b5a36,
         foam: 0xe8d4b8,
       },
@@ -756,9 +750,19 @@ const STORY_BARS = {
         id: "tiempo",
         label: "🧊 Café del tiempo",
         price: 1.8,
-        assistLevel: "short",
+        difficultyTier: 3,
         liquid: 0x3b2314,
         foam: 0xcfe7f0,
+      },
+      {
+        id: "vermut",
+        label: "🍷 Vermut especial",
+        price: 2.6,
+        difficultyTier: 4,
+        assistLevel: "expert",
+        postStoryOnly: true,
+        liquid: 0x7d2318,
+        foam: 0xb8523b,
       },
     ],
   },
@@ -776,23 +780,32 @@ const STORY_BARS = {
     characterId: "guille",
     rival: "Guille",
     rivalOrder: "leche",
+    assistLevel: "medium",
     stars: "★★☆",
     quip: "«Sin prisa. A veces el mejor tiro es el que se piensa respirando hondo.»",
     desc: "Mesa compacta de madera desgastada. Guille escucha más que habla, pero lee cada jugada con calma.",
     ai: {
-      spread: 0.4,
+      spread: 0.42,
       knockChance: 0.58,
       knockThreshold: 0.88,
-      speedJitter: 0.055,
+      speedJitter: 0.085,
       prepScale: 0.92,
       wobbleAmp: 0.1,
     },
     menu: [
       {
+        id: "solo",
+        label: "☕ Café solo",
+        price: 1.4,
+        difficultyTier: 1,
+        liquid: 0x2c1a10,
+        foam: 0x8f5b38,
+      },
+      {
         id: "leche",
         label: "☕ Café con leche",
         price: 1.8,
-        assistLevel: "medium",
+        difficultyTier: 2,
         liquid: 0xb68150,
         foam: 0xe8d4b8,
       },
@@ -800,17 +813,19 @@ const STORY_BARS = {
         id: "lata",
         label: "🥫 Lata de cerveza",
         price: 2.2,
-        assistLevel: "short",
+        difficultyTier: 3,
         liquid: 0xd99b26,
         foam: 0xf7f2e4,
       },
       {
-        id: "solo",
-        label: "☕ Café solo",
-        price: 1.4,
+        id: "vermut",
+        label: "🍷 Vermut reserva",
+        price: 2.6,
+        difficultyTier: 4,
         assistLevel: "expert",
-        liquid: 0x2c1a10,
-        foam: 0x8f5b38,
+        postStoryOnly: true,
+        liquid: 0x7d2318,
+        foam: 0xb8523b,
       },
     ],
   },
@@ -828,23 +843,32 @@ const STORY_BARS = {
     characterId: "lorena",
     rival: "Lorena",
     rivalOrder: "tercio",
+    assistLevel: "short",
     stars: "★★☆",
     quip: "«Pide algo frío y tira con ganas, que aquí no venimos a dormirnos.»",
     desc: "De alba solo le queda el nombre: música alta, jarras frías y Lorena repartiendo leña sobre la mesa de nogal.",
     ai: {
-      spread: 0.34,
+      spread: 0.36,
       knockChance: 0.66,
       knockThreshold: 0.92,
-      speedJitter: 0.05,
+      speedJitter: 0.075,
       prepScale: 0.82,
       wobbleAmp: 0.08,
     },
     menu: [
       {
+        id: "cortado",
+        label: "🥛 Cortado",
+        price: 1.5,
+        difficultyTier: 1,
+        liquid: 0x8b5a36,
+        foam: 0xe8d4b8,
+      },
+      {
         id: "tercio",
         label: "🍺 Tercio frío",
         price: 2.4,
-        assistLevel: "medium",
+        difficultyTier: 2,
         liquid: 0xd99b26,
         foam: 0xf7f2e4,
       },
@@ -852,23 +876,17 @@ const STORY_BARS = {
         id: "vermut",
         label: "🍷 Vermut",
         price: 2.6,
-        assistLevel: "short",
+        difficultyTier: 3,
         liquid: 0x7d2318,
         foam: 0xb8523b,
-      },
-      {
-        id: "cortado",
-        label: "🥛 Cortado",
-        price: 1.5,
-        assistLevel: "short",
-        liquid: 0x8b5a36,
-        foam: 0xe8d4b8,
       },
       {
         id: "tortilla",
         label: "🥚 Pincho de tortilla",
         price: 2.4,
+        difficultyTier: 4,
         assistLevel: "expert",
+        postStoryOnly: true,
         liquid: 0xe2b84b,
         foam: 0xf4dc8d,
       },
@@ -920,6 +938,7 @@ const STORY_BARS = {
     characterId: "nico",
     rival: "Nico",
     rivalOrder: "solo",
+    assistLevel: "full",
     stars: "★☆☆",
     quip: "«Tómate un café tranquilo, que aquí se viene a disfrutar.»",
     desc: "Elegancia discreta y manteles cuidados en pleno San Gabriel, con nombre de laúd y la mesa donde Nico da sus primeros pasos.",
@@ -927,7 +946,7 @@ const STORY_BARS = {
       spread: 0.72,
       knockChance: 0.25,
       knockThreshold: 0.65,
-      speedJitter: 0.12,
+      speedJitter: 0.14,
       prepScale: 1.68,
       wobbleAmp: 0.19,
     },
@@ -936,7 +955,7 @@ const STORY_BARS = {
         id: "solo",
         label: "☕ Café solo",
         price: 1.4,
-        assistLevel: "full",
+        difficultyTier: 1,
         liquid: 0x2c1a10,
         foam: 0x8f5b38,
       },
@@ -944,7 +963,7 @@ const STORY_BARS = {
         id: "cortado",
         label: "🥛 Cortado",
         price: 1.5,
-        assistLevel: "medium",
+        difficultyTier: 2,
         liquid: 0x8b5a36,
         foam: 0xe8d4b8,
       },
@@ -952,7 +971,7 @@ const STORY_BARS = {
         id: "vermut",
         label: "🍸 Vermut",
         price: 2.2,
-        assistLevel: "short",
+        difficultyTier: 3,
         liquid: 0x5c1812,
         foam: 0xc97b42,
       },
@@ -960,7 +979,9 @@ const STORY_BARS = {
         id: "agua",
         label: "💧 Botella de agua",
         price: 1.5,
+        difficultyTier: 4,
         assistLevel: "expert",
+        postStoryOnly: true,
         liquid: 0xbfe6f5,
         foam: 0xe6f7fc,
       },
@@ -984,14 +1005,15 @@ const STORY_BARS = {
     characterId: "maribel",
     rival: "Maribel",
     rivalOrder: "cortado",
+    assistLevel: "medium",
     stars: "★★☆",
     quip: "«Siéntate, cielo, que mientras acabo este tapete te cuento un crimen real de los buenos.»",
     desc: "Olor a pan recién horneado desde primera hora y mesa circular de mármol blanco. El mejor sitio del barrio para desayunar fuerte.",
     ai: {
-      spread: 0.36,
+      spread: 0.4,
       knockChance: 0.62,
       knockThreshold: 0.9,
-      speedJitter: 0.05,
+      speedJitter: 0.085,
       prepScale: 0.85,
       wobbleAmp: 0.09,
     },
@@ -1000,7 +1022,7 @@ const STORY_BARS = {
         id: "cortado",
         label: "🥛 Cortado",
         price: 1.5,
-        assistLevel: "medium",
+        difficultyTier: 1,
         liquid: 0x8b5a36,
         foam: 0xe8d4b8,
       },
@@ -1008,7 +1030,7 @@ const STORY_BARS = {
         id: "leche",
         label: "☕ Café con leche",
         price: 1.8,
-        assistLevel: "short",
+        difficultyTier: 2,
         liquid: 0xb68150,
         foam: 0xe8d4b8,
       },
@@ -1016,9 +1038,19 @@ const STORY_BARS = {
         id: "tortilla",
         label: "🥚 Pincho de tortilla",
         price: 2.4,
-        assistLevel: "expert",
+        difficultyTier: 3,
         liquid: 0xe2b84b,
         foam: 0xf4dc8d,
+      },
+      {
+        id: "vermut",
+        label: "🍷 Vermut del alba",
+        price: 2.6,
+        difficultyTier: 4,
+        assistLevel: "expert",
+        postStoryOnly: true,
+        liquid: 0x7d2318,
+        foam: 0xb8523b,
       },
     ],
   },
@@ -1068,6 +1100,7 @@ const STORY_BARS = {
     scheduleLabel: "08:30–22:30 (Todo el día)",
     rival: "Kai",
     rivalOrder: "lata",
+    assistLevel: "short",
     stars: "★★★",
     quip: "«Pasa, colega, rema esta ronda sobre la tabla que hoy hay buena marea.»",
     desc: "Chiringuito sobre arena de playa con tabla de surf adaptada y suave brisa marina.",
@@ -1075,34 +1108,44 @@ const STORY_BARS = {
       spread: 0.28,
       knockChance: 0.72,
       knockThreshold: 0.95,
-      speedJitter: 0.04,
+      speedJitter: 0.05,
       prepScale: 0.72,
       wobbleAmp: 0.07,
     },
     menu: [
       {
-        id: "lata",
-        label: "🥫 Clara fresquita",
-        price: 2.0,
-        assistLevel: "short",
-        liquid: 0xe6c34c,
-        foam: 0xfaf7eb,
-      },
-      {
         id: "tiempo",
         label: "🧊 Café del tiempo",
         price: 1.9,
-        assistLevel: "short",
+        difficultyTier: 1,
         liquid: 0x3b2314,
         foam: 0xcfe7f0,
+      },
+      {
+        id: "lata",
+        label: "🥫 Clara fresquita",
+        price: 2.0,
+        difficultyTier: 2,
+        liquid: 0xe6c34c,
+        foam: 0xfaf7eb,
       },
       {
         id: "tercio",
         label: "🍺 Tercio frío",
         price: 2.6,
-        assistLevel: "expert",
+        difficultyTier: 3,
         liquid: 0xd99b26,
         foam: 0xf7f2e4,
+      },
+      {
+        id: "vermut",
+        label: "🍷 Vermut marinero",
+        price: 2.8,
+        difficultyTier: 4,
+        assistLevel: "expert",
+        postStoryOnly: true,
+        liquid: 0x7d2318,
+        foam: 0xb8523b,
       },
     ],
   },
@@ -1117,13 +1160,14 @@ const STORY_BARS = {
     scheduleLabel: "12:30–16:30 (Mediodía)",
     rival: "Sercongo",
     rivalOrder: "tercio",
+    assistLevel: "short",
     stars: "★★★",
     quip: "«¡Esto va a ser mejor que un Spiel des Jahres! ¡A ver quién domina el mosaico!»",
     ai: {
       spread: 0.24,
       knockChance: 0.78,
       knockThreshold: 1.0,
-      speedJitter: 0.03,
+      speedJitter: 0.04,
       prepScale: 0.58,
       wobbleAmp: 0.05,
     },
@@ -1133,7 +1177,7 @@ const STORY_BARS = {
         id: "quinto",
         label: "🍺 Quinto",
         price: 1.8,
-        assistLevel: "expert",
+        difficultyTier: 1,
         liquid: 0xd99b26,
         foam: 0xf7f2e4,
       },
@@ -1141,25 +1185,27 @@ const STORY_BARS = {
         id: "tercio",
         label: "🍺 Tercio",
         price: 2.4,
-        assistLevel: "expert",
+        difficultyTier: 2,
         liquid: 0xd99b26,
         foam: 0xf7f2e4,
-      },
-      {
-        id: "vermut",
-        label: "🍷 Vermut",
-        price: 3.0,
-        assistLevel: "expert",
-        liquid: 0x7d2318,
-        foam: 0xb8523b,
       },
       {
         id: "tortilla",
         label: "🥚 Pincho de tortilla",
         price: 2.2,
-        assistLevel: "expert",
+        difficultyTier: 3,
         liquid: 0xe2b84b,
         foam: 0xf4dc8d,
+      },
+      {
+        id: "vermut",
+        label: "🍷 Vermut",
+        price: 3.0,
+        difficultyTier: 4,
+        assistLevel: "expert",
+        postStoryOnly: true,
+        liquid: 0x7d2318,
+        foam: 0xb8523b,
       },
     ],
   },
@@ -1176,6 +1222,7 @@ const STORY_BARS = {
     scheduleLabel: "08:30–22:30 (Todo el día)",
     rival: "Valeria",
     rivalOrder: "vermut",
+    assistLevel: "short",
     stars: "★★☆",
     quip: "«Querido, en esta mesa la fuerza bruta es una vulgaridad; aquí todo es cuestión de tacto y elegancia.»",
     desc: "Mesa fenólica fina de canto negro sobre césped artificial: la más deslizante de todo San Gabriel.",
@@ -1183,7 +1230,7 @@ const STORY_BARS = {
       spread: 0.31,
       knockChance: 0.68,
       knockThreshold: 0.94,
-      speedJitter: 0.04,
+      speedJitter: 0.055,
       prepScale: 0.75,
       wobbleAmp: 0.07,
     },
@@ -1192,7 +1239,7 @@ const STORY_BARS = {
         id: "solo",
         label: "☕ Café solo",
         price: 1.4,
-        assistLevel: "short",
+        difficultyTier: 1,
         liquid: 0x2c1a10,
         foam: 0x8f5b38,
       },
@@ -1200,7 +1247,7 @@ const STORY_BARS = {
         id: "cortado",
         label: "🥛 Cortado",
         price: 1.5,
-        assistLevel: "short",
+        difficultyTier: 2,
         liquid: 0x8b5a36,
         foam: 0xe8d4b8,
       },
@@ -1208,7 +1255,7 @@ const STORY_BARS = {
         id: "quinto",
         label: "🍺 Quinto",
         price: 1.8,
-        assistLevel: "expert",
+        difficultyTier: 3,
         liquid: 0xd99b26,
         foam: 0xf7f2e4,
       },
@@ -1216,7 +1263,9 @@ const STORY_BARS = {
         id: "vermut",
         label: "🍷 Vermut",
         price: 2.8,
+        difficultyTier: 4,
         assistLevel: "expert",
+        postStoryOnly: true,
         liquid: 0x7d2318,
         foam: 0xb8523b,
       },
@@ -3024,8 +3073,6 @@ function getDailyRivalOrder(barId) {
   return dailyRivalOrders[key];
 }
 
-const ASSIST_ORDER = ["full", "medium", "short", "expert"];
-
 function getCompletedMenuItemsForBar(barId) {
   if (
     !storyProgress.completedMenuItems ||
@@ -3053,14 +3100,21 @@ function markMenuItemCompleted(barId, itemId) {
   }
 }
 
-function getMaxCompletedAssistTier(barId) {
+const DIFFICULTY_TIER_LABELS = {
+  1: "Suave",
+  2: "Serio",
+  3: "Maestro",
+  4: "Sin guía · Extra",
+};
+
+function getMaxCompletedDifficultyTier(barId) {
   const bar = STORY_BARS[barId];
-  if (!bar || !Array.isArray(bar.menu)) return -1;
+  if (!bar || !Array.isArray(bar.menu)) return 0;
   const completed = getCompletedMenuItemsForBar(barId);
-  let maxTier = -1;
+  let maxTier = 0;
   for (const item of bar.menu) {
     if (!completed.includes(item.id)) continue;
-    const tier = ASSIST_ORDER.indexOf(item.assistLevel || "short");
+    const tier = Number(item.difficultyTier || 1);
     if (tier > maxTier) maxTier = tier;
   }
   return maxTier;
@@ -3091,8 +3145,8 @@ function loadStoryCarryover() {
 let storyCarryover = loadStoryCarryover();
 
 function getBarMasteryLevel(barId) {
-  const maxTier = getMaxCompletedAssistTier(barId);
-  const current = maxTier > 0 ? maxTier : 0;
+  const maxTier = getMaxCompletedDifficultyTier(barId);
+  const current = maxTier > 1 ? maxTier - 1 : 0;
   const kept =
     storyCarryover &&
     storyCarryover.keptMastery &&
@@ -3102,23 +3156,9 @@ function getBarMasteryLevel(barId) {
   return Math.max(current, kept);
 }
 
-function getCartaItemRestriction(item, activeEvent) {
-  if (!activeEvent) return null;
-  const done = getCompletedChallenges();
-  if (done.includes(activeEvent.id)) return null;
-  const itemLevel = item.assistLevel || "short";
-  if (
-    activeEvent.requiredAssistLevel &&
-    itemLevel !== activeEvent.requiredAssistLevel
-  ) {
-    return `Solo ${formatAssistLabel(activeEvent.requiredAssistLevel)}`;
-  }
-  if (activeEvent.minAssistLevel) {
-    const itemIdx = ASSIST_ORDER.indexOf(itemLevel);
-    const minIdx = ASSIST_ORDER.indexOf(activeEvent.minAssistLevel);
-    if (minIdx >= 0 && itemIdx >= 0 && itemIdx < minIdx) {
-      return `Requiere ${formatAssistLabel(activeEvent.minAssistLevel)}`;
-    }
+function getCartaItemRestriction(item) {
+  if (item && item.postStoryOnly && !isStoryCampaignCompleted() && !isDevMode()) {
+    return "Completa la historia";
   }
   return null;
 }
@@ -3139,23 +3179,20 @@ function buildCartaButtons(
   );
   const barOpenNow = is2v2Event || isBarOpenAt(barId);
   const completedItems = getCompletedMenuItemsForBar(barId);
-  const maxCompletedTier = getMaxCompletedAssistTier(barId);
+  const maxCompletedTier = getMaxCompletedDifficultyTier(barId);
   let anyAffordable = false;
   barInfo.menu.forEach((item) => {
     const totalRound = Number((item.price + rivalItem.price).toFixed(2));
     const canAfford = storyProgress.wallet >= totalRound;
     if (canAfford) anyAffordable = true;
-    const restriction = barOpenNow
-      ? getCartaItemRestriction(item, activeEvent)
-      : null;
-    const itemTier = ASSIST_ORDER.indexOf(item.assistLevel || "short");
+    const restriction = barOpenNow ? getCartaItemRestriction(item) : null;
+    const itemTier = Number(item.difficultyTier || 1);
     const isDirectlyCompleted = completedItems.includes(item.id);
     const isCoveredByHigherTier =
-      !isDirectlyCompleted &&
-      maxCompletedTier >= 0 &&
-      itemTier <= maxCompletedTier;
+      !isDirectlyCompleted && maxCompletedTier > 0 && itemTier <= maxCompletedTier;
     const isCompleted = isDirectlyCompleted || isCoveredByHigherTier;
-    const assistTag = formatAssistLabel(item.assistLevel || "short");
+    const tierTag =
+      DIFFICULTY_TIER_LABELS[itemTier] || `Nivel ${itemTier}`;
     const isDisabled = !canAfford || !barOpenNow || Boolean(restriction);
 
     const btn = document.createElement("button");
@@ -3174,7 +3211,7 @@ function buildCartaButtons(
       ? `<span style="color:${isDirectlyCompleted ? "#4ade80" : "#86efac"}; font-weight:700; margin-right:4px;" title="${isDirectlyCompleted ? "Completado" : "Superado en un nivel superior"}">✓</span>`
       : "";
     btn.innerHTML = `
-      <span>${checkHtml}${item.label} <small style="color:#aeb7c2;">(${formatEur(item.price)} · ${assistTag})</small></span>
+      <span>${checkHtml}${item.label} <small style="color:#aeb7c2;">(${formatEur(item.price)} · ${tierTag})</small></span>
       <span class="carta-item-price">${rightText}</span>
     `;
     btn.addEventListener("click", () => {
@@ -3494,7 +3531,7 @@ function selectMapBar(barId, openCard = true) {
       </div>
     </div>
     <div class="sg-bar-meta">
-      ${bar.scheduleLabel ? `<div>🕒 ${bar.scheduleLabel}</div>` : ""}
+      <div>${bar.scheduleLabel ? `🕒 ${bar.scheduleLabel} · ` : ""}🎯 Mesa con ${formatAssistLabel(bar.assistLevel || "short")}</div>
       <div>${bar.desc}</div>
     </div>
     ${rivalBoxHtml}
@@ -6151,17 +6188,18 @@ function getAimAssistLevel() {
     isStoryMode &&
     activeStoryStake &&
     activeStoryStake.item &&
-    activeStoryStake.item.assistLevel
+    activeStoryStake.item.assistLevel === "expert"
   ) {
-    return activeStoryStake.item.assistLevel;
+    return "expert";
+  }
+  const diffId = getDifficultyBarId();
+  if (STORY_BARS[diffId] && STORY_BARS[diffId].assistLevel) {
+    return STORY_BARS[diffId].assistLevel;
   }
   if (isStoryMode && activeStoryChallengeId) {
     const ch = STORY_CHALLENGES.find((c) => c.id === activeStoryChallengeId);
     if (ch && ch.assistLevel) return ch.assistLevel;
   }
-  const diffId = getDifficultyBarId();
-  if (diffId === "girasol") return "full";
-  if (diffId === "raco") return "medium";
   return "short";
 }
 
@@ -7686,6 +7724,8 @@ const AI_TACTICAL_PROFILES = {
     bolicheWeight: 0.1,
     shieldWeight: 0.2,
     risk: 0.2,
+    angleJitter: 0.145,
+    mistakeChance: 0.35,
     candidateBudget: 1,
   },
   curtis: {
@@ -7695,6 +7735,8 @@ const AI_TACTICAL_PROFILES = {
     bolicheWeight: 0.65,
     shieldWeight: 0.35,
     risk: 0.4,
+    angleJitter: 0.125,
+    mistakeChance: 0.25,
     candidateBudget: 1,
   },
   guille: {
@@ -7704,6 +7746,8 @@ const AI_TACTICAL_PROFILES = {
     bolicheWeight: 0.25,
     shieldWeight: 0.85,
     risk: 0.22,
+    angleJitter: 0.09,
+    mistakeChance: 0.14,
     candidateBudget: 2,
   },
   maribel: {
@@ -7713,6 +7757,8 @@ const AI_TACTICAL_PROFILES = {
     bolicheWeight: 1.25,
     shieldWeight: 0.45,
     risk: 0.52,
+    angleJitter: 0.085,
+    mistakeChance: 0.14,
     candidateBudget: 2,
   },
   lorena: {
@@ -7722,6 +7768,8 @@ const AI_TACTICAL_PROFILES = {
     bolicheWeight: 0.5,
     shieldWeight: 0.2,
     risk: 0.78,
+    angleJitter: 0.068,
+    mistakeChance: 0.06,
     candidateBudget: 2,
   },
   valeria: {
@@ -7731,6 +7779,8 @@ const AI_TACTICAL_PROFILES = {
     bolicheWeight: 0.6,
     shieldWeight: 0.95,
     risk: 0.38,
+    angleJitter: 0.048,
+    mistakeChance: 0,
     candidateBudget: 3,
   },
   noupinet: {
@@ -7740,6 +7790,8 @@ const AI_TACTICAL_PROFILES = {
     bolicheWeight: 1.05,
     shieldWeight: 0.75,
     risk: 0.62,
+    angleJitter: 0.036,
+    mistakeChance: 0,
     candidateBudget: 3,
   },
   playasangabriel: {
@@ -7749,6 +7801,8 @@ const AI_TACTICAL_PROFILES = {
     bolicheWeight: 1.15,
     shieldWeight: 0.5,
     risk: 0.72,
+    angleJitter: 0.044,
+    mistakeChance: 0,
     candidateBudget: 3,
   },
 };
@@ -7771,28 +7825,52 @@ function getEffectiveAiProfile(barId, context = {}) {
       bolicheWeight: 0.5,
       shieldWeight: 0.5,
       risk: 0.45,
+      angleJitter: 0.075,
+      mistakeChance: 0.1,
       candidateBudget: 2,
     };
 
-  const mastery =
-    context && context.storyProgress ? getBarMasteryLevel(barId) : 0;
-  const masteryScale = Math.max(0.62, 1 - mastery * 0.12);
-  const boostedBudget = Math.min(
-    3,
-    (tactical.candidateBudget || 2) + (mastery >= 2 ? 1 : 0),
-  );
+  let scale = 1.0;
+  let mistakeChance = tactical.mistakeChance ?? 0;
+  let boostedBudget = tactical.candidateBudget || 2;
+
+  if (context && context.isPartner) {
+    const mastery = context.storyProgress ? getBarMasteryLevel(barId) : 0;
+    scale = Math.max(0.58, 1 - mastery * 0.14);
+    mistakeChance = Math.max(0, mistakeChance * (1 - mastery * 0.35));
+    boostedBudget = Math.min(3, boostedBudget + (mastery >= 1 ? 1 : 0));
+  } else {
+    const tier = Number((context && context.difficultyTier) || 2);
+    if (tier <= 1) {
+      scale = 1.38;
+      mistakeChance = Math.min(0.45, mistakeChance + 0.18);
+    } else if (tier === 3) {
+      scale = 0.74;
+      mistakeChance = mistakeChance * 0.25;
+      boostedBudget = Math.min(3, boostedBudget + 1);
+    } else if (tier >= 4) {
+      scale = 0.62;
+      mistakeChance = 0;
+      boostedBudget = 3;
+    }
+  }
 
   return {
     ...baseAi,
     ...tactical,
-    spread: Math.max(0.22, Number((baseAi.spread * masteryScale).toFixed(3))),
+    spread: Math.max(0.18, Number((baseAi.spread * scale).toFixed(3))),
     speedJitter: Math.max(
       0.025,
-      Number((baseAi.speedJitter * masteryScale).toFixed(3)),
+      Number((baseAi.speedJitter * scale).toFixed(3)),
     ),
+    angleJitter: Math.max(
+      0.022,
+      Number(((tactical.angleJitter || 0.075) * scale).toFixed(4)),
+    ),
+    mistakeChance: Number(mistakeChance.toFixed(3)),
     wobbleAmp: Math.max(
       0.04,
-      Number(((baseAi.wobbleAmp || 0.12) * masteryScale).toFixed(3)),
+      Number(((baseAi.wobbleAmp || 0.12) * scale).toFixed(3)),
     ),
     candidateBudget: boostedBudget,
   };
@@ -8173,6 +8251,7 @@ function chooseTacticalShot(boliche, oppDiscs, profile, seat = "ai") {
   };
   let bestRiskValue = -Infinity;
 
+  const ranked = [];
   for (const c of topCandidates) {
     const launch = getLaunchCoords(seat, c.endRatio);
     const sdx = c.targetX - launch.x;
@@ -8213,26 +8292,64 @@ function chooseTacticalShot(boliche, oppDiscs, profile, seat = "ai") {
     const worstScore = Math.min(...samples);
     const riskValue =
       effectiveRisk * meanScore + (1 - effectiveRisk) * worstScore;
-    if (riskValue > bestRiskValue) {
-      bestRiskValue = riskValue;
-      bestPlan = c;
-    }
+    ranked.push({ candidate: c, riskValue });
   }
+  ranked.sort((a, b) => b.riskValue - a.riskValue);
+
+  let chosenEntry = ranked[0] || {
+    candidate: {
+      endRatio: safeOrigin,
+      targetX: boliche.x,
+      targetZ: boliche.z,
+      speedScale: 1.0,
+      detScore: 0,
+    },
+    riskValue: 0,
+  };
+
+  // Layer 2: tactical imperfection in early/mid phases (pick a plausible #2/#3 option)
+  const safeAlts = ranked.slice(1, 3).filter((r) => r.candidate.detScore > -10);
+  if (safeAlts.length && Math.random() < (profile.mistakeChance || 0)) {
+    chosenEntry = safeAlts[Math.floor(Math.random() * safeAlts.length)];
+  }
+  bestPlan = chosenEntry.candidate;
+  bestRiskValue = chosenEntry.riskValue;
+
+  // Layer 1: human polar execution error (angle + power with triangular distribution)
+  const finalLaunch = getLaunchCoords(seat, bestPlan.endRatio);
+  const fdx = bestPlan.targetX - finalLaunch.x;
+  const fdz = bestPlan.targetZ - finalLaunch.z;
+  const angDelta =
+    (Math.random() - Math.random()) * (profile.angleJitter || 0.065);
+  const cosA = Math.cos(angDelta);
+  const sinA = Math.sin(angDelta);
+  const rotX = fdx * cosA - fdz * sinA;
+  const rotZ = fdx * sinA + fdz * cosA;
+  const spdDelta =
+    (Math.random() - Math.random()) * (profile.speedJitter || 0.07);
 
   return {
     score: bestRiskValue,
     endRatio: bestPlan.endRatio,
-    targetX:
-      bestPlan.targetX + (Math.random() - 0.5) * (profile.spread || 0.4) * 0.35,
-    targetZ:
-      bestPlan.targetZ + (Math.random() - 0.5) * (profile.spread || 0.4) * 0.35,
-    speedScale:
-      bestPlan.speedScale +
-      (Math.random() - 0.5) * (profile.speedJitter || 0.05),
+    targetX: finalLaunch.x + rotX,
+    targetZ: finalLaunch.z + rotZ,
+    speedScale: Math.max(0.72, bestPlan.speedScale + spdDelta),
   };
 }
 
 let pendingDoublesAiPlan = null;
+
+function getActiveCartaDifficultyTier() {
+  if (
+    isStoryMode &&
+    activeStoryStake &&
+    activeStoryStake.item &&
+    activeStoryStake.item.difficultyTier
+  ) {
+    return Number(activeStoryStake.item.difficultyTier);
+  }
+  return 2;
+}
 
 function chooseBestDoublesAiSeat() {
   pendingDoublesAiPlan = null;
@@ -8241,6 +8358,7 @@ function chooseBestDoublesAiSeat() {
   const boliche = discs.find((d) => d.type === "boliche");
   if (!boliche) return doublesAiTurnIdx++ % 2 === 0 ? "ai1" : "ai2";
   const oppDiscs = discs.filter((d) => d.type === "player");
+  const activeTier = getActiveCartaDifficultyTier();
   let bestSeat = "ai1";
   let bestPlan = null;
   let bestScore = -Infinity;
@@ -8250,6 +8368,7 @@ function chooseBestDoublesAiSeat() {
       (seat === "ai1" ? doublesConfig.rival1BarId : doublesConfig.rival2BarId);
     const profile = getEffectiveAiProfile(barId || currentBar, {
       storyProgress,
+      difficultyTier: activeTier,
     });
     const plan = chooseTacticalShot(boliche, oppDiscs, profile, seat);
     const totalScore = (plan.score || 0) + doublesReserves[seat] * 0.12;
@@ -8276,7 +8395,11 @@ function beginAIPrep(
   const oppDiscs = discs.filter((d) => d.type === oppSide);
 
   const diffId = barDiffId || getDifficultyBarId();
-  const aiCfg = getEffectiveAiProfile(diffId, { storyProgress });
+  const aiCfg = getEffectiveAiProfile(diffId, {
+    storyProgress,
+    isPartner: seat === "partner",
+    difficultyTier: getActiveCartaDifficultyTier(),
+  });
 
   let endRatio = (Math.random() - 0.5) * 1.2;
   let targetX = boliche ? boliche.x + (Math.random() - 0.5) * aiCfg.spread : 0;
