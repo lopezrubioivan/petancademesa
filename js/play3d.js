@@ -9231,10 +9231,24 @@ function resolveOutOfBounds() {
   }
   discs = kept;
 
+  let recoveredPlayerCount = 0;
   for (const d of allOut) {
     if (d.type === "boliche") continue;
     if (d.hitBy && d.hitBy !== d.type) {
       reserve[d.type] += 1;
+      if (doublesMode) {
+        if (d.type === "player") {
+          recoveredPlayerCount += 1;
+        } else if (d.type === "ai") {
+          const aiSeat =
+            d.seat === "ai1" || d.seat === "ai2"
+              ? d.seat
+              : doublesReserves.ai1 <= doublesReserves.ai2
+                ? "ai1"
+                : "ai2";
+          doublesReserves[aiSeat] += 1;
+        }
+      }
       note =
         d.type === "player"
           ? rivalCallout(
@@ -9259,21 +9273,68 @@ function resolveOutOfBounds() {
     }
   }
 
-  determineNextTurn();
-  const boliche = discs.find((d) => d.type === "boliche");
-  const aDisc = discs.find((d) => d.type === "ai" && d.hitBy === "ai");
-  if (
-    lastShooter === "ai" &&
-    boliche &&
-    aDisc &&
-    distToBoliche(aDisc, boliche) < 0.32 &&
-    Math.random() < 0.6
-  ) {
-    showRivalComment("ai_good");
+  const continueAfterRecovery = () => {
+    determineNextTurn();
+    const boliche = discs.find((d) => d.type === "boliche");
+    const aDisc = discs.find((d) => d.type === "ai" && d.hitBy === "ai");
+    if (
+      lastShooter === "ai" &&
+      boliche &&
+      aDisc &&
+      distToBoliche(aDisc, boliche) < 0.32 &&
+      Math.random() < 0.6
+    ) {
+      showRivalComment("ai_good");
+    }
+    if (note && !roundOver) {
+      elMsg.textContent = note + elMsg.textContent;
+    }
+  };
+
+  if (doublesMode && recoveredPlayerCount > 0 && doublesConfig && !roundOver) {
+    const partnerBarId = doublesConfig.partnerBarId;
+    const partnerName = getSeatShortName("partner");
+    const askAssignNext = (remaining) => {
+      if (remaining <= 0) {
+        updateHUD();
+        continueAfterRecovery();
+        return;
+      }
+      const pluralNote =
+        recoveredPlayerCount > 1
+          ? ` (ficha ${recoveredPlayerCount - remaining + 1} de ${recoveredPlayerCount})`
+          : "";
+      showRivalDialog({
+        barId: partnerBarId,
+        badge: `🤝 2 vs 2 · ${partnerName}`,
+        title: `¡Ficha recuperada!${pluralNote}`,
+        emotion: "alegre",
+        html: `«¡Nos han sacado una ficha, pero la recuperamos! <strong>¿Quién se queda con esta ficha</strong> para lo que queda de ronda?»`,
+        buttons: [
+          {
+            label: `🙋 Me la quedo yo (${doublesReserves.player})`,
+            primary: true,
+            onClick: () => {
+              doublesReserves.player += 1;
+              askAssignNext(remaining - 1);
+            },
+          },
+          {
+            label: `🤝 Para ${partnerName} (${doublesReserves.partner})`,
+            primary: false,
+            onClick: () => {
+              doublesReserves.partner += 1;
+              askAssignNext(remaining - 1);
+            },
+          },
+        ],
+      });
+    };
+    askAssignNext(recoveredPlayerCount);
+    return;
   }
-  if (note && !roundOver) {
-    elMsg.textContent = note + elMsg.textContent;
-  }
+
+  continueAfterRecovery();
 }
 
 function stepPhysics() {
