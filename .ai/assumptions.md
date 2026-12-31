@@ -1,0 +1,12 @@
+# Implicit Assumptions
+
+Every item below is an unverified or fragile hypothesis inferred from the codebase and remains `[PROPOSED]` until explicitly validated.
+
+- `[PROPOSED]` **External CDN availability**: `play3d.html` assumes `unpkg.com` (Three.js `0.169.0`) and `fonts.googleapis.com` are reachable at runtime; there is no local vendor fallback.
+- `[PROPOSED]` **Manual cache-buster consistency**: Cache invalidation assumes every modified module/asset gets its `?v=NNN` query param bumped across all importers. Currently `drinks3d.js` and `adv-tutorial-data.js` have no `?v=` parameter, while `play3d.js`, `sg-map-3d.js`, `portraits.js`, `portraits.css`, and `san-gabriel-osm.json` do.
+- `[PROPOSED]` **Duplicated constants stay in sync**: `js/adv-tutorial-data.js` redeclares all 8 drink radii (`OBSTACLE_R`, `TALL_NOSAUCER_R`, `ESPRESSO_R`, `CAN_R`, `QUINTO_R`, `TERCIO_R`, `VERMUT_R`, `TORTILLA_R`) and a 4-table subset (`ADV_TABLES`) instead of importing them from `js/drinks3d.js` / a shared config module. Edits to one file silently drift from the other.
+- `[PROPOSED]` **DOM contract stability**: Top-level `document.getElementById(...)` calls in `js/play3d.js` assume `play3d.html` provides matching IDs at module evaluation time; only a subset (e.g. `hud-turn`) have fallback stubs.
+- `[PROPOSED]` **Single-source JSON asset for 3D map**: `js/sg-map-3d.js` fetches `assets/san-gabriel-osm.json?v=6` via relative URL, assuming the app is served over HTTP(S) (not `file://`, where `fetch` typically fails due to CORS) and that building/park indices remain stable with `calibrar-mapa.html` exports.
+- `[PROPOSED]` **Destructive save-version check is acceptable**: `loadStoryProgress()` assumes wiping progress when `raw.version < STORY_SAVE_VERSION` is safe, even though `STORY_STORAGE_KEY` is still `"petanca3d_story_v1"` and players may have prior progress.
+- `[PROPOSED]` **No automated verification net**: Without tests, type checking, or linters, the repo assumes manual browser playtesting catches regressions across physics, 1v1/2v2 rules, story progression, and mobile touch controls inside a ~16.7k-line file.
+- `[PROPOSED]` **WebGL & single-tab `localStorage` assumptions**: Runtime assumes WebGL context creation succeeds, no concurrent browser tabs overwrite the same `localStorage` progress keys, and `ENABLE_LIVING_MAP_AVATARS = false` leaves no active callers relying on walker state.

@@ -1,0 +1,12 @@
+# Architectural Invariants
+
+Every item below is inferred from the current repository and remains `[PROPOSED]` until explicitly validated.
+
+- `[PROPOSED]` **Zero-build static ES Modules runtime**: The app runs directly in the browser via native `<script type="module">` and `<script type="importmap">` with no bundler, transpiler, or `package.json`. All new code must stay valid browser ES Modules using relative imports and the `importmap` (`three`, `three/addons/`).
+- `[PROPOSED]` **Client-only state persistence**: All player state (story progress, avatar profile, completed tutorial steps, camera mode, map view mode, dev flag) is persisted exclusively in `localStorage` under `petanca3d_*` keys with no backend.
+- `[PROPOSED]` **Decoupled `characterId` vs `barId` identity**: Bar IDs (`STORY_BARS`, `BAR_CONFIGS`) identify locations/tables; `characterId` identifies the rival character. Code looking up portraits, quips, or character profiles must resolve through `getCharacterIdForBar(barId)` / `getRivalQuipKey(barId)` rather than assuming `barId === characterId`.
+- `[PROPOSED]` **Shared dry-friction physics model**: Disc deceleration and shot power calculations must flow through the Coulomb dry-friction helpers (`getDryDecel`, `speedForDistance`, `predictSlideDistance`) driven by the active table's `FRICTION` value (`BAR_CONFIGS[bar].friction`), keeping trajectory prediction, AI simulation, and `stepPhysics()` aligned.
+- `[PROPOSED]` **Single-table obstacle & geometry boundaries**: 3D drink obstacle meshes and collision radii live in `js/drinks3d.js`; 3D map rendering and OSM geometry loading live in `js/sg-map-3d.js`; SVG portrait/avatar rendering lives in `js/portraits.js`.
+- `[PROPOSED]` **Read-only governance boundary for non-game tools**: Standalone HTML tools (`calibrar-mapa.html`, `editor-tutorial.html`, `preview-bebidas.html`, `preview-personajes.html`) and static marketing pages (`index.html`, `instrucciones.html`) must remain functional without requiring changes to `play3d.js` unless explicitly targeted.
+- `[PROPOSED]` **Graceful `localStorage` and audio/DOM failures**: Persistence reads/writes are wrapped in `try/catch` so restricted storage environments do not crash startup.
+- `[PROPOSED]` **Feature flag gating for deprecated 2D map avatars**: Living-map street walker logic remains gated behind `ENABLE_LIVING_MAP_AVATARS = false` in `js/play3d.js` until explicitly re-enabled for the 3D map.

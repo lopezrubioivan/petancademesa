@@ -1,5 +1,24 @@
 import * as THREE from "three";
 import { Reflector } from "three/addons/objects/Reflector.js";
+import {
+  attachAudioUnlockListeners,
+  isMuted,
+  toggleMute,
+  playHitSound,
+  playDiscCollisionSound,
+  playDrinkCollisionSound,
+  playDiscPlaceSound,
+  playSuccessChime,
+  playDiscFallStartSound,
+  playDiscFloorHitSound,
+  playVoiceBlip,
+  updateSlideSound,
+  stopSlideSound,
+  playScoreCountSound,
+  getShotPowerBand,
+  playAimZoneTick,
+  playFlickShotSound,
+} from "./audio.js?v=10";
 import { initSanGabrielMap3D } from "./sg-map-3d.js?v=23";
 import {
   OBSTACLE_R,
@@ -34,6 +53,21 @@ const boxScorePlayer = document.getElementById("box-score-player");
 const boxScoreAI = document.getElementById("box-score-ai");
 const devHudControls = document.getElementById("dev-hud-controls");
 const btnExitMatch = document.getElementById("btn-exit-match");
+const btnAudioToggle = document.getElementById("btn-audio-toggle");
+attachAudioUnlockListeners();
+if (btnAudioToggle) {
+  const syncAudioBtn = () => {
+    const muted = isMuted();
+    btnAudioToggle.textContent = muted ? "🔇" : "🔊";
+    btnAudioToggle.setAttribute("aria-pressed", muted ? "true" : "false");
+    btnAudioToggle.title = muted ? "Activar sonido" : "Silenciar sonido";
+  };
+  syncAudioBtn();
+  btnAudioToggle.addEventListener("click", () => {
+    toggleMute();
+    syncAudioBtn();
+  });
+}
 const confirmExitModal = document.getElementById("confirm-exit-modal");
 const btnExitCancel = document.getElementById("btn-exit-cancel");
 const btnExitConfirm = document.getElementById("btn-exit-confirm");
@@ -1220,6 +1254,7 @@ const STORY_BARS = {
     openFrom: 8 * 60 + 30,
     openTo: 22 * 60 + 30,
     scheduleLabel: "08:30–22:30 (Todo el día)",
+    characterId: "valeria",
     rival: "Valeria",
     rivalOrder: "vermut",
     assistLevel: "short",
@@ -1801,6 +1836,15 @@ function createDefaultStoryProgress() {
     friendship: {},
     completedChallenges: [],
     completedMenuItems: {},
+    stats: {
+      wins: 0,
+      losses: 0,
+      partnerPicks: {},
+      barPlays: {},
+      drinks: {},
+    },
+    talkedToday: { day: 1, ids: [] },
+    seenNpcTopics: {},
     seenIntros: [],
     seenFinaleCelebration: false,
     basicTutorialDone: false,
@@ -1901,6 +1945,41 @@ function loadStoryProgress() {
             ]),
           )
         : {};
+    const rawStats =
+      raw.stats && typeof raw.stats === "object" ? raw.stats : {};
+    const stats = {
+      wins: typeof rawStats.wins === "number" ? rawStats.wins : 0,
+      losses: typeof rawStats.losses === "number" ? rawStats.losses : 0,
+      partnerPicks:
+        rawStats.partnerPicks && typeof rawStats.partnerPicks === "object"
+          ? { ...rawStats.partnerPicks }
+          : {},
+      barPlays:
+        rawStats.barPlays && typeof rawStats.barPlays === "object"
+          ? { ...rawStats.barPlays }
+          : {},
+      drinks:
+        rawStats.drinks && typeof rawStats.drinks === "object"
+          ? { ...rawStats.drinks }
+          : {},
+    };
+    const rawTalked =
+      raw.talkedToday && typeof raw.talkedToday === "object"
+        ? raw.talkedToday
+        : {};
+    const talkedToday = {
+      day: typeof rawTalked.day === "number" ? rawTalked.day : day,
+      ids: Array.isArray(rawTalked.ids) ? [...rawTalked.ids] : [],
+    };
+    const seenNpcTopics =
+      raw.seenNpcTopics && typeof raw.seenNpcTopics === "object"
+        ? Object.fromEntries(
+            Object.entries(raw.seenNpcTopics).map(([k, v]) => [
+              k,
+              Array.isArray(v) ? [...v] : [],
+            ]),
+          )
+        : {};
     const seenIntros = Array.isArray(raw.seenIntros) ? [...raw.seenIntros] : [];
     const seenFinaleCelebration = Boolean(raw.seenFinaleCelebration);
     const basicTutorialDone = Boolean(
@@ -1923,6 +2002,9 @@ function loadStoryProgress() {
       friendship,
       completedChallenges,
       completedMenuItems,
+      stats,
+      talkedToday,
+      seenNpcTopics,
       seenIntros,
       seenFinaleCelebration,
       basicTutorialDone,
@@ -1953,6 +2035,48 @@ function getFriendshipState(barId) {
   if (score >= 2) return { score, label: "Amigo", cls: "friend" };
   if (score <= -2) return { score, label: "Enemigo", cls: "enemy" };
   return { score, label: "Neutro", cls: "neutral" };
+}
+
+function getFriendshipBadgeHtml(barId) {
+  const friend = getFriendshipState(barId);
+  if (friend.cls === "friend") {
+    return `<span class="friendship-pill friend">🤝 Amigo</span>`;
+  }
+  if (friend.cls === "enemy") {
+    return `<span class="friendship-pill enemy">😤 Enemigo</span>`;
+  }
+  return "";
+}
+
+function hasTalkedTodayWith(barId) {
+  if (!barId) return false;
+  if (
+    !storyProgress.talkedToday ||
+    storyProgress.talkedToday.day !== storyProgress.day
+  ) {
+    return false;
+  }
+  return (
+    Array.isArray(storyProgress.talkedToday.ids) &&
+    storyProgress.talkedToday.ids.includes(barId)
+  );
+}
+
+function markTalkedTodayWith(barId) {
+  if (!barId) return;
+  if (
+    !storyProgress.talkedToday ||
+    storyProgress.talkedToday.day !== storyProgress.day
+  ) {
+    storyProgress.talkedToday = { day: storyProgress.day, ids: [] };
+  }
+  if (!Array.isArray(storyProgress.talkedToday.ids)) {
+    storyProgress.talkedToday.ids = [];
+  }
+  if (!storyProgress.talkedToday.ids.includes(barId)) {
+    storyProgress.talkedToday.ids.push(barId);
+  }
+  saveStoryProgress();
 }
 
 function adjustFriendship(barId, delta) {
@@ -2543,8 +2667,76 @@ function getAdvShortPrompt(stepCfg) {
   return parts[parts.length - 1].trim();
 }
 
+const _twTimers = new WeakMap();
+
+function cancelDialogTypewriter(el) {
+  if (!el) return;
+  const prev = _twTimers.get(el);
+  if (prev) {
+    clearTimeout(prev);
+    _twTimers.delete(el);
+  }
+}
+
+function renderDialogTypewriter(
+  el,
+  html,
+  { characterId, emotion = "hablar", charDelayMs = 22 } = {},
+) {
+  if (!el) return;
+  const raw = String(html || "");
+  cancelDialogTypewriter(el);
+  el.innerHTML = raw;
+  if (!raw.replace(/<[^>]+>/g, "").trim()) return;
+
+  const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+  const segments = [];
+  let node;
+  while ((node = walker.nextNode())) {
+    const text = node.textContent || "";
+    if (!text) continue;
+    segments.push({ node, chars: Array.from(text) });
+    node.textContent = "";
+  }
+  if (!segments.length) return;
+
+  let segIdx = 0;
+  let charIdx = 0;
+  let spokenCount = 0;
+
+  const step = () => {
+    while (segIdx < segments.length && charIdx >= segments[segIdx].chars.length) {
+      segIdx++;
+      charIdx = 0;
+    }
+    if (segIdx >= segments.length) {
+      _twTimers.delete(el);
+      return;
+    }
+    const seg = segments[segIdx];
+    const ch = seg.chars[charIdx++];
+    seg.node.textContent += ch;
+
+    if (/[\p{L}\p{N}]/u.test(ch)) {
+      if (spokenCount % 2 === 0) {
+        playVoiceBlip(characterId, ch, emotion);
+      }
+      spokenCount++;
+    }
+
+    const isPause = ch === "." || ch === "!" || ch === "?" || ch === "…";
+    const isSoftPause = ch === "," || ch === ";" || ch === ":";
+    const delay = isPause ? 70 : isSoftPause ? 44 : charDelayMs;
+    const id = setTimeout(step, delay);
+    _twTimers.set(el, id);
+  };
+
+  step();
+}
+
 function setAdvDockedBubbleText(html, emotion = "hablar") {
   if (!tutorialText) return;
+  cancelDialogTypewriter(tutorialText);
   tutorialText.innerHTML = html;
   const speaker = document.getElementById("tutorial-speaker");
   if (tutorialTopWrap && tutorialTopWrap.classList.contains("is-adv-docked")) {
@@ -2736,6 +2928,8 @@ function setObstacleDrinkAppearance(playerItem, rivalItem) {
                   : OBSTACLE_R;
   const rType = getDrinkType(rItem);
   const pType = getDrinkType(playerItem);
+  rivalObstacleType = rType;
+  playerObstacleType = pType;
   rivalDrink.setStyle(rType, rItem.liquid, rItem.foam, rItem.id);
   rivalObstacleR = getDrinkRadius(rItem, rType);
   playerDrink.setStyle(
@@ -3368,42 +3562,130 @@ function buildCartaButtons(
 }
 
 const DAY_QUIPS = [
+  // Nico (El Llaut) — cliente habitual tranquilo
   {
     barId: "elllaut",
-    text: "<strong>Nico:</strong> «Buenos días… he abierto la terraza un poco antes por si querías echar otra, pero sin presión, ¿eh?»",
+    text: "<strong>Nico:</strong> «¡Buenos días! Ya me he pedido un café solo en la terraza de El Llaut… por si te animas a echar una.»",
+  },
+  {
+    barId: "elllaut",
+    text: "<strong>Nico:</strong> «Qué bien sienta el solecito de la mañana. Hoy me toca practicar el arrime en El Llaut, sin presión.»",
+  },
+  {
+    barId: "elllaut",
+    text: "<strong>Nico:</strong> «Me he pasado pronto por El Llaut antes de que se llene la mesa. ¡A ver si hoy te doy algo más de guerra!»",
+  },
+  // Curtis (El Girasol) — lector de fanzines y ciencia ficción
+  {
+    barId: "girasol",
+    text: "<strong>Curtis:</strong> «Otro día en San Gabriel, colega. Ya tengo mi mesa verde en El Girasol, un fanzine nuevo y ganas de tirar.»",
   },
   {
     barId: "girasol",
-    text: "<strong>Curtis:</strong> «Otro día en San Gabriel, colega. Huele a café recién molido y a guion de novela negra.»",
+    text: "<strong>Curtis:</strong> «Buenos días. Hoy la mañana huele a café del tiempo y a relato pulp de los setenta. ¿Nos vemos en El Girasol?»",
+  },
+  {
+    barId: "girasol",
+    text: "<strong>Curtis:</strong> «Me he cogido sitio al sol en El Girasol antes de que apriete el mediodía. Tráete buen pulso, protagonista.»",
+  },
+  // Guille (El Racó) — tranquilo y reflexivo
+  {
+    barId: "raco",
+    text: "<strong>Guille:</strong> «Buenos días. Hoy la plaza frente a El Racó está tranquilísima, ideal para pensar cada ficha con calma.»",
   },
   {
     barId: "raco",
-    text: "<strong>Guille:</strong> «Buenos días. Hoy la plaza está tranquila, buen momento para echar una partida sin prisas.»",
+    text: "<strong>Guille:</strong> «Ya estoy tomando mi café con leche en la mesa de madera de El Racó. Cuando quieras echamos una sin prisas.»",
   },
   {
-    barId: "bendito",
-    text: "<strong>Valeria:</strong> «Un nuevo día en la terraza, querido. El vermut ya está frío y la mesa recién pulida.»",
+    barId: "raco",
+    text: "<strong>Guille:</strong> «Otro día más por el barrio. He dejado sitio en la barra de El Racó por si te apetece una partida serena.»",
   },
+  // Maribel (El Poriol) — true crime, ganchillo y desayunos
   {
-    barId: "noupinet",
-    text: "<strong>Sercongo:</strong> «¡Arriba ese ánimo, nuevo día en la mesa! Hoy toca remontar con estrategia pura, ¡Tocotó!»",
+    barId: "poriol",
+    text: "<strong>Maribel:</strong> «¡Buenos días, cielo! Ya estoy en El Poriol con ovillo nuevo y un pódcast de misterio buenísimo. ¡Pásate!»",
   },
   {
     barId: "poriol",
-    text: "<strong>Maribel:</strong> «¡Buenos días, cielo! Hoy tengo ovillo nuevo y un caso buenísimo para comentarte mientras desayunamos en El Poriol.»",
+    text: "<strong>Maribel:</strong> «Qué olor a pan recién hecho hay hoy en El Poriol… me he pedido ya el cortado y te guardo silla frente al mármol.»",
+  },
+  {
+    barId: "poriol",
+    text: "<strong>Maribel:</strong> «¡Arriba ese ánimo! Hoy termino el tapete antes de comer, pero para una partida contigo siempre saco hueco.»",
+  },
+  // Lorena (El Café del Alba) — rock y carácter
+  {
+    barId: "cafealba",
+    text: "<strong>Lorena:</strong> «¡Buenos días! En cuanto llegue la tarde me planto en El Café del Alba a pedir un tercio frío y repartir leña.»",
   },
   {
     barId: "cafealba",
-    text: "<strong>Lorena:</strong> «¡Buenos días! Esta tarde te quiero ver en El Café del Alba con ganas de guerra.»",
+    text: "<strong>Lorena:</strong> «¿Ya en pie? Hoy tengo el brazo fino y ganas de despejar fichas en la mesa de nogal. ¡Luego nos vemos!»",
+  },
+  {
+    barId: "cafealba",
+    text: "<strong>Lorena:</strong> «Otro día por San Gabriel. A las cinco en punto estoy en la barra de El Café del Alba esperando revancha.»",
+  },
+  // Valeria (El Bendito) — elegancia y precisión
+  {
+    barId: "bendito",
+    text: "<strong>Valeria:</strong> «Un nuevo día en el barrio, querido. Ya me he acomodado en mi rincón favorito de El Bendito esperando buen juego.»",
+  },
+  {
+    barId: "bendito",
+    text: "<strong>Valeria:</strong> «Buenos días, cielo. Hoy hace una luz preciosa sobre el césped de El Bendito; procura traer muñeca de seda.»",
+  },
+  {
+    barId: "bendito",
+    text: "<strong>Valeria:</strong> «Voy camino de El Bendito a tomarme un café tranquilo. Si te atreves con la mesa rápida, allí estaré.»",
+  },
+  // Sercongo (El Nou Pinet) — juegos de mesa y estrategia
+  {
+    barId: "noupinet",
+    text: "<strong>Sercongo:</strong> «¡Buenos días! Al mediodía me planto en El Nou Pinet a estudiar ángulos en el mosaico. ¡Tocotó!»",
+  },
+  {
+    barId: "noupinet",
+    text: "<strong>Sercongo:</strong> «¡Arriba! Hoy toca probar jugadas nuevas y carambolas imposibles sobre las teselas de El Nou Pinet.»",
+  },
+  {
+    barId: "noupinet",
+    text: "<strong>Sercongo:</strong> «Ya estoy repasando tácticas mientras espero a que abra El Nou Pinet. ¡Hoy no se escapa ni un punto!»",
+  },
+  // Kai (Playa San Gabriel) — surf y brisa marina
+  {
+    barId: "playasangabriel",
+    text: "<strong>Kai:</strong> «¡Aloha por la mañana! He mirado la marea y hoy hay brisa limpia en Playa San Gabriel, me bajo ya con las fichas.»",
   },
   {
     barId: "playasangabriel",
-    text: "<strong>Kai:</strong> «¡Aloha por la mañana! Hay buena brisa en la orilla, pásate por el chiringuito cuando quieras.»",
+    text: "<strong>Kai:</strong> «¡Buenos días, colega! Me voy al chiringuito de la arena a tomar algo fresquito y remar unas rondas sobre la tabla.»",
+  },
+  {
+    barId: "playasangabriel",
+    text: "<strong>Kai:</strong> «Sol, salitre y buen rollo hoy en el paseo marítimo. Si te pasas por Playa San Gabriel, echamos una.»",
   },
 ];
 
-let dayQuipIdx = 0;
+let lastDayQuipText = "";
 let dayTransitionActive = false;
+
+function pickMorningDayQuip() {
+  const unlockedSet = new Set(["elllaut", "girasol"]);
+  (storyProgress.unlockedBars || []).forEach((id) => {
+    if (STORY_ORDER.includes(id)) unlockedSet.add(id);
+  });
+  (storyProgress.beatenBars || []).forEach((id) => {
+    if (STORY_ORDER.includes(id)) unlockedSet.add(id);
+  });
+  const pool = DAY_QUIPS.filter((q) => unlockedSet.has(q.barId));
+  const filtered = pool.filter((q) => q.text !== lastDayQuipText);
+  const candidates = filtered.length ? filtered : pool.length ? pool : DAY_QUIPS;
+  const chosen = candidates[Math.floor(Math.random() * candidates.length)];
+  lastDayQuipText = chosen ? chosen.text : "";
+  return chosen;
+}
 
 function passToNextDay(barId = selectedMapBarId || "girasol") {
   if (dayTransitionActive) return;
@@ -3422,8 +3704,7 @@ function passToNextDay(barId = selectedMapBarId || "girasol") {
   storyProgress.wallet = Number((storyProgress.wallet + gained).toFixed(2));
   saveStoryProgress();
 
-  const quip = DAY_QUIPS[dayQuipIdx % DAY_QUIPS.length];
-  dayQuipIdx += 1;
+  const quip = pickMorningDayQuip();
 
   if (!overlay) {
     refreshStoryUI();
@@ -3547,7 +3828,7 @@ function selectMapBar(barId, openCard = true) {
           <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
             <strong>${bar.rival}</strong> <span style="color:#f4c542;">(${bar.stars})</span>
             ${getMasteryBadgeHtml(barId)}
-            <span class="friendship-pill ${friend.cls}">${friend.label}</span>
+            ${getFriendshipBadgeHtml(barId)}
           </div>
           <div style="font-size:0.78rem; color:#dbe6f2; margin-top:2px;">🎯 <strong>Táctica:</strong> ${tactic.label}${tactic.tacticDesc ? ` <span style="color:#aeb7c2;">— ${tactic.tacticDesc}</span>` : ""}</div>
           ${rivalItem ? `<div><strong>Hoy pide:</strong> ${rivalItem.label} (${formatEur(rivalItem.price)})</div>` : ""}
@@ -6104,6 +6385,8 @@ scene.add(tutorialShotTargetGroup);
 // 3D Coffee Glass / Espresso Cup + Saucer / Can obstacles (imported from js/drinks3d.js)
 let rivalObstacleR = OBSTACLE_R;
 let playerObstacleR = OBSTACLE_R;
+let rivalObstacleType = "tall";
+let playerObstacleType = "tall";
 let obstacleEnabled = false;
 const obstaclePos = {
   x: -(HALF - OBSTACLE_R - 0.25),
@@ -6604,9 +6887,13 @@ function spawnFallingDisc(d, keepVelocity = false) {
     rz = -ox * 1.4 || (Math.random() - 0.5) * 0.12;
   }
   const speed = keepVelocity ? Math.hypot(d.vx, d.vz) : 0;
+  const isBoliche = d.type === "boliche";
+  playDiscFallStartSound(isBoliche, speed, d.mesh.uuid);
   fallingDiscs.push({
     mesh: d.mesh,
-    halfH: d.type === "boliche" ? BOLICHE_H / 2 : DISC_H / 2,
+    halfH: isBoliche ? BOLICHE_H / 2 : DISC_H / 2,
+    isBoliche,
+    audioKey: d.mesh.uuid,
     vx,
     vy,
     vz,
@@ -6614,6 +6901,7 @@ function spawnFallingDisc(d, keepVelocity = false) {
     rz,
     trackCamera: speed >= 0.35,
     bounceCount: 0,
+    soundBounceCount: 0,
     settled: false,
   });
 }
@@ -6947,6 +7235,7 @@ function stepWetRings() {
 }
 
 function clearDiscs() {
+  stopSlideSound();
   aiPrep = null;
   discSpawnAnim = null;
   aimGroup.visible = false;
@@ -7579,11 +7868,15 @@ function finishRoundByScoring() {
       disc: p.disc,
       color: 0xff5b69,
       msg: "Empate de distancia: ficha anulada.",
+      soundKind: "tie",
+      soundIdx: 0,
     });
     revealQueue.push({
       disc: a.disc,
       color: 0xff5b69,
       msg: "Empate de distancia: ficha anulada.",
+      soundKind: "tie",
+      soundIdx: 0,
     });
   }
 
@@ -7599,6 +7892,8 @@ function finishRoundByScoring() {
         disc: item.disc,
         color: 0x64d98a,
         msg: `${idx + 1}ª más cercana: es tuya (+1) — Llevas ${idx + 1}`,
+        soundKind: "player_point",
+        soundIdx: idx,
       });
     });
     if (aItems.length) {
@@ -7606,6 +7901,8 @@ function finishRoundByScoring() {
         disc: aItems[0].disc,
         color: 0xffd27d,
         msg: "Mi ficha más cercana (marca el límite de puntuación).",
+        soundKind: "limit",
+        soundIdx: 0,
       });
     }
     matchScore.player += pts;
@@ -7627,6 +7924,8 @@ function finishRoundByScoring() {
         msg: doublesMode
           ? `${idx + 1}ª más cercana: punto rival (+1) — Llevan ${idx + 1}`
           : `${idx + 1}ª más cercana: es mía (+1) — Llevo ${idx + 1}`,
+        soundKind: "ai_point",
+        soundIdx: idx,
       });
     });
     if (pItems.length) {
@@ -7634,6 +7933,8 @@ function finishRoundByScoring() {
         disc: pItems[0].disc,
         color: 0xffd27d,
         msg: "Tu ficha más cercana (marca el límite de puntuación).",
+        soundKind: "limit",
+        soundIdx: 0,
       });
     }
     matchScore.ai += pts;
@@ -7696,11 +7997,31 @@ function finishRoundByScoring() {
     if (revealQueue.length > 0) {
       const next = revealQueue.shift();
       addHighlightRing(next.disc, next.color);
+      if (next.soundKind) {
+        playScoreCountSound(next.soundKind, next.soundIdx || 0);
+      }
       elMsg.textContent = next.msg;
       revealTimer = setTimeout(stepReveal, 800);
     } else {
       elTurn.textContent = "Ronda terminada";
       updateHUD(finalMsg);
+      const isMatchOver =
+        matchScore.player >= WIN_SCORE || matchScore.ai >= WIN_SCORE;
+      if (!isMatchOver) {
+        if (
+          pItems.length &&
+          (!aItems.length || pItems[0].dist < aItems[0].dist)
+        ) {
+          playScoreCountSound("round_win");
+        } else if (
+          aItems.length &&
+          (!pItems.length || aItems[0].dist < pItems[0].dist)
+        ) {
+          playScoreCountSound("round_loss");
+        } else {
+          playScoreCountSound("round_tie");
+        }
+      }
       if (isStoryMode) {
         if (
           pItems.length &&
@@ -7912,12 +8233,19 @@ function getEffectiveAiProfile(barId, context = {}) {
   let scale = 1.0;
   let mistakeChance = tactical.mistakeChance ?? 0;
   let boostedBudget = tactical.candidateBudget || 2;
+  let effectiveRisk = tactical.risk ?? 0.45;
+  const friend =
+    context && context.storyProgress ? getFriendshipState(barId) : null;
 
   if (context && context.isPartner) {
     const mastery = context.storyProgress ? getBarMasteryLevel(barId) : 0;
     scale = Math.max(0.58, 1 - mastery * 0.14);
     mistakeChance = Math.max(0, mistakeChance * (1 - mastery * 0.35));
     boostedBudget = Math.min(3, boostedBudget + (mastery >= 1 ? 1 : 0));
+    if (friend && friend.cls === "friend") {
+      scale *= 0.94;
+      mistakeChance *= 0.7;
+    }
   } else {
     const tier = Number((context && context.difficultyTier) || 2);
     if (tier <= 1) {
@@ -7932,11 +8260,15 @@ function getEffectiveAiProfile(barId, context = {}) {
       mistakeChance = 0;
       boostedBudget = 3;
     }
+    if (friend && friend.cls === "enemy") {
+      effectiveRisk = Math.min(0.92, effectiveRisk + 0.14);
+    }
   }
 
   return {
     ...baseAi,
     ...tactical,
+    risk: effectiveRisk,
     spread: Math.max(0.18, Number((baseAi.spread * scale).toFixed(3))),
     speedJitter: Math.max(
       0.025,
@@ -9120,6 +9452,7 @@ function resolveOutOfBounds() {
         );
       } else {
         tutorialStep = 0;
+        playSuccessChime(true);
         if (tutorialCard && tutorialBadge) {
           tutorialBadge.textContent = "✓ ¡Tocotó!";
           tutorialCard.classList.add("is-done");
@@ -9150,8 +9483,11 @@ function resolveOutOfBounds() {
             if (tutorialAckRow) tutorialAckRow.style.display = "none";
             tutorialBadge.textContent = "🐙 Sercongo · ¡Tocotó!";
             tutorialTitle.textContent = "¡Tutorial avanzado completado!";
-            tutorialText.innerHTML =
-              "¡Brutal! Ya dominas todas las técnicas avanzadas del repertorio de Sercongo: jugar con los elementos de la mesa, mover el boliche, romper el cerco y encadenar carambolas. ¡Pura estrategia de terraza!";
+            renderDialogTypewriter(
+              tutorialText,
+              "¡Brutal! Ya dominas todas las técnicas avanzadas del repertorio de Sercongo: jugar con los elementos de la mesa, mover el boliche, romper el cerco y encadenar carambolas. ¡Pura estrategia de terraza!",
+              { characterId: "sercongo", emotion: "celebrar" },
+            );
             tutorialCard.classList.remove("is-done", "is-leaving");
             if (btnTutorialRepeatAdv) btnTutorialRepeatAdv.style.display = "";
             tutorialActions.style.display = "flex";
@@ -9339,6 +9675,7 @@ function resolveOutOfBounds() {
 
 function stepPhysics() {
   if (!isMoving) {
+    updateSlideSound(0);
     for (const d of discs) {
       if (d.spin) {
         d.mesh.rotation.y += d.spin;
@@ -9468,6 +9805,19 @@ function stepPhysics() {
             b.spin = (b.spin || 0) - (vt * 0.34) / b.mass;
             a.hitBy = lastShooter;
             b.hitBy = lastShooter;
+            const pairKey =
+              a.mesh.uuid < b.mesh.uuid
+                ? `${a.mesh.uuid}|${b.mesh.uuid}`
+                : `${b.mesh.uuid}|${a.mesh.uuid}`;
+            playDiscCollisionSound(relVel, {
+              isBoliche: a.type === "boliche" || b.type === "boliche",
+              tangentialVel: vt,
+              massA: a.mass,
+              massB: b.mass,
+              radiusA: a.r,
+              radiusB: b.r,
+              pairKey,
+            });
             if (
               tutorialStep === 8 &&
               ((a.type === "player" && b.type === "ai") ||
@@ -9483,13 +9833,21 @@ function stepPhysics() {
     // Bounce off active drink + saucer obstacles (without penalty)
     if (obstacleEnabled) {
       const obsList = [
-        { x: obstaclePos.x, z: obstaclePos.z, r: rivalObstacleR },
+        {
+          x: obstaclePos.x,
+          z: obstaclePos.z,
+          r: rivalObstacleR,
+          type: rivalObstacleType,
+          key: "rival",
+        },
         ...(playerCoffeeGroup.visible
           ? [
               {
                 x: playerObstaclePos.x,
                 z: playerObstaclePos.z,
                 r: playerObstacleR,
+                type: playerObstacleType,
+                key: "player",
               },
             ]
           : []),
@@ -9514,6 +9872,7 @@ function stepPhysics() {
               d.vz -= (1 + restitution) * vn * nz;
               const vt = -d.vx * nz + d.vz * nx;
               d.spin = (d.spin || 0) - vt * 0.3;
+              playDrinkCollisionSound(Math.abs(vn), obs.type, obs.key);
             }
           }
         }
@@ -9521,6 +9880,10 @@ function stepPhysics() {
     }
   }
 
+  let slideSpeedSum = 0;
+  let slideMaxSpeed = 0;
+  let slideMaxHop = 0;
+  let slideMaxWet = 0;
   for (const d of discs) {
     const baseY = d.type === "boliche" ? BOLICHE_H / 2 : DISC_H / 2;
     const spd = Math.hypot(d.vx, d.vz);
@@ -9530,6 +9893,20 @@ function stepPhysics() {
       d.mesh.position.y = baseY;
     } else {
       anyMoving = true;
+      slideSpeedSum += spd;
+      if (spd > slideMaxSpeed) slideMaxSpeed = spd;
+      if ((d.hop || 0) > slideMaxHop) slideMaxHop = d.hop;
+      if (wetRings.length && spd > 0.015) {
+        for (const w of wetRings) {
+          if (
+            w.strength > slideMaxWet &&
+            w.strength > 0.12 &&
+            Math.hypot(d.x - w.x, d.z - w.z) < w.r + d.r * 0.4
+          ) {
+            slideMaxWet = w.strength;
+          }
+        }
+      }
       if (d.spin === undefined) {
         d.spin = (Math.random() - 0.5) * 0.14 * Math.min(1, spd * 1.4);
       }
@@ -9544,8 +9921,20 @@ function stepPhysics() {
     d.mesh.position.z = d.z;
   }
 
+  // Blend max disc speed with a capped bonus when multiple discs slide at once
+  const effectiveSlideSpeed = Math.min(
+    1.1,
+    slideMaxSpeed + Math.max(0, slideSpeedSum - slideMaxSpeed) * 0.25,
+  );
+  updateSlideSound(effectiveSlideSpeed, {
+    surface: currentBar,
+    wetness: slideMaxWet,
+    hop: slideMaxHop,
+  });
+
   if (!anyMoving && fallingDiscs.length === 0) {
     isMoving = false;
+    stopSlideSound();
     resolveOutOfBounds();
   }
 }
@@ -9749,6 +10138,7 @@ let restoreClassicAfterBasicTutorial = false;
 let saved3DCam = { yaw: 0, pitch: 0.62, zoom: 1.0 };
 const camPanLook = new THREE.Vector3();
 let lastAimVec = { dx: 0, dz: 0, power: 0 };
+let lastAimAudioZone = -1;
 
 function getDefaultCamPose() {
   if (classicCameraMode) {
@@ -10246,6 +10636,11 @@ renderer.domElement.addEventListener("pointermove", (e) => {
     lastAimVec = computeAimFromScreenDrag();
 
     if (lastAimVec.power > 0.02) {
+      const aimZone = getShotPowerBand(lastAimVec.ratio);
+      if (aimZone !== lastAimAudioZone) {
+        lastAimAudioZone = aimZone;
+        playAimZoneTick(aimZone);
+      }
       const assistLevel = getAimAssistLevel();
       const maxDashLen = assistLevel === "short" ? 3.0 : 4.2;
       const len = 0.65 + lastAimVec.ratio * maxDashLen;
@@ -10265,6 +10660,7 @@ renderer.domElement.addEventListener("pointermove", (e) => {
         assistLevel,
       );
     } else {
+      lastAimAudioZone = -1;
       aimGroup.visible = false;
       trajGroup.visible = false;
     }
@@ -10383,14 +10779,17 @@ function endPointer(e) {
     } else {
       activeDisc.mesh.position.y = DISC_H / 2;
     }
+    playDiscPlaceSound();
   }
 
   if (dragMode === "aim" && activeDisc) {
     aimGroup.visible = false;
     trajGroup.visible = false;
+    lastAimAudioZone = -1;
     if (lastAimVec.power > 0.05) {
       activeDisc.vx = lastAimVec.dx * lastAimVec.power;
       activeDisc.vz = lastAimVec.dz * lastAimVec.power;
+      playFlickShotSound(lastAimVec.ratio);
       clearTieGuide3D();
       const shotSpeed = Math.hypot(activeDisc.vx, activeDisc.vz) || 0.001;
       const shotDist = 3.0;
@@ -10657,10 +11056,38 @@ function handleMatchEnd(winner) {
     23 * 60 + 30,
     (storyProgress.timeMin || 570) + 90,
   );
+  if (!storyProgress.stats || typeof storyProgress.stats !== "object") {
+    storyProgress.stats = {
+      wins: 0,
+      losses: 0,
+      partnerPicks: {},
+      barPlays: {},
+      drinks: {},
+    };
+  }
+  const st = storyProgress.stats;
+  st.barPlays[barId] = (st.barPlays[barId] || 0) + 1;
+  if (item && item.id) {
+    st.drinks[item.id] = (st.drinks[item.id] || 0) + 1;
+  }
+  if (doublesMode && doublesConfig && doublesConfig.partnerBarId) {
+    const pId = doublesConfig.partnerBarId;
+    st.partnerPicks[pId] = (st.partnerPicks[pId] || 0) + 1;
+  }
+  if (winner === "player") {
+    st.wins = (st.wins || 0) + 1;
+  } else {
+    st.losses = (st.losses || 0) + 1;
+  }
 
   let rivalQuote = "";
   if (winner === "player") {
-    const tip = Math.max(0.5, Number((totalRound * 0.25).toFixed(2)));
+    playSuccessChime(true);
+    const friendBonus = getFriendshipState(barId).cls === "friend" ? 0.3 : 0;
+    const tip = Math.max(
+      0.5,
+      Number((totalRound * 0.25 + friendBonus).toFixed(2)),
+    );
     storyProgress.tabSaved += totalRound;
     storyProgress.wallet = Number((storyProgress.wallet + tip).toFixed(2));
     const firstTimeBeatingBar = !storyProgress.beatenBars.includes(barId);
@@ -10873,34 +11300,106 @@ function handleMatchEnd(winner) {
 function openNpcMapDialog(barId) {
   const bar = STORY_BARS[barId];
   if (!bar) return;
-  const atBar = isBarOpenAt(barId);
   const unlocked =
     !isBarComingSoonBlocked(bar) &&
     (storyProgress.unlockedBars.includes(barId) || isDevMode());
   const tactic = getTacticalProfileMeta(barId);
   const cartaProg = getCartaCompletionSummary(barId);
+  const talkedToday = hasTalkedTodayWith(barId);
+  const friendBadge = getFriendshipBadgeHtml(barId);
+  const greetings = {
+    nico: "¡Ey, {player}! Qué alegría verte por el barrio.",
+    curtis: "¡Hombre, {player}! Dando una vuelta para despejar la mente, ¿eh?",
+    guille: "Buenas, {player}. Qué buen día hace hoy por San Gabriel.",
+    maribel: "¡Hola, cielo! Qué casualidad encontrarnos por aquí.",
+    lorena: "¡Qué pasa, {player}! Pilla sitio cuando quieras echar unas fichas.",
+    valeria: "Qué agradable coincidencia, {player}. Siempre es un placer saludarte.",
+    noupinet: "¡{player}! Te veo en forma, ¿listo para otra ronda?",
+    playasangabriel: "¡Aloha, {player}! Buena brisa trae hoy el barrio.",
+  };
+  const charId = getCharacterIdForBar(barId);
+  const charKey = getRivalQuipKey(barId);
+  const greeting =
+    greetings[charId] || greetings[charKey] || bar.quip || "¡Buenas, {player}!";
   const buttons = [];
+  if (!talkedToday) {
+    buttons.push({
+      label: "💬 Charlar",
+      primary: true,
+      onClick: () => startNpcConversation(barId),
+    });
+  }
   if (unlocked) {
     buttons.push({
       label: `📍 Ir a ${bar.name}`,
-      primary: true,
+      primary: talkedToday,
       onClick: () => selectMapBar(barId, true),
     });
   }
-  buttons.push({ label: "Cerrar", primary: !unlocked });
+  buttons.push({ label: "Cerrar", primary: false });
   showRivalDialog({
     barId,
     badge: `${bar.icon} ${bar.rival}`,
     title: bar.rival,
-    emotion: atBar ? "celebrar" : "reposo",
+    emotion: getFriendshipState(barId).cls === "friend" ? "alegre" : "reposo",
     html:
-      (atBar
-        ? `«¡Buenas! Ahora mismo estoy por <strong>${bar.name}</strong> (${bar.scheduleLabel}). Pásate si quieres echar una partida.»`
-        : `«¡Ey! Estoy dando una vuelta por San Gabriel. Mi horario habitual en <strong>${bar.name}</strong> es <strong>${bar.scheduleLabel}</strong>.»`) +
-      `<div style="margin-top:8px; padding-top:8px; border-top:1px solid rgba(255,255,255,0.12); font-size:0.8rem; line-height:1.45;">` +
-      `<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:4px;">${getMasteryBadgeHtml(barId)} <span style="color:#aeb7c2;">Carta: ${cartaProg.doneCount}/${cartaProg.totalCount}</span></div>` +
+      `<div style="margin-bottom:6px;">«${greeting}»</div>` +
+      `<div style="padding-top:8px; border-top:1px solid rgba(255,255,255,0.12); font-size:0.8rem; line-height:1.45;">` +
+      `<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:4px;">${getMasteryBadgeHtml(barId)} ${friendBadge} <span style="color:#aeb7c2;">Carta: ${cartaProg.doneCount}/${cartaProg.totalCount}</span></div>` +
       `<div>🎯 <strong>Táctica:</strong> ${tactic.label}${tactic.tacticDesc ? ` — <span style="color:#c8d3df;">${tactic.tacticDesc}</span>` : ""}</div>` +
+      (talkedToday
+        ? `<div style="margin-top:4px; color:#94a3b8; font-size:0.75rem;">💬 Ya charlaste hoy con ${bar.rival}.</div>`
+        : "") +
       `</div>`,
+    buttons,
+  });
+}
+
+function startNpcConversation(barId) {
+  const bar = STORY_BARS[barId];
+  const dlg = pickEncounterDialog(barId);
+  if (!bar || !dlg) return;
+  const unlocked =
+    !isBarComingSoonBlocked(bar) &&
+    (storyProgress.unlockedBars.includes(barId) || isDevMode());
+  const shuffledChoices = [...dlg.choices].sort(() => Math.random() - 0.5);
+  const buttons = shuffledChoices.map((ch) => ({
+    label: ch.label,
+    fullWidth: true,
+    onClick: () => {
+      markTalkedTodayWith(barId);
+      const prevFriend = getFriendshipState(barId);
+      const nextFriend = adjustFriendship(barId, ch.delta);
+      refreshStoryUI();
+      const statusShift =
+        prevFriend.cls !== nextFriend.cls && nextFriend.cls !== "neutral"
+          ? `<div style="margin-top:8px;">${getFriendshipBadgeHtml(barId)}</div>`
+          : "";
+      const afterBtns = [];
+      if (unlocked) {
+        afterBtns.push({
+          label: `📍 Ir a ${bar.name}`,
+          primary: true,
+          onClick: () => selectMapBar(barId, true),
+        });
+      }
+      afterBtns.push({ label: "Seguir por el barrio", primary: !unlocked });
+      showRivalDialog({
+        barId,
+        badge: `${bar.icon} ${bar.rival}`,
+        title: bar.rival,
+        emotion: ch.emo || "hablar",
+        html: `«${ch.reply}»${statusShift}`,
+        buttons: afterBtns,
+      });
+    },
+  }));
+  showRivalDialog({
+    barId,
+    badge: `💬 Charla con ${bar.rival}`,
+    title: bar.rival,
+    emotion: "hablar",
+    html: `«${dlg.prompt}»`,
     buttons,
   });
 }
@@ -11142,11 +11641,128 @@ function startFinaleConfetti() {
   finaleConfettiRaf = requestAnimationFrame(tick);
 }
 
+function getFinaleStatsSnapshot() {
+  const st =
+    storyProgress && storyProgress.stats && typeof storyProgress.stats === "object"
+      ? storyProgress.stats
+      : { wins: 0, losses: 0, partnerPicks: {}, barPlays: {}, drinks: {} };
+  const days = Math.max(1, Number(storyProgress.day || 1));
+  const wins = Number(st.wins || 0);
+  const losses = Number(st.losses || 0);
+  const totalMatches = wins + losses;
+  const winRate =
+    totalMatches > 0 ? Math.round((wins / totalMatches) * 100) : null;
+
+  let menuDone = 0;
+  let menuTotal = 0;
+  STORY_ORDER.forEach((id) => {
+    const s = getCartaCompletionSummary(id);
+    menuDone += s.doneCount;
+    menuTotal += s.totalCount;
+  });
+
+  let cosmUnlocked = 0;
+  let cosmTotal = 0;
+  if (PLAYER_AVATAR_CATALOG) {
+    Object.values(PLAYER_AVATAR_CATALOG).forEach((cat) => {
+      if (!cat || !Array.isArray(cat.items)) return;
+      cat.items.forEach((it) => {
+        if (it && it.unlockBar) {
+          cosmTotal += 1;
+          if (isAvatarOptionUnlocked(it)) cosmUnlocked += 1;
+        }
+      });
+    });
+  }
+
+  // Favorite / most used drink
+  const drinkLabels = {};
+  Object.values(STORY_BARS).forEach((b) => {
+    if (b && Array.isArray(b.menu)) {
+      b.menu.forEach((m) => {
+        if (m && m.id && !drinkLabels[m.id]) drinkLabels[m.id] = m.label;
+      });
+    }
+  });
+  let topDrink = null;
+  Object.entries(st.drinks || {}).forEach(([id, count]) => {
+    if (count > 0 && (!topDrink || count > topDrink.count)) {
+      topDrink = { id, label: drinkLabels[id] || id, count };
+    }
+  });
+
+  // Top allies / highest affinity players
+  const allies = STORY_ORDER.map((id) => {
+    const b = STORY_BARS[id];
+    if (!b) return null;
+    const picks = Number((st.partnerPicks && st.partnerPicks[id]) || 0);
+    const plays = Number((st.barPlays && st.barPlays[id]) || 0);
+    const mastery = getBarMasteryLevel(id);
+    const friendScore = Number(
+      (storyProgress.friendship && storyProgress.friendship[id]) || 0,
+    );
+    const beaten = storyProgress.beatenBars.includes(id) ? 1 : 0;
+    const affinityScore =
+      picks * 10 + mastery * 4 + friendScore * 3 + plays * 1.5 + beaten;
+    return {
+      id,
+      name: (b.rival || b.name).split(" ")[0],
+      barName: b.name,
+      icon: b.icon,
+      picks,
+      plays,
+      mastery,
+      friend: getFriendshipState(id),
+      affinityScore,
+    };
+  })
+    .filter(Boolean)
+    .sort((a, b) => b.affinityScore - a.affinityScore)
+    .slice(0, 3);
+
+  const tabSaved = Number(storyProgress.tabSaved || 0);
+  const tabPaid = Number(storyProgress.tabPaid || 0);
+  const netBalance = tabSaved - tabPaid;
+
+  let titleBadge = "🏆 Leyenda de San Gabriel";
+  if (totalMatches >= 5 && losses === 0) {
+    titleBadge = "👑 Campeón Invicto";
+  } else if (days <= 4 && storyProgress.beatenBars.length >= 6) {
+    titleBadge = "⚡ Campeón Express";
+  } else if (menuDone >= Math.max(12, Math.floor(menuTotal * 0.6))) {
+    titleBadge = "⭐ Maestro de las Terrazas";
+  } else if (netBalance > 10) {
+    titleBadge = "💶 Rey de la Barra";
+  }
+
+  return {
+    days,
+    wins,
+    losses,
+    totalMatches,
+    winRate,
+    menuDone,
+    menuTotal,
+    cosmUnlocked,
+    cosmTotal,
+    topDrink,
+    allies,
+    tabSaved,
+    tabPaid,
+    netBalance,
+    titleBadge,
+  };
+}
+
 function openStoryFinaleCelebration() {
   const modal = document.getElementById("story-finale-modal");
+  const titleEl = document.getElementById("story-finale-title");
   const avatarsEl = document.getElementById("story-finale-avatars");
   const textEl = document.getElementById("story-finale-text");
   if (!modal || !avatarsEl || !textEl) return;
+
+  const snap = getFinaleStatsSnapshot();
+  if (titleEl) titleEl.textContent = snap.titleBadge;
 
   const playerChip = `
     <div style="display:flex;flex-direction:column;align-items:center;gap:3px;">
@@ -11162,15 +11778,84 @@ function openStoryFinaleCelebration() {
     const shortName = (b.rival || b.name).split(" ")[0];
     return `
       <div style="display:flex;flex-direction:column;align-items:center;gap:3px;">
-        <div class="portrait-box emo-celebrar" style="width:50px;height:50px;border-radius:50%;overflow:hidden;border:2px solid rgba(255,255,255,0.28);background:#171d1a;display:flex;align-items:center;justify-content:center;">
-          ${getRivalPortraitSVG(48, id)}
+        <div class="portrait-box emo-celebrar" style="width:48px;height:48px;border-radius:50%;overflow:hidden;border:2px solid rgba(255,255,255,0.28);background:#171d1a;display:flex;align-items:center;justify-content:center;">
+          ${getRivalPortraitSVG(46, id)}
         </div>
         <span style="font-size:0.68rem;font-weight:700;color:#dbe4ee;">${shortName}</span>
       </div>`;
   }).join("");
 
+  const statCard = (label, value, sub = "") => `
+    <div style="background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.12);border-radius:10px;padding:8px 10px;text-align:left;">
+      <div style="font-size:0.72rem;color:#aeb7c2;">${label}</div>
+      <div style="font-size:0.98rem;font-weight:800;color:#f6f0e2;margin-top:1px;">${value}</div>
+      ${sub ? `<div style="font-size:0.7rem;color:#93c5fd;margin-top:1px;">${sub}</div>` : ""}
+    </div>`;
+
+  const matchesVal =
+    snap.totalMatches > 0
+      ? `${snap.wins}V · ${snap.losses}D`
+      : `${storyProgress.beatenBars.length}/${STORY_ORDER.length} bares`;
+  const matchesSub =
+    snap.winRate !== null
+      ? `${snap.winRate}% de victorias`
+      : `${getCompletedChallenges().length}/${STORY_CHALLENGES.length} retos`;
+
+  const alliesHtml = snap.allies
+    .map((al, idx) => {
+      const medal = idx === 0 ? "🥇" : idx === 1 ? "🥈" : "🥉";
+      const masteryTag =
+        al.mastery >= 3
+          ? "★ Máx."
+          : al.mastery > 0
+            ? `⚡+${al.mastery}`
+            : "Base";
+      const usageInfo =
+        al.picks > 0
+          ? `${al.picks} ${al.picks === 1 ? "vez" : "veces"} de pareja`
+          : al.plays > 0
+            ? `${al.plays} ${al.plays === 1 ? "partida" : "partidas"}`
+            : al.friend.label;
+      return `
+        <div style="flex:1;min-width:135px;display:flex;align-items:center;gap:8px;background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.1);border-radius:10px;padding:6px 8px;text-align:left;">
+          <div class="portrait-box emo-alegre" style="width:36px;height:36px;border-radius:50%;overflow:hidden;flex-shrink:0;border:1.5px solid rgba(244,197,66,0.45);">${getRivalPortraitSVG(36, al.id)}</div>
+          <div style="min-width:0;line-height:1.25;">
+            <div style="font-size:0.78rem;font-weight:800;color:#f6f0e2;">${medal} ${al.name}</div>
+            <div style="font-size:0.68rem;color:#7ee2a8;">${masteryTag} · ${usageInfo}</div>
+          </div>
+        </div>`;
+    })
+    .join("");
+
+  const extraTrivia = [
+    snap.topDrink
+      ? `🍹 <strong>Consumición estrella:</strong> ${snap.topDrink.label} (${snap.topDrink.count} ${snap.topDrink.count === 1 ? "vez" : "veces"})`
+      : null,
+    snap.netBalance > 0
+      ? `🥂 <strong>Balance en barra:</strong> +${formatEur(snap.netBalance)} a tu favor a costa del barrio`
+      : snap.tabPaid > 0
+        ? `🧾 <strong>Rondas pagadas:</strong> ${formatEur(snap.tabPaid)} con honor de terraza`
+        : null,
+  ]
+    .filter(Boolean)
+    .join("<br>");
+
   avatarsEl.innerHTML = playerChip + rivalChips;
-  textEl.innerHTML = `¡Enhorabuena, <strong>${getPlayerDisplayName()}</strong>! Has superado todas las misiones del barrio y todo San Gabriel brinda por ti.<br><br>🔓 Ya tienes el <strong>Modo Libre</strong> disponible y acabamos de marcar en el mapa <strong>todos los bares que abrirán próximamente</strong> por el barrio.`;
+  textEl.innerHTML = `
+    <div>¡Enhorabuena, <strong>${getPlayerDisplayName()}</strong>! Has completado el torneo de San Gabriel y todo el barrio brinda por ti.</div>
+    <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:12px 0;">
+      ${statCard("📅 Duración campaña", `${snap.days} ${snap.days === 1 ? "día" : "días"}`, `Finalizado a las ${formatGameTime(storyProgress.timeMin)}`)}
+      ${statCard("🎯 Registro de juego", matchesVal, matchesSub)}
+      ${statCard("💶 Economía de barra", `${formatEur(snap.tabSaved)} ahorrado`, `Cartera: ${formatEur(storyProgress.wallet)}`)}
+      ${statCard("📋 Cartas y avatar", `${snap.menuDone}/${snap.menuTotal} ítems`, `${snap.cosmUnlocked}/${snap.cosmTotal} personalizaciones`)}
+    </div>
+    <div style="text-align:left;margin:8px 0 10px;">
+      <div style="font-size:0.76rem;font-weight:700;color:#f6d57a;margin-bottom:5px;">🤝 Jugadores con mayor afinidad</div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;">${alliesHtml}</div>
+    </div>
+    ${extraTrivia ? `<div style="font-size:0.78rem;color:#cbd5e1;background:rgba(255,255,255,0.04);border-radius:8px;padding:7px 10px;margin-bottom:10px;text-align:left;">${extraTrivia}</div>` : ""}
+    <div style="font-size:0.8rem;color:#dbe4ee;">🔓 Desbloqueado: <strong>Modo Libre</strong>, los <strong>próximos bares</strong> en el mapa y el modo <strong>Sin guía (Extra)</strong> en todas las cartas.</div>
+  `;
   modal.classList.add("open");
   startFinaleConfetti();
 }
@@ -11817,202 +12502,777 @@ const WALKER_STATE = STREET_WALKERS.map((w, idx) => {
 });
 
 const ENCOUNTER_DIALOGS = {
-  girasol: {
-    prompt:
-      "¡H-hola, {player}! Qué susto encontrarte por la calle… Oye, ¿tú crees que en la petanca de mesa vale más la suerte o practicar?",
-    choices: [
-      {
-        label: "«Practicar contigo en El Llaut es un lujo, Nico.»",
-        delta: 1,
-        emo: "alegre",
-        reply: "¡Ay, qué majo eres! Así da gusto echar partidas.",
-      },
-      {
-        label: "«La clave es medir la fuerza y no ponerse nervioso.»",
-        delta: 1,
-        emo: "pensativo",
-        reply: "Tomo nota… aunque a mí me tiembla el pulso igual.",
-      },
-      {
-        label: "«Con tu puntería necesitas un milagro.»",
-        delta: -1,
-        emo: "triste",
-        reply: "Ya… bueno, perdona por entretenerte.",
-      },
-    ],
-  },
-  curtis: {
-    prompt:
-      "¡Hombre, {player}! Justo pensaba en la literatura pulp. ¿Sabes qué revista española mítica publicó ciencia ficción de bolsillo en los 50?",
-    choices: [
-      {
-        label: "«¡Luchadores del Espacio, de Editorial Valenciana!»",
-        delta: 2,
-        emo: "celebrar",
-        reply:
-          "¡BRUTAL! Un verdadero conocedor, colega. Nos vemos en El Girasol.",
-      },
-      {
-        label: "«Ni idea, pero me encanta escucharte hablar de libros.»",
-        delta: 1,
-        emo: "guino",
-        reply: "Eso se agradece, tronco. Algún día te presto uno.",
-      },
-      {
-        label: "«Menudo rollo sueltas siempre, Curtis.»",
-        delta: -2,
-        emo: "enfadado",
-        reply: "Pues sigue caminando, inculto de terraza.",
-      },
-    ],
-  },
-  raco: {
-    prompt:
-      "Hola, {player}. Qué gusto verte paseando sin prisas. ¿Cómo llevas hoy la cabeza para jugar?",
-    choices: [
-      {
-        label: "«Con calma y ganas de pasar un buen rato contigo.»",
-        delta: 2,
-        emo: "alegre",
-        reply: "Así da gusto. Cuando quieras nos tomamos algo en El Racó.",
-      },
-      {
-        label: "«Un poco liado, pero desconectando por el barrio.»",
-        delta: 1,
-        emo: "guino",
-        reply: "Pues aquí me tienes si te apetece charlar un rato.",
-      },
-      {
-        label: "«Solo pienso en ganar puntos.»",
-        delta: -1,
-        emo: "pensativo",
-        reply: "Bueno, cada uno lo vive a su manera… cuídate.",
-      },
-    ],
-  },
-  bendito: {
-    prompt:
-      "Buenas, {player}. En El Bendito cuidamos el protocolo: ¿qué hay que hacer con tu bebida si te estorba en la línea de tiro?",
-    choices: [
-      {
-        label: "«Deslizarla con estilo por mi propio borde de saque.»",
-        delta: 2,
-        emo: "guino",
-        reply: "Exacto, querido. Veo que dominas las normas con clase.",
-      },
-      {
-        label: "«Preguntarte a ti, que eres la reina de la etiqueta.»",
-        delta: 1,
-        emo: "alegre",
-        reply: "Qué halago tan oportuno. Pasa cuando quieras.",
-      },
-      {
-        label: "«Apartarla de un manotazo.»",
-        delta: -1,
-        emo: "burlon",
-        reply: "Qué vulgaridad… en fin, intenta mejorar el tacto.",
-      },
-    ],
-  },
-  noupinet: {
-    prompt:
-      "¡{player}! ¡Pregunta rápida de friki de juegos de mesa! ¿Cómo se llama el prestigioso premio alemán al Juego del Año?",
-    choices: [
-      {
-        label: "«¡El Spiel des Jahres!»",
-        delta: 2,
-        emo: "celebrar",
-        reply:
-          "¡TOCOTÓ! ¡Premio gordo! Eres de los míos, ¡nos vemos en El Nou Pinet!",
-      },
-      {
-        label: "«¡El que vas a ganar tú con Petanca de Mesa!»",
-        delta: 1,
-        emo: "alegre",
-        reply: "¡Jajaja, qué grande eres! ¡Ojalá!",
-      },
-      {
-        label: "«Los juegos de mesa me aburren.»",
-        delta: -2,
-        emo: "enfadado",
-        reply: "¡¿Cómo puedes decir eso?! ¡Nos vemos en la mesa!",
-      },
-    ],
-  },
-  maribel: {
-    prompt:
-      "¡Cielo, {player}! Qué casualidad cruzarme contigo mientras compro lana. ¿A ti qué te engancha más de mis dos pasiones?",
-    choices: [
-      {
-        label: "«Un buen pódcast de true crime mientras haces ganchillo.»",
-        delta: 2,
-        emo: "celebrar",
-        reply: "¡Ay, me has calado al cien por cien! Pásate por El Poriol.",
-      },
-      {
-        label: "«Tu buena energía en la terraza, Maribel.»",
-        delta: 1,
-        emo: "alegre",
-        reply: "¡Qué sol eres! Te guardo un cortado calentito.",
-      },
-      {
-        label: "«El ganchillo es de abuelas, Maribel.»",
-        delta: -2,
-        emo: "enfadado",
-        reply:
-          "¡Huy lo que ha dicho! Ya verás cuando te dé un repaso en la mesa.",
-      },
-    ],
-  },
-  cafealba: {
-    prompt:
-      "¡Ey, {player}! Voy a por unos hielos pal' bar. ¿Tú eres de los que tiran con miedo o a romper?",
-    choices: [
-      {
-        label: "«A por todas y sin llorar, como tú.»",
-        delta: 2,
-        emo: "celebrar",
-        reply: "¡Así me gusta, coño! Pásate por El Café del Alba.",
-      },
-      {
-        label: "«Depende de la ronda, pero hoy me la juego.»",
-        delta: 1,
-        emo: "guino",
-        reply: "Eso quiero verlo yo en la mesa de nogal.",
-      },
-      {
-        label: "«Prefiero jugar fino y sin hacer ruido.»",
-        delta: -1,
-        emo: "burlon",
-        reply: "Qué soso eres, chaval… ya espabilarás.",
-      },
-    ],
-  },
-  playasangabriel: {
-    prompt:
-      "¡Ey, {player}! La brisa del mar empuja hoy un poco hacia la derecha sobre la tabla. ¿Cómo la compensas?",
-    choices: [
-      {
-        label: "«Apuntando ligeramente a la izquierda y midiendo el pulso.»",
-        delta: 2,
-        emo: "celebrar",
-        reply: "¡Ese es el flow del surfista! Te espero en el chiringuito.",
-      },
-      {
-        label: "«Improvisando sobre la ola, colega.»",
-        delta: 1,
-        emo: "alegre",
-        reply: "¡Buen rollo! Así se disfruta la playa.",
-      },
-      {
-        label: "«El viento es una excusa barata.»",
-        delta: -1,
-        emo: "burlon",
-        reply: "Ya te lo dirá la marea cuando tires en mi tabla.",
-      },
-    ],
-  },
+  nico: [
+    {
+      prompt:
+        "¡Hola, {player}! Oye, tú que le vas cogiendo el truco… ¿qué crees que vale más para empezar en la petanca de mesa?",
+      choices: [
+        {
+          label: "«Medir bien la fuerza y mantener el pulso tranquilo.»",
+          delta: 2,
+          emo: "alegre",
+          reply: "¡Totalmente! Yo aún me pongo nervioso, pero practicando contigo se nota un montón.",
+        },
+        {
+          label: "«Lanzar fuerte desde el principio para barrer el centro.»",
+          delta: -2,
+          emo: "burlon",
+          reply: "¡Qué va! Si tiras a lo loco en El Llaut te pasas la mesa entera… no vayas de experto sin probar.",
+        },
+        {
+          label: "«Cuéntame tú algún truco, que conoces bien El Llaut.»",
+          delta: 1,
+          emo: "guino",
+          reply: "Mi truco es frenar suave antes del boliche para no pasarte de largo.",
+        },
+        {
+          label: "«Con tu puntería hace falta un milagro.»",
+          delta: -1,
+          emo: "triste",
+          reply: "Bueno… poco a poco mejoraré, tampoco hace falta decirlo así.",
+        },
+      ],
+    },
+    {
+      prompt:
+        "¡Buenas, {player}! Me han encargado mirar qué pasa cuando dos fichas quedan exactamente a la misma distancia del boliche. ¿Te acuerdas?",
+      choices: [
+        {
+          label: "«Vuelve a tirar quien lanzó la última ficha para desempatar.»",
+          delta: 2,
+          emo: "celebrar",
+          reply: "¡Exacto! Veo que te sabes el reglamento mejor que yo.",
+        },
+        {
+          label: "«Se reparten un punto por equipo y se cierra la ronda.»",
+          delta: -2,
+          emo: "enfadado",
+          reply: "¡No, hombre! No te inventes las reglas, que luego me lías a mí.",
+        },
+        {
+          label: "«No me acuerdo bien del todo, ¡recuérdamelo!»",
+          delta: 1,
+          emo: "hablar",
+          reply: "Si empatáis, vuelve a tirar quien lanzó último hasta que alguien rompa el empate.",
+        },
+        {
+          label: "«Bah, qué más da, es un detalle aburrido.»",
+          delta: -1,
+          emo: "pensativo",
+          reply: "Ya… bueno, en partidas ajustadas decide la ronda.",
+        },
+      ],
+    },
+    {
+      prompt:
+        "¡Ey, {player}! En El Llaut cuidamos mucho el café de la mañana. ¿Cómo crees que sale el mejor café solo?",
+      choices: [
+        {
+          label: "«Con tueste natural recién molido y crema dorada arriba.»",
+          delta: 2,
+          emo: "celebrar",
+          reply: "¡Eso es paladar fino! Te guardo una taza recién molida.",
+        },
+        {
+          label: "«Con torrefacto bien quemado, cuanto más negro mejor.»",
+          delta: -2,
+          emo: "burlon",
+          reply: "¿Torrefacto quemado? ¡Menudo sacrilegio! No finjas saber de café, anda.",
+        },
+        {
+          label: "«Yo de tuestes no entiendo, mientras esté bueno me vale.»",
+          delta: 1,
+          emo: "alegre",
+          reply: "Simple y sincero, como una buena partida de mañana.",
+        },
+        {
+          label: "«El café de bar suele saber siempre igual.»",
+          delta: -1,
+          emo: "pensativo",
+          reply: "Vaya… pues en El Llaut le ponemos mucho cariño.",
+        },
+      ],
+    },
+  ],
+  curtis: [
+    {
+      prompt:
+        "¡Hombre, {player}! Justo pensaba en la literatura pulp española. ¿Sabes qué colección mítica publicó ciencia ficción de bolsillo desde 1953?",
+      choices: [
+        {
+          label: "«¡Luchadores del Espacio, de Editorial Valenciana!»",
+          delta: 2,
+          emo: "celebrar",
+          reply: "¡BRUTAL! Un verdadero conocedor, colega. Nos vemos en El Girasol.",
+        },
+        {
+          label: "«¡Galaxia Azul, de Editorial Bruguera!»",
+          delta: -2,
+          emo: "burlon",
+          reply: "«Galaxia Azul» te lo acabas de inventar, tronco. Si no te la sabes, no vayas de erudito.",
+        },
+        {
+          label: "«No la conocía, Curtis, ¡cuéntame de qué iba!»",
+          delta: 1,
+          emo: "guino",
+          reply: "Aventuras espaciales semanales a cuatro pesetas con portadas alucinantes. Algún día te presto uno.",
+        },
+        {
+          label: "«Menudo rollo sueltas siempre con los libros antiguos.»",
+          delta: -1,
+          emo: "enfadado",
+          reply: "Pues sigue caminando, inculto de terraza.",
+        },
+      ],
+    },
+    {
+      prompt:
+        "¡Ey, {player}! Estaba releyendo un clásico de Philip K. Dick. ¿Recuerdas qué novela suya inspiró la película Blade Runner?",
+      choices: [
+        {
+          label: "«¿Sueñan los androides con ovejas eléctricas?»",
+          delta: 2,
+          emo: "celebrar",
+          reply: "¡Clavado! Me quito el sombrero, colega.",
+        },
+        {
+          label: "«Yo, Robot, una de sus novelas más famosas.»",
+          delta: -2,
+          emo: "enfadado",
+          reply: "¡«Yo, Robot» es de Isaac Asimov, colega! No me tires de farol con Dick.",
+        },
+        {
+          label: "«Vi la peli, pero el título del libro siempre se me escapa.»",
+          delta: 1,
+          emo: "hablar",
+          reply: "«¿Sueñan los androides con ovejas eléctricas?». Es una maravilla corta, léela cuando puedas.",
+        },
+        {
+          label: "«La ciencia ficción me aburre bastante.»",
+          delta: -1,
+          emo: "burlon",
+          reply: "Qué poca imaginación, tronco…",
+        },
+      ],
+    },
+    {
+      prompt:
+        "¡{player}! Duda existencial de librería: en Fahrenheit 451 de Ray Bradbury, ¿a qué se dedican los bomberos?",
+      choices: [
+        {
+          label: "«A quemar los libros prohibidos.»",
+          delta: 2,
+          emo: "alegre",
+          reply: "¡Exacto! Y por eso mismo hay que defender los fanzines y las bibliotecas.",
+        },
+        {
+          label: "«A vigilar los relojes y censurar emisoras de radio.»",
+          delta: -2,
+          emo: "burlon",
+          reply: "Eso suena a mezcla rara con 1984… si no lo has leído, dilo y punto, tronco.",
+        },
+        {
+          label: "«Suena distópico, pero no he leído ese todavía.»",
+          delta: 1,
+          emo: "guino",
+          reply: "Pues apúntatelo: en un mundo sin libros, la gente los memorizaba para salvarlos.",
+        },
+        {
+          label: "«A lo mismo de siempre, ¿no? Tampoco es para tanto.»",
+          delta: -1,
+          emo: "pensativo",
+          reply: "Uff, casi al revés… mejor pasamos a las fichas.",
+        },
+      ],
+    },
+  ],
+  guille: [
+    {
+      prompt:
+        "Hola, {player}. Qué gusto verte sin prisas. Cuando una ronda se complica en El Racó, ¿qué suele funcionar mejor?",
+      choices: [
+        {
+          label: "«Respirar hondo y leer el hueco antes de soltar.»",
+          delta: 2,
+          emo: "alegre",
+          reply: "Exacto. La prisa suele ser la peor consejera en la madera.",
+        },
+        {
+          label: "«Cambiar de mano al lanzar para despistar al rival.»",
+          delta: -2,
+          emo: "burlon",
+          reply: "¿Cambiar de mano? Suena a excusa de postureo, no hace falta inventar.",
+        },
+        {
+          label: "«Intento mantener la calma, aunque a veces me cuesta.»",
+          delta: 1,
+          emo: "guino",
+          reply: "Es normal, pero con calma hasta una ficha difícil encuentra hueco.",
+        },
+        {
+          label: "«Tiro rápido y lo que salga, pensar tanto aburre.»",
+          delta: -1,
+          emo: "pensativo",
+          reply: "Cada uno tiene su ritmo, supongo… cuídate.",
+        },
+      ],
+    },
+    {
+      prompt:
+        "Buenas, {player}. Hoy en El Racó sonaba jazz tranquilo de Miles Davis. ¿Te suena su disco más famoso de 1959?",
+      choices: [
+        {
+          label: "«¡Kind of Blue! Puro oro para tomar un café.»",
+          delta: 2,
+          emo: "celebrar",
+          reply: "¡Qué buen gusto tienes! Ese disco hace que hasta las derrotas duelan menos.",
+        },
+        {
+          label: "«¡A Love Supreme! Una obra maestra suya.»",
+          delta: -2,
+          emo: "enfadado",
+          reply: "«A Love Supreme» es de John Coltrane… no intentes quedar bien si no te suena.",
+        },
+        {
+          label: "«Me suena el nombre, aunque no controlo mucho de jazz.»",
+          delta: 1,
+          emo: "hablar",
+          reply: "Kind of Blue. Póntelo una tarde tranquila y verás cómo engancha.",
+        },
+        {
+          label: "«El jazz es música de ascensor.»",
+          delta: -1,
+          emo: "pensativo",
+          reply: "Vaya… pues en fin, mejor hablamos otro día.",
+        },
+      ],
+    },
+    {
+      prompt:
+        "¡Ey, {player}! Una duda táctica: si ya vas ganando el punto y te queda una ficha, ¿dónde conviene ponerla?",
+      choices: [
+        {
+          label: "«Delante del boliche, haciendo de escudo al rival.»",
+          delta: 2,
+          emo: "celebrar",
+          reply: "Tal cual. Cerrar el paso obliga al otro a jugársela.",
+        },
+        {
+          label: "«Bien atrás del todo para asegurar distancia sin molestar.»",
+          delta: -2,
+          emo: "burlon",
+          reply: "Si la dejas atrás dejas la puerta abierta de par en par. No me vendas la moto.",
+        },
+        {
+          label: "«No lo tengo claro, ¿tú qué prefieres hacer?»",
+          delta: 1,
+          emo: "guino",
+          reply: "Si pones escudo delante, muchas veces ganas dos cosas a la vez: punto y muro.",
+        },
+        {
+          label: "«A darle fuerte a todo para hacer espectáculo.»",
+          delta: -1,
+          emo: "pensativo",
+          reply: "Eso suele salir caro cuando ya ibas por delante.",
+        },
+      ],
+    },
+  ],
+  maribel: [
+    {
+      prompt:
+        "¡Cielo, {player}! Qué casualidad cruzarme contigo mientras compro lana. ¿A ti qué te engancha más de mis dos pasiones?",
+      choices: [
+        {
+          label: "«Un buen pódcast de true crime mientras haces ganchillo.»",
+          delta: 2,
+          emo: "celebrar",
+          reply: "¡Ay, me has calado al cien por cien! Pásate por El Poriol.",
+        },
+        {
+          label: "«Las novelas románticas mientras pintas acuarelas.»",
+          delta: -2,
+          emo: "enfadado",
+          reply: "¡¿Acuarelas?! ¡Pero si me ves con la lana en la mano! No me hagas la pelota sin fijarte.",
+        },
+        {
+          label: "«No he probado el ganchillo, pero los misterios me intrigan.»",
+          delta: 1,
+          emo: "alegre",
+          reply: "¡Pues ya verás! Entre punto y punto te resumo algún caso famoso.",
+        },
+        {
+          label: "«El ganchillo es de abuelas, Maribel.»",
+          delta: -1,
+          emo: "burlon",
+          reply: "¡Huy lo que ha dicho! Ya verás cuando te dé un repaso en la mesa.",
+        },
+      ],
+    },
+    {
+      prompt:
+        "¡Hola, {player}! Hablando de novelas de misterio… ¿recuerdas quién escribió «Asesinato en el Orient Express»?",
+      choices: [
+        {
+          label: "«¡Agatha Christie, la reina del suspense!»",
+          delta: 2,
+          emo: "celebrar",
+          reply: "¡Bravo! Con Poirot no se escapa ni una pista.",
+        },
+        {
+          label: "«¡Arthur Conan Doyle, otro clásico de Poirot!»",
+          delta: -2,
+          emo: "enfadado",
+          reply: "¡Conan Doyle es de Sherlock, cielo! No me tires un farol mezclando detectives.",
+        },
+        {
+          label: "«He visto alguna adaptación, pero no recuerdo el autor.»",
+          delta: 1,
+          emo: "hablar",
+          reply: "Agatha Christie, cielo. Sus finales siempre te dejan con la boca abierta.",
+        },
+        {
+          label: "«Las novelas de detectives son todas iguales.»",
+          delta: -1,
+          emo: "burlon",
+          reply: "Qué poco ojo tienes para las buenas tramas…",
+        },
+      ],
+    },
+    {
+      prompt:
+        "¡{player}! Una pregunta rápida de crochet mientras voy al Poriol: ¿cómo se llama la puntada base con la que se empieza casi cualquier tapete?",
+      choices: [
+        {
+          label: "«¡La cadeneta!»",
+          delta: 2,
+          emo: "celebrar",
+          reply: "¡Madre mía, pero si sabes hasta de ganchillo! Me tienes ganada.",
+        },
+        {
+          label: "«¡El punto de cruz, un clásico!»",
+          delta: -2,
+          emo: "burlon",
+          reply: "¡El punto de cruz es bordado, no ganchillo! Ay, por querer quedar bien…",
+        },
+        {
+          label: "«Ni idea, ¿es difícil aprender?»",
+          delta: 1,
+          emo: "guino",
+          reply: "Se empieza por una cadeneta sencillita; es más fácil que domar la mesa de mármol.",
+        },
+        {
+          label: "«Paso de manualidades.»",
+          delta: -1,
+          emo: "pensativo",
+          reply: "Bueno, pues nada… tú te lo pierdes.",
+        },
+      ],
+    },
+  ],
+  lorena: [
+    {
+      prompt:
+        "¡Ey, {player}! Voy a por unos hielos pal' bar. ¿Tú cómo crees que hay que jugar en El Café del Alba?",
+      choices: [
+        {
+          label: "«A por todas y a despejar sin miedo, como tú.»",
+          delta: 2,
+          emo: "celebrar",
+          reply: "¡Así me gusta, coño! Pásate por El Café del Alba.",
+        },
+        {
+          label: "«Siempre suavecito y sin rozar ninguna ficha rival.»",
+          delta: -2,
+          emo: "burlon",
+          reply: "¡Pero si sabes que me va la caña! No me sueltes discursos de biblioteca para quedar bien.",
+        },
+        {
+          label: "«Aún le estoy pillando el punto a tu mesa de nogal.»",
+          delta: 1,
+          emo: "guino",
+          reply: "En cuanto le des un par de leñazos te haces a ella.",
+        },
+        {
+          label: "«Tu estilo es demasiado bruto para mí.»",
+          delta: -1,
+          emo: "enfadado",
+          reply: "Pues quédate en la guardería, chaval.",
+        },
+      ],
+    },
+    {
+      prompt:
+        "¡{player}! Esta noche pongo rock del bueno en El Café del Alba. ¿Qué grupo mítico de Madrid cantaba «Maneras de vivir»?",
+      choices: [
+        {
+          label: "«¡Leño, con Rosendo al frente!»",
+          delta: 2,
+          emo: "celebrar",
+          reply: "¡Ole ahí! Himno absoluto de barra y guitarra.",
+        },
+        {
+          label: "«¡Barón Rojo, puro clásico madrileño!»",
+          delta: -2,
+          emo: "enfadado",
+          reply: "¡«Maneras de vivir» es de Leño, chaval! No te tires el pisto si no controlas.",
+        },
+        {
+          label: "«Me suena el estribillo, pero no caigo en el grupo.»",
+          delta: 1,
+          emo: "hablar",
+          reply: "¡Leño, hombre! Clásico imprescindible para calentar la garganta.",
+        },
+        {
+          label: "«El rock nacional está pasadísimo de moda.»",
+          delta: -1,
+          emo: "enfadado",
+          reply: "Anda y tira, que no tienes ni idea.",
+        },
+      ],
+    },
+    {
+      prompt:
+        "¡Ey, {player}! En el bar tenemos un vinilo de AC/DC de 1980 que suena todos los viernes. ¿Sabes cuál es?",
+      choices: [
+        {
+          label: "«¡Back in Black!»",
+          delta: 2,
+          emo: "celebrar",
+          reply: "¡Boom! Directo al grano, como un buen despeje.",
+        },
+        {
+          label: "«¡The Dark Side of the Moon!»",
+          delta: -2,
+          emo: "burlon",
+          reply: "¡Eso es Pink Floyd, tronco! Menudo patinazo por ir de listo.",
+        },
+        {
+          label: "«De AC/DC me gustan todas, aunque no me sé los años.»",
+          delta: 1,
+          emo: "alegre",
+          reply: "Back in Black, tron. Lo pongo en la próxima ronda.",
+        },
+        {
+          label: "«Ponen la música demasiado alta en tu bar.»",
+          delta: -1,
+          emo: "enfadado",
+          reply: "Si quieres silencio, vete a la biblioteca.",
+        },
+      ],
+    },
+  ],
+  valeria: [
+    {
+      prompt:
+        "Buenas, {player}. En El Bendito cuidamos el protocolo: ¿qué hay que hacer con tu bebida si te estorba en la línea de tiro?",
+      choices: [
+        {
+          label: "«Deslizarla con estilo por mi propio borde de saque.»",
+          delta: 2,
+          emo: "guino",
+          reply: "Exacto, querido. Veo que dominas las normas con clase.",
+        },
+        {
+          label: "«Colocarla un momento en el centro para despejar la banda.»",
+          delta: -2,
+          emo: "enfadado",
+          reply: "¿Al centro de la mesa? ¡Qué barbaridad! Si no sabes la norma, no improvises.",
+        },
+        {
+          label: "«No lo tenía claro, gracias por el apunte.»",
+          delta: 1,
+          emo: "alegre",
+          reply: "Solo por tu propio borde, querido, jamás en medio de la mesa.",
+        },
+        {
+          label: "«Apartarla de un manotazo donde caiga.»",
+          delta: -1,
+          emo: "burlon",
+          reply: "Qué vulgaridad… intenta cuidar las formas.",
+        },
+      ],
+    },
+    {
+      prompt:
+        "Hola, {player}. Hoy catábamos un vino histórico de Alicante con siglos de tradición. ¿Sabes cuál es nuestro tesoro enológico local?",
+      choices: [
+        {
+          label: "«¡El Fondillón, orgullo de Alicante!»",
+          delta: 2,
+          emo: "celebrar",
+          reply: "Impecable, querido. Elegancia pura en cada copa.",
+        },
+        {
+          label: "«¡El Albariño de la costa alicantina!»",
+          delta: -2,
+          emo: "burlon",
+          reply: "El Albariño es gallego, querido… qué poco acierto por intentar lucirte.",
+        },
+        {
+          label: "«Aún no lo he probado, pero suena distinguido.»",
+          delta: 1,
+          emo: "hablar",
+          reply: "El Fondillón alicantino. Algún día brindaremos con él en El Bendito.",
+        },
+        {
+          label: "«Todo el vino tinto sabe igual.»",
+          delta: -1,
+          emo: "enfadado",
+          reply: "Qué blasfemia… mejor cambiemos de tema.",
+        },
+      ],
+    },
+    {
+      prompt:
+        "Dime, {player}: de todas las mesas del barrio, ¿por qué crees que la de El Bendito es tan traicionera?",
+      choices: [
+        {
+          label: "«Por su superficie fenólica ultradeslizante, que pide tacto.»",
+          delta: 2,
+          emo: "guino",
+          reply: "Así es. Aquí la fuerza bruta sobra por completo.",
+        },
+        {
+          label: "«Por las vetas rugosas de mármol natural que desvían la ficha.»",
+          delta: -2,
+          emo: "burlon",
+          reply: "La de mármol es la de El Poriol, querido. Ni siquiera te has fijado en mi mesa.",
+        },
+        {
+          label: "«Se nota que patina más, aún le estoy pillando el punto.»",
+          delta: 1,
+          emo: "alegre",
+          reply: "Paciencia y muñeca suave, es todo el secreto.",
+        },
+        {
+          label: "«Porque está mal calibrada.»",
+          delta: -1,
+          emo: "enfadado",
+          reply: "El mal artesano siempre culpa a la mesa, querido.",
+        },
+      ],
+    },
+  ],
+  noupinet: [
+    {
+      prompt:
+        "¡{player}! ¡Pregunta rápida de juegos de mesa! ¿Cómo se llama el prestigioso premio alemán al Juego del Año?",
+      choices: [
+        {
+          label: "«¡El Spiel des Jahres!»",
+          delta: 2,
+          emo: "celebrar",
+          reply: "¡TOCOTÓ! ¡Premio gordo! Eres de los míos, ¡nos vemos en El Nou Pinet!",
+        },
+        {
+          label: "«¡El Meeple d'Or!»",
+          delta: -2,
+          emo: "burlon",
+          reply: "¡«Meeple d'Or» te lo acabas de sacar de la manga! Conmigo no cuela ese farol.",
+        },
+        {
+          label: "«No me sé el nombre alemán, ¡pero seguro que suena épico!»",
+          delta: 1,
+          emo: "alegre",
+          reply: "¡Spiel des Jahres! Algún día veremos algo parecido con Petanca de Mesa.",
+        },
+        {
+          label: "«Los juegos de mesa me aburren bastante.»",
+          delta: -1,
+          emo: "enfadado",
+          reply: "¡¿Cómo puedes decir eso?! ¡Nos vemos en el mosaico!",
+        },
+      ],
+    },
+    {
+      prompt:
+        "¡Ey, {player}! Clásico moderno: ¿recuerdas quién diseñó «Los Colonos de Catán» en 1995?",
+      choices: [
+        {
+          label: "«¡Klaus Teuber!»",
+          delta: 2,
+          emo: "celebrar",
+          reply: "¡Qué crack! Historia viva del eurogame.",
+        },
+        {
+          label: "«¡Uwe Rosenberg!»",
+          delta: -2,
+          emo: "enfadado",
+          reply: "¡Uwe Rosenberg hizo Agrícola, no Catán! No me tires de farol en juegos de mesa.",
+        },
+        {
+          label: "«He jugado a Catán, pero el autor no me lo sé.»",
+          delta: 1,
+          emo: "hablar",
+          reply: "Klaus Teuber. Cambió los juegos de mesa modernos para siempre.",
+        },
+        {
+          label: "«Prefiero no hablar de dados y ovejas.»",
+          delta: -1,
+          emo: "burlon",
+          reply: "Jajaja, bueno, aquí al menos no hay ladrones ni 7s.",
+        },
+      ],
+    },
+    {
+      prompt:
+        "¡{player}! Hablando de juegos de habilidad sobre tablero como este… ¿qué clásico canadiense de madera consiste en lanzar discos con los dedos al centro?",
+      choices: [
+        {
+          label: "«¡El Crokinole!»",
+          delta: 2,
+          emo: "celebrar",
+          reply: "¡EXACTO! Primo hermano de nuestra petanca de mesa, ¡qué nivel!",
+        },
+        {
+          label: "«¡El Backgammon!»",
+          delta: -2,
+          emo: "burlon",
+          reply: "¡El Backgammon es de dados y fichas, no de flicking! Qué patinazo por querer aparentar.",
+        },
+        {
+          label: "«Ni idea, ¿es parecido a la petanca de mesa?»",
+          delta: 1,
+          emo: "guino",
+          reply: "¡Se llama Crokinole! Puro vicio de flicking en tablero redondo.",
+        },
+        {
+          label: "«Eso suena a juego de feria.»",
+          delta: -1,
+          emo: "enfadado",
+          reply: "¡Qué atrevido! El Crokinole es arte puro.",
+        },
+      ],
+    },
+  ],
+  playasangabriel: [
+    {
+      prompt:
+        "¡Ey, {player}! La brisa del mar empuja hoy un poco hacia la derecha sobre la tabla. ¿Cómo la compensas?",
+      choices: [
+        {
+          label: "«Apuntando ligeramente a la izquierda y midiendo el pulso.»",
+          delta: 2,
+          emo: "celebrar",
+          reply: "¡Ese es el flow del surfista! Te espero en el chiringuito.",
+        },
+        {
+          label: "«Tirando el doble de fuerte al centro para cortar el viento.»",
+          delta: -2,
+          emo: "burlon",
+          reply: "Si tiras el doble de fuerte en la tabla te sales al agua, colega. No vayas de pro.",
+        },
+        {
+          label: "«Aún estoy pillando el truco de la tabla, colega.»",
+          delta: 1,
+          emo: "alegre",
+          reply: "¡Buen rollo! Con un par de rondas la dominas seguro.",
+        },
+        {
+          label: "«El viento es solo una excusa barata.»",
+          delta: -1,
+          emo: "enfadado",
+          reply: "Ya te lo dirá la marea cuando tires en mi tabla.",
+        },
+      ],
+    },
+    {
+      prompt:
+        "¡Aloha, {player}! Hoy entra un viento cálido del sur-sureste por la costa alicantina. ¿Cómo lo llamamos por aquí?",
+      choices: [
+        {
+          label: "«¡Llebeig (o Lebeche)!»",
+          delta: 2,
+          emo: "celebrar",
+          reply: "¡De manual marinero, colega! Se nota que pisas la arena.",
+        },
+        {
+          label: "«¡Tramontana seca, inconfundible!»",
+          delta: -2,
+          emo: "burlon",
+          reply: "¡La Tramontana viene del norte, colega! No me cueles un farol con los vientos.",
+        },
+        {
+          label: "«¡Buff, con los nombres de vientos locales me pierdo!»",
+          delta: 1,
+          emo: "hablar",
+          reply: "Llebeig por aquí, colega. Trae mar movidita y buen ambiente.",
+        },
+        {
+          label: "«Todos los vientos molestan igual.»",
+          delta: -1,
+          emo: "pensativo",
+          reply: "Bueno, en la playa hay que aprender a leerlos.",
+        },
+      ],
+    },
+    {
+      prompt:
+        "¡Ey, {player}! Si alguien empieza hoy a surfear desde cero, ¿qué tabla le recomiendas para tener más estabilidad?",
+      choices: [
+        {
+          label: "«Un longboard o una tabla ancha tipo evolutiva.»",
+          delta: 2,
+          emo: "celebrar",
+          reply: "¡Brutal! Volumen y calma para coger la primera ola.",
+        },
+        {
+          label: "«Un shortboard estrecho y bien afilado.»",
+          delta: -2,
+          emo: "burlon",
+          reply: "Un shortboard el primer día es comerte todas las olas, tío. No finjas surfear si no lo has probado.",
+        },
+        {
+          label: "«¡Ni idea, la que flote más fácil!»",
+          delta: 1,
+          emo: "alegre",
+          reply: "¡Exacto, un buen longboard! Cero prisas y a disfrutar.",
+        },
+        {
+          label: "«El surf es demasiado postureo.»",
+          delta: -1,
+          emo: "enfadado",
+          reply: "Pues quédate en el asfalto, colega.",
+        },
+      ],
+    },
+  ],
 };
+
+function pickEncounterDialog(barId) {
+  const charId = getCharacterIdForBar(barId);
+  const quipKey = getRivalQuipKey(barId);
+  const list =
+    ENCOUNTER_DIALOGS[charId] ||
+    ENCOUNTER_DIALOGS[quipKey] ||
+    ENCOUNTER_DIALOGS[barId];
+  if (!list) return null;
+  if (!Array.isArray(list)) return list;
+  if (!list.length) return null;
+  const topicKey = charId || quipKey || barId;
+  if (
+    !storyProgress.seenNpcTopics ||
+    typeof storyProgress.seenNpcTopics !== "object"
+  ) {
+    storyProgress.seenNpcTopics = {};
+  }
+  const seen = Array.isArray(storyProgress.seenNpcTopics[topicKey])
+    ? storyProgress.seenNpcTopics[topicKey]
+    : [];
+  let candidates = list.map((_, idx) => idx).filter((idx) => !seen.includes(idx));
+  if (!candidates.length) {
+    storyProgress.seenNpcTopics[topicKey] = [];
+    candidates = list.map((_, idx) => idx);
+  }
+  const pickIdx = candidates[Math.floor(Math.random() * candidates.length)];
+  if (!Array.isArray(storyProgress.seenNpcTopics[topicKey])) {
+    storyProgress.seenNpcTopics[topicKey] = [];
+  }
+  storyProgress.seenNpcTopics[topicKey].push(pickIdx);
+  saveStoryProgress();
+  return list[pickIdx];
+}
 
 let mapWalkersTimer = null;
 let playerWalkTimer = null;
@@ -12212,7 +13472,7 @@ function checkWalkDiscovery(px, py) {
 
 function triggerStreetEncounter(walkerId, onDone) {
   const bar = STORY_BARS[walkerId];
-  const dlg = ENCOUNTER_DIALOGS[getRivalQuipKey(walkerId)];
+  const dlg = pickEncounterDialog(walkerId);
   if (!bar || !dlg || !encounterModal) {
     if (onDone) onDone();
     return;
@@ -12226,6 +13486,7 @@ function triggerStreetEncounter(walkerId, onDone) {
   if (encounterFriendPill) {
     encounterFriendPill.textContent = friend.label;
     encounterFriendPill.className = `friendship-pill ${friend.cls}`;
+    encounterFriendPill.style.display = friend.cls === "neutral" ? "none" : "";
   }
   if (encounterText) {
     encounterText.textContent = dlg.prompt.replace(
@@ -12235,7 +13496,7 @@ function triggerStreetEncounter(walkerId, onDone) {
   }
   if (encounterChoices) {
     encounterChoices.innerHTML = "";
-    dlg.choices.forEach((ch) => {
+    [...dlg.choices].sort(() => Math.random() - 0.5).forEach((ch) => {
       const btn = document.createElement("button");
       btn.type = "button";
       btn.className = "hud-btn";
@@ -12960,6 +14221,14 @@ if (btnDevStoryNext) {
 const btnDevFinale = document.getElementById("btn-dev-finale");
 if (btnDevFinale) {
   btnDevFinale.addEventListener("click", () => {
+    if (devMenuPopover) devMenuPopover.classList.remove("open");
+    openStoryFinaleCelebration();
+  });
+}
+const btnDevMenuFinale = document.getElementById("btn-dev-menu-finale");
+if (btnDevMenuFinale) {
+  btnDevMenuFinale.addEventListener("click", () => {
+    if (devMenuPopover) devMenuPopover.classList.remove("open");
     openStoryFinaleCelebration();
   });
 }
@@ -13358,6 +14627,30 @@ function animate() {
         f.mesh.rotation.z += f.rz;
 
         if (f.mesh.position.y <= floorLevel) {
+          const impactVy = Math.abs(f.vy);
+          const floorSurface =
+            currentBar === "playasangabriel"
+              ? "sand"
+              : currentBar === "elllaut"
+                ? "turf"
+                : "hard";
+          if (f.soundBounceCount === 0 && impactVy > 0.04) {
+            playDiscFloorHitSound(impactVy, {
+              isBoliche: f.isBoliche,
+              surface: floorSurface,
+              isBounce: false,
+              key: f.audioKey,
+            });
+            f.soundBounceCount = 1;
+          } else if (f.soundBounceCount === 1 && impactVy > 0.03) {
+            playDiscFloorHitSound(impactVy, {
+              isBoliche: f.isBoliche,
+              surface: floorSurface,
+              isBounce: true,
+              key: f.audioKey,
+            });
+            f.soundBounceCount = 2;
+          }
           f.mesh.position.y = floorLevel;
           if (f.bounceCount === 0 && Math.abs(f.vy) > 0.08) {
             f.vy = -f.vy * 0.24;
@@ -13495,6 +14788,7 @@ function completeAndAdvanceTutorial(
   onBeforeShow = null,
 ) {
   if (tutorialStepTimer) clearTimeout(tutorialStepTimer);
+  playSuccessChime(false);
   if (tutorialHand) tutorialHand.style.display = "none";
   if (tutorialCard && tutorialBadge) {
     tutorialBadge.textContent = "✓ ¡Hecho!";
@@ -13558,16 +14852,25 @@ function showRivalDialog({
     /\{player\}/g,
     playerName,
   );
-  tutorialText.innerHTML = String(html || "").replace(
+  const resolvedDialogHtml = String(html || "").replace(
     /\{player\}/g,
     playerName,
   );
+  const dialogCharId = getCharacterIdForBar(barId || getRivalBarId());
+  renderDialogTypewriter(tutorialText, resolvedDialogHtml, {
+    characterId: dialogCharId,
+    emotion,
+  });
   rivalChoiceRow.innerHTML = "";
   buttons.forEach((b) => {
     const btn = document.createElement("button");
     btn.type = "button";
     btn.className = "hud-btn";
     if (b.primary) btn.style.background = "var(--boliche)";
+    if (b.fullWidth) {
+      btn.style.width = "100%";
+      btn.style.textAlign = "left";
+    }
     btn.textContent = b.label;
     btn.addEventListener("click", () => {
       closeRivalDialog();
@@ -13594,6 +14897,7 @@ function closeRivalDialog() {
   )
     return;
   rivalDialogOpen = false;
+  cancelDialogTypewriter(tutorialText);
   if (rivalChoiceRow) {
     rivalChoiceRow.style.display = "none";
     rivalChoiceRow.innerHTML = "";
@@ -13623,11 +14927,15 @@ function showTutorialReminder(msg) {
   if (tutorialAckRow) tutorialAckRow.style.display = "flex";
   if (tutorialActions) tutorialActions.style.display = "none";
   tutorialBadge.textContent = "😅 Nico · Perdón…";
-  tutorialText.innerHTML = msg;
+  renderDialogTypewriter(tutorialText, msg, {
+    characterId: "nico",
+    emotion: "sorprendido",
+  });
   tutorialCard.style.display = "flex";
 }
 
 function dockTutorialCard() {
+  cancelDialogTypewriter(tutorialText);
   tutorialAwaitingAck = false;
   if (tutorialTopWrap) tutorialTopWrap.classList.remove("is-centered");
   if (tutorialBackdrop) tutorialBackdrop.classList.remove("open");
@@ -13776,6 +15084,10 @@ function setTutorialStep(step) {
   if (btnTutorialInfoTop) btnTutorialInfoTop.style.display = "none";
   if (tutorialHand) tutorialHand.style.display = "none";
   setTutorialStepCopy(step);
+  renderDialogTypewriter(tutorialText, tutorialText.innerHTML, {
+    characterId: isAdv ? "sercongo" : "nico",
+    emotion: "hablar",
+  });
 }
 
 function setupTutorialStep7Knock(isRetry = false) {
