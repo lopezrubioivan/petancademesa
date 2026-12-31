@@ -1,13 +1,25 @@
 import * as THREE from 'three';
+import {
+  OBSTACLE_R,
+  TALL_NOSAUCER_R,
+  ESPRESSO_R,
+  CAN_R,
+  QUINTO_R,
+  TERCIO_R,
+  VERMUT_R,
+  TORTILLA_R,
+} from './constants.js';
 
-export const OBSTACLE_R = 1.05;
-export const TALL_NOSAUCER_R = 0.57;
-export const ESPRESSO_R = 0.76;
-export const CAN_R = 0.5;
-export const QUINTO_R = 0.34;
-export const TERCIO_R = 0.4;
-export const VERMUT_R = 0.54;
-export const TORTILLA_R = 1.15;
+export {
+  OBSTACLE_R,
+  TALL_NOSAUCER_R,
+  ESPRESSO_R,
+  CAN_R,
+  QUINTO_R,
+  TERCIO_R,
+  VERMUT_R,
+  TORTILLA_R,
+};
 
 export function makeTeaspoonGeometry(length = 0.95, neckHalfW = 0.015, tipHalfW = 0.038, depth = 0.01) {
   const halfLen = length / 2;

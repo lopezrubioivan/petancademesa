@@ -578,6 +578,12 @@
       flex-shrink: 0;
     }
 
+    .story-map-logo-horizontal {
+      height: 36px;
+      width: auto;
+      max-width: 170px;
+    }
+
     .story-map-subtitle {
       font-size: 0.74rem;
       font-weight: 800;
@@ -2433,16 +2439,12 @@
     </div>
   </div>
 
-  <div class="modal-backdrop" id="story-map-modal" role="dialog" aria-modal="true" aria-labelledby="story-map-title">
+  <div class="modal-backdrop" id="story-map-modal" role="dialog" aria-modal="true" aria-label="Petanca de Mesa — Sangrabiel Tournament">
     <div class="story-map-fullscreen">
       <div class="story-map-topbar">
         <div class="story-map-brand">
           <div class="story-map-logo-wrap">
-            <img src="assets/logo.svg" alt="Petanca de Mesa" class="story-map-logo" />
-            <div>
-              <h2 id="story-map-title">Petanca de Mesa</h2>
-              <div class="story-map-subtitle">Sangrabiel Tournament</div>
-            </div>
+            <img src="assets/logo-horizontal.svg" alt="Petanca de Mesa" class="story-map-logo story-map-logo-horizontal" />
           </div>
         </div>
         <div class="story-map-menu">
@@ -2752,6 +2754,6 @@
       }
     }
   </script>
-  <script type="module" src="js/play3d.js?v=350"></script>
+  <script type="module" src="js/play3d.js?v=353"></script>
 </body>
 </html>
