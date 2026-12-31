@@ -334,9 +334,14 @@ export function playDrinkCollisionSound(
   drinkType = "tall",
   obsKey = "obs",
 ) {
-  const lvl = clamp01(speed * 2.4);
-  if (lvl < 0.05) return;
-  if (!canPlay(`drink:${obsKey}`, 55)) return;
+  const MIN_DRINK_VEL = 0.035;
+  const MAX_DRINK_VEL = 1.0;
+  const norm = clamp01((speed - MIN_DRINK_VEL) / (MAX_DRINK_VEL - MIN_DRINK_VEL));
+  if (norm <= 0.008) return;
+  const lvl = Math.pow(norm, 1.5);
+  const brightness = 0.65 + 0.55 * norm;
+  const cooldownMs = norm < 0.15 ? 85 : 55;
+  if (!canPlay(`drink:${obsKey}`, cooldownMs)) return;
   const io = readyOutput();
   if (!io) return;
   const { ctx, out, t } = io;
@@ -347,91 +352,188 @@ export function playDrinkCollisionSound(
     playToneBurst(ctx, out, t, {
       freqStart: 620 * jitter,
       freqEnd: 510 * jitter,
-      duration: 0.11,
-      gainPeak: 0.2 * lvl,
+      duration: 0.08 + 0.04 * norm,
+      gainPeak: 0.24 * lvl,
       type: "triangle",
     });
     playToneBurst(ctx, out, t, {
       freqStart: 1480 * jitter,
       freqEnd: 1210 * jitter,
-      duration: 0.065,
-      gainPeak: 0.11 * lvl,
+      duration: 0.045 + 0.03 * norm,
+      gainPeak: 0.13 * lvl,
       type: "sine",
     });
     playNoiseTransient(ctx, out, t, {
-      filterFreq: 2400 * jitter,
+      filterFreq: 2100 * brightness * jitter,
       filterQ: 6,
-      duration: 0.03,
-      gainPeak: 0.18 * lvl,
+      duration: 0.024 + 0.012 * norm,
+      gainPeak: 0.22 * lvl,
     });
   } else if (drinkType === "bottle" || drinkType === "vermut") {
     // Bright glass clink
     playToneBurst(ctx, out, t, {
       freqStart: 1780 * jitter,
       freqEnd: 1690 * jitter,
-      duration: 0.11,
-      gainPeak: 0.15 * lvl,
+      duration: 0.08 + 0.04 * norm,
+      gainPeak: 0.18 * lvl,
       type: "sine",
     });
     playToneBurst(ctx, out, t, {
       freqStart: 2860 * jitter,
       freqEnd: 2740 * jitter,
-      duration: 0.085,
-      gainPeak: 0.085 * lvl,
+      duration: 0.06 + 0.035 * norm,
+      gainPeak: 0.1 * lvl,
       type: "sine",
     });
     playNoiseTransient(ctx, out, t, {
-      filterFreq: 3400 * jitter,
+      filterFreq: 2900 * brightness * jitter,
       filterQ: 7,
-      duration: 0.018,
-      gainPeak: 0.12 * lvl,
+      duration: 0.015 + 0.008 * norm,
+      gainPeak: 0.14 * lvl,
     });
   } else if (drinkType === "tortilla") {
     // Dull heavy ceramic plate thud
     playToneBurst(ctx, out, t, {
       freqStart: 260 * jitter,
       freqEnd: 120 * jitter,
-      duration: 0.08,
-      gainPeak: 0.24 * lvl,
+      duration: 0.065 + 0.03 * norm,
+      gainPeak: 0.28 * lvl,
       type: "triangle",
     });
     playNoiseTransient(ctx, out, t, {
-      filterFreq: 850 * jitter,
+      filterFreq: 760 * brightness * jitter,
       filterQ: 2.5,
-      duration: 0.04,
-      gainPeak: 0.18 * lvl,
+      duration: 0.032 + 0.016 * norm,
+      gainPeak: 0.2 * lvl,
     });
   } else {
     // Porcelain cup / saucer clink (espresso, tall)
     playToneBurst(ctx, out, t, {
       freqStart: 1320 * jitter,
       freqEnd: 1240 * jitter,
-      duration: 0.095,
-      gainPeak: 0.15 * lvl,
+      duration: 0.075 + 0.035 * norm,
+      gainPeak: 0.18 * lvl,
       type: "sine",
     });
     playToneBurst(ctx, out, t, {
       freqStart: 2150 * jitter,
       freqEnd: 2020 * jitter,
-      duration: 0.06,
-      gainPeak: 0.075 * lvl,
+      duration: 0.045 + 0.025 * norm,
+      gainPeak: 0.09 * lvl,
       type: "triangle",
     });
     playNoiseTransient(ctx, out, t, {
-      filterFreq: 2600 * jitter,
+      filterFreq: 2200 * brightness * jitter,
       filterQ: 5.5,
-      duration: 0.02,
-      gainPeak: 0.12 * lvl,
+      duration: 0.016 + 0.01 * norm,
+      gainPeak: 0.14 * lvl,
     });
   }
 }
 
+export function playDrinkPlaceSound(drinkType = "tall") {
+  if (!canPlay("drink-place", 70)) return;
+  const io = readyOutput();
+  if (!io) return;
+  const { ctx, out, t } = io;
+
+  const jitter = 0.95 + Math.random() * 0.1;
+  if (drinkType === "can") {
+    playToneBurst(ctx, out, t, {
+      freqStart: 420 * jitter,
+      freqEnd: 260 * jitter,
+      duration: 0.045,
+      gainPeak: 0.09,
+      type: "triangle",
+    });
+    playNoiseTransient(ctx, out, t, {
+      filterFreq: 1800 * jitter,
+      filterQ: 4.5,
+      duration: 0.018,
+      gainPeak: 0.08,
+    });
+    return;
+  }
+  if (drinkType === "bottle" || drinkType === "vermut") {
+    playToneBurst(ctx, out, t, {
+      freqStart: 360 * jitter,
+      freqEnd: 180 * jitter,
+      duration: 0.05,
+      gainPeak: 0.11,
+      type: "triangle",
+    });
+    playToneBurst(ctx, out, t, {
+      freqStart: 1650 * jitter,
+      freqEnd: 1580 * jitter,
+      duration: 0.04,
+      gainPeak: 0.045,
+      type: "sine",
+    });
+    return;
+  }
+  if (drinkType === "tortilla") {
+    playToneBurst(ctx, out, t, {
+      freqStart: 200 * jitter,
+      freqEnd: 95 * jitter,
+      duration: 0.06,
+      gainPeak: 0.14,
+      type: "triangle",
+    });
+    return;
+  }
+  // Porcelain cup / saucer set down on table
+  playToneBurst(ctx, out, t, {
+    freqStart: 290 * jitter,
+    freqEnd: 155 * jitter,
+    duration: 0.048,
+    gainPeak: 0.11,
+    type: "triangle",
+  });
+  playToneBurst(ctx, out, t, {
+    freqStart: 1180 * jitter,
+    freqEnd: 1090 * jitter,
+    duration: 0.032,
+    gainPeak: 0.04,
+    type: "sine",
+  });
+}
+
+export function playTieGuideSound() {
+  if (!canPlay("tie-guide", 220)) return;
+  const io = readyOutput();
+  if (!io) return;
+  const { ctx, out, t } = io;
+
+  playToneBurst(ctx, out, t, {
+    freqStart: 392,
+    freqEnd: 392,
+    duration: 0.12,
+    gainPeak: 0.095,
+    type: "sine",
+    delay: 0,
+  });
+  playToneBurst(ctx, out, t, {
+    freqStart: 392,
+    freqEnd: 369.99,
+    duration: 0.16,
+    gainPeak: 0.09,
+    type: "sine",
+    delay: 0.11,
+  });
+}
+
+let audioListenersAttached = false;
 export function attachAudioUnlockListeners() {
+  if (audioListenersAttached) return;
+  audioListenersAttached = true;
   const onGesture = () => {
     unlockAudio();
   };
   window.addEventListener("pointerdown", onGesture, { once: true, passive: true });
   window.addEventListener("keydown", onGesture, { once: true, passive: true });
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) stopSlideSound();
+  });
 }
 
 export function playDiscPlaceSound() {

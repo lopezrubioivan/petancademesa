@@ -18,7 +18,9 @@ import {
   getShotPowerBand,
   playAimZoneTick,
   playFlickShotSound,
-} from "./audio.js?v=10";
+  playDrinkPlaceSound,
+  playTieGuideSound,
+} from "./audio.js?v=11";
 import { initSanGabrielMap3D } from "./sg-map-3d.js?v=23";
 import {
   OBSTACLE_R,
@@ -2681,7 +2683,7 @@ function cancelDialogTypewriter(el) {
 function renderDialogTypewriter(
   el,
   html,
-  { characterId, emotion = "hablar", charDelayMs = 22 } = {},
+  { characterId, emotion = "hablar", charDelayMs = 22, startDelayMs = 0 } = {},
 ) {
   if (!el) return;
   const raw = String(html || "");
@@ -2731,7 +2733,11 @@ function renderDialogTypewriter(
     _twTimers.set(el, id);
   };
 
-  step();
+  if (startDelayMs > 0) {
+    _twTimers.set(el, setTimeout(step, startDelayMs));
+  } else {
+    step();
+  }
 }
 
 function setAdvDockedBubbleText(html, emotion = "hablar") {
@@ -6931,6 +6937,7 @@ function clearTieGuide3D() {
 function showTieGuide3D(boliche, pDisc, aDisc) {
   clearTieGuide3D();
   if (!boliche || !pDisc || !aDisc) return;
+  playTieGuideSound();
 
   const pairs = [
     { disc: pDisc, color: 0xf4c542 },
@@ -8081,6 +8088,7 @@ function finishRoundByScoring() {
           title: "Fin de ronda",
           html: roundSpeech,
           emotion: roundEmo,
+          voiceDelayMs: 360,
           buttons: [
             {
               label: "Siguiente ronda",
@@ -9046,6 +9054,7 @@ function launchPreparedAIShot(plan) {
 
   activeDisc.vx = (dx / dist) * v0;
   activeDisc.vz = (dz / dist) * v0;
+  playFlickShotSound(Math.min(1, v0 / 1.35));
   const shooterName = doublesMode
     ? getSeatShortName(activeSeat)
     : getRivalShortName();
@@ -10868,6 +10877,11 @@ function endPointer(e) {
 
   if (dragMode === "obstacle" && draggedObstacle) {
     draggedObstacle.group.position.y = 0;
+    playDrinkPlaceSound(
+      draggedObstacle.group === playerCoffeeGroup
+        ? playerObstacleType
+        : rivalObstacleType,
+    );
     if (activeStoryStake && isColdDrink(activeStoryStake.item)) {
       spawnWetRing(
         draggedObstacle.pos.x,
@@ -14815,6 +14829,7 @@ function showRivalDialog({
   buttons = [],
   emotion = "hablar",
   barId = null,
+  voiceDelayMs = 0,
 }) {
   if (
     !tutorialCard ||
@@ -14860,6 +14875,7 @@ function showRivalDialog({
   renderDialogTypewriter(tutorialText, resolvedDialogHtml, {
     characterId: dialogCharId,
     emotion,
+    startDelayMs: voiceDelayMs,
   });
   rivalChoiceRow.innerHTML = "";
   buttons.forEach((b) => {
